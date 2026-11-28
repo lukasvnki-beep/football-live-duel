@@ -211,7 +211,9 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .chatfab .dot{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:.72rem;font-weight:800;display:grid;place-items:center;padding:0 5px}
 .chatsheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;height:min(72vh,560px);background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;z-index:10;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 .chatsheet header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
-.chatsheet header b{flex:1}
+.chatsheet header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.delwrap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.delbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px}
 .chatsheet header button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.8rem;cursor:pointer}
 .chatlist{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .msg{max-width:78%;padding:8px 12px;border-radius:16px;background:var(--panel2);align-self:flex-start;word-wrap:break-word;font-size:.95rem}
@@ -1683,14 +1685,20 @@ function viewJoin(){
 const EMOJIS=['😂','🔥','💀','😭','👀','🤡','🙌','⚽','😤','🫡'];
 const chatOn=()=>S.mode==='online'&&S.online&&S.online.state&&['wait','reveal','live','result'].includes(S.view);
 const muteKey=()=>'fld.mute.'+(S.online&&S.online.code);
+// Block: hides a player's messages in this duel and every later duel (saved on this phone, can be undone in Settings)
+const blockKeyOf=s=>{const o=S.online,p=o&&o.state&&o.state.players&&o.state.players[s];return p&&p.bk?'b:'+p.bk:'d:'+(o&&o.code)+':'+s};
+const blockedList=()=>store.get('fld.blocked',[]);
+const isBlocked=s=>blockedList().some(x=>x.k===blockKeyOf(s));
+function setBlocked(s,on){const k=blockKeyOf(s),l=blockedList().filter(x=>x.k!==k);if(on)l.unshift({k,name:pname(s),at:Date.now()});store.set('fld.blocked',l.slice(0,100))}
+const hiddenFrom=s=>s!==S.online.slot&&(store.get(muteKey(),false)||isBlocked(s));
 function gotChat(list){
   const o=S.online;if(!o)return;
   const seen=o.chatSeen||0,first=o.chatSeen==null;
   o.chat=list;const last=list.length?list[list.length-1].at:0;
   if(first){o.chatSeen=last;o.unread=0;return}
-  const fresh=list.filter(m=>m.at>seen&&m.s!==o.slot);
+  const fresh=list.filter(m=>m.at>seen&&m.s!==o.slot&&!hiddenFrom(m.s));
   o.chatSeen=Math.max(seen,last);
-  if(!fresh.length||store.get(muteKey(),false))return;
+  if(!fresh.length)return;
   if(S.chatOpen)return;
   o.unread=(o.unread||0)+fresh.length;
   const m=fresh[fresh.length-1],who=pname(m.s);
@@ -1720,12 +1728,12 @@ function openChat(){
   S.chatOpen=true;S.online.unread=0;
   let sh=document.getElementById('chatsheet');
   if(!sh){sh=document.createElement('div');sh.id='chatsheet';sh.className='chatsheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Chat');
-    sh.innerHTML=`<header><b></b><button id="creport" aria-label="Report this player">Report</button><button id="cmute"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="chatlist" id="clist"></div>
+    sh.innerHTML=`<header><b></b><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="chatlist" id="clist"></div>
       <div class="emorow">${EMOJIS.map(e=>`<button data-emo="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div>
       <form class="chatin" id="cform"><input id="ctext" maxlength="200" placeholder="Say something…" autocomplete="off"><button>Send</button></form>`;
     document.body.appendChild(sh);
     sh.querySelector('#cclose').onclick=closeChat;
-    sh.querySelector('#cmute').onclick=()=>{store.set(muteKey(),!store.get(muteKey(),false));drawChat()};
+    sh.querySelector('#cblock').onclick=blockChat;
     sh.querySelector('#creport').onclick=reportChat;
     sh.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>say(b.dataset.emo,true));
     sh.querySelector('#cform').onsubmit=e=>{e.preventDefault();const i=document.getElementById('ctext');const t=i.value.trim();if(!t)return;i.value='';say(t,false)};
@@ -1737,13 +1745,13 @@ function openChat(){
 function closeChat(){S.chatOpen=false;if(S.chatT){clearInterval(S.chatT);S.chatT=null}const sh=document.getElementById('chatsheet');if(sh)sh.remove()}
 function drawChat(scroll){
   const sh=document.getElementById('chatsheet');if(!sh||!S.online)return;
-  const muted=store.get(muteKey(),false),other=pname(1-S.online.slot);
+  const os=1-S.online.slot,muted=hiddenFrom(os),other=pname(os);
   sh.querySelector('header b').textContent='Chat with '+other;
-  sh.querySelector('#cmute').textContent=muted?'Unmute':'Mute';
-  const list=(S.online.chat||[]).filter(m=>!muted||m.s===S.online.slot);
+  const bb=sh.querySelector('#cblock');if(!bb.dataset.arm){bb.textContent=muted?'Unblock':'Block';bb.setAttribute('aria-label',muted?'Unblock this player':'Block this player')}
+  const list=(S.online.chat||[]).filter(m=>!hiddenFrom(m.s));
   const box=sh.querySelector('#clist');const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
   box.innerHTML=list.length?list.map(m=>`<div data-noi18n class="msg ${m.s===S.online.slot?'me':''} ${m.e?'big':''}">${esc(m.t)}${m.e?'':`<small>${new Date(m.at).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}</small>`}</div>`).join('')
-    :`<p class="small muted" style="text-align:center;margin:auto">${muted?`You muted ${esc(other)}.`:'Talk trash, celebrate goals. Only you and '+esc(other)+' see this.'}</p>`;
+    :`<p class="small muted" style="text-align:center;margin:auto">${muted?`You blocked ${esc(other)}. You won't see their messages.`:'Talk trash, celebrate goals. Only you and '+esc(other)+' see this.'}</p>`;
   if(scroll||atBottom)box.scrollTop=box.scrollHeight;
 }
 // Report: tap once to arm, tap again within 4s to send. Saves the recent chat for review and mutes the other player.
@@ -1751,7 +1759,14 @@ async function reportChat(){
   const b=document.getElementById('creport');if(!b)return;
   if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Report'}},4000);return}
   delete b.dataset.arm;b.textContent='Report';
-  try{await onlinePost({action:'report'});store.set(muteKey(),true);drawChat();toast('Thanks. We got your report and muted '+pname(1-S.online.slot)+'.')}catch(e){toast(e.message)}
+  try{await onlinePost({action:'report'});setBlocked(1-S.online.slot,true);drawChat();toast('Thanks. We got your report and blocked '+pname(1-S.online.slot)+'.')}catch(e){toast(e.message)}
+}
+// Block / unblock the other player: tap once to arm, tap again within 4s to block. Unblocking is one tap.
+function blockChat(){
+  const b=document.getElementById('cblock');if(!b||!S.online)return;const os=1-S.online.slot;
+  if(hiddenFrom(os)){setBlocked(os,false);store.del(muteKey());drawChat();toast('Unblocked');return}
+  if(!b.dataset.arm){b.dataset.arm='1';b.textContent='Tap to confirm';setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;drawChat()}},4000);return}
+  delete b.dataset.arm;setBlocked(os,true);drawChat();toast('You blocked '+pname(os)+'. You won\'t see their messages, in this duel or later ones.');
 }
 async function say(text,emoji){
   try{await onlinePost({action:'say',text,emoji});if(emoji)burst(text,'You');drawChat(true)}catch(e){toast(e.message);const i=document.getElementById('ctext');if(!emoji&&i&&!i.value)i.value=text}
@@ -2437,7 +2452,7 @@ function accountHtml(){
   const acc=store.get('fld.acct',null),A=S.acct||(S.acct={});
   if(acc)return `<div class="lg" id="acct"><h3>Account</h3><p class="small" style="margin:0">Signed in${acc.email?` as <b>${esc(acc.email)}</b>`:' with Google'}. Your stats, friends and badges are saved on every phone where you sign in.</p>
     <div class="addf"><button class="btn ghost" id="acout" style="padding:10px 14px">Sign out</button></div>
-    <button class="linkbtn" id="acdel" style="color:var(--red)">${A.sure?'Tap again to delete your account for good':'Delete my account'}</button></div>`;
+    <button class="linkbtn" id="acdel" style="color:var(--red)">Delete my account</button></div>`;
   const cfg=S.acctCfg;
   return `<div class="lg" id="acct"><h3>Save your profile</h3><p class="small muted" style="margin:0">Sign in to keep your stats, friends and badges, and play on any phone. Your duels on this phone come with you.</p>
     ${A.step==='code'?`<p class="small" style="margin:0">We sent a 6-digit code to <b>${esc(A.email)}</b>.${A.dev?` Preview test code: <b>${esc(A.dev)}</b>`:''}</p>
@@ -2467,16 +2482,31 @@ function bindAccount(){
     g.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:280})});
   if($('acout'))$('acout').onclick=async()=>{const me=store.get('fld.me',null);if(me)accFetch({action:'signout',id:me.id,token:me.token}).catch(()=>{});
     ['fld.me','fld.acct','fld.history','fld.online','fld.active'].forEach(k=>store.del(k));store.set('fld.names',['You','Friend']);S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};toast('Signed out');render()};
-  if($('acdel'))$('acdel').onclick=async()=>{if(!A.sure){A.sure=1;rerenderAccount();return}
-    const me=store.get('fld.me',null);$('acdel').disabled=true;
+  if($('acdel'))$('acdel').onclick=confirmDelete;
+}
+// Delete my account: a confirmation window first, then the server erases the profile, friends, ranking,
+// email and Google links, and this phone forgets everything
+function confirmDelete(){
+  if(document.getElementById('delsheet'))return;
+  const w=document.createElement('div');w.id='delsheet';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','deltitle');
+  w.innerHTML=`<div class="delbox"><h3 id="deltitle" style="margin:0">Delete your account?</h3>
+    <p class="small" style="margin:0">This erases your account, email, friends, stats, ranking and duel history, on every phone. It can't be undone.</p>
+    <button class="btn" id="delyes" style="background:var(--red);color:#fff">Delete for good</button>
+    <button class="btn ghost" id="delno">Cancel</button></div>`;
+  document.body.appendChild(w);
+  const close=()=>w.remove();
+  w.onclick=e=>{if(e.target===w)close()};w.querySelector('#delno').onclick=close;
+  w.querySelector('#delyes').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Deleting…';
+    const me=store.get('fld.me',null);
     try{if(me)await accFetch({action:'delete',id:me.id,token:me.token});
-      try{Object.keys(localStorage).filter(k=>k.startsWith('fld.')).forEach(k=>localStorage.removeItem(k))}catch(e){}
-      S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};toast('Your account and data are deleted');S.view='onboard';S.obStep=0;render()}
-    catch(x){toast(x.message);A.sure=0;rerenderAccount()}};
+      try{Object.keys(localStorage).filter(k=>k.startsWith('fld.')&&k!=='fld.lang').forEach(k=>localStorage.removeItem(k))}catch(x){}
+      close();S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};toast('Your account and data are deleted');S.view='onboard';S.obStep=0;render()}
+    catch(x){toast(x.message);b.disabled=false;b.textContent='Delete for good'}};
+  setTimeout(()=>w.querySelector('#delno').focus(),30);
 }
 // ================= Settings: language, music, sound effects, vibration =================
 function viewSettings(){
-  const FS=window.FLDSettings,o=FS?FS.opt():{all:false,music:true,sfx:true},L=FS?FS.lang():'en',vib=store.get('fld.vib',true);
+  const FS=window.FLDSettings,o=FS?FS.opt():{all:false,music:true,sfx:true},L=FS?FS.lang():'en',vib=store.get('fld.vib',true),blk=blockedList(),hasAcc=!!store.get('fld.acct',null);
   const tg=(id,on,title,sub,dis)=>`<label class="setrow${dis?' dim':''}"><span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" class="sw" id="${id}" ${on?'checked':''}></label>`;
   const lb=(c,flag,name)=>`<button data-lang="${c}" aria-pressed="${L===c}" data-noi18n style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.85rem"><span style="font-size:1.4rem;line-height:1">${flag}</span>${name}</button>`;
   app.innerHTML=`<section class="screen">
@@ -2488,7 +2518,16 @@ function viewSettings(){
       ${tg('s-sfx',o.sfx,'Sound effects','Goals, picks, power-ups and taps',o.all)}
       ${tg('s-vib',vib,'Vibration','Vibrate on goals and power-ups')}
     </div>
+    ${blk.length?`<div class="lg"><h3>Blocked players</h3><p class="small muted" style="margin:0">You don't see their chat messages.</p>
+      ${blk.map((x,i)=>`<div class="setrow"><span data-noi18n><b>${esc(x.name||'Player')}</b></span><button class="btn ghost" data-unblock="${i}" style="padding:8px 14px;width:auto;flex:0 0 auto">Unblock</button></div>`).join('')}</div>`:''}
+    <div class="lg"><h3>Account</h3>
+      ${hasAcc?`<p class="small muted" style="margin:0">Erase your account and all its data, on every phone.</p>`:`<p class="small muted" style="margin:0">Erase your player profile and all data saved on this phone.</p>`}
+      <button class="btn ghost" id="setdel" style="color:var(--red);border-color:var(--red)">Delete my account</button>
+      <a class="linkbtn" href="/privacy.html" style="text-align:left;padding:0">Privacy policy</a></div>
+    <p class="small muted" style="text-align:center;margin:4px 0 0">Not affiliated with any club or player.</p>
   </section>`;
+  document.getElementById('setdel').onclick=confirmDelete;
+  app.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{const l=blockedList();l.splice(+b.dataset.unblock,1);store.set('fld.blocked',l);toast('Unblocked');viewSettings()});
   app.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{if(FS)FS.setLang(b.dataset.lang);viewSettings()});
   const on=(id,f)=>{document.getElementById(id).onchange=e=>{f(e.target.checked);viewSettings()}};
   on('s-all',v=>FS&&FS.setOpt('all',v));
@@ -2515,6 +2554,7 @@ function viewProfile(){
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
     ${h.length?'<button class="linkbtn" id="clear">Clear history</button>':''}
     <a class="linkbtn" href="/privacy.html">Privacy policy</a>
+    <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;
   bindLeague();bindAccount();if(window.FLDPremium)FLDPremium.card();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
   document.getElementById('rename').onclick=async()=>{const me=store.get('fld.me',null);const n=(prompt('Your player name',S.names[0])||'').trim().slice(0,14);if(!n)return;

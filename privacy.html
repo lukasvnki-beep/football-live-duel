@@ -16,6 +16,7 @@ h2{font-size:1.1rem;margin:26px 0 6px}
 .muted{color:var(--muted)}
 .lang{display:flex;gap:8px;margin:14px 0}
 .lang a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--text);font-size:.85rem}
+.lang a[aria-current="true"]{border-color:var(--accent);color:var(--accent)}
 table{width:100%;border-collapse:collapse;font-size:.88rem;margin:8px 0}
 th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:8px 6px}
 th{color:var(--muted);font-weight:600}
@@ -25,11 +26,12 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:16px;
 </style>
 </head><body><main>
 <a class="back" href="/">← Football Live Duel</a>
-<div class="lang"><a href="#fr">Français</a><a href="#en">English</a></div>
+<div class="lang"><a href="#fr" data-l="fr">Français</a><a href="#en" data-l="en">English</a><a href="#es" data-l="es">Español</a></div>
 
 <section id="fr" lang="fr">
 <h1>Politique de confidentialité</h1>
-<p class="muted">Dernière mise à jour : 26 novembre 2026</p>
+<p class="muted">Dernière mise à jour : 28 novembre 2026</p>
+<p class="muted">Football Live Duel est une app indépendante, sans lien avec aucun club ni joueur.</p>
 
 <h2>Qui est responsable de vos données</h2>
 <p>Football Live Duel est édité par <b>Lukas von Kirchmann</b>, auto-entrepreneur (SIRET 919 038 729 00019), Clichy, France. Contact : <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a>.</p>
@@ -41,10 +43,11 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:16px;
 <tr><td>Nom de joueur, code ami, liste d'amis</td><td>Afficher votre carte joueur, vos amis et le classement</td><td>Jusqu'à la suppression du compte</td></tr>
 <tr><td>Statistiques de duels (victoires, séries, points) et historique des 30 derniers duels</td><td>Statistiques, badges et classement</td><td>Jusqu'à la suppression du compte</td></tr>
 <tr><td>Duels en ligne : choix des joueurs, power-ups, messages du chat et réactions</td><td>Faire fonctionner le duel entre deux téléphones</td><td>Effacés automatiquement après 3 jours</td></tr>
+<tr><td>Signalements du chat (les 30 derniers messages du duel)</td><td>Modération et sécurité des joueurs</td><td>Jusqu'à traitement, au plus 500 signalements gardés</td></tr>
 <tr><td>Code de connexion (chiffré)</td><td>Vérifier votre email</td><td>10 minutes</td></tr>
 <tr><td>Adresse IP et journaux techniques</td><td>Sécurité et limitation des abus</td><td>Quelques jours chez l'hébergeur</td></tr>
 </tbody></table>
-<p>La base légale est l'exécution du service que vous demandez (article 6.1.b du RGPD) et, pour la sécurité, notre intérêt légitime (article 6.1.f). Nous ne vendons pas vos données, nous n'affichons pas de publicité et nous n'utilisons pas de traceurs publicitaires. L'app garde aussi vos réglages (son, vibration) dans la mémoire de votre téléphone ; ce ne sont pas des cookies de suivi.</p>
+<p>La base légale est l'exécution du service que vous demandez (article 6.1.b du RGPD) et, pour la sécurité, notre intérêt légitime (article 6.1.f). Nous ne vendons pas vos données, nous n'affichons pas de publicité et nous n'utilisons pas de traceurs publicitaires. L'app garde aussi vos réglages (son, vibration, langue) et la liste des joueurs que vous avez bloqués dans la mémoire de votre téléphone ; ce ne sont pas des cookies de suivi.</p>
 <p>Votre nom de joueur et vos victoires sont visibles par vos amis et, si vous êtes dans le top 20, par tous les joueurs dans le classement. Votre email n'est jamais affiché aux autres joueurs.</p>
 
 <h2>Qui traite les données pour nous</h2>
@@ -57,7 +60,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:16px;
 <p>Certains de ces services sont aux États-Unis. Les transferts sont encadrés par le Data Privacy Framework UE–États-Unis ou par les clauses contractuelles types de la Commission européenne.</p>
 
 <h2>Vos droits</h2>
-<p>Vous pouvez accéder à vos données, les corriger, les exporter, vous opposer à leur traitement ou les supprimer. <b>Pour supprimer votre compte</b> : onglet Profil › « Delete my account ». Votre compte, vos amis, vos statistiques et votre email sont effacés tout de suite et pour de bon. Pour toute autre demande, écrivez à <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a> ; nous répondons sous un mois.</p>
+<p>Vous pouvez accéder à vos données, les corriger, les exporter, vous opposer à leur traitement ou les supprimer. <b>Pour supprimer votre compte</b> : onglet Réglages (ou Profil) › « Supprimer mon compte », puis « Supprimer définitivement ». Votre compte, vos amis, vos statistiques et votre email sont effacés tout de suite et pour de bon. Pour toute autre demande, écrivez à <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a> ; nous répondons sous un mois.</p>
 <p>Vous pouvez aussi déposer une réclamation auprès de la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
 
 <h2>Âge</h2>
@@ -69,7 +72,8 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:16px;
 
 <section id="en" lang="en">
 <h1>Privacy policy</h1>
-<p class="muted">Last updated: 26 November 2026</p>
+<p class="muted">Last updated: 28 November 2026</p>
+<p class="muted">Football Live Duel is an independent app. Not affiliated with any club or player.</p>
 
 <h2>Who is responsible for your data</h2>
 <p>Football Live Duel is published by <b>Lukas von Kirchmann</b>, a French sole trader (auto-entrepreneur, SIRET 919 038 729 00019), Clichy, France. Contact: <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a>.</p>
@@ -81,10 +85,11 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:16px;
 <tr><td>Player name, friend code, friends list</td><td>Show your player card, friends and rankings</td><td>Until you delete your account</td></tr>
 <tr><td>Duel stats (wins, streaks, points) and your last 30 duels</td><td>Stats, badges and rankings</td><td>Until you delete your account</td></tr>
 <tr><td>Online duels: picks, power-ups, chat messages and reactions</td><td>Run the duel between two phones</td><td>Deleted automatically after 3 days</td></tr>
+<tr><td>Chat reports (the duel's last 30 messages)</td><td>Moderation and player safety</td><td>Until handled, at most the latest 500 reports kept</td></tr>
 <tr><td>Sign-in code (encrypted)</td><td>Check your email</td><td>10 minutes</td></tr>
 <tr><td>IP address and technical logs</td><td>Security and abuse limits</td><td>A few days at the host</td></tr>
 </tbody></table>
-<p>The legal basis is providing the service you ask for (GDPR article 6.1.b) and, for security, our legitimate interest (article 6.1.f). We do not sell your data, show ads or use advertising trackers. The app also keeps your settings (sound, vibration) in your phone's storage; these are not tracking cookies.</p>
+<p>The legal basis is providing the service you ask for (GDPR article 6.1.b) and, for security, our legitimate interest (article 6.1.f). We do not sell your data, show ads or use advertising trackers. The app also keeps your settings (sound, vibration, language) and the list of players you blocked in your phone's storage; these are not tracking cookies.</p>
 <p>Your player name and wins are visible to your friends and, if you are in the top 20, to all players in the ranking. Your email is never shown to other players.</p>
 
 <h2>Who processes data for us</h2>
@@ -97,7 +102,7 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:16px;
 <p>Some of these services are in the USA. Transfers are covered by the EU–US Data Privacy Framework or the European Commission's standard contractual clauses.</p>
 
 <h2>Your rights</h2>
-<p>You can access, correct, export, object to or delete your data. <b>To delete your account</b>: Profile tab › "Delete my account". Your account, friends, stats and email are erased right away and for good. For anything else, email <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a>; we answer within one month.</p>
+<p>You can access, correct, export, object to or delete your data. <b>To delete your account</b>: Settings (or Profile) tab › "Delete my account", then "Delete for good". Your account, friends, stats and email are erased right away and for good. For anything else, email <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a>; we answer within one month.</p>
 <p>You can also complain to the French data protection authority, the CNIL (<a href="https://www.cnil.fr">cnil.fr</a>), or to the authority where you live.</p>
 
 <h2>Age</h2>
@@ -106,4 +111,59 @@ section{background:var(--panel);border:1px solid var(--line);border-radius:16px;
 <h2>Changes</h2>
 <p>If this policy changes, the date at the top will be updated. For a big change, we will tell you in the app.</p>
 </section>
+
+<section id="es" lang="es">
+<h1>Política de privacidad</h1>
+<p class="muted">Última actualización: 28 de noviembre de 2026</p>
+<p class="muted">Football Live Duel es una app independiente, sin relación con ningún club ni jugador.</p>
+
+<h2>Quién es responsable de tus datos</h2>
+<p>Football Live Duel lo publica <b>Lukas von Kirchmann</b>, trabajador autónomo en Francia (auto-entrepreneur, SIRET 919 038 729 00019), Clichy, Francia. Contacto: <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a>.</p>
+
+<h2>Qué datos guardamos y por qué</h2>
+<table><thead><tr><th>Dato</th><th>Para qué</th><th>Cuánto tiempo</th></tr></thead><tbody>
+<tr><td>Dirección de email</td><td>Iniciar sesión con un código y encontrar tu cuenta en otro móvil</td><td>Hasta que borres tu cuenta</td></tr>
+<tr><td>Identificador de Google (si usas «Continuar con Google»)</td><td>Iniciar sesión</td><td>Hasta que borres tu cuenta</td></tr>
+<tr><td>Nombre de jugador, código de amigo, lista de amigos</td><td>Mostrar tu ficha de jugador, tus amigos y el ranking</td><td>Hasta que borres tu cuenta</td></tr>
+<tr><td>Estadísticas de duelos (victorias, rachas, puntos) y tus últimos 30 duelos</td><td>Estadísticas, insignias y ranking</td><td>Hasta que borres tu cuenta</td></tr>
+<tr><td>Duelos online: elecciones de jugadores, poderes, mensajes del chat y reacciones</td><td>Hacer funcionar el duelo entre dos móviles</td><td>Se borran automáticamente a los 3 días</td></tr>
+<tr><td>Denuncias del chat (los últimos 30 mensajes del duelo)</td><td>Moderación y seguridad de los jugadores</td><td>Hasta su revisión; se guardan como máximo las 500 más recientes</td></tr>
+<tr><td>Código de inicio de sesión (cifrado)</td><td>Comprobar tu email</td><td>10 minutos</td></tr>
+<tr><td>Dirección IP y registros técnicos</td><td>Seguridad y límites contra abusos</td><td>Unos días en el proveedor de alojamiento</td></tr>
+</tbody></table>
+<p>La base legal es prestarte el servicio que pides (artículo 6.1.b del RGPD) y, para la seguridad, nuestro interés legítimo (artículo 6.1.f). No vendemos tus datos, no mostramos publicidad y no usamos rastreadores publicitarios. La app también guarda tus ajustes (sonido, vibración, idioma) y la lista de jugadores que has bloqueado en la memoria de tu móvil; no son cookies de seguimiento.</p>
+<p>Tu nombre de jugador y tus victorias los ven tus amigos y, si estás en el top 20, todos los jugadores en el ranking. Tu email nunca se muestra a otros jugadores.</p>
+
+<h2>Quién trata los datos por nosotros</h2>
+<ul>
+<li><b>Vercel Inc.</b> (EE. UU.): aloja la web y el servidor.</li>
+<li><b>Upstash</b>: la base de datos de cuentas, amigos y duelos.</li>
+<li><b>Google</b>: envía los emails de inicio de sesión (Gmail) y, si lo eliges, el inicio de sesión con Google.</li>
+<li><b>API-Football</b>: proporciona los datos de los partidos. No recibe ningún dato personal.</li>
+</ul>
+<p>Algunos de estos servicios están en EE. UU. Las transferencias están cubiertas por el Marco de Privacidad de Datos UE–EE. UU. o por las cláusulas contractuales tipo de la Comisión Europea.</p>
+
+<h2>Tus derechos</h2>
+<p>Puedes acceder a tus datos, corregirlos, exportarlos, oponerte a su tratamiento o borrarlos. <b>Para borrar tu cuenta</b>: pestaña Ajustes (o Perfil) › «Borrar mi cuenta» y luego «Borrar para siempre». Tu cuenta, tus amigos, tus estadísticas y tu email se borran al instante y para siempre. Para cualquier otra cosa, escribe a <a href="mailto:liveduelfootball@gmail.com">liveduelfootball@gmail.com</a>; respondemos en un plazo de un mes.</p>
+<p>También puedes reclamar ante la autoridad francesa de protección de datos, la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>), o ante la autoridad de tu país (en España, la AEPD).</p>
+
+<h2>Edad</h2>
+<p>La app es para personas de 15 años o más. Los más jóvenes necesitan el permiso de un padre o madre.</p>
+
+<h2>Cambios</h2>
+<p>Si esta política cambia, se actualizará la fecha de arriba. Si el cambio es importante, te avisaremos en la app.</p>
+</section>
+<script>
+// Show the policy in the app's language (Settings), or the one picked here
+(function(){
+  var ok={fr:1,en:1,es:1},h=location.hash.slice(1),l=null;
+  try{l=JSON.parse(localStorage.getItem('fld.lang'))}catch(e){}
+  if(!ok[l])l=(navigator.language||'en').slice(0,2).toLowerCase();
+  function show(x){if(!ok[x])x='en';['fr','en','es'].forEach(function(k){document.getElementById(k).hidden=k!==x});
+    document.documentElement.lang=x;document.querySelectorAll('.lang a').forEach(function(a){a.setAttribute('aria-current',a.dataset.l===x?'true':'false')});
+    document.title={fr:'Politique de confidentialité',en:'Privacy policy',es:'Política de privacidad'}[x]+' · Football Live Duel'}
+  show(ok[h]?h:l);
+  addEventListener('hashchange',function(){var x=location.hash.slice(1);if(ok[x]){show(x);scrollTo(0,0)}});
+})();
+</script>
 </main></body></html>

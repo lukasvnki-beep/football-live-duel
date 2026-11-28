@@ -80,6 +80,8 @@ function view(d, slot) {
   const both = d.p.every(p => p && p.ready);
   const players = d.p.map((p, i) => p && {
     name: p.name, ready: !!p.ready,
+    // Stable, anonymous key for this player's profile so a phone can block them across duels (never the real id)
+    bk: p.pid ? crypto.createHash('sha256').update('blk:' + p.pid).digest('hex').slice(0, 16) : null,
     picks: (both || i === slot) ? p.picks || [] : [],
     players: (both || i === slot) ? p.players || [] : [],
     dare: (both || i === slot) ? p.dare || '' : '',

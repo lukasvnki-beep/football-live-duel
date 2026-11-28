@@ -564,6 +564,24 @@ Coming soon|Bientôt|Próximamente
 Manage premium|Gérer premium|Gestionar premium
 Sign in below to keep your plan on every phone.|Connecte-toi ci-dessous pour garder ton offre sur chaque téléphone.|Inicia sesión abajo para mantener tu plan en cada móvil.
 Your plan|Ton offre|Tu plan
+Block|Bloquer|Bloquear
+Unblock|Débloquer|Desbloquear
+Block this player|Bloquer ce joueur|Bloquear a este jugador
+Unblock this player|Débloquer ce joueur|Desbloquear a este jugador
+Unblocked|Débloqué|Desbloqueado
+You blocked|Tu as bloqué|Has bloqueado a
+You won't see their messages, in this duel or later ones.|Tu ne verras plus ses messages, dans ce duel ni dans les suivants.|No verás sus mensajes, ni en este duelo ni en los siguientes.
+You won't see their messages.|Tu ne verras plus ses messages.|No verás sus mensajes.
+Thanks. We got your report and blocked|Merci. On a reçu ton signalement et bloqué|Gracias. Hemos recibido tu denuncia y bloqueado a
+Blocked players|Joueurs bloqués|Jugadores bloqueados
+You don't see their chat messages.|Tu ne vois pas leurs messages dans le chat.|No ves sus mensajes en el chat.
+Delete your account?|Supprimer ton compte ?|¿Borrar tu cuenta?
+This erases your account, email, friends, stats, ranking and duel history, on every phone. It can't be undone.|Cela efface ton compte, ton email, tes amis, tes stats, ton classement et ton historique de duels, sur tous tes téléphones. C'est définitif.|Esto borra tu cuenta, tu email, tus amigos, tus estadísticas, tu ranking y tu historial de duelos, en todos tus móviles. No se puede deshacer.
+Delete for good|Supprimer définitivement|Borrar para siempre
+Deleting…|Suppression…|Borrando…
+Erase your account and all its data, on every phone.|Efface ton compte et toutes ses données, sur tous tes téléphones.|Borra tu cuenta y todos sus datos, en todos tus móviles.
+Erase your player profile and all data saved on this phone.|Efface ton profil joueur et toutes les données de ce téléphone.|Borra tu perfil de jugador y todos los datos de este móvil.
+Not affiliated with any club or player.|Sans lien avec aucun club ni joueur.|Sin relación con ningún club ni jugador.
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
