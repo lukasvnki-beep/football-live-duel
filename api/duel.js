@@ -289,7 +289,7 @@ export default async function handler(req, res) {
       const base = {};
       for (const [id, st] of Object.entries(s.base || {})) {
         if (!ids.has(id) || !st || typeof st !== 'object') continue;
-        const o = {}; for (const key of ['goals', 'assists', 'yellow', 'red', 'tackles', 'interceptions', 'shotsOn', 'shotsOff', 'keyPasses', 'dribbles', 'duelsWon', 'foulsDrawn', 'penWon', 'penMissed', 'penSaved', 'saves', 'fouls', 'passes', 'passFail', 'minutes']) o[key] = num(st[key]);
+        const o = {}; for (const key of ['goals', 'assists', 'yellow', 'red', 'tackles', 'interceptions', 'shotsOn', 'shotsOff', 'keyPasses', 'dribbles', 'duelsWon', 'foulsDrawn', 'penWon', 'penMissed', 'penSaved', 'saves', 'fouls', 'passes', 'passFail', 'minutes', 'blocks', 'offsides', 'dribbleFail', 'dribbledPast', 'conceded', 'penCommitted']) o[key] = num(st[key]);
         base[id] = o;
       }
       const start = { el: Math.max(0, Math.min(130, Number(s.el) || 0)), keys: (Array.isArray(s.keys) ? s.keys : []).slice(0, 200).map(x => clean(x, 60)), base };
@@ -311,10 +311,21 @@ export default async function handler(req, res) {
       if (['double', 'passer', 'wall', 'shot'].includes(type)) { if (!okId(b.target)) return res.status(400).json({ error: 'Invalid player.' }); p.target = b.target; }
       if (type === 'swap') {
         if (!okId(b.out) || !okId(b.in) || b.out === b.in) return res.status(400).json({ error: 'Invalid player.' });
-        Object.assign(p, { k: b.k === 1 ? 1 : 0, out: b.out, in: b.in, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn),
+        Object.assign(p, { k: b.k === 1 ? 1 : 0, out: b.out, in: b.in, pend: b.pend === true, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn),
           pl: b.pl && typeof b.pl === 'object' ? { id: b.in, team: clean(b.pl.team, 12), name: clean(b.pl.name, 60), pos: clean(b.pl.pos, 4), num: clean(b.pl.num, 3) } : null });
       }
       await redis([['RPUSH', k + ':powers', JSON.stringify(p)], ['EXPIRE', k + ':powers', String(TTL)]]);
+    } else if (b.action === 'swapsnap') {
+      // A trade starts 3 match minutes after it is made (stats arrive late). The first phone that reaches
+      // that minute sends the starting stats; later sends are ignored so both phones use the same numbers.
+      const owner = Number(b.owner);
+      const idx = d.powers.findIndex(p => p.type === 'swap' && p.owner === owner && p.pend);
+      if (idx >= 0) {
+        const num = v => Math.max(0, Math.min(999, Math.floor(Number(v) || 0)));
+        const snap = o => { const r = {}; if (o && typeof o === 'object') for (const [k2, v] of Object.entries(o).slice(0, 40)) if (/^[a-zA-Z]{1,16}$/.test(k2)) r[k2] = num(v); return r; };
+        const p = { ...d.powers[idx], pend: false, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn), lbl2: clean(b.lbl2, 8) };
+        await redis([['LSET', k + ':powers', String(idx), JSON.stringify(p)]]);
+      }
     } else if (b.action === 'pen') {
       const other = d.p[1 - slot];
       if (!me.ready || !other || !other.ready) return res.status(409).json({ error: 'The duel has not started.' });
