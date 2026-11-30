@@ -12,6 +12,22 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Match feed|Fil du match|Directo
+All players|Tous les joueurs|Todos los jugadores
+📋 Points|📋 Points|📋 Puntos
+All players of the match, ranked by live points. Tap one to see the details.|Tous les joueurs du match, classés par points en direct. Touche un joueur pour voir le détail.|Todos los jugadores del partido, ordenados por puntos en directo. Toca uno para ver el detalle.
+Players show up here once the match has started.|Les joueurs apparaissent ici dès que le match a commencé.|Los jugadores aparecen aquí cuando empieza el partido.
+held by|joué par|de
+No actions yet|Aucune action pour l’instant|Aún no hay acciones
+Total|Total|Total
+Match points before power-ups and ×2 bonuses.|Points du match avant bonus et ×2.|Puntos del partido antes de poderes y ×2.
+new actions since the last update|nouvelles actions depuis la dernière mise à jour|nuevas acciones desde la última actualización
+each|chacune|cada una
+Counted in the duel|Compté dans le duel|Cuenta en el duelo
+Active power-ups are added on the player's card.|Les bonus actifs s’ajoutent sur la carte du joueur.|Los poderes activos se suman en la tarjeta del jugador.
+The new player scores from|Le nouveau joueur marque des points à partir de|El nuevo jugador puntúa desde
+comes in at|entre à|entra en el
+Paused: card, penalty or VAR just now|En pause : carton, penalty ou VAR à l’instant|En pausa: tarjeta, penalti o VAR ahora mismo
 Play|Jouer|Jugar
 ⚽ Penalty shootout|⚽ Tirs au but|⚽ Penaltis
 ⚽ Half-time penalty shootout|⚽ Tirs au but de la mi-temps|⚽ Penaltis del descanso
@@ -204,6 +220,7 @@ Take|Sortir|Saca a
 out. Points he already earned stay; the new player only scores from now. One swap per match.|. Ses points déjà gagnés restent ; le nouveau joueur marque à partir de maintenant. Un échange par match.|. Sus puntos ya ganados se quedan; el nuevo jugador puntúa desde ahora. Un cambio por partido.
 ⇄ Swap a player|⇄ Échanger un joueur|⇄ Cambiar un jugador
 out. Points already earned stay; the new player only scores from now. One trade per match, and you keep seeing what|. Les points déjà gagnés restent ; le nouveau joueur marque à partir de maintenant. Un seul échange par match, et tu continues de voir ce que|. Los puntos ya ganados se quedan; el nuevo jugador puntúa desde ahora. Un cambio por partido, y sigues viendo lo que
+out. Points already earned stay. The trade starts in 3 match minutes (the data arrives late), and the new player only scores after that. One trade per match, and you keep seeing what|. Les points déjà gagnés restent. L’échange commence 3 minutes de match plus tard (les données arrivent en retard), et le nouveau joueur ne marque qu’après. Un seul échange par match, et tu continues de voir ce que|. Los puntos ya ganados se quedan. El cambio empieza 3 minutos de partido después (los datos llegan con retraso), y el nuevo jugador solo puntúa a partir de ahí. Un solo cambio por partido, y sigues viendo lo que
 scores after.|marque ensuite.|puntúa después.
 ⇄ Trade a player|⇄ Échanger un joueur|⇄ Cambiar un jugador
 Trade|Échanger|Cambiar

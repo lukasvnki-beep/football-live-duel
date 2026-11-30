@@ -297,6 +297,12 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .tr .c .who{color:var(--muted);font-size:.72rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tr .pt{font-weight:800;font-variant-numeric:tabular-nums}
 .tr .pt.p{color:var(--accent)}.tr .pt.n{color:var(--red)}
+.tr[data-fi]{cursor:pointer}.tr[data-fi]:active{opacity:.7}
+.ftabs{display:flex;gap:6px}.ftabs button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}.ftabs button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.aprow{display:grid;grid-template-columns:24px 40px 1fr auto;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;cursor:pointer;width:100%;text-align:left;color:inherit;font:inherit}
+.aprow .rk{color:var(--muted);font-weight:700;font-size:.8rem;text-align:center}.aprow .tn{min-width:0}.aprow .tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aprow .tn small{color:var(--muted)}
+.aprow .ap{font-family:var(--display);font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}.aprow .ap.p{color:var(--accent)}.aprow .ap.n{color:var(--red)}
+.dlist{display:flex;flex-direction:column;gap:4px}.dlist div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:5px 0;font-size:.9rem}.dlist .pos{color:var(--accent);font-weight:700}.dlist .neg{color:var(--red);font-weight:700}.dlist .tot{font-weight:800;border-bottom:0}
 .tr.neu .mc{border-color:var(--line);color:var(--muted)}
 .tr.neu .c.mid{grid-column:1/-1;text-align:center;color:var(--muted);font-size:.74rem;background:var(--bg);position:relative;z-index:1;justify-self:center;padding:2px 8px;border-radius:8px;margin-top:-4px}
 .tr.void{opacity:.65}
@@ -1138,6 +1144,7 @@ function duelPanel(live){
         const pr=rows.filter(r=>r.id!==id);if(pr.length){const last=pr[pr.length-1];const w=last.endHow==='swap'?(S.swaps||[]).find(x=>x.owner===i&&x.out===last.id):null;
           prev=w?`⇄ <span>Traded</span> <b data-noi18n>${esc(PL[last.id].name)}</b> <span data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(w,t))}</span> <span>since</span> ${esc(last.to||'')}`:`${'Subbed'} for ${esc(PL[last.id].name)} ${esc(last.to||'')}`}}
       const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(live&&boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
+      const pw=live&&(S.swaps||[]).find(x=>x.owner===i&&x.k===k&&x.pend);if(pw)prev=`⇄ <b data-noi18n>${esc(PL[pw.in].name)}</b> <span>comes in at</span> ${pw.from}′`;
       const o=off.has(id);
       return `<div class="sc ${cap?'cap':''} ${o?'off':''}">${cap?'<span class="cb" title="Captain ×1.5">C</span>':''}${shirt(id)}
         <b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
@@ -1154,11 +1161,12 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
   const slot=(i,k)=>{const id=current(i)[k];if(!id)return null;const rows=sc[i].rows.filter(r=>r.k===k),ids=[...new Set(rows.map(r=>r.id))];
     const v=rows.reduce((x,r)=>x+r.pts,0)+ids.reduce((x,pid)=>x+sc[i].adjOf(pid),0);
     const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
-    const w=(S.swaps||[]).find(x=>x.owner===i&&x.k===k);return {id,v,tags,w}};
+    const w=(S.swaps||[]).filter(x=>x.owner===i&&x.k===k).pop();return {id,v,tags,w}};
   const card=(i,k)=>{const x=slot(i,k);if(!x)return '';const p=PL[x.id],o=off.has(x.id),me=i===L;
     return `<div class="obig ${o?'off':''}">${shirt(x.id)}<b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
       <div class="opts num">${n(x.v)} <small>PTS</small></div>${x.tags?`<div class="tags">${x.tags}</div>`:''}
-      ${x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`
+      ${x.w&&x.w.pend?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.in].name)}</b> <span>comes in at</span> <b class="num" data-noi18n>${x.w.from}′</b></div>`
+        :x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`
         :me&&!E.final?`<button class="tradebtn" data-swap="${L}:${k}" ${ok&&!swapUsed(L)?'':'disabled'}>${swapUsed(L)?'Trade used':'Trade'}</button>`:''}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
   const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><small>${esc(pname(i))}</small><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
@@ -1189,7 +1197,8 @@ function swapSheet(owner,k){
   const out=current(owner)[k],pool=swapPool(owner);
   const E=S.eng,pp=E?E.tally().pp:{},n=v=>v<0?'−'+(-v):v;
   const list=pool.slice().sort((a,b)=>(pp[b]||0)-(pp[a]||0));
-  return `<p class="small muted" style="margin:0">Take <b>${esc(PL[out].name)}</b> out. Points already earned stay; the new player only scores from now. One trade per match, and you keep seeing what <b>${esc(PL[out].name)}</b> scores after.</p>
+  const tb=E?tradeBlock(E):'';if(tb)return `<p class="note" style="margin:0">⏸ ${tb}</p>`;
+  return `<p class="small muted" style="margin:0">Take <b>${esc(PL[out].name)}</b> out. Points already earned stay. The trade starts in ${TR_DELAY} match minutes (the data arrives late), and the new player only scores after that. One trade per match, and you keep seeing what <b>${esc(PL[out].name)}</b> scores after.</p>
     <div class="trlist">${list.map(id=>{const v=pp[id]||0;return `<div class="trow"><span class="tp ${v>0?'p':v<0?'n':''}"><i>${v>0?'↗':v<0?'↘':'→'}</i><b class="num">${n(v)}</b><small>pts</small></span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}</small></span><button class="selbtn" data-swin="${id}">Select</button></div>`}).join('')||'<p class="muted small">No players available.</p>'}</div>`;
 }
 function openSheet(kind,arg){S.sheet={kind,...(arg||{})};const E=S.eng;if(E&&(E.kind==='sim'||E.replay)&&!S.paused){S.paused=true;S.pwPaused=true}drawSheet()}
@@ -1205,7 +1214,8 @@ function drawSheet(){
       if(b.dataset.pwt){const pk=S.pwPick;activatePower(pk.owner,pk.type,b.dataset.pwt);buzz(40);closeSheet();return}
       if(b.dataset.pwx){S.pwPick=null;drawSheet();return}
       if(b.dataset.swin){doSwap(S.sheet.owner,S.sheet.k,b.dataset.swin);closeSheet();return}}}
-  const sw=S.sheet.kind==='swap',pt=S.sheet.kind==='pts';
+  const sw=S.sheet.kind==='swap',pt=S.sheet.kind==='pts',ed=S.sheet.kind==='ev',pd=S.sheet.kind==='pl';
+  if(ed||pd){const [h,b]=ed?evDetail(S.sheet.e):plDetail(S.sheet.id);setHTML(sh,`<div class="hd"><h3>${h}</h3><button class="x" data-close="1">Close</button></div>${b}`);return}
   setHTML(sh,`<div class="hd"><h3>${pt?'📋 Points table':sw?'⇄ Trade a player':'⚡ Power-ups'}</h3><button class="x" data-close="1">Close</button></div>${pt?`<div class="rules">${ptsTableHtml()}</div>`:sw?swapSheet(S.sheet.owner,S.sheet.k):powersSheet()}`);
 }
 
@@ -1223,10 +1233,15 @@ const POWER={double:{dur:10,label:'Double Points',icon:'⚡',desc:'×2 on one pl
 // Lukas (Nov 27): 2 power-ups per match. A power-up starts 3 match minutes after you tap it, and can't be tapped
 // within 3 minutes of a card or VAR check. The data arrives after the action, so this stops using one just before a penalty or free kick.
 const PW_MAX=2,PW_DELAY=3,PW_QUIET=3;
+const quietNow=E=>{const now=nowMin(E);return E.shown().some(e=>(['yellow','second','red','var','varinfo','miss'].includes(e.type)||(e.type==='goal'&&e.pen))&&now-(e.el||0)<PW_QUIET)};
+// Lukas (Nov 30): a trade can't be made within 3 min of a card, penalty or VAR, and it starts 3 match minutes after tapping,
+// because the data arrives late (otherwise you could trade for a player who just scored a shot you saw on TV).
+const TR_DELAY=3;
+function tradeBlock(E){if(!inPlay(E))return 'Wait for play';if(quietNow(E))return 'Paused: card, penalty or VAR just now';return ''}
 const pwCount=i=>S.powers.filter(p=>p.owner===i&&POWER[p.type]).length;
 function pwBlock(i,E){if(!E)return 'Wait for play';if(inF10(E)||nowMatchMin(E)+PW_DELAY>=F10)return 'Locked in the final 10′';
   if(pwCount(i)>=PW_MAX)return `You used your ${PW_MAX} power-ups`;if(!inPlay(E))return 'Wait for play';
-  const now=nowMin(E);if(E.shown().some(e=>['yellow','second','red','var','varinfo','miss'].includes(e.type)&&now-(e.el||0)<PW_QUIET))return 'Paused: card or VAR just now';return ''}
+  if(quietNow(E))return 'Paused: card or VAR just now';return ''}
 const isBoost=t=>!!(POWER[t]&&POWER[t].m);
 // Points of one event for player id that belong to a group (pass / def / shot). Goals count for 'shot', assists for 'pass'.
 function catPts(e,id,cat){
@@ -1261,7 +1276,7 @@ function activatePower(owner,type,target){
   else if(E.kind==='real'&&!E.replay)saveActive();
 }
 function rebuildPwFeed(){const blk=blockedNegs();S.pwFeed=[...S.powers.map(p=>({ord:p.ord,el:p.from,lbl:p.lbl,type:'power',owner:p.owner,ptype:p.type,player:p.target,blocked:blk.has(p),team:PL[p.target]?PL[p.target].team:'',pts:{}})),
-  ...S.swaps.map(w=>({ord:w.ord,el:w.from,lbl:w.lbl,type:'swap',owner:w.owner,player:w.in,out:w.out,team:PL[w.in]?PL[w.in].team:'',pts:{}}))]}
+  ...S.swaps.map(w=>({ord:w.ord,el:w.from,lbl:w.lbl,type:'swap',owner:w.owner,player:w.in,out:w.out,pend:w.pend,from:w.from,team:PL[w.in]?PL[w.in].team:'',pts:{}}))]}
 // A Shield blocks the first Negative Points the rival uses on you within 15 minutes of turning it on
 function blockedNegs(){const out=new Set(),used=new Set();
   S.powers.filter(p=>p.type==='neg').sort((a,b)=>a.ord-b.ord).forEach(n=>{
@@ -1397,7 +1412,7 @@ function segsOf(i){
       onPitch.delete(out);onPitch.add(inn);
       const k=cur.findIndex(x=>x.id===out);if(k<0||cur.some(x=>x.id===inn))return;
       const old=cur[k];old.to=e.lbl;old.endHow='sub';const n={id:inn,k,how:'sub',fromLbl:e.lbl,prev:old.id};segs.push(n);cur[k]=n}
-    else{const w=c.sw,old=cur[w.k];if(!old||old.id!==w.out)return;
+    else{const w=c.sw,old=cur[w.k];if(w.pend||!old||old.id!==w.out)return;
       old.to=w.lbl;old.endHow='swap';old.endKeys=new Set(w.keys);old.endSnap=w.snapOut;old.swapAt=w.from;
       const n={id:w.in,k:w.k,how:'swap',fromLbl:w.lbl,prev:old.id,startKeys:new Set(w.keys),startSnap:w.snapIn,swapAt:w.from};segs.push(n);cur[w.k]=n}
   });
@@ -1431,21 +1446,34 @@ function sideEvPts(i,e){if(!e.pts)return 0;return segsOf(i).reduce((x,g)=>x+(e.p
 function ghostPts(w,t){const E=S.eng;if(!E||!w)return 0;return segPts({id:w.out,startKeys:new Set(w.keys),startSnap:w.snapOut,swapAt:w.from},t||E.tally())}
 function swapUsed(i){return (S.swaps||[]).some(w=>w.owner===i)}
 function doSwap(owner,k,inId){
-  const E=S.eng;if(!inPlay(E)||swapUsed(owner))return;
+  const E=S.eng;if(tradeBlock(E)||swapUsed(owner))return;
   const out=current(owner)[k];if(!out||out===inId)return;
-  const shown=E.shown();const from=nowMin(E);
-  const ord=Math.max(from,...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0002;
-  const cp=o=>o?{...o}:{};
-  const w={owner,type:'swap',k,out,in:inId,from,ord,lbl:E.clock().min,keys:shown.filter(e=>e.type!=='stats'||E.kind==='sim').map(evKey),snapOut:cp(E.stats&&E.stats[out]),snapIn:cp(E.stats&&E.stats[inId])};
+  const shown=E.shown();const now=nowMin(E),from=now+TR_DELAY;
+  const ord=Math.max(now,...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0002;
+  // Pending until 'from': the old player keeps scoring, then both are frozen/started from the stats seen at that moment
+  const w={owner,type:'swap',k,out,in:inId,from,ord,lbl:E.clock().min,pend:true,keys:[],snapOut:{},snapIn:{}};
   S.swaps.push(w);rebuildPwFeed();
-  if(S.mode==='online'){const pl=PL[inId];onlinePost({action:'power',type:'swap',k,out,in:inId,from,ord,lbl:w.lbl,keys:w.keys,snapOut:w.snapOut,snapIn:w.snapIn,pl:{team:pl.team,name:pl.name,pos:pl.pos,num:pl.num!=null?String(pl.num):''}})
+  if(S.mode==='online'){const pl=PL[inId];onlinePost({action:'power',type:'swap',k,out,in:inId,from,ord,lbl:w.lbl,pend:true,pl:{team:pl.team,name:pl.name,pos:pl.pos,num:pl.num!=null?String(pl.num):''}})
     .catch(e=>{S.swaps=S.swaps.filter(x=>x!==w);rebuildPwFeed();toast(e.message);updateLive()})}
   else if(E.kind==='real'&&!E.replay)saveActive();
+}
+// A pending trade starts once the match clock reaches its start minute (or the match ends)
+function activateSwaps(){
+  const E=S.eng;if(!E||!E.shown||!(S.swaps||[]).length)return;
+  if(E.kind==='real'&&!E.data)return;
+  const now=nowMin(E);let ch=false;
+  (S.swaps||[]).forEach(w=>{if(!w.pend||(now<w.from&&!E.final))return;
+    if(S.mode==='online'&&w.postedAt&&Date.now()-w.postedAt<20000)return;
+    const cp=o=>o?{...o}:{};const keys=E.shown().filter(e=>e.type!=='stats'||E.kind==='sim').map(evKey);
+    const snap={keys,snapOut:cp(E.stats&&E.stats[w.out]),snapIn:cp(E.stats&&E.stats[w.in]),lbl2:E.clock().min};
+    if(S.mode==='online'){w.postedAt=Date.now();onlinePost({action:'swapsnap',owner:w.owner,...snap}).then(()=>{if(S.view==='live')updateLive()}).catch(()=>{});return}
+    Object.assign(w,snap,{pend:false});ch=true});
+  if(ch){rebuildPwFeed();if(E.kind==='real'&&!E.replay)saveActive()}
 }
 // Players who can come in with a swap: on the pitch right now when lineups are known
 function swapPool(owner){
   // Nobody can take a player another duelist already has (same rule as the draft)
-  const f=S.fixture,E=S.eng,mine=new Set(ALL().flatMap(j=>current(j)));
+  const f=S.fixture,E=S.eng,mine=new Set([...ALL().flatMap(j=>current(j)),...(S.swaps||[]).filter(w=>w.pend).map(w=>w.in)]);
   const all=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>!mine.has(id)&&!(E.sentOff&&E.sentOff.has(id)));
   const starters=new Set(all.filter(id=>PL[id].starter));
   const ord={FWD:0,MID:1,DEF:2,GK:3,'':4},sorted=l=>l.sort((a,b)=>(PL[a].team===PL[b].team?0:PL[a].team===f.home?-1:1)||(ord[PL[a].pos]??4)-(ord[PL[b].pos]??4));
@@ -1984,7 +2012,7 @@ function realEngine(f,replay,start){
     schedule(){
       clearTimeout(E.pollT);if(E.done){finishDuel();return}
       const low=S.left!=null&&S.left<300,vlow=S.left!=null&&S.left<120; // free plan: stretch requests so one full match fits in a day
-      const wait=E.status==='HT'?(vlow?300000:180000):LIVE.has(E.status)?(S.left!=null&&S.left<60?180000:vlow?150000:low?90000:60000):(E.status==='NS'||E.status==='TBD')?Math.min(300000,Math.max(60000,new Date(f.kickoff)-Date.now())):120000;
+      const wait=E.status==='HT'?(vlow?300000:60000):LIVE.has(E.status)?(S.left!=null&&S.left<60?180000:vlow?150000:low?90000:30000):(E.status==='NS'||E.status==='TBD')?Math.min(300000,Math.max(60000,new Date(f.kickoff)-Date.now())):120000;
       const w2=S.preview?Math.min(wait,20000):wait;E.nextAt=Date.now()+w2;
       E.pollT=setTimeout(async()=>{await E.fetch();if(S.view==='live')updateLive();E.schedule()},w2);
     },
@@ -1993,7 +2021,7 @@ function realEngine(f,replay,start){
   };
   return E;
 }
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.eng&&S.eng.kind==='real'&&!S.eng.replay&&!S.eng.done&&S.view==='live'&&(!S.eng.lastFetch||Date.now()-S.eng.lastFetch>50000))S.eng.refresh()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.eng&&S.eng.kind==='real'&&!S.eng.replay&&!S.eng.done&&S.view==='live'&&(!S.eng.lastFetch||Date.now()-S.eng.lastFetch>25000))S.eng.refresh()});
 
 // ================= Timer for sim + replay =================
 function startTimer(){stopTimer();S.timer=setInterval(tick,1000/S.speed)}
@@ -2060,7 +2088,7 @@ function viewLive(){
       <button class="ctl" id="skip">Full time</button></div>`
     :`<div class="livebar"><span id="fresh">Loading…</span><button class="ctl" id="refresh">Refresh now</button></div>`}
     <div id="errbox"></div>
-    <div class="section-title"><h2 style="font-size:1.2rem">Match feed</h2><button class="linkbtn" id="ptsopen" style="padding:4px 0">📋 Points table</button></div>
+    <div class="section-title"><div class="ftabs" role="group"><button id="tabfeed" aria-pressed="${S.ftab!=='all'}">Match feed</button><button id="taball" aria-pressed="${S.ftab==='all'}">All players</button></div><button class="linkbtn" id="ptsopen" style="padding:4px 0">📋 Points</button></div>
     <div class="tl" id="feed"></div>
   </section>`;
   document.getElementById('back').onclick=()=>{stopTimer();closeSheet();if(E.kind==='real'&&!E.replay){E.stop()}go('home')};
@@ -2069,11 +2097,61 @@ function viewLive(){
     app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;app.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));startTimer()});
     document.getElementById('skip').onclick=()=>{if(E.kind==='real'&&!E.data)return;closeSheet();finishDuel()};
   }else document.getElementById('refresh').onclick=()=>E.refresh();
-  app.onclick=ev=>{if(S.view!=='live')return;const b=ev.target.closest('button');if(!b||b.disabled)return;
+  app.onclick=ev=>{if(S.view!=='live')return;
+    const fr=ev.target.closest('[data-fi]');if(fr&&!ev.target.closest('button')){const e=(S.feedEv||[])[+fr.dataset.fi];if(e)openSheet('ev',{e});return}
+    const b=ev.target.closest('button');if(!b||b.disabled)return;
+    if(b.id==='tabfeed'||b.id==='taball'){S.ftab=b.id==='taball'?'all':'feed';document.getElementById('tabfeed').setAttribute('aria-pressed',S.ftab!=='all');document.getElementById('taball').setAttribute('aria-pressed',S.ftab==='all');updateLive();return}
+    if(b.dataset.apl){openSheet('pl',{id:b.dataset.apl});return}
     if(b.id==='pwopen')openSheet('pw');
     else if(b.id==='ptsopen')openSheet('pts');
     else if(b.dataset.swap){const [o,k]=b.dataset.swap.split(':').map(Number);openSheet('swap',{owner:o,k})}};
   updateLive();
+}
+// Full detail of one feed line (tap a line in the feed)
+const nsign=v=>v>0?'+'+v:v<0?'−'+(-v):'0';
+const dRow=(l,v)=>`<div><span>${l}</span><span class="${v>0?'pos':v<0?'neg':''}">${nsign(v)}</span></div>`;
+function evDetail(e){
+  const nm=id=>id&&PL[id]?esc(PL[id].name):'Unknown player';const min=esc(String(e.lbl||'').replace('′',''))+'′';
+  let body='';
+  if(e.type==='stats'&&e.d){
+    body+=`<p class="small muted" style="margin:0"><b>${nm(e.player)}</b> · <span>new actions since the last update</span></p><div class="dlist">`+
+      STATDEF.filter(([k])=>e.d[k]).map(([k,one,many,p])=>dRow(`${e.d[k]>0?'+':''}${e.d[k]} ${Math.abs(e.d[k])===1?one:many} <small class="muted">(${nsign(p)} <span>each</span>)</small>`,e.d[k]*p)).join('')+
+      dRow('<b>Total</b>',e.pts[e.player]||0).replace('<div>','<div class="tot">')+'</div>';
+  }else if(e.type==='power'){const P=POWER[e.ptype];body+=`<p style="margin:0"><b>${esc(pname(e.owner))}</b> · ${P.icon} ${P.label}${e.player?' · '+nm(e.player):''}</p><p class="small muted" style="margin:0">${P.long}. ${P.dur} min.</p>`}
+  else if(e.type==='swap'){body+=`<p style="margin:0"><b>${esc(pname(e.owner))}</b>: ${nm(e.out)} → ${nm(e.player)}</p><p class="small muted" style="margin:0"><span>The new player scores from</span> ${e.from}′.</p>`}
+  else{body+=`<p style="margin:0">${evText(e)}</p>`;const ks=Object.keys(e.pts||{});if(ks.length)body+='<div class="dlist">'+ks.map(id=>dRow(nm(id),e.pts[id])).join('')+'</div>'}
+  if(e.type!=='power'&&e.type!=='swap'){const sides=ALL().map(i=>{const b=sideEvPts(i,e);if(!b)return '';const m=evMult(i,e);return dRow(`${esc(pname(i))}${m>1?' (×'+m+')':''}`,b*m)}).join('');
+    if(sides)body+=`<p class="small muted" style="margin:8px 0 0">Counted in the duel</p><div class="dlist">${sides}</div><p class="small muted" style="margin:4px 0 0">Active power-ups are added on the player's card.</p>`}
+  return [`${min} · ${evShort(e,null)[0]}`,body];
+}
+// One player's points so far in this match, action by action (All players tab)
+function plBreak(id){
+  const E=S.eng,out=[];if(!E)return out;
+  const shown=E.shown();
+  shown.filter(e=>e.type!=='stats'&&e.pts&&e.pts[id]).forEach(e=>out.push([`${e.lbl} ${evWord(e,id)}`,e.pts[id]]));
+  let st=null;
+  if(E.kind==='real'&&!E.replay)st=E.stats[id];
+  else{const tot={};shown.forEach(e=>{if(e.type==='stats'&&e.player===id&&e.d)for(const k in e.d)tot[k]=(tot[k]||0)+e.d[k]});st=tot}
+  if(st)statParts(st).forEach(([n,v,p])=>out.push([`${v} ${n}`,p]));
+  return out;
+}
+function plDetail(id){
+  const p=PL[id],E=S.eng;if(!p)return ['',''];const rows=plBreak(id),t=rows.reduce((x,r)=>x+r[1],0);
+  const h=ALL().find(i=>current(i).includes(id));
+  return [esc(p.name),`<p class="small muted" style="margin:0">${p.pos||''} · ${esc(TEAMS[p.team]?TEAMS[p.team].short:'')}${h!=null?' · <span>held by</span> <b data-noi18n>'+esc(pname(h))+'</b>':''}</p>
+    <div class="dlist">${rows.length?rows.map(([l,v])=>dRow(esc(l),v)).join(''):'<div><span class="muted">No actions yet</span></div>'}${dRow('<b>Total</b>',t).replace('<div>','<div class="tot">')}</div>
+    <p class="small muted" style="margin:0">Match points before power-ups and ×2 bonuses.</p>`];
+}
+function allPlayersHtml(){
+  const E=S.eng,f=S.fixture;if(!E||(E.kind==='real'&&!E.data))return '<div class="empty">Loading the match…</div>';
+  const pp=E.tally().pp;const held=new Map();ALL().forEach(i=>current(i).forEach(id=>held.set(id,i)));
+  let ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])];
+  if(E.kind==='real'&&Object.keys(E.stats).length)ids=ids.filter(id=>E.stats[id]&&(E.stats[id].minutes||pp[id])||held.has(id));
+  ids=[...new Set([...ids,...held.keys()])].filter(id=>PL[id]);
+  if(!ids.length)return '<div class="empty">Players show up here once the match has started.</div>';
+  ids.sort((a,b)=>(pp[b]||0)-(pp[a]||0));
+  return `<p class="small muted" style="margin:0 0 6px">All players of the match, ranked by live points. Tap one to see the details.</p><div class="trlist">`+ids.map((id,n)=>{const v=pp[id]||0,h=held.get(id);
+    return `<button class="aprow" data-apl="${id}"><span class="rk">${n+1}</span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}${h!=null?` · <span class="chip p${h+1}" data-noi18n>${esc(pname(h))}</span>`:''}</small></span><span class="ap ${v>0?'p':v<0?'n':''}">${nsign(v)}</span></button>`}).join('')+'</div>';
 }
 function evShort(e,i){
   const nm=id=>id&&PL[id]?esc(PL[id].name):'Unknown player';
@@ -2089,7 +2167,7 @@ function evShort(e,i){
     case 'varinfo':return ['VAR',esc(e.text)];
     case 'sub':return ['Substitution',`${nm(e.player)} ⇄ ${nm(e.assist)}`];
     case 'power':{const P=POWER[e.ptype];return [`${P.icon} ${P.label}${e.blocked?' · blocked 🛡':''}`,e.player?nm(e.player):'15 min'];}
-    case 'swap':return ['⇄ Trade',`${nm(e.out)} → ${nm(e.player)}`];
+    case 'swap':return [e.pend?`⇄ Trade · starts ${e.from}′`:'⇄ Trade',`${nm(e.out)} → ${nm(e.player)}`];
     case 'stats':return [nm(e.player),esc(e.text)];
   }
   return ['',''];
@@ -2099,7 +2177,7 @@ let freshT=null;
 function setHTML(el,h){if(el&&el._h!==h){el._h=h;el.innerHTML=h}}
 function updateLive(before){
   const E=S.eng;if(!document.getElementById('board'))return;
-  cpuPowers();reactToFeed();
+  activateSwaps();cpuPowers();reactToFeed();
   const tot=totals();
   setHTML(document.getElementById('mstrip'),mstrip());
   setHTML(document.getElementById('board'),duelPanel(true));
@@ -2117,26 +2195,28 @@ function updateLive(before){
   const ev=[...E.shown().filter(e=>e.type!=='stats'||ALL().some(i=>sideEvPts(i,e))),...S.pwFeed].sort((x,y)=>y.ord-x.ord);
   const cell=(e,i,cls)=>{const v=e.type==='power'||e.type==='swap'?null:sideEvPts(i,e)*evMult(i,e);const [h,w]=evShort(e,i);
     return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${v?`<span class="pt ${v>0?'p':'n'}">${sign(v)}</span>`:''}</div>`};
+  S.feedEv=ev;const fi=(j,h)=>h.replace('<div class="tr','<div data-fi="'+j+'" class="tr');
   const onl=(S.mode==='online'||S.mode==='cpu')&&!multi();
-  if(onl){
+  if(S.ftab==='all')setHTML(document.getElementById('feed'),allPlayersHtml());
+  else if(onl){
     // Mirror feed: your players' actions on the left, your opponent's on the right, everything else in the middle
-    const rows=ev.map(e=>{const mc=`<span class="mc">${esc(String(e.lbl||'').replace('′',''))}′</span>`;
+    const rows=ev.map((e,j)=>fi(j,(()=>{const mc=`<span class="mc">${esc(String(e.lbl||'').replace('′',''))}′</span>`;
       const pw=e.type==='power'||e.type==='swap';
       const vs=[L,R].map(i=>pw?(e.owner===i?null:0):sideEvPts(i,e)*evMult(i,e));
       const c=(i,v,cls)=>{const [h,w]=evShort(e,i);return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${v?`<span class="pt ${v>0?'p':'n'}">${sign(v)}</span>`:''}</div>`};
       if(!vs[0]&&vs[0]!==null&&!vs[1]&&vs[1]!==null){const [h,w]=evShort(e,null);return `<div class="tr neu ${e.type==='var'?'void':''}"><span></span>${mc}<span></span><div class="c mid">${h}${w?' · '+w:''}</div></div>`}
       const on=v=>v===null||!!v;
-      return `<div class="tr ${e.type==='var'?'void':''}">${on(vs[0])?c(L,vs[0],'l'):'<span></span>'}${mc}${on(vs[1])?c(R,vs[1],'r'):'<span></span>'}</div>`});
+      return `<div class="tr ${e.type==='var'?'void':''}">${on(vs[0])?c(L,vs[0],'l'):'<span></span>'}${mc}${on(vs[1])?c(R,vs[1],'r'):'<span></span>'}</div>`})()));
     setHTML(document.getElementById('feed'),(rows.length?`<div class="fhead"><span>${esc(pname(L))}</span><span>Feed</span><span>${esc(pname(R))}</span></div>`+rows.join(''):`<div class="empty">${E.kind==='real'&&!E.data?'Loading the match…':'Waiting for kickoff. Your players\' actions will show up here.'}</div>`));
   }else
-  setHTML(document.getElementById('feed'),ev.length?ev.map(e=>{
+  setHTML(document.getElementById('feed'),ev.length?ev.map((e,j)=>fi(j,(()=>{
     let on=ALL().map(i=>(e.type==='power'||e.type==='swap')?e.owner===i:!!sideEvPts(i,e));
     const mc=`<span class="mc">${esc(String(e.lbl||'').replace('′',''))}′</span>`;
     if(multi()){const [h,w]=evShort(e,null);
       const cs=(e.type==='power'||e.type==='swap')?`<span class="chip p${e.owner+1}">${esc(pname(e.owner))}</span>`:ALL().map(i=>{const v=sideEvPts(i,e)*evMult(i,e);return v?`<span class="chip p${i+1}">${esc(pname(i))} ${sign(v)}</span>`:''}).join('');
       return `<div class="tr neu ${e.type==='var'?'void':''}"><span></span>${mc}<span></span><div class="c mid">${h}${w?' · '+w:''}${cs?'<div class="mchips">'+cs+'</div>':''}</div></div>`}
     if(!on[0]&&!on[1]){const [h,w]=evShort(e,null);return `<div class="tr neu ${e.type==='var'?'void':''}"><span></span>${mc}<span></span><div class="c mid">${h}${w?' · '+w:''}</div></div>`}
-    return `<div class="tr ${e.type==='var'?'void':''}">${on[L]?cell(e,L,'l'):'<span></span>'}${mc}${on[R]?cell(e,R,'r'):'<span></span>'}</div>`}).join('')
+    return `<div class="tr ${e.type==='var'?'void':''}">${on[L]?cell(e,L,'l'):'<span></span>'}${mc}${on[R]?cell(e,R,'r'):'<span></span>'}</div>`})())).join('')
     :`<div class="empty">${E.kind==='real'&&!E.data?'Loading the match…':E.kind==='real'&&!E.replay&&!LIVE.has(E.status)&&!FINAL.has(E.status)?'Waiting for kickoff. Your players\' actions will show up here.':'Goals, assists and cards will show up here as they happen.'}</div>`);
   if(E.kind==='real'&&!E.replay){
     const fr=()=>{const el=document.getElementById('fresh');if(!el||S.eng!==E){clearInterval(freshT);return}
@@ -2322,12 +2402,17 @@ function sfx(n){try{window.FLDSettings&&FLDSettings.sfx(n)}catch(e){}}
 // Goal / power-up reactions while watching: compare with what was already shown
 function reactToFeed(){
   const E=S.eng;if(!E||!E.shown)return;
-  const seen=S.reactSeen||(S.reactSeen=new Set());const first=!S.reactInit;S.reactInit=true;
-  const me=S.mode==='online'&&S.online?S.online.slot:0;
-  [...E.shown(),...S.pwFeed].forEach(e=>{const k=evKey(e)+'|'+(e.ptype||'')+(e.owner??'');if(seen.has(k))return;seen.add(k);if(first)return;
+  // Wait for the first real data, so reopening a duel doesn't replay goals already seen.
+  // Goals already celebrated are remembered per match (Lukas, Nov 30: the animation replayed on every reopen).
+  if(E.kind==='real'&&!E.replay&&!E.data)return;
+  const fk='fld.fx.'+(S.fixture&&(S.fixture.apiId||S.fixture.id)||'x');
+  const seen=S.reactSeen||(S.reactSeen=new Set(E.kind==='real'&&!E.replay?store.get(fk,[]):[]));const first=!S.reactInit&&!seen.size;S.reactInit=true;
+  const me=S.mode==='online'&&S.online?S.online.slot:0;let added=false;
+  [...E.shown(),...S.pwFeed].forEach(e=>{const k=evKey(e)+'|'+(e.ptype||'')+(e.owner??'');if(seen.has(k))return;seen.add(k);added=true;if(first)return;
     if(e.type==='goal'){const x2=!e.spread&&matchMin(e)>=F10?2:1,v=sideEvPts(me,e)*x2,oi=ALL().filter(j=>j!==me).find(j=>sideEvPts(j,e)>0),o=oi!=null?sideEvPts(oi,e)*x2:0;goalSound();buzz(v>0?[80,60,160]:o>0?[40]:[30]);
       fx('goal',{text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${pname(me)==='You'?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
     else if(e.type==='power'&&e.owner!==me&&S.mode==='online'){buzz([60,40,60]);fx('power',{type:e.ptype,owner:e.owner,target:e.player})}});
+  if(added&&E.kind==='real'&&!E.replay)store.set(fk,[...seen].slice(-400));
 }
 function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600)}
 const OB=[
