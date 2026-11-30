@@ -299,6 +299,9 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .tr .pt.p{color:var(--accent)}.tr .pt.n{color:var(--red)}
 .tr[data-fi]{cursor:pointer}.tr[data-fi]:active{opacity:.7}
 .ftabs{display:flex;gap:6px}.ftabs button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}.ftabs button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.aprow .shirt{width:40px;height:35px}.aprow .tn b{font-size:.88rem}.aprow .tn small{font-size:.7rem}
+.ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translate(-50%,-60px);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;z-index:20;transition:transform .15s}
+.dlist .tl1 span:first-child{display:flex;gap:8px}.dlist .tl1 i{font-style:normal;color:var(--muted);font-weight:700;min-width:34px;font-variant-numeric:tabular-nums}
 .aprow{display:grid;grid-template-columns:24px 40px 1fr auto;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;cursor:pointer;width:100%;text-align:left;color:inherit;font:inherit}
 .aprow .rk{color:var(--muted);font-weight:700;font-size:.8rem;text-align:center}.aprow .tn{min-width:0}.aprow .tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aprow .tn small{color:var(--muted)}
 .aprow .ap{font-family:var(--display);font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}.aprow .ap.p{color:var(--accent)}.aprow .ap.n{color:var(--red)}
@@ -1254,7 +1257,7 @@ function catPts(e,id,cat){
 // Lukas (Nov 27): Negative Points removed (too many power-ups). Old 'neg' code paths stay inert.
 const PTYPES=['double','shield','passer','wall','shot'];
 const CAPTAIN=false; // Lukas: no captain for now
-function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwPick=null;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),shield:r(10,60),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false}
+function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwPick=null;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),shield:r(10,60),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
 resetPowers();
 function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;return E.elapsed||0}
 function inPlay(E){
@@ -1924,7 +1927,8 @@ const evKey=e=>e.type+'|'+(e.player||'')+'|'+e.lbl;
 function statDiff(cur,base){if(!base)return cur;const o={};for(const k in cur)o[k]=Math.max(0,(cur[k]||0)-(base[k]||0));if(cur.red&&base.red)o.red=0;return o}
 function realEngine(f,replay,start){
   const picked=()=>new Set([...S.picks[0],...S.picks[1]]);
-  const E={kind:'real',replay,kick:replay?null:(start||null),data:null,events:[],stats:{},prevStat:{},statFeed:[],cursor:replay?0:null,maxMin:90,done:false,final:false,
+  const plKey='fld.pl.'+f.apiId,plSaved=replay?null:store.get(plKey,null);
+  const E={kind:'real',replay,kick:replay?null:(start||null),data:null,events:[],stats:{},raw:{},plPrev:(plSaved&&plSaved.prev)||{},plLog:(plSaved&&plSaved.log)||{},prevStat:{},statFeed:[],cursor:replay?0:null,maxMin:90,done:false,final:false,
     sentOff:new Set(),lastFetch:null,err:null,pollT:null,status:f.status,elapsed:f.elapsed,goals:f.goals||{home:0,away:0},
     async fetch(){
       try{
@@ -1937,6 +1941,14 @@ function realEngine(f,replay,start){
         if(E.kick){const skip=new Set(E.kick.keys||[]);evs=evs.filter(e=>!skip.has(evKey(e))&&!(e.type==='var'&&e.ref&&skip.has(evKey(e.ref))))}
         E.events=evs;
         const st={};for(const id in raw)st[id]=E.kick?statDiff(raw[id],E.kick.base&&E.kick.base[id]):raw[id];
+        E.raw=raw;
+        if(!E.replay&&E.elapsed){ // Timeline for every player: what changed at each update (Lukas, Nov 30)
+          let ch=false;for(const id in raw){const pr=E.plPrev[id],d={};let any=false;
+            STATDEF.forEach(([k])=>{const v=(raw[id][k]||0)-((pr&&pr[k])||0);if(v){d[k]=v;any=true}});
+            if(any){(E.plLog[id]=E.plLog[id]||[]).push({el:E.elapsed,d,first:!pr&&E.elapsed>3});ch=true}
+            E.plPrev[id]=raw[id]}
+          if(ch)store.set(plKey,{prev:E.plPrev,log:E.plLog});
+        }
         E.stats=st;
         E.maxMin=Math.max(90,...E.events.map(e=>e.el+1));
         if(!E.replay){
@@ -2013,7 +2025,8 @@ function realEngine(f,replay,start){
       clearTimeout(E.pollT);if(E.done){finishDuel();return}
       const low=S.left!=null&&S.left<300,vlow=S.left!=null&&S.left<120; // free plan: stretch requests so one full match fits in a day
       const wait=E.status==='HT'?(vlow?300000:60000):LIVE.has(E.status)?(S.left!=null&&S.left<60?180000:vlow?150000:low?90000:30000):(E.status==='NS'||E.status==='TBD')?Math.min(300000,Math.max(60000,new Date(f.kickoff)-Date.now())):120000;
-      const w2=S.preview?Math.min(wait,20000):wait;E.nextAt=Date.now()+w2;
+      const nearEnd=LIVE.has(E.status)&&E.status!=='HT'&&((E.elapsed||0)>=45&&(E.elapsed||0)<50||(E.elapsed||0)>=90);
+      const w2=S.preview?Math.min(wait,20000):nearEnd&&!low?Math.min(wait,15000):wait;E.nextAt=Date.now()+w2;
       E.pollT=setTimeout(async()=>{await E.fetch();if(S.view==='live')updateLive();E.schedule()},w2);
     },
     async refresh(){clearTimeout(E.pollT);await E.fetch();if(S.view==='live')updateLive();E.schedule()},
@@ -2135,8 +2148,26 @@ function plBreak(id){
   if(st)statParts(st).forEach(([n,v,p])=>out.push([`${v} ${n}`,p]));
   return out;
 }
+// Minute by minute: [minute label, text, points], from the 1st minute to now
+function plTimeline(id){
+  const E=S.eng;if(!E)return null;const out=[];
+  const dTxt=d=>STATDEF.filter(([k])=>d[k]).map(([k,one,many])=>`${d[k]>0?'+':''}${d[k]} ${Math.abs(d[k])===1?one:many}`).join(', ');
+  const dPts=d=>STATDEF.reduce((x,[k,,,p])=>x+(d[k]||0)*p,0);
+  if(E.kind==='real'&&E.replay)return null;
+  E.shown().filter(e=>e.type!=='stats'&&e.pts&&e.pts[id]).forEach(e=>out.push({o:e.ord,m:e.lbl,t:evWord(e,id),v:e.pts[id]}));
+  if(E.kind==='real'){(E.plLog[id]||[]).forEach((x,n)=>out.push({o:x.el+0.5+n/1000,m:(x.first?'≤':'')+x.el+'′',t:dTxt(x.d),v:dPts(x.d)}))}
+  else E.shown().filter(e=>e.type==='stats'&&e.player===id&&e.d).forEach(e=>out.push({o:e.ord,m:e.lbl,t:dTxt(e.d),v:dPts(e.d)}));
+  return out.sort((a,b)=>a.o-b.o);
+}
+// Points of a player over the whole match (ranking in the All players tab)
+function matchPts(id,pp){const E=S.eng;if(E&&E.kind==='real'&&!E.replay&&E.raw[id])return E.shown().filter(e=>e.type!=='stats'&&e.pts&&e.pts[id]).reduce((x,e)=>x+e.pts[id],0)+statPoints(E.raw[id]);return pp[id]||0}
 function plDetail(id){
-  const p=PL[id],E=S.eng;if(!p)return ['',''];const rows=plBreak(id),t=rows.reduce((x,r)=>x+r[1],0);
+  const p=PL[id],E=S.eng;if(!p)return ['',''];const tl=plTimeline(id);
+  if(tl){const t=tl.reduce((x,r)=>x+r.v,0),h=ALL().find(i=>current(i).includes(id));
+    return [esc(p.name),`<p class="small muted" style="margin:0">${p.pos||''} · ${esc(TEAMS[p.team]?TEAMS[p.team].short:'')}${h!=null?' · <span>held by</span> <b data-noi18n>'+esc(pname(h))+'</b>':''}</p>
+    <div class="dlist">${tl.length?tl.map(r=>dRow(`<i data-noi18n>${esc(r.m)}</i><span>${esc(r.t)}</span>`,r.v).replace('<div>','<div class="tl1">')).join(''):'<div><span class="muted">No actions yet</span></div>'}${dRow('<b>Total</b>',t).replace('<div>','<div class="tot">')}</div>
+    <p class="small muted" style="margin:0">Whole match, before power-ups and ×2 bonuses. ≤ means everything up to that minute (before you opened the duel).</p>`]}
+  const rows=plBreak(id),t=rows.reduce((x,r)=>x+r[1],0);
   const h=ALL().find(i=>current(i).includes(id));
   return [esc(p.name),`<p class="small muted" style="margin:0">${p.pos||''} · ${esc(TEAMS[p.team]?TEAMS[p.team].short:'')}${h!=null?' · <span>held by</span> <b data-noi18n>'+esc(pname(h))+'</b>':''}</p>
     <div class="dlist">${rows.length?rows.map(([l,v])=>dRow(esc(l),v)).join(''):'<div><span class="muted">No actions yet</span></div>'}${dRow('<b>Total</b>',t).replace('<div>','<div class="tot">')}</div>
@@ -2144,12 +2175,12 @@ function plDetail(id){
 }
 function allPlayersHtml(){
   const E=S.eng,f=S.fixture;if(!E||(E.kind==='real'&&!E.data))return '<div class="empty">Loading the match…</div>';
-  const pp=E.tally().pp;const held=new Map();ALL().forEach(i=>current(i).forEach(id=>held.set(id,i)));
+  const pp0=E.tally().pp,pp={};const held=new Map();ALL().forEach(i=>current(i).forEach(id=>held.set(id,i)));
   let ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])];
-  if(E.kind==='real'&&Object.keys(E.stats).length)ids=ids.filter(id=>E.stats[id]&&(E.stats[id].minutes||pp[id])||held.has(id));
+  if(E.kind==='real'&&Object.keys(E.stats).length)ids=ids.filter(id=>E.stats[id]&&(E.stats[id].minutes||pp0[id])||held.has(id));
   ids=[...new Set([...ids,...held.keys()])].filter(id=>PL[id]);
   if(!ids.length)return '<div class="empty">Players show up here once the match has started.</div>';
-  ids.sort((a,b)=>(pp[b]||0)-(pp[a]||0));
+  ids.forEach(id=>pp[id]=matchPts(id,pp0));ids.sort((a,b)=>(pp[b]||0)-(pp[a]||0));
   return `<p class="small muted" style="margin:0 0 6px">All players of the match, ranked by live points. Tap one to see the details.</p><div class="trlist">`+ids.map((id,n)=>{const v=pp[id]||0,h=held.get(id);
     return `<button class="aprow" data-apl="${id}"><span class="rk">${n+1}</span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}${h!=null?` · <span class="chip p${h+1}" data-noi18n>${esc(pname(h))}</span>`:''}</small></span><span class="ap ${v>0?'p':v<0?'n':''}">${nsign(v)}</span></button>`}).join('')+'</div>';
 }
@@ -2187,6 +2218,7 @@ function updateLive(before){
   if(!S.htTot&&nowMatchMin(E)>=46)S.htTot=tot.slice();
   const f10=inF10(E);if(f10&&!S.f10Seen){S.f10Seen=true;buzz([100,50,100]);fx('f10');toast('🔥 Final 10 minutes: every point counts ×2, power-ups are locked')}
   penTick();
+  if(atHT(E)&&!S.htSeen&&!multi()){S.htSeen=true;if(!penDone()){buzz([120,60,120]);toast('⚽ Half time: the penalty shootout is open');setTimeout(()=>document.getElementById('banner')?.scrollIntoView({behavior:'smooth',block:'center'}),300)}}
   setHTML(document.getElementById('banner'),f10?'<div class="f10">🔥 FINAL 10′ · EVERY POINT ×2</div>':penBanner());bindPen();
   drawSheet();
   const eb=document.getElementById('errbox');
@@ -2414,6 +2446,16 @@ function reactToFeed(){
     else if(e.type==='power'&&e.owner!==me&&S.mode==='online'){buzz([60,40,60]);fx('power',{type:e.ptype,owner:e.owner,target:e.player})}});
   if(added&&E.kind==='real'&&!E.replay)store.set(fk,[...seen].slice(-400));
 }
+// Pull down at the top of the app to refresh (Lukas, Nov 30)
+(()=>{let y0=null,pull=0,el=null;
+  const show=t=>{if(!el){el=document.createElement('div');el.className='ptr';document.body.appendChild(el)}el.textContent=t;el.style.transform=`translate(-50%,${Math.min(pull,90)-60}px)`};
+  const hide=()=>{if(el){el.remove();el=null}};
+  addEventListener('touchstart',e=>{y0=(window.scrollY<=0&&!S.sheet&&!document.getElementById('sheet'))?e.touches[0].clientY:null;pull=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;pull=e.touches[0].clientY-y0;if(pull>15)show(pull>80?'↻ Release to refresh':'↓ Pull to refresh');else hide()},{passive:true});
+  addEventListener('touchend',async()=>{if(y0==null)return;const go2=pull>80;y0=null;if(!go2){hide();return}show('↻ Refreshing…');
+    try{const E=S.eng;if(S.view==='live'&&E&&E.kind==='real'&&!E.replay){await E.refresh();if(S.online)await syncOnce()}else if(S.view==='live')updateLive();else{location.reload();return}}catch(e){}
+    setTimeout(hide,400)});
+})();
 function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600)}
 const OB=[
   {i:'⚽',h:'One match. Two players each.',p:'Pick a real football match and choose 2 players. Your friend does the same, on their own phone.'},

@@ -12,6 +12,11 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Whole match, before power-ups and ×2 bonuses. ≤ means everything up to that minute (before you opened the duel).|Tout le match, avant bonus et ×2. ≤ veut dire tout ce qui s’est passé jusqu’à cette minute (avant que tu ouvres le duel).|Todo el partido, antes de poderes y ×2. ≤ significa todo lo ocurrido hasta ese minuto (antes de abrir el duelo).
+⚽ Half time: the penalty shootout is open|⚽ Mi-temps : les tirs au but sont ouverts|⚽ Descanso: los penaltis están abiertos
+↓ Pull to refresh|↓ Tire pour actualiser|↓ Desliza para actualizar
+↻ Release to refresh|↻ Relâche pour actualiser|↻ Suelta para actualizar
+↻ Refreshing…|↻ Actualisation…|↻ Actualizando…
 Match feed|Fil du match|Directo
 All players|Tous les joueurs|Todos los jugadores
 📋 Points|📋 Points|📋 Puntos
