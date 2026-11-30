@@ -1196,13 +1196,13 @@ function powersSheet(){
       const state=used?(on?(left>P.dur?`Starts in ${left-P.dur}′`:`Active · ${left}′ left`):'Used'):why||`Tap to use · ${P.dur} min`;
       return `<button class="pwb ${type} ${on?'on':''}" data-pw="${i}:${type}" ${used||why?'disabled':''}>${type==='double'&&x2Count(i)>1?'<em class="x2b" data-noi18n>2</em>':''}<b>${P.icon} ${P.label}</b><span>${P.desc}</span><span class="st">${state}</span>${type==='double'&&penPending(i)?`<span class="pwx">⚽ +1 ×2 from the penalties: both your players, 46′–50′</span>`:''}</button>`}).join('')}</div>
     ${S.pwPick&&S.pwPick.owner===i?`<div class="pwpick"><span>${isBoost(S.pwPick.type)?'Use it on which of your players?':'Flip the points of which of their players?'}</span><div class="tlist">${(isBoost(S.pwPick.type)?[i]:multi()?ALL().filter(j=>j!==i):[1-i]).flatMap(j=>current(j).map(id=>[j,id])).map(([j,id])=>`<button data-pwt="${id}">${shirt(id)}<span><b>${esc(PL[id].name)}</b> <small>${esc(TEAMS[PL[id].team].short)}${multi()&&j!==i?' · '+esc(pname(j)):''}</small></span></button>`).join('')}</div><button class="linkbtn" data-pwx="1">Cancel</button></div>`:''}
-  </div>`).join('')+`<p class="small muted" style="margin:0">Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nobody can use one just before a penalty. Not from the 80th minute.</p>`;
+  </div>`).join('')+`<p class="small muted" style="margin:0">Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nobody can use one just before a penalty. Not from the 80th minute.</p>`+(E&&quietNow(E)?`<p class="small muted" style="margin:0">After a card, penalty or VAR check, power-ups and trades are paused for 3 minutes, because the data arrives late.</p>`:'');
 }
 function swapSheet(owner,k){
   const out=current(owner)[k],pool=swapPool(owner);
   const E=S.eng,pp=E?E.tally().pp:{},n=v=>v<0?'−'+(-v):v;
   const list=pool.slice().sort((a,b)=>(pp[b]||0)-(pp[a]||0));
-  const tb=E?tradeBlock(E):'';if(tb)return `<p class="note" style="margin:0">⏸ ${tb}</p>`;
+  const tb=E?tradeBlock(E):'';if(tb)return `<p class="note" style="margin:0">${tb}</p>`;
   return `<p class="small muted" style="margin:0">Take <b>${esc(PL[out].name)}</b> out. Points already earned stay. The trade starts in ${TR_DELAY} match minutes (the data arrives late), and the new player only scores after that. One trade per match, and you keep seeing what <b>${esc(PL[out].name)}</b> scores after.</p>
     <div class="trlist">${list.map(id=>{const v=pp[id]||0;return `<div class="trow"><span class="tp ${v>0?'p':v<0?'n':''}"><i>${v>0?'↗':v<0?'↘':'→'}</i><b class="num">${n(v)}</b><small>pts</small></span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}</small></span><button class="selbtn" data-swin="${id}">Select</button></div>`}).join('')||'<p class="muted small">No players available.</p>'}</div>`;
 }
@@ -1238,15 +1238,21 @@ const POWER={double:{dur:10,label:'Double Points',icon:'⚡',desc:'×2 on one pl
 // Lukas (Nov 27): 2 power-ups per match. A power-up starts 3 match minutes after you tap it, and can't be tapped
 // within 3 minutes of a card or VAR check. The data arrives after the action, so this stops using one just before a penalty or free kick.
 const PW_MAX=2,PW_DELAY=3,PW_QUIET=3;
-const quietNow=E=>{const now=nowMin(E);return E.shown().some(e=>(['yellow','second','red','var','varinfo','miss'].includes(e.type)||(e.type==='goal'&&e.pen))&&now-(e.el||0)<PW_QUIET)};
+const quietEv=E=>{const now=nowMin(E);return E.shown().filter(e=>(['yellow','second','red','var','varinfo','miss'].includes(e.type)||(e.type==='goal'&&e.pen))&&now-(e.el||0)<PW_QUIET).pop()};
+const quietNow=E=>!!quietEv(E);
+// Says which event paused power-ups and trades, and until when (Lukas, Nov 30: "say why it's blocked")
+function quietWhy(E){const e=quietEv(E);if(!e)return '';
+  const what={yellow:'Yellow card',second:'Second yellow',red:'Red card',var:'VAR check',varinfo:'VAR check',miss:'Penalty missed',goal:'Penalty goal'}[e.type]||'VAR check';
+  const nm=e.player&&PL[e.player]?` <b data-noi18n>${esc(PL[e.player].name)}</b>`:'';
+  return `⏸ <span>${what}</span>${nm} <span data-noi18n>(${esc(String(e.lbl||''))})</span> · <span>Paused until</span> <b data-noi18n>${(e.el||0)+PW_QUIET}′</b>`}
 // Lukas (Nov 30): a trade can't be made within 3 min of a card, penalty or VAR, and it starts 3 match minutes after tapping,
 // because the data arrives late (otherwise you could trade for a player who just scored a shot you saw on TV).
 const TR_DELAY=3;
-function tradeBlock(E){if(!inPlay(E))return 'Wait for play';if(quietNow(E))return 'Paused: card, penalty or VAR just now';return ''}
+function tradeBlock(E){if(!inPlay(E))return 'Wait for play';if(quietNow(E))return quietWhy(E);return ''}
 const pwCount=i=>S.powers.filter(p=>p.owner===i&&POWER[p.type]).length;
 function pwBlock(i,E){if(!E)return 'Wait for play';if(inF10(E)||nowMatchMin(E)+PW_DELAY>=F10)return 'Locked in the final 10′';
   if(pwCount(i)>=PW_MAX)return `You used your ${PW_MAX} power-ups`;if(!inPlay(E))return 'Wait for play';
-  if(quietNow(E))return 'Paused: card or VAR just now';return ''}
+  if(quietNow(E))return quietWhy(E);return ''}
 const isBoost=t=>!!(POWER[t]&&POWER[t].m);
 // Points of one event for player id that belong to a group (pass / def / shot). Goals count for 'shot', assists for 'pass'.
 function catPts(e,id,cat){
