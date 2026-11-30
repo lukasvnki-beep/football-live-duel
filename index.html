@@ -288,6 +288,8 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .tag.pen{background:rgba(100,239,176,.2);color:var(--accent)}
 .tl{position:relative;display:flex;flex-direction:column;gap:10px;padding:4px 0}
 .tl:has(.empty):before{display:none}
+.tl.noline:before{display:none}
+.aprow.held{border-color:var(--accent);background:rgba(100,239,176,.08)}.aprow.held.opp{border-color:var(--gold);background:rgba(255,200,80,.08)}
 .tl:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--line);transform:translateX(-1px)}
 .tr{position:relative;display:grid;grid-template-columns:1fr 46px 1fr;align-items:center;gap:6px}
 .tr .mc{width:42px;height:42px;border-radius:50%;background:var(--bg);border:2px solid var(--gold);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:.8rem;justify-self:center;z-index:1;font-variant-numeric:tabular-nums}
@@ -2177,12 +2179,14 @@ function allPlayersHtml(){
   const E=S.eng,f=S.fixture;if(!E||(E.kind==='real'&&!E.data))return '<div class="empty">Loading the match…</div>';
   const pp0=E.tally().pp,pp={};const held=new Map();ALL().forEach(i=>current(i).forEach(id=>held.set(id,i)));
   let ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])];
-  if(E.kind==='real'&&Object.keys(E.stats).length)ids=ids.filter(id=>E.stats[id]&&(E.stats[id].minutes||pp0[id])||held.has(id));
+  // Real match: everyone API-Football lists for this match (both teams, subs who came on), even if the lineups weren't loaded on this phone
+  if(E.kind==='real'&&E.raw&&Object.keys(E.raw).length)ids=Object.keys(E.raw).filter(id=>E.raw[id].minutes||pp0[id]||statPoints(E.raw[id]));
   ids=[...new Set([...ids,...held.keys()])].filter(id=>PL[id]);
   if(!ids.length)return '<div class="empty">Players show up here once the match has started.</div>';
   ids.forEach(id=>pp[id]=matchPts(id,pp0));ids.sort((a,b)=>(pp[b]||0)-(pp[a]||0));
   return `<p class="small muted" style="margin:0 0 6px">All players of the match, ranked by live points. Tap one to see the details.</p><div class="trlist">`+ids.map((id,n)=>{const v=pp[id]||0,h=held.get(id);
-    return `<button class="aprow" data-apl="${id}"><span class="rk">${n+1}</span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}${h!=null?` · <span class="chip p${h+1}" data-noi18n>${esc(pname(h))}</span>`:''}</small></span><span class="ap ${v>0?'p':v<0?'n':''}">${nsign(v)}</span></button>`}).join('')+'</div>';
+    const me=S.mode==='online'&&S.online?S.online.slot:0;
+    return `<button class="aprow ${h!=null?'held'+(h!==me&&S.mode!=='friend'?' opp':''):''}" data-apl="${id}"><span class="rk">${n+1}</span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}${h!=null?` · <span class="chip p${h+1}" data-noi18n>${esc(pname(h))}</span>`:''}</small></span><span class="ap ${v>0?'p':v<0?'n':''}">${nsign(v)}</span></button>`}).join('')+'</div>';
 }
 function evShort(e,i){
   const nm=id=>id&&PL[id]?esc(PL[id].name):'Unknown player';
@@ -2229,6 +2233,7 @@ function updateLive(before){
     return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${v?`<span class="pt ${v>0?'p':'n'}">${sign(v)}</span>`:''}</div>`};
   S.feedEv=ev;const fi=(j,h)=>h.replace('<div class="tr','<div data-fi="'+j+'" class="tr');
   const onl=(S.mode==='online'||S.mode==='cpu')&&!multi();
+  document.getElementById('feed').classList.toggle('noline',S.ftab==='all');
   if(S.ftab==='all')setHTML(document.getElementById('feed'),allPlayersHtml());
   else if(onl){
     // Mirror feed: your players' actions on the left, your opponent's on the right, everything else in the middle
