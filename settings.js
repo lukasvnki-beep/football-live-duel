@@ -336,6 +336,14 @@ Link copied|Lien copié|Enlace copiado
 Can't open this duel.|Impossible d'ouvrir ce duel.|No se puede abrir este duelo.
 This duel is full.|Ce duel est complet.|Este duelo está completo.
 Two players have already joined.|Deux joueurs ont déjà rejoint.|Ya se han unido dos jugadores.
+Sign in to play online|Connecte-toi pour jouer en ligne|Inicia sesión para jugar online
+Sign in to play online.|Connecte-toi pour jouer en ligne.|Inicia sesión para jugar online.
+Your seat in each duel belongs to your account. If you get disconnected or change phone, sign in again and you're back in your seat. Nobody else can take it.|Ta place dans chaque duel est liée à ton compte. Si tu es déconnecté ou si tu changes de téléphone, reconnecte-toi et tu retrouves ta place. Personne d'autre ne peut la prendre.|Tu sitio en cada duelo está ligado a tu cuenta. Si te desconectas o cambias de móvil, vuelve a iniciar sesión y recuperas tu sitio. Nadie más puede ocuparlo.
+Welcome back: this is your seat|Re-bonjour : tu as retrouvé ta place|Bienvenido de nuevo: has recuperado tu sitio
+Already in this duel?|Tu es déjà dans ce duel ?|¿Ya estás en este duelo?
+Sign in with the same account to get your seat back.|Connecte-toi avec le même compte pour retrouver ta place.|Inicia sesión con la misma cuenta para recuperar tu sitio.
+You are not a player in this duel.|Tu ne joues pas dans ce duel.|No juegas en este duelo.
+Two players are already in this duel.|Deux joueurs sont déjà dans ce duel.|Ya hay dos jugadores en este duelo.
 challenged you to a duel on this match.|t'a défié en duel sur ce match.|te ha retado a un duelo en este partido.
 Not now|Pas maintenant|Ahora no
 Accept the duel|Accepter le duel|Aceptar el duelo
