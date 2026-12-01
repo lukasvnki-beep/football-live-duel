@@ -31,7 +31,8 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.acbar{max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:flex-end}
+.acbar{max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.menubtn{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;cursor:pointer}.menubtn svg{width:20px;height:20px}
 .acbadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acbadge .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 auto}
 .acbadge.on{color:var(--text);border-color:rgba(100,239,176,.45)}
@@ -355,9 +356,42 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .lrow .ln b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lrow .ln small{color:var(--muted);font-size:.72rem}
 .lrow .lw{font-family:var(--display);font-size:1.3rem;color:var(--accent)}
-.tabbar div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:2px}
+.tabbar div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
 .tabbar button{padding:6px 2px;border-radius:12px;font-weight:600;font-size:.68rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .tabbar svg{width:22px;height:22px}
+/* Home: match list (Dec 1) */
+.homehd2{display:flex;align-items:center;gap:10px}.homehd2 .hdlogo{width:40px;height:40px;border-radius:11px}
+.homehd2 h1{flex:1;font-size:1.45rem;font-weight:800;text-transform:uppercase;margin:0;line-height:1}.homehd2 h1 span{color:var(--accent)}
+.calbtn{position:relative;flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;overflow:hidden}
+.calbtn svg{width:20px;height:20px}.calbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.daytabs{display:flex;overflow-x:auto;gap:2px;border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:0 16px;scrollbar-width:none;scroll-behavior:smooth}
+.daytabs::-webkit-scrollbar{display:none}
+.daytabs button{flex:none;padding:10px 12px 9px;color:var(--muted);font-weight:700;font-size:.9rem;border-bottom:3px solid transparent;white-space:nowrap;border-radius:0}
+.daytabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent)}
+.comps{display:flex;flex-direction:column;gap:12px}
+.compcard{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.comphd{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:var(--panel2);color:var(--text);font-weight:700;font-size:.95rem;text-align:left}
+.comphd .ci{flex:none;width:22px;height:22px;color:var(--accent)}.comphd span{flex:1;min-width:0}
+.comphd .chev{flex:none;width:16px;height:16px;color:var(--muted);transition:transform .2s}.compcard.shut .chev{transform:rotate(180deg)}
+.compcard.shut .mrow{display:none}
+.mrow{display:grid;grid-template-columns:46px 1fr 58px 1fr;align-items:center;gap:6px;width:100%;padding:12px 10px;border-top:1px solid var(--line);color:var(--text);text-align:left;font:inherit;background:none;cursor:pointer}
+.mrow:active{background:rgba(255,255,255,.03)}
+.mrow .h,.mrow .a{display:flex;align-items:center;gap:7px;min-width:0}.mrow .h{justify-content:flex-end;text-align:right}
+.mrow .nm{font-weight:600;font-size:.86rem;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.mrow .crest{flex:none;width:24px;height:28px}.mrow .crest b{font-size:.5rem}
+.mrow .mx{text-align:center;font-family:var(--display);font-weight:800;font-size:1.1rem;white-space:nowrap}
+.mrow .mx.tm{font-family:inherit;font-weight:600;font-size:.88rem}.mrow .mx.lv{color:var(--red)}
+.mrow .mp{justify-self:start;font-size:.66rem;font-weight:700;letter-spacing:.04em;padding:3px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.mrow .mp.live{background:rgba(255,107,107,.18);color:var(--red)}.mrow .mp.lock{background:none;padding:3px 2px;font-size:.85rem}.mrow .mp.go{background:rgba(100,239,176,.15);color:var(--accent)}
+.mrow[disabled]{opacity:.45}
+.todayfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:6;padding:8px 18px;font-size:.9rem;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+/* "More" sheet behind the menu button */
+.morecard{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:center;gap:12px}
+.morecard>div{flex:1;min-width:0}.morecard b{display:block;font-size:1rem}.morecard small{display:block;color:var(--muted);font-size:.8rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
+.morecard .btn{flex:none;padding:10px 16px;width:auto}
+.moregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:10px}
+.moregrid button,.moregrid a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:14px;color:var(--text);font-weight:600;font-size:.82rem;text-align:center;text-decoration:none}
+.moregrid button:active,.moregrid a:active{background:var(--panel)}.moregrid svg{width:26px;height:26px;color:var(--accent)}
 .screen.enter{animation:enter .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .skel{border-radius:16px;background:linear-gradient(90deg,var(--panel) 0%,var(--panel2) 50%,var(--panel) 100%);background-size:200% 100%;animation:shimmer 1.2s infinite linear;border:1px solid var(--line)}
@@ -571,16 +605,14 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 
 <style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg,#08111e);z-index:40;pointer-events:none}[hidden]{display:none!important}</style>
 </head><body>
-<div class="acbar" id="acbar" hidden><button class="acbadge" id="acbadge"></button></div>
+<div class="acbar" id="acbar" hidden><button class="acbadge" id="acbadge"></button><button class="menubtn" id="menubtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 <div class="app" id="app"></div>
 <nav class="tabbar" id="tabbar" aria-label="Main">
   <div>
     <button id="tab-home" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>Play</button>
-    <button id="tab-friends" data-tab="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M15 14.5c2.5 0 4.5 1.5 5.5 4.5"/></svg>Friends</button>
+    <button id="tab-duels" data-tab="duels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 3 3 2-2"/></svg>My duels</button>
     <button id="tab-ranking" data-tab="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5v8M2 21h20"/></svg>Ranking</button>
     <button id="tab-profile" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
-    <button id="tab-rules" data-tab="rules"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></svg>Rules</button>
-    <button id="tab-settings" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>Settings</button>
   </div>
 </nav>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-ball"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="sba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="sbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="sbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#sbc)"><rect width="256" height="512" fill="url(#sba)"/><rect x="256" width="256" height="512" fill="url(#sbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><div class="sp-logo">FOOTBALL<br><span>LIVE</span> DUEL</div><div class="sp-bar"><i></i></div></div>
@@ -805,12 +837,12 @@ function go(view){S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S
   if(view==='home'&&S.mode==='online')S.names=store.get('fld.names',['You','Friend']);
   render();window.scrollTo(0,0);chatUI()}
 function render(){
-  const TABS=['home','friends','ranking','profile','rules','settings'];
+  const TABS=['home','duels','friends','ranking','profile','rules','settings'];
   tabbar.hidden=!TABS.includes(S.view);
   tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
   acBadge(TABS.includes(S.view));
   if(['friends','ranking','profile'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
-  ({home:viewHome,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard})[S.view]();
+  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard})[S.view]();
   const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
@@ -823,6 +855,31 @@ function acBadge(show){
     :`<span class="dot"></span><span>Not signed in</span><span class="go">· <span>Sign in</span></span>`;
   b.onclick=()=>{buzz(8);if(on)go('profile');else needAccount(()=>render())};
 }
+// ☰ menu: a "More" sheet with sign in (or your account) and shortcuts
+function closeMore(){document.getElementById('moresheet')?.remove();document.getElementById('morescrim')?.remove()}
+function openMore(){
+  closeMore();buzz(8);
+  const on=signedIn(),acc=store.get('fld.acct',null)||{},nm=S.names[0]&&S.names[0]!=='You'?S.names[0]:'';
+  const sc=document.createElement('div');sc.id='morescrim';sc.className='scrim';sc.onclick=closeMore;
+  const sh=document.createElement('div');sh.id='moresheet';sh.className='sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','More');
+  const it=(k,svg,t)=>`<button data-go="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg>${t}</button>`;
+  sh.innerHTML=`<div class="hd"><h3 style="font-size:1.6rem">More</h3><button class="x" data-close="1">Close</button></div>
+    <div class="morecard">${on?`<div><b data-noi18n>${esc(nm||acc.email||'')}</b><small data-noi18n>${esc(acc.email||'')}</small><small>Signed in</small></div><button class="btn ghost" data-go="profile">Profile</button>`
+      :`<div><b>Profile</b><small>Sign in to keep your stats, friends, ranking and badges, on every phone.</small></div><button class="btn" id="moresign">Sign in</button>`}</div>
+    <div class="moregrid">
+      ${it('friends','<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M15 14.5c2.5 0 4.5 1.5 5.5 4.5"/>','Friends')}
+      ${it('ranking','<path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5v8M2 21h20"/>','Ranking')}
+      ${it('duels','<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 3 3 2-2"/>','My duels')}
+      ${it('rules','<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/>','Rules')}
+      ${it('settings','<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>','Settings')}
+      <a href="/privacy.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Privacy</a>
+    </div>`;
+  document.body.append(sc,sh);
+  sh.querySelector('[data-close]').onclick=closeMore;
+  sh.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{closeMore();go(b.dataset.go)});
+  const si=document.getElementById('moresign');if(si)si.onclick=()=>{closeMore();needAccount(()=>render())};
+}
+document.getElementById('menubtn').onclick=openMore;
 // Friends, Ranking and Profile need an account
 function viewSignedOut(){
   const t={friends:['Friends','Your league'],ranking:['Ranking','Top players'],profile:['Profile','Your profile']}[S.view];
@@ -836,7 +893,7 @@ function viewSignedOut(){
 }
 
 // ================= Home =================
-function dayChoices(){const t=new Date();return [-1,0,1,2].map(o=>{const d=new Date(t);d.setDate(t.getDate()+o);return {iso:isoDay(d),label:o===-1?'Yesterday':o===0?'Today':o===1?'Tomorrow':d.toLocaleDateString(LOC(), {weekday:'short',day:'numeric'})}})}
+function dayChoices(){const t=new Date();return [-3,-2,-1,0,1,2,3,4,5,6].map(o=>{const d=new Date(t);d.setDate(t.getDate()+o);return {iso:isoDay(d),label:o===-1?'Yesterday':o===0?'Today':o===1?'Tomorrow':d.toLocaleDateString(LOC(), {weekday:'short',day:'numeric',month:'short'})}})}
 function loadFixtures(){
   const day=S.day||isoDay(new Date());
   S.fxLoading=true;S.fxErr=null;S.fixtures=null;
@@ -845,50 +902,59 @@ function loadFixtures(){
     S.top6=top6;
   }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome()});
 }
+// One match line, like a scores app: status left, home name + shield, score or time, shield + away name
+function matchRow(f){
+  const sim=f.kind==='sim',off=!sim&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
+  const live=!sim&&LIVE.has(f.status),fin=!sim&&FINAL.has(f.status),lock=!sim&&notOpenYet(f);
+  const pill=sim?'<span></span>':live?`<span class="mp live">${f.status==='HT'?'HT':(f.elapsed||'')+'′'}</span>`:fin?'<span class="mp">FT</span>'
+    :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Opens 45 min before kickoff">🔒</span>':'<span class="mp go">Play</span>';
+  const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
+  return `<button class="mrow" data-f="${f.id}" ${off?'disabled':''}>${pill}<span class="h"><span class="nm" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm" data-noi18n>${esc(TEAMS[f.away].name)}</span></span></button>`;
+}
+const CUP_ICO='<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>';
+const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
+function compCard(key,title,rows){
+  const shut=(S.shut||{})[key];
+  return `<div class="compcard${shut?' shut':''}"><button class="comphd" data-comp="${esc(key)}" aria-expanded="${!shut}">${CUP_ICO}<span>${esc(title)}</span>${CHEV}</button>${rows}</div>`;
+}
 function viewHome(){
   const active=store.get('fld.active',null),online=store.get('fld.online',null);
-  const days=dayChoices();const day=S.day||isoDay(new Date());
+  const days=dayChoices(),today=isoDay(new Date()),day=S.day||today;
   if(!S.fxLoading&&(S.fxDay!==day||(!S.fixtures&&!S.fxErr)))loadFixtures();
-  let top='',more='';
-  if(S.fxLoading){top='<div class="fixtures">'+[0,1,2].map(()=>'<div class="skel" style="height:150px"></div>').join('')+'</div>'}
-  else if(S.fxErr&&S.apiDown){top=`<div class="note"><b>⏸ Real matches are taking a short break.</b><br>Our live football data isn't available right now. Practice matches below still work, so you can play a duel anyway.<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`}
-  else if(S.fxErr){top=`<div class="note err"><b>Couldn't load matches.</b> ${esc(S.fxErr)}<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`}
+  let list='';
+  if(S.fxLoading){list=[0,1].map(()=>'<div class="skel" style="height:170px"></div>').join('')}
+  else if(S.fxErr&&S.apiDown){list=`<div class="note"><b>⏸ Real matches are taking a short break.</b><br>Our live football data isn't available right now. Practice matches below still work, so you can play a duel anyway.<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`}
+  else if(S.fxErr){list=`<div class="note err"><b>Couldn't load matches.</b> ${esc(S.fxErr)}<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`}
   else if(S.fixtures){
-    const ranked=S.fixtures.map(f=>[f,matchScore(f)]).sort((x,y)=>y[1]-x[1]||(x[0].kickoff<y[0].kickoff?-1:1));
-    const best=ALL_MATCHES?ranked.filter(x=>x[1]>-100).slice(0,5).map(x=>x[0]).sort((a,b)=>a.kickoff<b.kickoff?-1:1)
-      :S.fixtures.filter(f=>isBig(f,S.top6));
-    const bestIds=new Set(best.map(f=>f.id));
+    const shown=ALL_MATCHES?S.fixtures.filter(f=>!S.topOnly||TOP_LEAGUES.has(f.leagueId)):S.fixtures.filter(f=>isBig(f,S.top6));
     const lr=f=>LEAGUE_RANK[f.leagueId]||(TOP_LEAGUES.has(f.leagueId)?30:5);
-    const rest=S.fixtures.filter(f=>!bestIds.has(f.id)&&(!S.topOnly||TOP_LEAGUES.has(f.leagueId))).sort((a,b)=>lr(b)-lr(a)||(a.comp<b.comp?-1:a.comp>b.comp?1:0)||(a.kickoff<b.kickoff?-1:1));
-    top=best.length?`<div class="fixtures">${best.map(f=>fixtureCard(f,true)).join('')}</div>`:(ALL_MATCHES?'<div class="empty">No matches on this day. Try another day, or play a practice match below.</div>':'<div class="empty">No big match on this day. Try another day, or play a practice match below.</div>');
-    if(ALL_MATCHES&&S.fixtures.length>best.length){
-      let last='';
-      more=`<button class="morebtn" id="more" aria-expanded="${!!S.showMore}">${S.showMore?'Hide other matches':`More matches (${S.fixtures.length-best.length})`}<span>${S.showMore?'▲':'▼'}</span></button>
-      ${S.showMore?`<label class="toggle"><input type="checkbox" id="toponly" ${S.topOnly?'checked':''}> Top leagues only</label>
-        ${rest.length?'<div class="fixtures compact">'+rest.slice(0,80).map(f=>{const h=f.comp!==last?`<div class="league">${esc(f.comp)}</div>`:'';last=f.comp;return h+fixtureRow(f)}).join('')+'</div>':'<div class="empty">No other top-league matches. Untick "Top leagues only".</div>'}`:''}`;
-    }
+    const groups=new Map();shown.forEach(f=>{const k=String(f.leagueId||f.comp);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(f)});
+    const ordered=[...groups.entries()].sort((a,b)=>lr(b[1][0])-lr(a[1][0])||(a[1][0].kickoff<b[1][0].kickoff?-1:1));
+    list=ordered.length?ordered.map(([k,fs])=>compCard(k,fs[0].comp,fs.map(matchRow).join(''))).join('')
+      :'<div class="empty">No big match on this day. Try another day, or play a practice match below.</div>';
   }
-  const dayLbl=(days.find(d=>d.iso===day)||{label:day}).label;
   app.innerHTML=`<section class="screen">
-    <div class="homehd"><div class="hdlogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="hbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="hba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="hbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="hbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#hbbg)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#hbc)"><rect width="256" height="512" fill="url(#hba)"/><rect x="256" width="256" height="512" fill="url(#hbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><div><div class="eyebrow">1v1 live football duels</div><h1>Football <span>Live</span> Duel</h1></div></div>
+    <div class="homehd2"><div class="hdlogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="hbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="hba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="hbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="hbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#hbbg)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#hbc)"><rect width="256" height="512" fill="url(#hba)"/><rect x="256" width="256" height="512" fill="url(#hbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><h1>Live <span>Duel</span></h1>
+      <label class="calbtn" aria-label="Pick a day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="pickday" value="${day}"></label></div>
+    <div class="daytabs" id="daytabs" role="group" aria-label="Day">${days.some(d=>d.iso===day)?'':`<button data-day="${day}" aria-pressed="true">${new Date(day+'T12:00:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})}</button>`}${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}">${d.label}</button>`).join('')}</div>
     ${active?`<button class="resume" id="resume"><span><span class="eyebrow">Duel in progress</span><b>${esc(active.title)}</b><span class="small muted">${esc(active.names[0])} vs ${esc(active.names[1])}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     ${online?`<button class="resume" id="oresume"><span><span class="eyebrow">Online duel</span><b>${esc(online.title||'Your duel')}</b><span class="small muted">Tap to open</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
-    <div class="datebar" role="group" aria-label="Day">${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}">${d.label}</button>`).join('')}
-      <label for="pickday">Other <input type="date" id="pickday" value="${days.some(d=>d.iso===day)?'':day}"></label></div>
-    <div class="section-title"><h2 style="font-size:1.35rem">⭐ Top matches · ${esc(dayLbl)}</h2><span class="small muted">Tap one to play</span></div>
-    ${ALL_MATCHES?'':'<p class="small muted" style="margin:-4px 0 0">Games of the top 6 teams in England, Spain, Italy, Germany and France, plus their national cups. A duel opens 45 min before kickoff.</p>'}
-    ${top}
-    ${more}
-    <div class="section-title" style="margin-top:6px"><h2 style="font-size:1.1rem">Practice</h2><span class="small muted">Fake match, runs fast</span></div>
-    <div class="fixtures compact">${SIM_FIXTURES.map(fixtureRow).join('')}</div>
+    <div class="comps">
+      ${list}
+      ${compCard('practice','Practice · fake match, runs fast',SIM_FIXTURES.map(matchRow).join(''))}
+    </div>
+    ${ALL_MATCHES?'':'<p class="small muted" style="margin:0;text-align:center">Games of the top 6 teams in England, Spain, Italy, Germany and France, plus their national cups. A duel opens 45 min before kickoff.</p>'}
     ${S.preview?'<div class="prevbanner">🧪 Preview version: these are fake matches, so no API requests are used.</div>':''}
     ${S.left!=null?`<p class="small muted" style="margin:0;text-align:center">${S.left} data requests left today on your API plan</p>`:''}
-  </section>`;
+  </section>${day!==today?'<button class="todayfab" id="todayfab">Today</button>':''}`;
+  const dt=document.getElementById('daytabs'),cur=dt&&dt.querySelector('[aria-pressed="true"]');
+  if(cur){dt.style.scrollBehavior='auto';dt.scrollLeft=cur.offsetLeft-(dt.clientWidth-cur.offsetWidth)/2;dt.style.scrollBehavior=''}
+  const setDay=d=>{buzz(8);S.day=d===today?null:d;viewHome()};
   const orr=document.getElementById('oresume');if(orr)orr.onclick=()=>openOnline(online.code);
-  app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{S.day=b.dataset.day;store.set('fld.day',null);viewHome()});
-  const pd=document.getElementById('pickday');if(pd)pd.onchange=()=>{if(pd.value){S.day=pd.value;viewHome()}};
-  const tp=document.getElementById('toponly');if(tp)tp.onchange=()=>{S.topOnly=tp.checked;store.set('fld.top',S.topOnly);viewHome()};
-  const mo=document.getElementById('more');if(mo)mo.onclick=()=>{S.showMore=!S.showMore;viewHome()};
+  app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>setDay(b.dataset.day));
+  const tf=document.getElementById('todayfab');if(tf)tf.onclick=()=>setDay(today);
+  const pd=document.getElementById('pickday');if(pd)pd.onchange=()=>{if(pd.value)setDay(pd.value)};
+  app.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{S.shut=S.shut||{};const k=b.dataset.comp;S.shut[k]=!S.shut[k];const c=b.parentNode;c.classList.toggle('shut',!!S.shut[k]);b.setAttribute('aria-expanded',!S.shut[k])});
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>{S.fxDay=null;loadFixtures();viewHome()};
   const rs=document.getElementById('resume');if(rs)rs.onclick=resumeDuel;
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
@@ -2823,12 +2889,7 @@ function viewProfile(){
     <div id="plan"></div>
     <div id="badges">${badgesHtml()}</div>
     <button class="linkbtn" id="rename" style="text-align:left;padding:0">Change your player name</button>
-    <div class="section-title"><h2 style="font-size:1.2rem">Recent duels</h2><span class="small muted">${store.get('fld.acct',null)?'Saved in your account':'Saved on this phone'}</span></div>
-    <div class="hist">${h.length?h.map(x=>{const tm=x.teams||['',''];return `<div class="hrow"><span class="res ${x.out}">${x.out}</span>
-      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score[0]}–${x.score[1]} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
-      <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b></div>`}).join('')
-      :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
-    ${h.length?'<button class="linkbtn" id="clear">Clear history</button>':''}
+    <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b><span>Duels played</span> <span data-noi18n>· ${h.length}</span></b><span class="small muted">Ongoing and finished duels</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
     <a class="linkbtn" href="/privacy.html">Privacy policy</a>
     <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;
@@ -2836,6 +2897,27 @@ function viewProfile(){
   document.getElementById('rename').onclick=async()=>{const me=store.get('fld.me',null);const n=(prompt('Your player name',S.names[0])||'').trim().slice(0,14);if(!n)return;
     S.names[0]=n;const nm=store.get('fld.names',['You','Friend']);nm[0]=n;store.set('fld.names',nm);
     if(me){try{await leagueFetch({body:{action:'rename',id:me.id,token:me.token,name:n}});S.league=null}catch(e){toast(e.message)}}viewProfile()};
+  document.getElementById('seeduels').onclick=()=>{buzz(8);go('duels')};
+}
+// My duels: ongoing duels on top (same phone / computer, and online duels of the last 12 h), finished ones below
+function viewDuels(){
+  const h=S.history,active=store.get('fld.active',null),seats=Object.values(seatsAll()).filter(x=>Date.now()-(x.at||0)<12*3600e3).sort((a,b)=>(b.at||0)-(a.at||0));
+  const go1=(id,eb,t,sub)=>`<button class="resume" ${id}><span><span class="eyebrow">${eb}</span><b data-noi18n>${esc(t)}</b><span class="small muted">${sub}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`;
+  const ongoing=(active?go1('id="dresume"',active.mode==='cpu'?'Vs computer':'Same phone',active.title,esc(active.names[0])+' vs '+esc(active.names[1])):'')
+    +seats.map(x=>go1(`data-code="${esc(x.code)}"`,'Online duel',x.title||'Your duel','Tap to open')).join('');
+  app.innerHTML=`<section class="screen">
+    <div><div class="eyebrow">My duels</div><h2 style="font-size:2.4rem;text-transform:uppercase">Your duels</h2></div>
+    <div class="section-title"><h2 style="font-size:1.2rem">Ongoing</h2></div>
+    ${ongoing||'<div class="empty">No duel in progress. Pick a match on the Play tab.</div>'}
+    <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2><span class="small muted">${store.get('fld.acct',null)?'Saved in your account':'Saved on this phone'}</span></div>
+    <div class="hist">${h.length?h.map(x=>{const tm=x.teams||['',''];return `<div class="hrow"><span class="res ${x.out}">${x.out}</span>
+      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score[0]}–${x.score[1]} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
+      <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b></div>`}).join('')
+      :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
+    ${h.length?'<button class="linkbtn" id="clear">Clear history</button>':''}
+  </section>`;
+  const dr=document.getElementById('dresume');if(dr)dr.onclick=resumeDuel;
+  app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openOnline(b.dataset.code));
   const cl=document.getElementById('clear');
   if(cl)cl.onclick=()=>{if(cl.dataset.sure){S.history=[];store.set('fld.history',[]);const me=store.get('fld.me',null);if(me&&store.get('fld.acct',null))accFetch({action:'sync',id:me.id,token:me.token,data:{...localData(),clear:1}}).catch(()=>{});render()}else{cl.dataset.sure=1;cl.textContent='Tap again to clear all duels'}};
 }

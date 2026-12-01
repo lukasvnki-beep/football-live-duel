@@ -12,6 +12,21 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+My duels|Mes duels|Mis duelos
+Duels played|Duels joués|Duelos jugados
+Pick a day|Choisir un jour|Elegir un día
+Menu|Menu|Menú
+More|Plus|Más
+Privacy|Confidentialité|Privacidad
+Your duels|Tes duels|Tus duelos
+Ongoing|En cours|En curso
+Finished|Terminés|Terminados
+Vs computer|Contre l’ordi|Contra la máquina
+Ongoing and finished duels|Duels en cours et terminés|Duelos en curso y terminados
+fake match, runs fast|faux match, va vite|partido ficticio, va rápido
+Sign in to keep your stats, friends, ranking and badges, on every phone.|Connecte-toi pour garder tes stats, tes amis, ton classement et tes badges sur tous tes téléphones.|Inicia sesión para guardar tus estadísticas, amigos, clasificación e insignias en todos tus móviles.
+No duel in progress. Pick a match on the Play tab.|Aucun duel en cours. Choisis un match dans l’onglet Jouer.|Ningún duelo en curso. Elige un partido en la pestaña Jugar.
+Opens 45 min before kickoff|Ouvre 45 min avant le coup d’envoi|Abre 45 min antes del inicio
 VAR check|Vérification VAR|Revisión VAR
 Penalty goal|But sur penalty|Gol de penalti
 Paused until|En pause jusqu’à|En pausa hasta
