@@ -66,7 +66,7 @@ Rules|Règles|Reglas
 Settings|Réglages|Ajustes
 Language|Langue|Idioma
 ⇄ SWAP|⇄ ÉCHANGE|⇄ CAMBIO
-🛡 Shield|🛡 Bouclier|🛡 Escudo
+🧊 Freeze|🧊 Gel|🧊 Congelar
 ⚡ Double Points|⚡ Points doublés|⚡ Puntos dobles
 Power-ups|Bonus|Poderes
 Flipping…|Pile ou face…|Lanzando la moneda…
@@ -248,12 +248,14 @@ Uses a profile photo I choose for 3 days|Met la photo de profil que je choisis p
 Buys the drinks next match night|Paie les verres au prochain soir de match|Paga las bebidas la próxima noche de partido
 Sings the winner's club anthem on video|Chante l'hymne du club du gagnant en vidéo|Canta el himno del club del ganador en vídeo
 Double Points|Points doublés|Puntos dobles
-One of your players scores ×2 for 10 min|Un de tes joueurs marque ×2 pendant 10 min|Uno de tus jugadores puntúa ×2 durante 10 min
-Shield|Bouclier|Escudo
+One of your players scores ×2 for 5 min|Un de tes joueurs marque ×2 pendant 5 min|Uno de tus jugadores puntúa ×2 durante 5 min
+Freeze|Gel|Congelar
+Block a rival player|Bloque un joueur adverse|Bloquea a un jugador rival
+Freeze which of their players?|Quel joueur adverse veux-tu geler ?|¿Qué jugador rival quieres congelar?
+one of your opponent's players earns them no points (minus points still count)|un joueur de ton adversaire ne lui rapporte aucun point (les points négatifs comptent quand même)|un jugador de tu rival no le da puntos (los puntos negativos sí cuentan)
 Each of you chooses 2 power-ups per match. A power-up starts 3 minutes after you tap it, and you can't tap one within 3 minutes of a card or VAR check, so nobody can use one just before a penalty. You also get one ⇄ Trade: take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Timing is in match minutes.|Chacun choisit 2 power-ups par match. Un power-up démarre 3 minutes après avoir appuyé, et tu ne peux pas en lancer un dans les 3 minutes après un carton ou une VAR, donc personne ne peut l’utiliser juste avant un penalty. Tu as aussi un ⇄ Échange : sors un de tes joueurs et fais entrer n’importe qui sur le terrain. Les points déjà gagnés restent. Si ton joueur est remplacé, celui qui entre prend sa place automatiquement. Le temps est en minutes de match.|Cada uno elige 2 poderes por partido. Un poder empieza 3 minutos después de pulsarlo, y no puedes usar uno en los 3 minutos después de una tarjeta o del VAR, así nadie puede usarlo justo antes de un penalti. También tienes un ⇄ Cambio: saca a uno de tus jugadores y mete a cualquiera que esté en el campo. Los puntos ya ganados se quedan. Si cambian a tu jugador, el que entra ocupa su lugar automáticamente. El tiempo va en minutos de partido.
 Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nobody can use one just before a penalty. Not from the 80th minute.|Choisis 2 power-ups par match. Chacun démarre 3 minutes après avoir appuyé, donc personne ne peut l’utiliser juste avant un penalty. Pas à partir de la 80e minute.|Elige 2 poderes por partido. Cada uno empieza 3 minutos después de pulsarlo, así nadie puede usarlo justo antes de un penalti. No desde el minuto 80.
 ×2 on one player|×2 sur un joueur|×2 en un jugador
-No minus points|Aucun point négatif|Sin puntos negativos
 ×3 on passing|×3 sur les passes|×3 en pases
 ×3 on defending|×3 en défense|×3 en defensa
 ×3 on shots and goals|×3 sur les tirs et les buts|×3 en tiros y goles
@@ -271,14 +273,14 @@ Practice match|Match d’entraînement|Partido de práctica
 Pass Master|Maître passeur|Maestro del pase
 The Wall|Le Mur|El Muro
 Sniper|Sniper|Francotirador
-×3 on passes, key passes and assists for 10 min|×3 sur les passes, passes clés et passes décisives pendant 10 min|×3 en pases, pases clave y asistencias durante 10 min
-×3 on tackles, interceptions, blocks, duels won and saves for 10 min|×3 sur les tacles, interceptions, contres, duels gagnés et arrêts pendant 10 min|×3 en entradas, intercepciones, bloqueos, duelos ganados y paradas durante 10 min
-×3 on shots and goals for 10 min|×3 sur les tirs et les buts pendant 10 min|×3 en tiros y goles durante 10 min
-⚡ Double Points: One of your players scores ×2 for 10 min|⚡ Points doublés : un de tes joueurs marque ×2 pendant 10 min|⚡ Puntos dobles: uno de tus jugadores puntúa ×2 durante 10 min
-🛡 Shield: Your players lose no points for 15 min|🛡 Bouclier : tes joueurs ne perdent aucun point pendant 15 min|🛡 Escudo: tus jugadores no pierden puntos durante 15 min
-🎯 Pass Master: ×3 on passes, key passes and assists for 10 min|🎯 Maître passeur : ×3 sur les passes, passes clés et passes décisives pendant 10 min|🎯 Maestro del pase: ×3 en pases, pases clave y asistencias durante 10 min
-🧱 The Wall: ×3 on tackles, interceptions, blocks, duels won and saves for 10 min|🧱 Le Mur : ×3 sur les tacles, interceptions, contres, duels gagnés et arrêts pendant 10 min|🧱 El Muro: ×3 en entradas, intercepciones, bloqueos, duelos ganados y paradas durante 10 min
-💥 Sniper: ×3 on shots and goals for 10 min|💥 Sniper : ×3 sur les tirs et les buts pendant 10 min|💥 Francotirador: ×3 en tiros y goles durante 10 min
+×3 on passes, key passes and assists for 5 min|×3 sur les passes, passes clés et passes décisives pendant 5 min|×3 en pases, pases clave y asistencias durante 5 min
+×3 on tackles, interceptions, blocks, duels won and saves for 5 min|×3 sur les tacles, interceptions, contres, duels gagnés et arrêts pendant 5 min|×3 en entradas, intercepciones, bloqueos, duelos ganados y paradas durante 5 min
+×3 on shots and goals for 3 min|×3 sur les tirs et les buts pendant 3 min|×3 en tiros y goles durante 3 min
+⚡ Double Points: One of your players scores ×2 for 5 min|⚡ Points doublés : un de tes joueurs marque ×2 pendant 5 min|⚡ Puntos dobles: uno de tus jugadores puntúa ×2 durante 5 min
+🧊 Freeze: One of your opponent's players earns them no points for 3 min|🧊 Gel : un joueur de ton adversaire ne lui rapporte aucun point pendant 3 min|🧊 Congelar: un jugador de tu rival no le da puntos durante 3 min
+🎯 Pass Master: ×3 on passes, key passes and assists for 5 min|🎯 Maître passeur : ×3 sur les passes, passes clés et passes décisives pendant 5 min|🎯 Maestro del pase: ×3 en pases, pases clave y asistencias durante 5 min
+🧱 The Wall: ×3 on tackles, interceptions, blocks, duels won and saves for 5 min|🧱 Le Mur : ×3 sur les tacles, interceptions, contres, duels gagnés et arrêts pendant 5 min|🧱 El Muro: ×3 en entradas, intercepciones, bloqueos, duelos ganados y paradas durante 5 min
+💥 Sniper: ×3 on shots and goals for 3 min|💥 Sniper : ×3 sur les tirs et les buts pendant 3 min|💥 Francotirador: ×3 en tiros y goles durante 3 min
 Use it on which of your players?|Sur lequel de tes joueurs ?|¿En cuál de tus jugadores?
 📋 Points table|📋 Barème des points|📋 Tabla de puntos
 Attack|Attaque|Ataque
@@ -292,7 +294,7 @@ Failed dribble|Dribble raté|Regate fallido
 Offside|Hors-jeu|Fuera de juego
 Dribbled past by an opponent|Dribblé par un adversaire|Regateado por un rival
 Penalty conceded|Penalty concédé|Penalti cometido
-Your players lose no points for 15 min|Tes joueurs ne perdent aucun point pendant 15 min|Tus jugadores no pierden puntos durante 15 min
+One of your opponent's players earns them no points for 3 min|Un joueur de ton adversaire ne lui rapporte aucun point pendant 3 min|Un jugador de tu rival no le da puntos durante 3 min
 ⚽ +1 ×2 from the penalties: both your players, 46′–50′|⚽ +1 ×2 grâce aux tirs au but : tes deux joueurs, de 46′ à 50′|⚽ +1 ×2 por los penaltis: tus dos jugadores, del 46′ al 50′
 Half time|Mi-temps|Descanso
 The 90 minutes play out in about a minute and a half. You can speed it up.|Les 90 minutes se jouent en une minute et demie environ. Tu peux accélérer.|Los 90 minutos se juegan en un minuto y medio más o menos. Puedes acelerarlo.
@@ -428,7 +430,6 @@ No scoring events|Aucune action qui rapporte des points|Sin acciones con puntos
 Points scored from the 80th minute count double|Les points marqués à partir de la 80e minute comptent double|Los puntos desde el minuto 80 cuentan doble
 Ⓒ Captain bonus (×1.5)|Ⓒ Bonus capitaine (×1,5)|Ⓒ Bonus de capitán (×1,5)
 Half of the captain's points added on top|La moitié des points du capitaine en plus|La mitad de los puntos del capitán, de extra
-, blocked by a Shield|, bloqué par un Bouclier|, bloqueado por un Escudo
 , changed|, a changé|, cambió
 Used at|Utilisé à|Usado en el
 It's a draw|Match nul|Es un empate
@@ -472,7 +473,7 @@ Missed pass|Passe ratée|Pase fallado
 Foul committed|Faute commise|Falta cometida
 Red card (second yellow: −25 in total)|Carton rouge (deuxième jaune : −25 au total)|Tarjeta roja (segunda amarilla: −25 en total)
 ⚡ Double Points: everything your chosen player earns counts double|⚡ Points doublés : tout ce que gagne ton joueur choisi compte double|⚡ Puntos dobles: todo lo que gana tu jugador elegido cuenta doble
-🛡 Shield: your players lose no points (fouls, cards, missed passes…)|🛡 Bouclier : tes joueurs ne perdent aucun point (fautes, cartons, passes ratées…)|🛡 Escudo: tus jugadores no pierden puntos (faltas, tarjetas, pases fallados…)
+🧊 Freeze: one of your opponent's players earns them no points (minus points still count)|🧊 Gel : un joueur de ton adversaire ne lui rapporte aucun point (les points négatifs comptent quand même)|🧊 Congelar: un jugador de tu rival no le da puntos (los puntos negativos sí cuentan)
 ⚽ Half-time penalties: the winner scores ×2 on both players|⚽ Tirs au but de la mi-temps : le gagnant marque ×2 sur ses deux joueurs|⚽ Penaltis del descanso: el ganador puntúa ×2 con sus dos jugadores
 Each of you gets one of each per match, plus one ⇄ Swap: take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Use them while the ball is in play. Timing is in match minutes.|Chacun en a un de chaque par match, plus un ⇄ Échange : sors un de tes joueurs et fais entrer n'importe qui sur le terrain. Les points déjà gagnés restent. Si ton joueur est remplacé, le joueur qui entre prend sa place automatiquement. Utilise-les quand le ballon est en jeu. Le temps est en minutes de match.|Cada uno tiene uno de cada por partido, más un ⇄ Cambio: saca a uno de tus jugadores y mete a cualquiera del campo. Los puntos ya ganados se quedan. Si sustituyen a tu jugador, el que entra ocupa su lugar automáticamente. Úsalos con el balón en juego. El tiempo va en minutos de partido.
 Both of you can pick the same player. Pick before kickoff. Practice matches score goals, assists and cards only. Finished real matches are replayed minute by minute.|Vous pouvez choisir le même joueur tous les deux. Choisis avant le coup d'envoi. Les matchs d'entraînement comptent seulement les buts, passes décisives et cartons. Les vrais matchs terminés sont rejoués minute par minute.|Podéis elegir los dos al mismo jugador. Elige antes del inicio. Los partidos de práctica solo cuentan goles, asistencias y tarjetas. Los partidos reales terminados se repiten minuto a minuto.
@@ -508,7 +509,7 @@ Pick a real football match and choose 2 players. Your friend does the same, on t
 Every touch counts.|Chaque ballon compte.|Cada toque cuenta.
 Passes, shots, tackles, goals and assists score live points. Cards and fouls cost you.|Passes, tirs, tacles, buts et passes décisives rapportent des points en direct. Les cartons et les fautes te coûtent.|Pases, tiros, entradas, goles y asistencias dan puntos en directo. Tarjetas y faltas te restan.
 Play your power-ups.|Joue tes bonus.|Usa tus poderes.
-Double your player, shield yourself from minus points, or swap a player who's having a bad day.|Double ton joueur, protège-toi des points négatifs, ou échange un joueur qui passe une mauvaise journée.|Dobla a tu jugador, protégete de los puntos negativos, o cambia a un jugador que tiene un mal día.
+Double your player, freeze one of theirs, or swap a player who's having a bad day.|Double ton joueur, gèle un des siens, ou échange un joueur qui passe une mauvaise journée.|Dobla a tu jugador, congela a uno de los suyos, o cambia a un jugador que tiene un mal día.
 Pick your player name|Choisis ton nom de joueur|Elige tu nombre de jugador
 It's how friends find you and how you show up in the rankings.|C'est comme ça que tes amis te trouvent et que tu apparais au classement.|Así te encuentran tus amigos y así apareces en el ranking.
 e.g. Lukas|ex. Lukas|p. ej. Lukas
@@ -641,6 +642,9 @@ This duel opens 45 minutes before kickoff.|Ce duel ouvre 45 minutes avant le cou
     [/^🔒 Opens at (.+)$/g, '🔒 Ouvre à $1', '🔒 Abre a las $1'],
     [/^Opens at (.+), 45 min before kickoff, so you pick from the official starting XI\.$/g, 'Ouvre à $1, 45 min avant le coup d’envoi, pour choisir dans le 11 de départ officiel.', 'Abre a las $1, 45 min antes del inicio, para elegir del once inicial oficial.'],
     [/^(\d+) h (\d+)$/g, '$1 h $2', '$1 h $2'],
+    [/^Used at (\d+)′ for (\d+) min, taken off your score$/g, 'Utilisé à $1′ pendant $2 min, retiré de ton score', 'Usado en el $1′ durante $2 min, restado de tu puntuación'],
+    [/^Used at (\d+)′ for (\d+) min, taken off (.+)'s score$/g, 'Utilisé à $1′ pendant $2 min, retiré du score de $3', 'Usado en el $1′ durante $2 min, restado de la puntuación de $3'],
+    [/^Used at (\d+)′, taken off (.+)'s score$/g, 'Utilisé à $1′, retiré du score de $2', 'Usado en el $1′, restado de la puntuación de $2'],
     [/^FLIP (\d+)′$/g, 'INVERSÉ $1′', 'INVERTIDO $1′'],
     [/^(\d)\/(\d) used$/g, '$1/$2 utilisés', '$1/$2 usados'],
     [/^vs (.+)$/g, 'contre $1', 'contra $1'],

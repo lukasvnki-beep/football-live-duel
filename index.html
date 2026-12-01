@@ -271,7 +271,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .pill .bar{height:4px;border-radius:2px;background:var(--panel2);margin-top:4px;overflow:hidden}
 .pill .bar i{display:block;height:100%;background:var(--gold)}
 .pill.neg .bar i{background:var(--red)}
-.pill.shield .bar i{background:#7cc7ff}
+.pill.freeze .bar i{background:#bfe9ff}
 .pbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:96px;height:72px;border:0;border-radius:18px;background:linear-gradient(160deg,var(--gold),#ffb347);color:#2a1c00;font:inherit;font-weight:900;cursor:pointer;box-shadow:0 6px 22px rgba(255,190,80,.25)}
 .pbtn span{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em}
 .pbtn small{font-size:.66rem;font-weight:700;opacity:.75}
@@ -318,7 +318,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}
 .pwrow{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .pwrow .pwb{align-items:flex-start}
-.pwb.shield{border-color:rgba(124,199,255,.45)}
+.pwb.freeze:not([disabled]){border-color:rgba(191,233,255,.7)}
 .tlist{display:flex;flex-direction:column;gap:6px}
 .tlist button{display:flex;align-items:center;gap:10px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--text);font:inherit;cursor:pointer}
 .tlist button .shirt{width:30px;height:27px;flex:none}
@@ -505,6 +505,8 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .pwb.on.passer,.pwb.on.wall,.pwb.on.shot{background:rgba(124,199,255,.12)}
 .pill.passer .bar i,.pill.wall .bar i,.pill.shot .bar i{background:#9fd6ff}
 .tag.neg{background:rgba(255,107,107,.2);color:var(--red)}
+.tag.freeze{background:rgba(191,233,255,.22);color:#d6f2ff}
+.obig.frz,.sc.frz{box-shadow:inset 0 0 0 2px rgba(191,233,255,.55);background-image:linear-gradient(180deg,rgba(191,233,255,.10),transparent)}
 .brow.pwr span:first-child{color:var(--muted)}
 .dare{background:var(--panel);border:1px dashed var(--gold);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .dare label{font-size:.88rem}
@@ -530,7 +532,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .fx-sub{font-weight:800;background:var(--panel2);border-radius:999px;padding:6px 14px;max-width:86vw;text-align:center;animation:fxin .5s .15s ease-out both}
 .fx-power.double{background:radial-gradient(circle,rgba(255,215,124,.35),transparent 60%)}
 .fx-power.neg{background:radial-gradient(circle,rgba(255,107,107,.35),transparent 60%)}
-.fx-power.shield{background:radial-gradient(circle,rgba(111,182,255,.35),transparent 60%)}
+.fx-power.freeze{background:radial-gradient(circle,rgba(191,233,255,.4),transparent 60%)}
 .fx-power .fx-big{font-size:clamp(5rem,26vw,9rem);animation:fxpow .9s cubic-bezier(.2,1.4,.4,1) both}
 .fx-f10{background:radial-gradient(circle,rgba(255,120,60,.4),transparent 65%)}
 .fx-f10 .fx-big{color:#ffb347;font-size:clamp(2.6rem,13vw,5rem)}
@@ -1212,10 +1214,10 @@ function duelPanel(live){
         v=rows.reduce((x,r)=>x+r.pts,0)+ids.reduce((x,pid)=>x+sc[i].adjOf(pid),0);if(cap)v+=sc[i].cap;
         const pr=rows.filter(r=>r.id!==id);if(pr.length){const last=pr[pr.length-1];const w=last.endHow==='swap'?(S.swaps||[]).find(x=>x.owner===i&&x.out===last.id):null;
           prev=w?`⇄ <span>Traded</span> <b data-noi18n>${esc(PL[last.id].name)}</b> <span data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(w,t))}</span> <span>since</span> ${esc(last.to||'')}`:`${'Subbed'} for ${esc(PL[last.id].name)} ${esc(last.to||'')}`}}
-      const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(live&&boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
+      const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:x.p.type==='freeze'?'🧊':'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(live&&boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
       const pw=live&&(S.swaps||[]).find(x=>x.owner===i&&x.k===k&&x.pend);if(pw)prev=`⇄ <b data-noi18n>${esc(PL[pw.in].name)}</b> <span>comes in at</span> ${pw.from}′`;
-      const o=off.has(id);
-      return `<div class="sc ${cap?'cap':''} ${o?'off':''}">${cap?'<span class="cb" title="Captain ×1.5">C</span>':''}${shirt(id)}
+      const o=off.has(id),fz=live&&frozenNow(i,id,act);
+      return `<div class="sc ${cap?'cap':''} ${o?'off':''} ${fz?'frz':''}">${cap?'<span class="cb" title="Captain ×1.5">C</span>':''}${shirt(id)}
         <b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
         ${live?`<div class="spts num">${v<0?'−'+(-v):v}<small> pts</small></div>`:''}
         ${tags?`<div class="tags">${tags}</div>`:''}${prev?`<span class="prev">${prev}</span>`:''}
@@ -1229,10 +1231,10 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
   const E=S.eng,[L,R]=SIDES(),n=v=>v<0?'−'+(-v):v;
   const slot=(i,k)=>{const id=current(i)[k];if(!id)return null;const rows=sc[i].rows.filter(r=>r.k===k),ids=[...new Set(rows.map(r=>r.id))];
     const v=rows.reduce((x,r)=>x+r.pts,0)+ids.reduce((x,pid)=>x+sc[i].adjOf(pid),0);
-    const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
-    const w=(S.swaps||[]).filter(x=>x.owner===i&&x.k===k).pop();return {id,v,tags,w}};
+    const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:x.p.type==='freeze'?'🧊':'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
+    const w=(S.swaps||[]).filter(x=>x.owner===i&&x.k===k).pop();return {id,v,tags,w,fz:frozenNow(i,id,act)}};
   const card=(i,k)=>{const x=slot(i,k);if(!x)return '';const p=PL[x.id],o=off.has(x.id),me=i===L;
-    return `<div class="obig ${o?'off':''}">${shirt(x.id)}<b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
+    return `<div class="obig ${o?'off':''} ${x.fz?'frz':''}">${shirt(x.id)}<b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
       <div class="opts num">${n(x.v)} <small>PTS</small></div>${x.tags?`<div class="tags">${x.tags}</div>`:''}
       ${x.w&&x.w.pend?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.in].name)}</b> <span>comes in at</span> <b class="num" data-noi18n>${x.w.from}′</b></div>`
         :x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`
@@ -1243,7 +1245,7 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
 }
 function pbar(){
   const E=S.eng,act=activePowers(),blk=blockedNegs(),sd=SIDES(),[L,R]=sd;
-  let pills=i=>act.filter(x=>x.p.owner===i&&!blk.has(x.p)&&!blk.shields.has(x.p)).map(x=>{const P=POWER[x.p.type];
+  let pills=i=>act.filter(x=>x.p.owner===i&&!blk.has(x.p)).map(x=>{const P=POWER[x.p.type];
     return `<div class="pill ${x.p.type}"><b>${P.icon} ${P.label}</b>${x.p.target?esc(PL[x.p.target].name)+' · ':''}${x.left>P.dur?`<span>starts in</span> ${x.left-P.dur}′`:x.left+'′'}<div class="bar"><i style="width:${Math.min(100,Math.round(100*x.left/P.dur))}%"></i></div></div>`}).join('');
   const penPill=i=>boostOn(E)&&penWin()===i?`<div class="pill pen"><b>⚽ ×2</b><span>Penalties</span> · ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′<div class="bar"><i style="width:${Math.round(100*(PEN_FROM+PEN_DUR-nowMatchMin(E))/PEN_DUR)}%"></i></div></div>`:'';
   const pillsOld=pills;pills=i=>penPill(i)+pillsOld(i);
@@ -1259,7 +1261,7 @@ function powersSheet(){
       const left=used?used.from+P.dur-now:0,on=used&&left>0,why=pwBlock(i,E);
       const state=used?(on?(left>P.dur?`Starts in ${left-P.dur}′`:`Active · ${left}′ left`):'Used'):why||`Tap to use · ${P.dur} min`;
       return `<button class="pwb ${type} ${on?'on':''}" data-pw="${i}:${type}" ${used||why?'disabled':''}>${type==='double'&&x2Count(i)>1?'<em class="x2b" data-noi18n>2</em>':''}<b>${P.icon} ${P.label}</b><span>${P.desc}</span><span class="st">${state}</span>${type==='double'&&penPending(i)?`<span class="pwx">⚽ +1 ×2 from the penalties: both your players, 46′–50′</span>`:''}</button>`}).join('')}</div>
-    ${S.pwPick&&S.pwPick.owner===i?`<div class="pwpick"><span>${isBoost(S.pwPick.type)?'Use it on which of your players?':'Flip the points of which of their players?'}</span><div class="tlist">${(isBoost(S.pwPick.type)?[i]:multi()?ALL().filter(j=>j!==i):[1-i]).flatMap(j=>current(j).map(id=>[j,id])).map(([j,id])=>`<button data-pwt="${id}">${shirt(id)}<span><b>${esc(PL[id].name)}</b> <small>${esc(TEAMS[PL[id].team].short)}${multi()&&j!==i?' · '+esc(pname(j)):''}</small></span></button>`).join('')}</div><button class="linkbtn" data-pwx="1">Cancel</button></div>`:''}
+    ${S.pwPick&&S.pwPick.owner===i?`<div class="pwpick"><span>${isBoost(S.pwPick.type)?'Use it on which of your players?':S.pwPick.type==='freeze'?'Freeze which of their players?':'Flip the points of which of their players?'}</span><div class="tlist">${(isBoost(S.pwPick.type)?[i]:multi()?ALL().filter(j=>j!==i):[1-i]).flatMap(j=>current(j).map(id=>[j,id])).map(([j,id])=>`<button data-pwt="${id}">${shirt(id)}<span><b>${esc(PL[id].name)}</b> <small>${esc(TEAMS[PL[id].team].short)}${multi()&&j!==i?' · '+esc(pname(j)):''}</small></span></button>`).join('')}</div><button class="linkbtn" data-pwx="1">Cancel</button></div>`:''}
   </div>`).join('')+`<p class="small muted" style="margin:0">Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nobody can use one just before a penalty. Not from the 80th minute.</p>`+(E&&quietNow(E)?`<p class="small muted" style="margin:0">After a card, penalty or VAR check, power-ups and trades are paused for 3 minutes, because the data arrives late.</p>`:'');
 }
 function swapSheet(owner,k){
@@ -1279,7 +1281,7 @@ function drawSheet(){
     sh=document.createElement('div');sh.id='sheet';sh.className='sheet';sh.setAttribute('role','dialog');document.body.appendChild(sh);
     sh.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
       if(b.dataset.close){closeSheet();return}
-      if(b.dataset.pw){const [o,tp]=b.dataset.pw.split(':');if(tp==='shield'){activatePower(+o,'shield',null);closeSheet();return}S.pwPick={owner:+o,type:tp};drawSheet();return}
+      if(b.dataset.pw){const [o,tp]=b.dataset.pw.split(':');S.pwPick={owner:+o,type:tp};drawSheet();return}
       if(b.dataset.pwt){const pk=S.pwPick;activatePower(pk.owner,pk.type,b.dataset.pwt);buzz(40);closeSheet();return}
       if(b.dataset.pwx){S.pwPick=null;drawSheet();return}
       if(b.dataset.swin){doSwap(S.sheet.owner,S.sheet.k,b.dataset.swin);closeSheet();return}}}
@@ -1293,12 +1295,14 @@ const FORFEITS=false;
 const DARES=['Buys the next kebab','Wears my team\'s shirt tomorrow','Posts the result on their story','Uses a profile photo I choose for 3 days','Buys the drinks next match night','Sings the winner\'s club anthem on video'];
 
 // ================= Power-ups =================
-const POWER={double:{dur:10,label:'Double Points',icon:'⚡',desc:'×2 on one player',long:'everything your chosen player earns counts double',m:2,tag:'×2'},
-  shield:{dur:15,label:'Shield',icon:'🛡',desc:'No minus points',long:'your players lose no points (fouls, cards, missed passes…)'},
+// Lukas (Dec 1): Shield removed, Freeze added. Sniper and Freeze last 3 min, the other boosts 5 min.
+const POWER={double:{dur:5,label:'Double Points',icon:'⚡',desc:'×2 on one player',long:'everything your chosen player earns counts double',m:2,tag:'×2'},
+  // Freeze: one of your opponent's players scores no plus points for them (minus points still count)
+  freeze:{dur:3,label:'Freeze',icon:'🧊',desc:'Block a rival player',long:'one of your opponent\'s players earns them no points (minus points still count)'},
   // Boosts on one group of actions (Nov 27). Only stats API-Football gives live, so no "final third" or "defensive half".
-  passer:{dur:10,label:'Pass Master',icon:'🎯',desc:'×3 on passing',long:'×3 on passes, key passes and assists',m:3,cat:'pass',tag:'×3 🎯'},
-  wall:{dur:10,label:'The Wall',icon:'🧱',desc:'×3 on defending',long:'×3 on tackles, interceptions, blocks, duels won and saves',m:3,cat:'def',tag:'×3 🧱'},
-  shot:{dur:10,label:'Sniper',icon:'💥',desc:'×3 on shots and goals',long:'×3 on shots and goals',m:3,cat:'shot',tag:'×3 💥'}};
+  passer:{dur:5,label:'Pass Master',icon:'🎯',desc:'×3 on passing',long:'×3 on passes, key passes and assists',m:3,cat:'pass',tag:'×3 🎯'},
+  wall:{dur:5,label:'The Wall',icon:'🧱',desc:'×3 on defending',long:'×3 on tackles, interceptions, blocks, duels won and saves',m:3,cat:'def',tag:'×3 🧱'},
+  shot:{dur:3,label:'Sniper',icon:'💥',desc:'×3 on shots and goals',long:'×3 on shots and goals',m:3,cat:'shot',tag:'×3 💥'}};
 // Lukas (Nov 27): 2 power-ups per match. A power-up starts 3 match minutes after you tap it, and can't be tapped
 // within 3 minutes of a card or VAR check. The data arrives after the action, so this stops using one just before a penalty or free kick.
 const PW_MAX=2,PW_DELAY=3,PW_QUIET=3;
@@ -1327,9 +1331,9 @@ function catPts(e,id,cat){
   if(cat==='pass'&&g.assist===id)return sg*POINTS.assist;
   return 0}
 // Lukas (Nov 27): Negative Points removed (too many power-ups). Old 'neg' code paths stay inert.
-const PTYPES=['double','shield','passer','wall','shot'];
+const PTYPES=['double','freeze','passer','wall','shot'];
 const CAPTAIN=false; // Lukas: no captain for now
-function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwPick=null;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),shield:r(10,60),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
+function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwPick=null;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),freeze:r(10,70),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
 resetPowers();
 function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;return E.elapsed||0}
 function inPlay(E){
@@ -1340,29 +1344,26 @@ function inPlay(E){
   return E.replay?E.cursor>0:LIVE.has(E.status)&&E.status!=='HT'&&E.status!=='P';
 }
 function activePowers(){const E=S.eng;if(!E||E.final)return [];const now=nowMin(E);
-  return S.powers.map(p=>({p,left:p.from+POWER[p.type].dur-now})).filter(x=>x.left>0)}
+  return S.powers.filter(p=>POWER[p.type]).map(p=>({p,left:p.from+POWER[p.type].dur-now})).filter(x=>x.left>0)}
 function activatePower(owner,type,target){
   const E=S.eng;if(pwBlock(owner,E)||S.powers.some(p=>p.owner===owner&&p.type===type))return;
   const shown=E.shown();const from=nowMin(E)+PW_DELAY;
   const ord=Math.max(from,...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0001;
-  const pw={owner,type,target:type==='shield'?null:target,from,ord,lbl:E.clock().min,seen:shown.map(e=>e.ord)};
+  const pw={owner,type,target,from,ord,lbl:E.clock().min,seen:shown.map(e=>e.ord)};
   S.powers.push(pw);rebuildPwFeed();fx('power',{type,owner,target:pw.target});
   if(S.mode==='online'){onlinePost({action:'power',type,target:pw.target,from,ord,lbl:pw.lbl,seen:pw.seen}).catch(e=>{S.powers=S.powers.filter(x=>x!==pw);rebuildPwFeed();toast(e.message);updateLive()})}
   else if(E.kind==='real'&&!E.replay)saveActive();
 }
 function rebuildPwFeed(){const blk=blockedNegs();S.pwFeed=[...S.powers.map(p=>({ord:p.ord,el:p.from,lbl:p.lbl,type:'power',owner:p.owner,ptype:p.type,player:p.target,blocked:blk.has(p),team:PL[p.target]?PL[p.target].team:'',pts:{}})),
   ...S.swaps.map(w=>({ord:w.ord,el:w.from,lbl:w.lbl,type:'swap',owner:w.owner,player:w.in,out:w.out,pend:w.pend,from:w.from,team:PL[w.in]?PL[w.in].team:'',pts:{}}))]}
-// A Shield blocks the first Negative Points the rival uses on you within 15 minutes of turning it on
-function blockedNegs(){const out=new Set(),used=new Set();
-  S.powers.filter(p=>p.type==='neg').sort((a,b)=>a.ord-b.ord).forEach(n=>{
-    const vic=multi()?holderOf(n.target):1-n.owner;
-    const sh=S.powers.find(s=>s.type==='shield'&&s.owner!==n.owner&&s.owner===vic&&!used.has(s)&&s.ord<n.ord&&n.from<s.from+POWER.shield.dur);
-    if(sh){used.add(sh);out.add(n)}});
-  out.shields=used;return out}
-// Shield: while it's on, minus points (fouls, cards, missed passes…) of the owner's players are cancelled
-function shieldIdx(side,e,id){if(e.spread||e.el==null||e.type==='var')return -1; // a VAR-cancelled goal still comes off
-  return S.powers.findIndex(p=>p.type==='shield'&&p.owner===side&&e.el>=p.from&&e.el<p.from+POWER.shield.dur&&!p.seen.includes(e.ord)&&(id==null||segsOf(side).some(g=>g.id===id&&segHas(g,e))))}
-const shielded=(i,e,p)=>p<0&&shieldIdx(i,e,null)>=0;
+// Negative Points and Shield are gone (Nov 27, Dec 1), so nothing is ever blocked any more. Kept so old code paths stay inert.
+function blockedNegs(){return new Set()}
+// Freeze: is player id of side i frozen by an opponent at the time of event e?
+const isFrozen=(side,id,e)=>!e.spread&&e.el!=null&&S.powers.some(p=>p.type==='freeze'&&p.target===id&&p.owner!==side&&e.el>=p.from&&e.el<p.from+POWER.freeze.dur&&!p.seen.includes(e.ord));
+// Is the freeze running on this card right now (for the icy outline)
+const frozenNow=(i,id,act)=>act.some(x=>x.p.type==='freeze'&&x.p.target===id&&x.p.owner!==i&&x.left<=POWER.freeze.dur);
+// Points of event e for side i, without the plus points of frozen players (used by the Final 10′ and penalty ×2)
+function liveEvPts(i,e){if(!e.pts)return 0;return segsOf(i).reduce((x,g)=>{const v=e.pts[g.id];if(!v||!segHas(g,e))return x;return x+(v>0&&isFrozen(i,g.id,e)?0:v)},0)}
 function powerAdjust(){
   const E=S.eng,adj=ALL().map(()=>({})),per=S.powers.map(()=>0);
   if(!E||!S.powers.length)return {adj,per};
@@ -1370,12 +1371,12 @@ function powerAdjust(){
   E.shown().filter(e=>!e.spread&&e.el!=null).forEach(e=>{for(const id in e.pts){const v=e.pts[id];if(!v)continue;
     ALL().forEach(side=>{
       const act=S.powers.map((p,k)=>[p,k]).filter(([p])=>POWER[p.type]&&p.target===id&&!blk.has(p)&&(isBoost(p.type)?p.owner===side:p.owner!==side)&&e.el>=p.from&&e.el<p.from+POWER[p.type].dur&&!p.seen.includes(e.ord));
-      const shk=v<0?shieldIdx(side,e,id):-1;
-      if(!act.length&&shk<0)return;
+      if(!act.length)return;
       let val=v;const neg=act.find(([p])=>p.type==='neg');
       act.forEach(([p,k])=>{if(!isBoost(p.type))return;const P=POWER[p.type],x=(P.m-1)*catPts(e,id,P.cat);if(x){val+=x;per[k]+=x}});
       if(neg&&val>0){per[neg[1]]-=2*val;val=-val}
-      if(shk>=0&&val<0){per[shk]-=val;val=0}
+      const frz=act.find(([p])=>p.type==='freeze');
+      if(frz&&val>0){per[frz[1]]-=val;val=0}
       adj[side][id]=(adj[side][id]||0)+val-v;
     })}});
   // Replays get full-match stats only at the end, so spread them evenly over the minutes the player was on the pitch
@@ -1386,7 +1387,7 @@ function powerAdjust(){
       const start=sub&&Math.abs((90-sub.el)-st.minutes)<Math.abs(sub.el-st.minutes)?sub.el:0,end=start+st.minutes;
       const ov=Math.max(0,Math.min(end,p.from+POWER[p.type].dur)-Math.max(start,p.from));if(!ov)return;
       const v=Math.round(sp*ov/st.minutes);
-      const d=isBoost(p.type)?v:(v>0?-2*v:0);if(!d)return;
+      const d=isBoost(p.type)?v:(v>0?(p.type==='freeze'?-v:-2*v):0);if(!d)return;
       const side=isBoost(p.type)?p.owner:multi()?holderOf(p.target):1-p.owner;if(side==null)return;per[k]+=d;adj[side][p.target]=(adj[side][p.target]||0)+d});
   }
   return {adj,per};
@@ -1395,7 +1396,6 @@ function cpuPowers(){
   const E=S.eng;if(S.mode!=='cpu'||pwBlock(1,E))return;const now=nowMin(E);
   PTYPES.forEach(type=>{
     if(S.powers.some(p=>p.owner===1&&p.type===type)||now<S.cpuPlan[type])return;
-    if(type==='shield'){activatePower(1,'shield',null);return}
     const pool=current(isBoost(type)?1:0).filter(id=>!E.sentOff.has(id));if(!pool.length)return;
     const w={FWD:3,MID:2,DEF:1,GK:.5,'':1};const t=pickWeighted(pool.map(id=>PL[id]),p=>w[p.pos]||1);
     activatePower(1,type,t.id);
@@ -1408,7 +1408,7 @@ const matchMin=e=>e.min!=null?e.min:(e.el||0);
 function nowMatchMin(E){if(!E)return 0;if(E.kind==='sim')return E.minAt(Math.max(0,E.cursor));return nowMin(E)}
 function inF10(E){return E&&!E.final&&nowMatchMin(E)>=F10&&inPlay(E)}
 function f10Bonus(i){const E=S.eng;if(!E||!E.shown)return 0;let v=0;
-  E.shown().forEach(e=>{if(e.type==='power'||e.type==='swap')return;const p=sideEvPts(i,e);if(!p||shielded(i,e,p))return;
+  E.shown().forEach(e=>{if(e.type==='power'||e.type==='swap')return;const p=liveEvPts(i,e);if(!p)return;
     if(e.spread){v+=Math.round(p*Math.max(0,(E.maxMin||90)-F10)/(E.maxMin||90))}else if(matchMin(e)>=F10)v+=p});
   return v}
 
@@ -1431,7 +1431,7 @@ function boostOn(E){const w=penWin();return w!=null&&!!E&&!E.final&&in2H(E)&&now
 const inBoost=e=>!e.spread&&(e.half==null||e.half===2)&&matchMin(e)>=PEN_FROM&&matchMin(e)<PEN_FROM+PEN_DUR&&matchMin(e)<F10;
 function evMult(i,e){if(!e.spread&&matchMin(e)>=F10)return 2;return penWin()===i&&inBoost(e)?2:1}
 function penBonus(i){if(penWin()!==i)return 0;const E=S.eng;if(!E||!E.shown)return 0;let v=0;
-  E.shown().forEach(e=>{if(e.type==='power'||e.type==='swap')return;const p=sideEvPts(i,e);if(!p||shielded(i,e,p))return;
+  E.shown().forEach(e=>{if(e.type==='power'||e.type==='swap')return;const p=liveEvPts(i,e);if(!p)return;
     if(e.spread)v+=Math.round(p*PEN_DUR/(E.maxMin||90));else if(inBoost(e))v+=p});
   return v}
 // Sim / replay: the clock waits at half-time while the shootout is open (2 minutes at most)
@@ -1598,7 +1598,7 @@ function saveActive(){
 function resumeDuel(){
   const a=store.get('fld.active',null);if(!a)return;
   Object.assign(TEAMS,a.teams);a.players.forEach(p=>{if(!PL[p.id])PL[p.id]=p});
-  S.fixture=a.fx;S.picks=a.picks;S.mode=a.mode;resetPowers();S.powers=a.powers||[];S.pwFeed=a.pwFeed||[];if(a.cpuPlan)S.cpuPlan=a.cpuPlan;S.dares=a.dares||['',''];S.dareOk=a.dareOk||[true,true];S.capt=a.capt||a.picks.map(()=>0);S.swaps=a.swaps||[];S.htTot=a.htTot||null;S.pen=a.pen||null;rebuildPwFeed();
+  S.fixture=a.fx;S.picks=a.picks;S.mode=a.mode;resetPowers();S.powers=(a.powers||[]).filter(p=>POWER[p.type]);S.pwFeed=a.pwFeed||[];if(a.cpuPlan)S.cpuPlan=a.cpuPlan;S.dares=a.dares||['',''];S.dareOk=a.dareOk||[true,true];S.capt=a.capt||a.picks.map(()=>0);S.swaps=a.swaps||[];S.htTot=a.htTot||null;S.pen=a.pen||null;rebuildPwFeed();
   S.np=a.np||2;
   if(a.mode==='friend')S.names=a.names.slice();else S.names[0]=a.names[0];
   S.speed=1;S.paused=false;
@@ -1643,7 +1643,7 @@ function applyOnline(st){
     S.picks=st.players.map(p=>p.picks);
     S.dares=st.players.map(p=>p.dare||'');S.dareOk=st.players.map(p=>p.dareOk);
     S.capt=st.players.map(p=>p.capt||0);
-    const all=st.powers||[];S.powers=all.filter(p=>p.type!=='swap');S.swaps=all.filter(p=>p.type==='swap');
+    const all=st.powers||[];S.powers=all.filter(p=>p.type!=='swap'&&POWER[p.type]);S.swaps=all.filter(p=>p.type==='swap');
     S.swaps.forEach(w=>{if(w.pl&&!PL[w.in])PL[w.in]=w.pl});rebuildPwFeed();
   }
 }
@@ -2156,7 +2156,7 @@ function finishDuel(){
   if(S.online){store.del('fld.online');if(S.syncT){clearInterval(S.syncT);S.syncT=null}
     onlineFetch({body:{action:'final',code:S.online.code,token:S.online.token,tot}}).then(()=>{S.league=null}).catch(()=>{})}
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
-  const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'?-1:1):0),0);
+  const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
   S.history.unshift({at:Date.now(),names:[pname(me),pname(1-me)],tot:[tot[me],tot[1-me]],score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
     comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:swapUsed(me)});
   S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount();
@@ -2178,7 +2178,7 @@ function evText(e){
     case 'var':return `<span class="ico" style="background:var(--gold)"></span><b>VAR: goal ruled out.</b> ${nm}'s goal at ${e.ref.lbl} is cancelled and the points are taken back.`;
     case 'varinfo':return `<span class="ico" style="background:var(--gold)"></span>VAR: ${esc(e.text)}${p?' ('+nm+')':''}`;
     case 'sub':return `<span class="ico" style="background:var(--panel2);border:1px solid var(--line)"></span>Substitution ${tn}: ${nm}${e.assist?' ⇄ '+esc(PL[e.assist].name):''}`;
-    case 'power':return `<span class="ico" style="background:${isBoost(e.ptype)?'var(--gold)':'var(--red)'};border-radius:50%;width:12px;height:12px"></span><b>${esc(pname(e.owner))}</b> used <b>${POWER[e.ptype].icon} ${POWER[e.ptype].label}</b> on ${nm} for ${POWER[e.ptype].dur} min`;
+    case 'power':return `<span class="ico" style="background:${isBoost(e.ptype)?'var(--gold)':e.ptype==='freeze'?'#bfe9ff':'var(--red)'};border-radius:50%;width:12px;height:12px"></span><b>${esc(pname(e.owner))}</b> used <b>${POWER[e.ptype].icon} ${POWER[e.ptype].label}</b> on ${nm} for ${POWER[e.ptype].dur} min`;
     case 'stats':return `${dot('var(--gold)')}<b>${nm}</b>: ${esc(e.text)}`;
   }
   return '';
@@ -2299,7 +2299,7 @@ function evShort(e,i){
     case 'var':return ['VAR: goal cancelled',nm(e.player)];
     case 'varinfo':return ['VAR',esc(e.text)];
     case 'sub':return ['Substitution',`${nm(e.player)} ⇄ ${nm(e.assist)}`];
-    case 'power':{const P=POWER[e.ptype];return [`${P.icon} ${P.label}${e.blocked?' · blocked 🛡':''}`,e.player?nm(e.player):'15 min'];}
+    case 'power':{const P=POWER[e.ptype];return [`${P.icon} ${P.label}`,e.player?nm(e.player):''];}
     case 'swap':return [e.pend?`⇄ Trade · starts ${e.from}′`:'⇄ Trade',`${nm(e.out)} → ${nm(e.player)}`];
     case 'stats':return [nm(e.player),esc(e.text)];
   }
@@ -2371,7 +2371,7 @@ function viewResultMulti(){
   const lines=i=>sc[i].rows.map((g,k)=>{const p=PL[g.id];const first=sc[i].rows.findIndex(r=>r.id===g.id)===k;const adj=first?sc[i].adjOf(g.id):0;
     return `<div class="brow"><span>${esc(p.name)} <span class="muted small">${esc(TEAMS[p.team].short)}</span></span><b class="num">${g.pts+adj}</b><span class="why">${g.how==='sub'?'came on '+esc(g.fromLbl):g.how==='swap'?'swapped in at '+esc(g.fromLbl):''}</span></div>`}).join('')
     +(sc[i].f10?`<div class="brow pwr"><span>🔥 Final 10′ (×2)</span><b class="num">${sign(sc[i].f10)}</b><span class="why"></span></div>`:'')
-    +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′${p.type==='neg'&&blockedNegs().has(p)?', blocked by a Shield':''}</span></div>`).join('');
+    +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′${p.type==='freeze'?`, taken off ${esc(pname(holderOf(p.target)??1-i))}\'s score`:''}</span></div>`).join('');
   app.innerHTML=`<section class="screen">
     <div class="result">
       <div class="trophy" aria-hidden="true">${winners.length>1?'🤝':'🏆'}</div>
@@ -2404,7 +2404,7 @@ function viewResult(){
     +(sc[i].f10?`<div class="brow pwr"><span>🔥 Final 10′ (×2)</span><b class="num">${sign(sc[i].f10)}</b><span class="why">Points scored from the 80th minute count double</span></div>`:'')
     +(sc[i].pen?`<div class="brow pwr"><span>⚽ Penalty shootout (×2)</span><b class="num">${sign(sc[i].pen)}</b><span class="why">Won the half-time shootout: points from 46′ to 50′ count double</span></div>`:'')
     +(sc[i].cap?`<div class="brow pwr"><span>Ⓒ Captain bonus (×1.5)</span><b class="num">${sign(sc[i].cap)}</b><span class="why">Half of the captain's points added on top</span></div>`:'')
-    +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′ for ${POWER[p.type].dur} min${p.type==='neg'?(blockedNegs().has(p)?', blocked by a Shield':`, changed ${pname(1-i)==='You'?'your':esc(pname(1-i))+'\'s'} score`):''}</span></div>`).join('');
+    +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′ for ${POWER[p.type].dur} min${p.type==='freeze'?`, taken off ${pname(1-i)==='You'?'your':esc(pname(1-i))+'\'s'} score`:''}</span></div>`).join('');
   app.innerHTML=`<section class="screen">
     <div class="result">
       <div class="trophy" aria-hidden="true">${w===-1?'🤝':'🏆'}</div>
@@ -2563,7 +2563,7 @@ function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.clas
 const OB=[
   {i:'⚽',h:'One match. Two players each.',p:'Pick a real football match and choose 2 players. Your friend does the same, on their own phone.'},
   {i:'📈',h:'Every touch counts.',p:'Passes, shots, tackles, goals and assists score live points. Cards and fouls cost you.'},
-  {i:'⚡',h:'Play your power-ups.',p:'Double your player, shield yourself from minus points, or swap a player who\'s having a bad day.'}];
+  {i:'⚡',h:'Play your power-ups.',p:'Double your player, freeze one of theirs, or swap a player who\'s having a bad day.'}];
 function viewOnboard(){
   const k=S.obStep||0,last=k>=OB.length;
   app.innerHTML=`<section class="screen onboard">
