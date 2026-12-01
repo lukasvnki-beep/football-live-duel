@@ -4,6 +4,8 @@
 //   pl:<id>        profile JSON; adds email, google, toks (hashed tokens, one per signed-in phone), data {name, history}
 //   acct:em:<h>    profile id for an email (h = sha256 of the lowercase email)
 //   acct:g:<sub>   profile id for a Google account
+//   acct:apple:<sub> (later) profile id for a Sign in with Apple account: add an 'apple' action that checks
+//                  Apple's identity token, then call signIn({ email, apple: sub }, b) like Google does.
 //   code:<h>       pending sign-in code (hashed), expires after 10 minutes
 //   rl:em:<h>      codes sent to that email in the last hour
 //

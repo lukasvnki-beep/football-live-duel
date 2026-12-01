@@ -9,6 +9,11 @@
 //   duel:<code>:dp:<n>   the nth draft pick (0-3), order first, other, first, other; no duplicates
 //   reports              chat reports (newest first, last 500 kept, no expiry); each one is also emailed to GMAIL_USER
 //   duel:<code>:start    when the duel started on a match already in progress (so earlier points don't count)
+//
+// Seats belong to accounts: playing online needs a signed-in account (email code, Google, later Apple).
+// Each seat keeps the account id (pid). If a player loses their duel key (other browser, new phone,
+// cleared data), signing in with the same account gives them their own seat back ('rejoin'),
+// and nobody else can take it.
 
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
@@ -109,8 +114,21 @@ async function player(pid, ptok, ip) {
 const LIMIT = 402; // free plan limit reached: the app shows the Go premium screen
 
 function slotOf(d, token) {
+  if (!token) return -1;
   const h = hashTok(token);
-  return d.p.findIndex(p => p && p.tok === h);
+  return d.p.findIndex(p => p && (p.tok === h || (p.toks || []).includes(h)));
+}
+// A real account (signed in with email or Google; Apple later) — guest profiles can't play online
+const isAccount = p => !!(p && (p.email || p.google || p.apple));
+const SIGNIN = { error: 'Sign in to play online.', signin: true };
+// The seat already held by this account, if any
+const seatOf = (d, pid) => pid ? d.p.findIndex(p => p && p.pid === pid) : -1;
+// Give the account a new key for its own seat (kept with up to 5 others, one per phone/browser)
+async function newSeatKey(k, d, slot) {
+  const token = crypto.randomBytes(18).toString('hex'), p = d.p[slot];
+  const upd = { ...p, toks: [...(p.toks || []), hashTok(token)].slice(-5) };
+  await redis([['SET', k + ':p' + slot, JSON.stringify(upd), 'KEEPTTL']]);
+  return token;
 }
 
 export default async function handler(req, res) {
@@ -147,6 +165,7 @@ export default async function handler(req, res) {
       const teams = {};
       for (const [k, t] of Object.entries(b.teams || {}).slice(0, 2)) teams[clean(k, 12)] = { name: clean(t.name, 60), short: clean(t.short, 4), color: clean(t.color, 30) };
       const pl = await player(b.pid, b.ptok, ip);
+      if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
       const meta = { code: newCode(), created: Date.now(), teams, max: Math.min(4, Math.max(2, Math.floor(Number(b.max) || 2))),
@@ -168,13 +187,18 @@ export default async function handler(req, res) {
     const d = await load(code);
     if (!d) return res.status(404).json({ error: 'This duel does not exist or has expired.' });
 
-    if (b.action === 'join') {
-      const s0 = b.token ? slotOf(d, b.token) : -1;
+    if (b.action === 'join' || b.action === 'rejoin') {
+      const s0 = slotOf(d, b.token);
       if (s0 >= 0) return res.status(200).json({ token: b.token, state: view(d, s0) });
+      const pl = await player(b.pid, b.ptok, ip), pid = pl.id;
+      if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
+      // Already a player in this duel with this account: back to your own seat
+      const mine = seatOf(d, pid);
+      if (mine >= 0) { const token = await newSeatKey(k, d, mine); return res.status(200).json({ token, back: true, state: view(await load(code), mine) }); }
+      if (b.action === 'rejoin') return res.status(404).json({ error: 'You are not a player in this duel.', notMine: true });
       const free = d.p.findIndex(p => !p);
       if (free < 0) return res.status(409).json({ error: d.max > 2 ? 'This game is full.' : 'Two players are already in this duel.' });
       const token = crypto.randomBytes(18).toString('hex');
-      const pl = await player(b.pid, b.ptok, ip), pid = pl.id;
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
       const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player ' + (free + 1), tok: hashTok(token), pid }), 'EX', String(TTL), 'NX']]);
