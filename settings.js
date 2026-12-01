@@ -12,6 +12,7 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Challenge|Défier|Retar
 My duels|Mes duels|Mis duelos
 Duels played|Duels joués|Duelos jugados
 Pick a day|Choisir un jour|Elegir un día
@@ -667,6 +668,7 @@ This duel opens 45 minutes before kickoff.|Ce duel ouvre 45 minutes avant le cou
     [/^ on (.+) for (\d+) min$/g, ' sur $1 pendant $2 min', ' en $1 durante $2 min'],
     [/^(.+) · (.+) on (.+)$/g, '$1 · $2 sur $3', '$1 · $2 en $3'],
     [/^⭐ Top matches · (.+)$/g, '⭐ Grands matchs · $1', '⭐ Grandes partidos · $1'],
+    [/^Opens at (\d.*)$/g, 'Ouvre à $1', 'Abre a las $1'],
     [/^🔒 Opens at (.+)$/g, '🔒 Ouvre à $1', '🔒 Abre a las $1'],
     [/^Opens at (.+), 45 min before kickoff, so you pick from the official starting XI\.$/g, 'Ouvre à $1, 45 min avant le coup d’envoi, pour choisir dans le 11 de départ officiel.', 'Abre a las $1, 45 min antes del inicio, para elegir del once inicial oficial.'],
     [/^(\d+) h (\d+)$/g, '$1 h $2', '$1 h $2'],
