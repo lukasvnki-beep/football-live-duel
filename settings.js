@@ -12,8 +12,6 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
-Pick a match and challenge a friend|Choisis un match et défie un pote|Elige un partido y reta a un amigo
-Tap a green button to start a duel.|Touche un bouton vert pour lancer un duel.|Toca un botón verde para empezar un duelo.
 Challenge|Défier|Retar
 My duels|Mes duels|Mis duelos
 Duels played|Duels joués|Duelos jugados
