@@ -23,12 +23,15 @@ const ALLOWED = {
   'fixtures':         { params: ['date', 'id', 'live', 'timezone'] },
   'fixtures/lineups': { params: ['fixture'] },
   'players/squads':   { params: ['team'] },
+  'standings':        { params: ['league', 'season'] },   // top 6 of the 5 big leagues, for the "big matches" list
 };
 const CHECK = {
   date: v => /^\d{4}-\d{2}-\d{2}$/.test(v),
   id: v => /^\d{1,9}$/.test(v),
   fixture: v => /^\d{1,9}$/.test(v),
   team: v => /^\d{1,9}$/.test(v),
+  league: v => ['39', '140', '135', '78', '61'].includes(v),
+  season: v => /^20\d\d$/.test(v),
   live: v => v === 'all',
   timezone: v => /^[A-Za-z_]+(\/[A-Za-z_\-+0-9]+){0,2}$/.test(v) && v.length <= 40,
 };
@@ -46,6 +49,7 @@ const UNAVAILABLE = 'Real matches are unavailable right now because the football
 
 function cacheSeconds(path, q) {
   if (path === 'players/squads') return 86400;
+  if (path === 'standings') return 21600;   // 6 hours: the top 6 barely moves
   if (path === 'fixtures/lineups') return 300;
   // Live match: when the daily quota runs low, keep answers longer so all phones share fewer API calls
   if (path === 'fixtures' && (q.id || q.live)) return quotaLeft != null && quotaLeft < 60 ? 180 : quotaLeft != null && quotaLeft < 120 ? 150 : quotaLeft != null && quotaLeft < 300 ? 60 : 25;
@@ -82,6 +86,7 @@ export default async function handler(req, res) {
     if (!CHECK[p](s)) return fail(res, 400, `Invalid ${p}.`);
     qs.set(p, s); picked[p] = s;
   }
+  if (path === 'standings' && (!picked.league || !picked.season)) return fail(res, 400, 'Missing league or season.');
   if (path === 'fixtures' && !picked.date && !picked.id && !picked.live) return fail(res, 400, 'Missing date or id.');
 
   if (USE_MOCK) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ errors: [], response: mock(path, picked), requestsLeftToday: 100, preview: true }); }
@@ -124,7 +129,8 @@ export default async function handler(req, res) {
     const body = await r.json();
     const left = r.headers.get('x-ratelimit-requests-remaining');
     if (left != null) { body.requestsLeftToday = Number(left); quotaLeft = Number(left); }
-    const ttl2 = cacheSeconds(path, picked);
+    // Lineups not out yet: keep the empty answer only 45 s, so they show up soon after they are published
+    const ttl2 = path === 'fixtures/lineups' && Array.isArray(body.response) && !body.response.length ? 45 : cacheSeconds(path, picked);
     res.setHeader('Cache-Control', `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`);
     const errs = body && body.errors && (Array.isArray(body.errors) ? body.errors.length : Object.keys(body.errors).length);
     const errText = errs ? JSON.stringify(body.errors) : '';

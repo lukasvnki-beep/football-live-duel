@@ -141,6 +141,9 @@ export default async function handler(req, res) {
       if (limited(ip)) return res.status(429).json({ error: 'Too many new duels. Try again later.' });
       const fx = b.fx || {};
       if (!/^\d{1,9}$/.test(String(fx.apiId || ''))) return res.status(400).json({ error: 'Invalid match.' });
+      // A duel opens 45 min before kickoff (official starting XI). 2 min of margin for phone clocks.
+      const ko = Date.parse(String(fx.kickoff || ''));
+      if (['NS', 'TBD', ''].includes(String(fx.status || '')) && ko && ko - Date.now() > 47 * 60e3) return res.status(400).json({ error: 'This duel opens 45 minutes before kickoff.' });
       const teams = {};
       for (const [k, t] of Object.entries(b.teams || {}).slice(0, 2)) teams[clean(k, 12)] = { name: clean(t.name, 60), short: clean(t.short, 4), color: clean(t.color, 30) };
       const pl = await player(b.pid, b.ptok, ip);

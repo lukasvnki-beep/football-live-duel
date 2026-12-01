@@ -616,6 +616,16 @@ function matchScore(f){let v=LEAGUE_RANK[f.leagueId]||(TOP_LEAGUES.has(f.leagueI
   if(['PST','CANC','ABD','AWD','WO'].includes(f.status))v-=200;else if(FINAL.has(f.status))v-=60;else if(LIVE.has(f.status))v+=6;
   return v}
 const TOP_LEAGUES=new Set([207,1,2,3,4,39,40,45,48,61,78,88,94,135,140,143,144,203,253,848,9,10]);
+// ---- Big matches only (Lukas, Dec 1) ----
+// The match list shows only: league games of the 5 big leagues where a current top-6 team plays,
+// European cup games with one of those top-6 teams, and every domestic cup game of those 5 countries.
+// Set ALL_MATCHES to true to bring back the old "More matches" list with every match of the day.
+const ALL_MATCHES=false;
+const BIG5=[39,140,135,78,61];   // Premier League, La Liga, Serie A, Bundesliga, Ligue 1
+const DOMESTIC_CUPS=new Set([45,48,528, 143,556, 137,547, 81,529, 66,526]); // FA Cup, League Cup, Community Shield, Copa del Rey, Supercopa, Coppa Italia, Supercoppa, DFB-Pokal, Supercup, Coupe de France, Trophée des Champions
+const EURO_CUPS=new Set([2,3,848,531]);   // Champions League, Europa League, Conference League, UEFA Super Cup
+// A duel opens 45 minutes before kickoff, when the official starting XI is out
+const OPEN_BEFORE=45*60e3;
 
 function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -695,6 +705,35 @@ function fxStatus(f){
   return `<span class="fstat">${new Date(f.kickoff).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}</span>`;
 }
 
+// Top 6 of each big league, kept 6 hours on this phone (5 small requests, shared by everyone through the cache)
+function seasonOf(day){const d=new Date(day+'T12:00:00');return d.getMonth()>=6?d.getFullYear():d.getFullYear()-1}
+async function loadTop6(day){
+  const season=seasonOf(day),c=store.get('fld.top6',null);
+  if(c&&c.season===season&&Date.now()-c.at<6*3600e3&&c.ids.length)return new Set(c.ids);
+  const ids=[];
+  await Promise.all(BIG5.map(async lg=>{
+    try{const r=await api('standings',{league:lg,season});
+      const tbl=(r[0]&&r[0].league&&r[0].league.standings&&r[0].league.standings[0])||[];
+      tbl.filter(x=>x.rank<=6).forEach(x=>ids.push(x.team.id))}catch(e){}
+  }));
+  if(ids.length)store.set('fld.top6',{season,at:Date.now(),ids});
+  else if(c&&c.ids.length)return new Set(c.ids);   // standings unavailable: use the last known top 6
+  return ids.length?new Set(ids):null;
+}
+function isBig(f,top6){
+  if(f.kind!=='real')return true;
+  if(S.preview)return true;   // preview links only have fake matches
+  if(DOMESTIC_CUPS.has(f.leagueId))return true;
+  if(!BIG5.includes(f.leagueId)&&!EURO_CUPS.has(f.leagueId))return false;
+  if(top6)return top6.has(f.homeTeam.id)||top6.has(f.awayTeam.id);
+  return [f.home,f.away].some(t=>BIG_CLUBS.has(clubLook(t).ab));   // no standings at all: fall back to the big clubs list
+}
+// Not open yet: real match that hasn't started and kicks off in more than 45 minutes
+function opensAt(f){return Date.parse(f.kickoff)-OPEN_BEFORE}
+function notOpenYet(f){return f.kind==='real'&&!LIVE.has(f.status)&&!FINAL.has(f.status)&&!['PST','CANC','ABD','AWD','WO'].includes(f.status)&&Date.now()<opensAt(f)}
+function untilTxt(ms){const m=Math.max(1,Math.ceil(ms/60e3)),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')}`:`${m} min`}
+const hhmm=t=>new Date(t).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'});
+
 // ================= App state =================
 const S={
   view:'home',src:store.get('fld.src','real'),mode:store.get('fld.mode','friend'),
@@ -769,8 +808,9 @@ function dayChoices(){const t=new Date();return [-1,0,1,2].map(o=>{const d=new D
 function loadFixtures(){
   const day=S.day||isoDay(new Date());
   S.fxLoading=true;S.fxErr=null;S.fixtures=null;
-  api('fixtures',{date:day,timezone:TZ}).then(list=>{
+  Promise.all([api('fixtures',{date:day,timezone:TZ}),ALL_MATCHES?null:loadTop6(day).catch(()=>null)]).then(([list,top6])=>{
     S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);
+    S.top6=top6;
   }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome()});
 }
 function viewHome(){
@@ -783,12 +823,13 @@ function viewHome(){
   else if(S.fxErr){top=`<div class="note err"><b>Couldn't load matches.</b> ${esc(S.fxErr)}<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`}
   else if(S.fixtures){
     const ranked=S.fixtures.map(f=>[f,matchScore(f)]).sort((x,y)=>y[1]-x[1]||(x[0].kickoff<y[0].kickoff?-1:1));
-    const best=ranked.filter(x=>x[1]>-100).slice(0,5).map(x=>x[0]).sort((a,b)=>a.kickoff<b.kickoff?-1:1);
+    const best=ALL_MATCHES?ranked.filter(x=>x[1]>-100).slice(0,5).map(x=>x[0]).sort((a,b)=>a.kickoff<b.kickoff?-1:1)
+      :S.fixtures.filter(f=>isBig(f,S.top6));
     const bestIds=new Set(best.map(f=>f.id));
     const lr=f=>LEAGUE_RANK[f.leagueId]||(TOP_LEAGUES.has(f.leagueId)?30:5);
     const rest=S.fixtures.filter(f=>!bestIds.has(f.id)&&(!S.topOnly||TOP_LEAGUES.has(f.leagueId))).sort((a,b)=>lr(b)-lr(a)||(a.comp<b.comp?-1:a.comp>b.comp?1:0)||(a.kickoff<b.kickoff?-1:1));
-    top=best.length?`<div class="fixtures">${best.map(f=>fixtureCard(f,true)).join('')}</div>`:'<div class="empty">No matches on this day. Try another day, or play a practice match below.</div>';
-    if(S.fixtures.length>best.length){
+    top=best.length?`<div class="fixtures">${best.map(f=>fixtureCard(f,true)).join('')}</div>`:(ALL_MATCHES?'<div class="empty">No matches on this day. Try another day, or play a practice match below.</div>':'<div class="empty">No big match on this day. Try another day, or play a practice match below.</div>');
+    if(ALL_MATCHES&&S.fixtures.length>best.length){
       let last='';
       more=`<button class="morebtn" id="more" aria-expanded="${!!S.showMore}">${S.showMore?'Hide other matches':`More matches (${S.fixtures.length-best.length})`}<span>${S.showMore?'▲':'▼'}</span></button>
       ${S.showMore?`<label class="toggle"><input type="checkbox" id="toponly" ${S.topOnly?'checked':''}> Top leagues only</label>
@@ -803,6 +844,7 @@ function viewHome(){
     <div class="datebar" role="group" aria-label="Day">${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}">${d.label}</button>`).join('')}
       <label for="pickday">Other <input type="date" id="pickday" value="${days.some(d=>d.iso===day)?'':day}"></label></div>
     <div class="section-title"><h2 style="font-size:1.35rem">⭐ Top matches · ${esc(dayLbl)}</h2><span class="small muted">Tap one to play</span></div>
+    ${ALL_MATCHES?'':'<p class="small muted" style="margin:-4px 0 0">Games of the top 6 teams in England, Spain, Italy, Germany and France, plus their national cups. A duel opens 45 min before kickoff.</p>'}
     ${top}
     ${more}
     <div class="section-title" style="margin-top:6px"><h2 style="font-size:1.1rem">Practice</h2><span class="small muted">Fake match, runs fast</span></div>
@@ -823,6 +865,7 @@ function viewHome(){
 // After picking a match: choose who you play against
 function openModeSheet(f){
   closeModeSheet();
+  if(notOpenYet(f)){openLockSheet(f);return}
   const sim=f.kind==='sim',fin=FINAL.has(f.status);
   const onlineOk=!sim&&!fin;
   let mode=S.mode==='online'&&!onlineOk?'friend':S.mode,np=Math.min(4,Math.max(2,S.np||2));
@@ -853,7 +896,23 @@ function openModeSheet(f){
   const save=()=>{const a=sh.querySelector('#mn1'),b=sh.querySelector('#mn2');if(a)S.names[0]=a.value.trim()||'You';if(b)S.names[1]=b.value.trim()||'Friend';[2,3].forEach(k=>{const c=sh.querySelector('#mn'+(k+1));if(c)S.names[k]=c.value.trim()||'Player '+(k+1)});store.set('fld.names',S.names)};
   draw();
 }
-function closeModeSheet(){document.getElementById('msheet')?.remove();document.getElementById('mscrim')?.remove()}
+function closeModeSheet(){clearInterval(S.lockT);S.lockT=null;document.getElementById('msheet')?.remove();document.getElementById('mscrim')?.remove()}
+// Match too far away: show when the duel opens, with a live countdown
+function openLockSheet(f){
+  const sc=document.createElement('div');sc.id='mscrim';sc.className='scrim';sc.onclick=closeModeSheet;
+  const sh=document.createElement('div');sh.id='msheet';sh.className='sheet modesheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Duel not open yet');
+  document.body.append(sc,sh);
+  const draw=()=>{
+    if(!notOpenYet(f)){closeModeSheet();openModeSheet(f);return}
+    sh.innerHTML=`<div class="hd"><h3>🔒 Not open yet</h3><button class="x" data-close="1">Close</button></div>
+      <div class="mmatch">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b><span class="vs">vs</span><b>${esc(TEAMS[f.away].name)}</b>${crest(f.away)}</div>
+      <p style="text-align:center;margin:6px 0 0"><span class="small muted">Duel opens in</span><br><b style="font-size:2rem">${untilTxt(opensAt(f)-Date.now())}</b></p>
+      <p class="small muted" style="text-align:center;margin:0">Opens at ${hhmm(opensAt(f))}, 45 min before kickoff, so you pick from the official starting XI.</p>
+      <button class="btn ghost" data-close="1" style="width:100%">OK</button>`;
+    sh.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModeSheet);
+  };
+  draw();S.lockT=setInterval(()=>{if(!document.getElementById('msheet')){clearInterval(S.lockT);S.lockT=null;return}draw()},15000);
+}
 function fixtureRow(f){
   const right=f.kind==='sim'?`<span class="small muted">${esc(f.comp)}</span>`:fxStatus(f);
   const off=f.kind!=='sim'&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
@@ -862,7 +921,7 @@ function fixtureRow(f){
 function fixtureCard(f){
   const right=f.kind==='sim'?`<span>${f.when}</span>`:fxStatus(f);
   const canPlay=f.kind==='sim'||!['PST','CANC','ABD','AWD','WO'].includes(f.status);
-  const cta=f.kind==='sim'?'Play':FINAL.has(f.status)?'Replay as a duel':LIVE.has(f.status)?'Play live now':'Play this match';
+  const cta=f.kind==='sim'?'Play':FINAL.has(f.status)?'Replay as a duel':LIVE.has(f.status)?'Play live now':notOpenYet(f)?`🔒 Opens at ${hhmm(opensAt(f))}`:'Play this match';
   return `<button class="fixture" data-f="${f.id}" ${canPlay?'':'disabled style="opacity:.5"'}>
     <div class="comp"><span>${esc(f.comp)}</span>${right}</div>
     <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div>
@@ -891,6 +950,9 @@ async function loadPlayers(f){
       lu.forEach(t=>{const k=teamKey(t.team);SQUAD[k]=[...(t.startXI||[]),...(t.substitutes||[])].map(x=>regPlayer(x.player,k)).filter(Boolean);
         (t.startXI||[]).forEach(x=>{const id='p'+x.player.id;if(PL[id])PL[id].starter=true})});
       f.lineupsOut=true;
+    }else if(!LIVE.has(f.status)&&!FINAL.has(f.status)){
+      // Before kickoff we only use the official starting XI. It is usually out 40 to 60 min before kickoff.
+      throw new Error('The official lineups are not out yet. They usually come 40 to 60 minutes before kickoff. Try again in a minute.');
     }else{
       for(const side of ['homeTeam','awayTeam']){
         const k=teamKey(f[side]);const sq=await api('players/squads',{team:f[side].id});
@@ -903,12 +965,14 @@ async function loadPlayers(f){
   S.draftLoading=false;if(S.view==='draft')viewDraft();
 }
 const POSORDER={GK:0,DEF:1,MID:2,FWD:3,'':4};
+// Before kickoff, only the official starting XI can be picked (bench players stay known for auto-subs and swaps)
+function pickable(f,id){return !(f.kind==='real'&&f.lineupsOut&&!LIVE.has(f.status)&&!FINAL.has(f.status))||!!PL[id].starter}
 function viewDraft(){
   if(S.mode==='online'&&S.online&&S.online.state&&S.online.state.draft)return viewDraftOnline();
   if(S.mode==='friend'&&S.ldraft)return viewDraftLocal();
   const f=S.fixture,i=S.turn,mine=S.picks[i];
   const taken=new Set(S.mode==='online'?[]:S.picks[1-i]);
-  const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>S.filter==='all'||PL[id].team===S.filter);
+  const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>(S.filter==='all'||PL[id].team===S.filter)&&pickable(f,id));
   const list=f.kind==='real'?ids.slice().sort((a,b)=>(PL[b].starter?1:0)-(PL[a].starter?1:0)||(PL[a].team===f.home?0:1)-(PL[b].team===f.home?0:1)||POSORDER[PL[a].pos]-POSORDER[PL[b].pos]):ids;
   let body;
   if(S.draftLoading)body='<div class="plist">'+Array.from({length:7},()=>'<div class="skel" style="height:60px"></div>').join('')+'</div>';
@@ -921,7 +985,7 @@ function viewDraft(){
         <span class="check" aria-hidden="true">${mine.includes(id)?'✓':taken.has(id)?'':'+'}</span>
       </button>`}).join('')}</div>`;
   const hint=f.kind==='sim'?'Forwards score more often, defenders pick up more cards. Stars show current form.'
-    :f.lineupsOut?'Official lineups are out. Starters are listed first.':'Lineups usually appear about an hour before kickoff. Until then you see the whole squad, so a pick might not play.';
+    :f.lineupsOut&&!LIVE.has(f.status)&&!FINAL.has(f.status)?'Official starting XI. Only players who start the match can be picked.':f.lineupsOut?'Official lineups are out. Starters are listed first.':!LIVE.has(f.status)&&!FINAL.has(f.status)?'Waiting for the official starting XI.':'Lineups usually appear about an hour before kickoff. Until then you see the whole squad, so a pick might not play.';
   app.innerHTML=`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · Draft</div><h2>Pick 2 players</h2></div></div>
     <div class="picker-head">
@@ -970,7 +1034,7 @@ function viewDraftOnline(){
   const by={};d.picks.forEach(x=>by[x.id]=x.s);
   const mine=d.picks.filter(x=>x.s===me).map(x=>x.id),theirs=d.picks.filter(x=>x.s!==me).map(x=>x.id);
   const nm=i=>(st.players[i]&&st.players[i].name)||'Your friend';
-  const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>S.filter==='all'||PL[id].team===S.filter);
+  const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>(S.filter==='all'||PL[id].team===S.filter)&&pickable(f,id));
   const list=ids.slice().sort((a,b)=>(by[a]!=null?1:0)-(by[b]!=null?1:0)||(PL[b].starter?1:0)-(PL[a].starter?1:0)||(PL[a].team===f.home?0:1)-(PL[b].team===f.home?0:1)||POSORDER[PL[a].pos]-POSORDER[PL[b].pos]);
   let body;
   if(S.draftLoading)body='<div class="plist">'+Array.from({length:7},()=>'<div class="skel" style="height:60px"></div>').join('')+'</div>';
@@ -1052,7 +1116,7 @@ function viewLocalFlip(){
 function viewDraftLocal(){
   const f=S.fixture,d=S.ldraft,n=d.order.length,first=d.first,order=d.seq?[...d.seq,...d.seq.slice().reverse()]:[first,1-first,first,1-first],NT=order.length;
   const turn=n>=NT?-1:order[n],by={};d.order.forEach(x=>by[x.id]=x.s);
-  const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>S.filter==='all'||PL[id].team===S.filter);
+  const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>(S.filter==='all'||PL[id].team===S.filter)&&pickable(f,id));
   const list=ids.slice().sort((a,b)=>(by[a]!=null?1:0)-(by[b]!=null?1:0)||(f.kind==='real'?((PL[b].starter?1:0)-(PL[a].starter?1:0)||(PL[a].team===f.home?0:1)-(PL[b].team===f.home?0:1)||POSORDER[PL[a].pos]-POSORDER[PL[b].pos]):0));
   let body;
   if(S.draftLoading)body='<div class="plist">'+Array.from({length:7},()=>'<div class="skel" style="height:60px"></div>').join('')+'</div>';
