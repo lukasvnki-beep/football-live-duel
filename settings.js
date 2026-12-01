@@ -608,6 +608,16 @@ Deleting…|Suppression…|Borrando…
 Erase your account and all its data, on every phone.|Efface ton compte et toutes ses données, sur tous tes téléphones.|Borra tu cuenta y todos sus datos, en todos tus móviles.
 Erase your player profile and all data saved on this phone.|Efface ton profil joueur et toutes les données de ce téléphone.|Borra tu perfil de jugador y todos los datos de este móvil.
 Not affiliated with any club or player.|Sans lien avec aucun club ni joueur.|Sin relación con ningún club ni jugador.
+No big match on this day. Try another day, or play a practice match below.|Aucun gros match ce jour-là. Essaie un autre jour, ou joue le match d'entraînement ci-dessous.|No hay partidos grandes este día. Prueba otro día o juega el partido de práctica abajo.
+Games of the top 6 teams in England, Spain, Italy, Germany and France, plus their national cups. A duel opens 45 min before kickoff.|Les matchs des 6 premiers d'Angleterre, d'Espagne, d'Italie, d'Allemagne et de France, plus leurs coupes nationales. Un duel ouvre 45 min avant le coup d'envoi.|Partidos de los 6 primeros de Inglaterra, España, Italia, Alemania y Francia, más sus copas nacionales. Un duelo abre 45 min antes del inicio.
+🔒 Not open yet|🔒 Pas encore ouvert|🔒 Aún no está abierto
+Duel not open yet|Duel pas encore ouvert|Duelo aún no abierto
+Duel opens in|Le duel ouvre dans|El duelo abre en
+OK|OK|OK
+The official lineups are not out yet. They usually come 40 to 60 minutes before kickoff. Try again in a minute.|Les compos officielles ne sont pas encore sorties. Elles arrivent en général 40 à 60 minutes avant le coup d'envoi. Réessaie dans une minute.|Las alineaciones oficiales aún no han salido. Suelen salir entre 40 y 60 minutos antes del inicio. Inténtalo en un minuto.
+Waiting for the official starting XI.|En attente du 11 de départ officiel.|Esperando el once inicial oficial.
+Official starting XI. Only players who start the match can be picked.|Le 11 de départ officiel. Seuls les titulaires peuvent être choisis.|El once inicial oficial. Solo se pueden elegir titulares.
+This duel opens 45 minutes before kickoff.|Ce duel ouvre 45 minutes avant le coup d'envoi.|Este duelo abre 45 minutos antes del inicio.
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
@@ -620,6 +630,9 @@ Not affiliated with any club or player.|Sans lien avec aucun club ni joueur.|Sin
     [/^ on (.+) for (\d+) min$/g, ' sur $1 pendant $2 min', ' en $1 durante $2 min'],
     [/^(.+) · (.+) on (.+)$/g, '$1 · $2 sur $3', '$1 · $2 en $3'],
     [/^⭐ Top matches · (.+)$/g, '⭐ Grands matchs · $1', '⭐ Grandes partidos · $1'],
+    [/^🔒 Opens at (.+)$/g, '🔒 Ouvre à $1', '🔒 Abre a las $1'],
+    [/^Opens at (.+), 45 min before kickoff, so you pick from the official starting XI\.$/g, 'Ouvre à $1, 45 min avant le coup d’envoi, pour choisir dans le 11 de départ officiel.', 'Abre a las $1, 45 min antes del inicio, para elegir del once inicial oficial.'],
+    [/^(\d+) h (\d+)$/g, '$1 h $2', '$1 h $2'],
     [/^FLIP (\d+)′$/g, 'INVERSÉ $1′', 'INVERTIDO $1′'],
     [/^(\d)\/(\d) used$/g, '$1/$2 utilisés', '$1/$2 usados'],
     [/^vs (.+)$/g, 'contre $1', 'contra $1'],
