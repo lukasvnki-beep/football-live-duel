@@ -549,6 +549,12 @@ Account|Compte|Cuenta
 Signed in|Connecté|Sesión iniciada
 . Your stats, friends and badges are saved on every phone where you sign in.|. Tes stats, amis et badges sont sauvegardés sur chaque téléphone où tu te connectes.|. Tus estadísticas, amigos e insignias se guardan en cada móvil donde inicies sesión.
 Sign out|Se déconnecter|Cerrar sesión
+Not signed in|Pas connecté|Sin sesión
+Sign in to see this|Connecte-toi pour voir ça|Inicia sesión para ver esto
+With an account you keep your stats, friends, ranking and badges, on every phone.|Avec un compte, tu gardes tes stats, amis, classement et badges, sur tous tes téléphones.|Con una cuenta guardas tus estadísticas, amigos, clasificación e insignias en todos tus móviles.
+Your profile|Ton profil|Tu perfil
+Your stats, friends and badges are saved on every phone where you sign in.|Tes stats, amis et badges sont sauvegardés sur chaque téléphone où tu te connectes.|Tus estadísticas, amigos e insignias se guardan en cada móvil donde inicies sesión.
+You're not signed in. Sign in to play online and keep your stats, friends and badges on every phone.|Tu n'es pas connecté. Connecte-toi pour jouer en ligne et garder tes stats, amis et badges sur tous tes téléphones.|No has iniciado sesión. Inicia sesión para jugar online y guardar tus estadísticas, amigos e insignias en todos tus móviles.
 Preview test code:|Code de test :|Código de prueba:
 We sent a 6-digit code to|On a envoyé un code à 6 chiffres à|Hemos enviado un código de 6 cifras a
 Sign in|Se connecter|Iniciar sesión

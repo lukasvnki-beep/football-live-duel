@@ -31,6 +31,13 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.acbar{max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:flex-end}
+.acbadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acbadge .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.acbadge.on{color:var(--text);border-color:rgba(100,239,176,.45)}
+.acbadge.on .dot{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+.acbadge .go{color:var(--accent)}
+.acme{display:flex;flex-direction:column;gap:4px}
 .app{max-width:480px;margin:0 auto;min-height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 110px;display:flex;flex-direction:column;gap:16px}
 h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;letter-spacing:.01em}
 .eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
@@ -562,6 +569,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 
 <style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg,#08111e);z-index:40;pointer-events:none}[hidden]{display:none!important}</style>
 </head><body>
+<div class="acbar" id="acbar" hidden><button class="acbadge" id="acbadge"></button></div>
 <div class="app" id="app"></div>
 <nav class="tabbar" id="tabbar" aria-label="Main">
   <div>
@@ -798,10 +806,32 @@ function render(){
   const TABS=['home','friends','ranking','profile','rules','settings'];
   tabbar.hidden=!TABS.includes(S.view);
   tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
+  acBadge(TABS.includes(S.view));
+  if(['friends','ranking','profile'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
   ({home:viewHome,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard})[S.view]();
   const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
+// Signed in or not, shown at the top of every main tab
+function acBadge(show){
+  const bar=document.getElementById('acbar'),b=document.getElementById('acbadge');bar.hidden=!show;if(!show)return;
+  const on=signedIn(),acc=store.get('fld.acct',null)||{};
+  b.className='acbadge'+(on?' on':'');
+  b.innerHTML=on?`<span class="dot"></span><span>Signed in</span><span data-noi18n>· ${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:(acc.email||''))}</span>`
+    :`<span class="dot"></span><span>Not signed in</span><span class="go">· <span>Sign in</span></span>`;
+  b.onclick=()=>{buzz(8);if(on)go('profile');else needAccount(()=>render())};
+}
+// Friends, Ranking and Profile need an account
+function viewSignedOut(){
+  const t={friends:['Friends','Your league'],ranking:['Ranking','Top players'],profile:['Profile','Your profile']}[S.view];
+  app.innerHTML=`<section class="screen">
+    <div><div class="eyebrow">${t[0]}</div><h2 style="font-size:2.4rem;text-transform:uppercase">${t[1]}</h2></div>
+    <div class="lg" style="text-align:center;align-items:center"><div style="font-size:2.2rem;line-height:1">🔒</div><h3>Sign in to see this</h3>
+      <p class="small muted" style="margin:0">With an account you keep your stats, friends, ranking and badges, on every phone.</p>
+      <button class="btn" id="sobtn" style="width:100%">Sign in</button></div>
+  </section>`;
+  document.getElementById('sobtn').onclick=()=>needAccount(()=>render());
+}
 
 // ================= Home =================
 function dayChoices(){const t=new Date();return [-1,0,1,2].map(o=>{const d=new Date(t);d.setDate(t.getDate()+o);return {iso:isoDay(d),label:o===-1?'Yesterday':o===0?'Today':o===1?'Tomorrow':d.toLocaleDateString(LOC(), {weekday:'short',day:'numeric'})}})}
@@ -2680,7 +2710,7 @@ function applyAccount(b){
 function syncAccount(){const me=store.get('fld.me',null);if(!me||!store.get('fld.acct',null))return;accFetch({action:'sync',id:me.id,token:me.token,data:localData()}).catch(()=>{})}
 function accountHtml(){
   const acc=store.get('fld.acct',null),A=S.acct||(S.acct={});
-  if(acc)return `<div class="lg" id="acct"><h3>Account</h3><p class="small" style="margin:0">Signed in${acc.email?` as <b>${esc(acc.email)}</b>`:' with Google'}. Your stats, friends and badges are saved on every phone where you sign in.</p>
+  if(acc)return `<div class="lg" id="acct"><h3>Account</h3><div class="acme"><span class="acbadge on" style="align-self:flex-start"><span class="dot"></span><span>Signed in</span></span><b data-noi18n style="font-size:1.15rem">${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player')}</b><span class="small muted" data-noi18n>${acc.email?esc(acc.email):'Google'}</span></div><p class="small muted" style="margin:0">Your stats, friends and badges are saved on every phone where you sign in.</p>
     <div class="addf"><button class="btn ghost" id="acout" style="padding:10px 14px">Sign out</button></div>
     <button class="linkbtn" id="acdel" style="color:var(--red)">Delete my account</button></div>`;
   const cfg=S.acctCfg;
@@ -2754,11 +2784,12 @@ function confirmDelete(){
 }
 // ================= Settings: language, music, sound effects, vibration =================
 function viewSettings(){
-  const FS=window.FLDSettings,o=FS?FS.opt():{all:false,music:true,sfx:true},L=FS?FS.lang():'en',vib=store.get('fld.vib',true),blk=blockedList(),hasAcc=!!store.get('fld.acct',null);
+  const FS=window.FLDSettings,o=FS?FS.opt():{all:false,music:true,sfx:true},L=FS?FS.lang():'en',vib=store.get('fld.vib',true),blk=blockedList(),hasAcc=signedIn();
   const tg=(id,on,title,sub,dis)=>`<label class="setrow${dis?' dim':''}"><span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" class="sw" id="${id}" ${on?'checked':''}></label>`;
   const lb=(c,flag,name)=>`<button data-lang="${c}" aria-pressed="${L===c}" data-noi18n style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.85rem"><span style="font-size:1.4rem;line-height:1">${flag}</span>${name}</button>`;
   app.innerHTML=`<section class="screen">
     <h2 style="font-size:2.4rem;text-transform:uppercase">Settings</h2>
+    ${hasAcc?accountHtml():`<div class="lg"><h3>Account</h3><p class="small muted" style="margin:0">You're not signed in. Sign in to play online and keep your stats, friends and badges on every phone.</p><button class="btn" id="setsign">Sign in</button></div>`}
     <div class="lg"><h3>Language</h3><div class="seg" style="grid-template-columns:repeat(3,1fr)">${lb('fr','🇫🇷','Français')}${lb('en','🇬🇧','English')}${lb('es','🇪🇸','Español')}</div></div>
     <div class="lg"><h3>Sound</h3>
       ${tg('s-all',o.all,'Mute everything','Turns off music and sound effects')}
@@ -2768,13 +2799,10 @@ function viewSettings(){
     </div>
     ${blk.length?`<div class="lg"><h3>Blocked players</h3><p class="small muted" style="margin:0">You don't see their chat messages.</p>
       ${blk.map((x,i)=>`<div class="setrow"><span data-noi18n><b>${esc(x.name||'Player')}</b></span><button class="btn ghost" data-unblock="${i}" style="padding:8px 14px;width:auto;flex:0 0 auto">Unblock</button></div>`).join('')}</div>`:''}
-    <div class="lg"><h3>Account</h3>
-      ${hasAcc?`<p class="small muted" style="margin:0">Erase your account and all its data, on every phone.</p>`:`<p class="small muted" style="margin:0">Erase your player profile and all data saved on this phone.</p>`}
-      <button class="btn ghost" id="setdel" style="color:var(--red);border-color:var(--red)">Delete my account</button>
-      <a class="linkbtn" href="/privacy.html" style="text-align:left;padding:0">Privacy policy</a></div>
+    <a class="linkbtn" href="/privacy.html" style="text-align:center;padding:0">Privacy policy</a>
     <p class="small muted" style="text-align:center;margin:4px 0 0">Not affiliated with any club or player.</p>
   </section>`;
-  document.getElementById('setdel').onclick=confirmDelete;
+  if(hasAcc)bindAccount();else document.getElementById('setsign').onclick=()=>needAccount(()=>render());
   app.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{const l=blockedList();l.splice(+b.dataset.unblock,1);store.set('fld.blocked',l);toast('Unblocked');viewSettings()});
   app.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{if(FS)FS.setLang(b.dataset.lang);viewSettings()});
   const on=(id,f)=>{document.getElementById(id).onchange=e=>{f(e.target.checked);viewSettings()}};
@@ -2789,10 +2817,10 @@ function viewProfile(){
   const h=S.history;const c={W:0,D:0,L:0};h.forEach(x=>c[x.out]++);
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">Profile</div><h2 style="font-size:2.4rem;text-transform:uppercase">${esc(S.names[0]||'You')}</h2></div>
+    ${accountHtml()}
     <div class="record"><div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div></div>
     <div id="league">${leagueHtml('card')}</div>
     <div id="plan"></div>
-    ${accountHtml()}
     <div id="badges">${badgesHtml()}</div>
     <button class="linkbtn" id="rename" style="text-align:left;padding:0">Change your player name</button>
     <div class="section-title"><h2 style="font-size:1.2rem">Recent duels</h2><span class="small muted">${store.get('fld.acct',null)?'Saved in your account':'Saved on this phone'}</span></div>
