@@ -566,6 +566,13 @@ Signed in|Connecté|Sesión iniciada
 . Your stats, friends and badges are saved on every phone where you sign in.|. Tes stats, amis et badges sont sauvegardés sur chaque téléphone où tu te connectes.|. Tus estadísticas, amigos e insignias se guardan en cada móvil donde inicies sesión.
 Sign out|Se déconnecter|Cerrar sesión
 Not signed in|Pas connecté|Sin sesión
+This duel was made before accounts, so a lost seat can't be given back. Start a new duel.|Ce duel a été créé avant les comptes, on ne peut pas rendre une place perdue. Lance un nouveau duel.|Este duelo se creó antes de las cuentas, no se puede devolver un sitio perdido. Empieza un duelo nuevo.
+You're signed in as|Tu es connecté avec|Has iniciado sesión con
+, but this account is not in this duel. Sign in with the account you joined with.|, mais ce compte ne joue pas dans ce duel. Connecte-toi avec le compte que tu as utilisé pour rejoindre.|, pero esta cuenta no juega en este duelo. Inicia sesión con la cuenta con la que te uniste.
+but this account is not in this duel. Sign in with the account you joined with.|mais ce compte ne joue pas dans ce duel. Connecte-toi avec le compte que tu as utilisé pour rejoindre.|pero esta cuenta no juega en este duelo. Inicia sesión con la cuenta con la que te uniste.
+Use another account|Utiliser un autre compte|Usar otra cuenta
+No connection.|Pas de connexion.|Sin conexión.
+We could not check your seat.|On n'a pas pu vérifier ta place.|No hemos podido comprobar tu sitio.
 Sign in to see this|Connecte-toi pour voir ça|Inicia sesión para ver esto
 With an account you keep your stats, friends, ranking and badges, on every phone.|Avec un compte, tu gardes tes stats, amis, classement et badges, sur tous tes téléphones.|Con una cuenta guardas tus estadísticas, amigos, clasificación e insignias en todos tus móviles.
 Your profile|Ton profil|Tu perfil

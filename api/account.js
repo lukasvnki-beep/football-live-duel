@@ -83,6 +83,7 @@ async function mergeInto(aid, a, gid, g) {
   const cmds = [];
   (fr || []).filter(f => f !== aid && okId(f)).forEach(f => cmds.push(['SADD', 'fr:' + aid, f], ['SREM', 'fr:' + f, gid], ['SADD', 'fr:' + f, aid]));
   cmds.push(['DEL', 'pl:' + gid, 'fr:' + gid], ['ZREM', 'lb:wins', gid], ['SREM', 'fr:' + aid, gid]);
+  cmds.push(['SET', 'alias:' + gid, aid, 'EX', String(7 * 24 * 3600)]); // duel seats taken with the old phone profile still find this account
   if (a.w) cmds.push(['ZADD', 'lb:wins', String(a.w), aid]);
   await redis(cmds);
 }

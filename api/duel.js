@@ -192,10 +192,22 @@ export default async function handler(req, res) {
       if (s0 >= 0) return res.status(200).json({ token: b.token, state: view(d, s0) });
       const pl = await player(b.pid, b.ptok, ip), pid = pl.id;
       if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
-      // Already a player in this duel with this account: back to your own seat
-      const mine = seatOf(d, pid);
+      // Already a player in this duel with this account: back to your own seat.
+      // Also when the seat was taken with a phone profile that was later merged into this account.
+      let mine = seatOf(d, pid);
+      const pids = d.p.map(p => p && p.pid).filter(Boolean);
+      if (mine < 0 && pids.length) {
+        const [al] = await redis([['MGET', ...pids.map(x => 'alias:' + x)]]);
+        const i = pids.findIndex((x, n) => al[n] === pid);
+        if (i >= 0) { mine = seatOf(d, pids[i]); if (mine >= 0) { d.p[mine] = { ...d.p[mine], pid }; } }
+      }
       if (mine >= 0) { const token = await newSeatKey(k, d, mine); return res.status(200).json({ token, back: true, state: view(await load(code), mine) }); }
-      if (b.action === 'rejoin') return res.status(404).json({ error: 'You are not a player in this duel.', notMine: true });
+      if (b.action === 'rejoin') {
+        // Say if a seat has no account behind it (duel made before accounts): it can't be given back
+        const [vals] = pids.length ? await redis([['MGET', ...pids.map(x => 'pl:' + x)]]) : [[]];
+        const old = d.p.some(p => p && (!p.pid || !isAccount(vals[pids.indexOf(p.pid)] && JSON.parse(vals[pids.indexOf(p.pid)]))));
+        return res.status(404).json({ error: 'You are not a player in this duel.', notMine: true, old });
+      }
       const free = d.p.findIndex(p => !p);
       if (free < 0) return res.status(409).json({ error: d.max > 2 ? 'This game is full.' : 'Two players are already in this duel.' });
       const token = crypto.randomBytes(18).toString('hex');
