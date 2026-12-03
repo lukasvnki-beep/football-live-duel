@@ -924,7 +924,7 @@ function compCard(key,title,rows){
   return `<div class="compcard${shut?' shut':''}"><button class="comphd" data-comp="${esc(key)}" aria-expanded="${!shut}">${CUP_ICO}<span>${esc(title)}</span>${CHEV}</button>${rows}</div>`;
 }
 function viewHome(){
-  const active=store.get('fld.active',null),online=store.get('fld.online',null);
+  const active=store.get('fld.active',null),online=store.get('fld.online',null)||(signedIn()&&(S.mine||[])[0])||null;
   const days=dayChoices(),today=isoDay(new Date()),day=S.day||today;
   if(!S.fxLoading&&(S.fxDay!==day||(!S.fixtures&&!S.fxErr)))loadFixtures();
   let list='';
@@ -1438,7 +1438,10 @@ const PTYPES=['double','freeze','passer','wall','shot'];
 const CAPTAIN=false; // Lukas: no captain for now
 function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwPick=null;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),freeze:r(10,70),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
 resetPowers();
-function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;return E.elapsed||0}
+// Added time at the end of the match (90+, 120+) counts as minutes, so trades and timers don't stop at 90′
+function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;const el=E.elapsed||0;return el+(el>=90?E.extra||0:0)}
+// Same moment on the feed's order (events in added time are ordered 90.01, 90.02…)
+function nowOrd(E){return E.kind==='real'&&!E.replay?(E.elapsed||0)+(E.extra||0)/100:nowMin(E)}
 function inPlay(E){
   if(!E||E.done||E.final)return false;
   const c=E.clock();if(c.status==='Half time')return false;
@@ -1627,7 +1630,7 @@ function doSwap(owner,k,inId){
   const E=S.eng;if(tradeBlock(E)||swapUsed(owner))return;
   const out=current(owner)[k];if(!out||out===inId)return;
   const shown=E.shown();const now=nowMin(E),from=now+TR_DELAY;
-  const ord=Math.max(now,...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0002;
+  const ord=Math.max(nowOrd(E),...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0002;
   // Pending until 'from': the old player keeps scoring, then both are frozen/started from the stats seen at that moment
   const w={owner,type:'swap',k,out,in:inId,from,ord,lbl:E.clock().min,pend:true,keys:[],snapOut:{},snapIn:{}};
   S.swaps.push(w);rebuildPwFeed();
@@ -1733,6 +1736,12 @@ async function rejoinSeat(code){
   S.rejoinWhy=null;
   try{const b=await onlineFetch({body:{action:'rejoin',code,pid:me.id,ptok:me.token}});saveSeat(code,b.token,b.state.slot,stTitle(b.state));return true}
   catch(e){S.rejoinWhy=e.notMine?(e.old?'old':'other'):e.status?null:'net';return false}
+}
+// The account's own list of online duels (kept on the server): found again on any phone or browser,
+// even when this one lost its local data (app closed by the phone, other browser, link opened inside another app)
+async function fetchMine(){
+  const me=store.get('fld.me',null);if(!me||!signedIn()||Date.now()-(S.mineAt||0)<20000)return;S.mineAt=Date.now();
+  try{const b=await onlineFetch({body:{action:'mine',pid:me.id,ptok:me.token}});S.mine=b.duels||[];if(S.view==='home'||S.view==='duels')render()}catch(e){}
 }
 async function onlinePost(body){
   const o=S.online;const b=await onlineFetch({body:{...body,code:o.code,token:o.token}});
@@ -1855,7 +1864,7 @@ async function openOnline(code,again){
   S.mode='online';S.joinCode=code;S.joinErr=null;S.joinState=null;
   if(saved){
     S.online={code,token:saved.token,slot:saved.slot};
-    try{const st=await onlineFetch({get:{code,token:saved.token}});
+    try{let st;try{st=await onlineFetch({get:{code,token:saved.token}})}catch(e){if(e.status)throw e;await new Promise(r=>setTimeout(r,1500));st=await onlineFetch({get:{code,token:saved.token}})}
       // This phone's key no longer opens the seat: get it back with the account
       if(st.slot!==saved.slot)throw Object.assign(new Error('lost'),{status:403});
       applyOnline(st);
@@ -1875,6 +1884,7 @@ async function openOnline(code,again){
       if(!again&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline(code,true)}
     }
   }else if(!again&&signedIn()&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline(code,true)}
+  store.set('fld.pjoin',{code,at:Date.now()}); // invite not accepted yet: reopen it if the app restarts (e.g. after getting the sign-in code)
   go('join');
   try{S.joinState=await onlineFetch({get:{code}})}catch(e){S.joinErr=e.message}
   if(S.view==='join')viewJoin();
@@ -1903,7 +1913,7 @@ function viewJoin(){
   const js=document.getElementById('jsign');if(js)js.onclick=()=>needAccount(()=>openOnline(S.joinCode));
   const jr=document.getElementById('jretry');if(jr)jr.onclick=()=>openOnline(S.joinCode);
   const jw=document.getElementById('jswitch');if(jw)jw.onclick=()=>{signOutHere();needAccount(()=>openOnline(S.joinCode))};
-  document.getElementById('jno').onclick=()=>{history.replaceState(null,'',location.pathname);S.mode=store.get('fld.mode','friend')==='online'?'online':S.mode;go('home')};
+  document.getElementById('jno').onclick=()=>{store.del('fld.pjoin');history.replaceState(null,'',location.pathname);S.mode=store.get('fld.mode','friend')==='online'?'online':S.mode;go('home')};
   const jg=document.getElementById('jgo');
   if(jg)jg.onclick=async()=>{
     if(!signedIn()){needAccount(()=>{const j=document.getElementById('jgo');if(j)j.click()});return}
@@ -1912,7 +1922,7 @@ function viewJoin(){
     jg.disabled=true;jg.textContent='Joining…';
     try{const pr=await ensureProfile(name);const b=await onlineFetch({body:{action:'join',code:S.joinCode,name,draft:true,pid:pr&&pr.id,ptok:pr&&pr.token}});
       const sl=b.state.slot>=0?b.state.slot:1;S.online={code:S.joinCode,token:b.token,slot:sl};applyOnline(b.state);
-      saveSeat(S.joinCode,b.token,sl,stTitle(b.state));
+      saveSeat(S.joinCode,b.token,sl,stTitle(b.state));store.del('fld.pjoin');
       history.replaceState(null,'',location.pathname);
       if(b.back){toast('Welcome back: this is your seat');openOnline(S.joinCode);return}
       S.fixture=b.state.fx;S.dares=['',''];S.dareOk=[false,false];S.eng=null;S.filter='all';S.turn=sl;
@@ -2144,6 +2154,13 @@ function realEngine(f,replay,start){
         const r=await api('fixtures',{id:f.apiId,timezone:TZ});const x=r[0];if(!x)throw new Error('This match was not found.');
         E.data=x;E.err=null;E.lastFetch=Date.now();
         E.status=x.fixture.status.short;E.elapsed=x.fixture.status.elapsed;E.goals=x.goals;f.status=E.status;f.elapsed=E.elapsed;f.goals=x.goals;
+        // Added time: API-Football keeps 'elapsed' at 45/90/105/120 and puts the added minutes in 'extra'.
+        // Without 'extra', count the minutes since the clock stopped moving, so the match clock and timers keep going.
+        const ex=x.fixture.status.extra,elx=E.elapsed||0;
+        if(['HT','BT','P'].includes(E.status)||!LIVE.has(E.status)){E.extra=0;E.stuckEl=null}
+        else if(ex!=null&&Number(ex)>=0)E.extra=Number(ex);
+        else if([45,90,105,120].includes(elx)){if(E.stuckEl!==elx){E.stuckEl=elx;E.stuckAt=Date.now()}E.extra=Math.min(20,Math.floor((Date.now()-E.stuckAt)/60000))}
+        else{E.extra=0;E.stuckEl=null}
         let evs=parseEvents(x.events,f);
         const raw={};(x.players||[]).forEach(t=>{const k=teamKey(t.team);(t.players||[]).forEach(pp=>{const id=regPlayer(pp.player,k);if(id)raw[id]=statsOf(pp.statistics)})});
         if(!E.replay&&!E.kick)await E.setStart({el:LIVE.has(E.status)||FINAL.has(E.status)?(E.elapsed||0):0,keys:evs.map(evKey),base:Object.fromEntries([...picked()].filter(id=>raw[id]).map(id=>[id,raw[id]]))});
@@ -2154,7 +2171,7 @@ function realEngine(f,replay,start){
         if(!E.replay&&E.elapsed){ // Timeline for every player: what changed at each update (Lukas, Nov 30)
           let ch=false;for(const id in raw){const pr=E.plPrev[id],d={};let any=false;
             STATDEF.forEach(([k])=>{const v=(raw[id][k]||0)-((pr&&pr[k])||0);if(v){d[k]=v;any=true}});
-            if(any){(E.plLog[id]=E.plLog[id]||[]).push({el:E.elapsed,d,first:!pr&&E.elapsed>3});ch=true}
+            if(any){(E.plLog[id]=E.plLog[id]||[]).push({el:E.elapsed,ex:E.extra||0,d,first:!pr&&E.elapsed>3});ch=true}
             E.plPrev[id]=raw[id]}
           if(ch)store.set(plKey,{prev:E.plPrev,log:E.plLog});
         }
@@ -2162,11 +2179,11 @@ function realEngine(f,replay,start){
         E.maxMin=Math.max(90,...E.events.map(e=>e.el+1));
         if(!E.replay){
           // Feed items for stat changes of picked players since the last update
-          const now=E.elapsed?E.elapsed+'′':'';
+          const now=E.elapsed?E.elapsed+(E.extra?'+'+E.extra:'')+'′':'';
           picked().forEach(id=>{if(!st[id])return;const before=E.prevStat[id];const cur=statPoints(st[id]);
             if(before&&cur!==before.pts){const parts=STATDEF.map(([k,one,many])=>{const d=(st[id][k]||0)-(before.st[k]||0);return d?`${d>0?'+':''}${d} ${Math.abs(d)===1?one:many}`:''}).filter(Boolean);
               const d={};STATDEF.forEach(([k])=>{const v=(st[id][k]||0)-(before.st[k]||0);if(v)d[k]=v});
-              E.statFeed.push({ord:(E.elapsed||0)+0.99,el:E.elapsed||0,lbl:now,type:'stats',team:PL[id].team,player:id,text:parts.join(', '),d,pts:{[id]:cur-before.pts}})}
+              E.statFeed.push({ord:(E.elapsed||0)+((E.extra||0)+0.9)/100,el:E.elapsed||0,lbl:now,type:'stats',team:PL[id].team,player:id,text:parts.join(', '),d,pts:{[id]:cur-before.pts}})}
             E.prevStat[id]={pts:cur,st:st[id]}});
           if(FINAL.has(E.status)){E.done=true;E.final=true}
         }
@@ -2211,7 +2228,7 @@ function realEngine(f,replay,start){
       if(E.replay&&!E.final)return {min:E.cursor+'′',status:S.paused?'Paused':E.cursor===45&&E.htWait>0?'Half time':'Replay',live:!S.paused};
       const st=E.status;
       const status=LIVE.has(st)?(st==='HT'?'Half time':st==='ET'?'Extra time':st==='P'?'Penalties':'Live'):FINAL.has(st)?'Full time':st==='NS'||st==='TBD'?'Not started':st;
-      return {min:LIVE.has(st)?(st==='HT'?'HT':(E.elapsed||0)+'′'):FINAL.has(st)?'FT':new Date(f.kickoff).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'}),status,live:LIVE.has(st)&&st!=='HT'};
+      return {min:LIVE.has(st)?(st==='HT'?'HT':(E.elapsed||0)+(E.extra?'+'+E.extra:'')+'′'):FINAL.has(st)?'FT':new Date(f.kickoff).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'}),status,live:LIVE.has(st)&&st!=='HT'};
     },
     htWait:0,
     tick(){ // replay only
@@ -2262,7 +2279,7 @@ function finishDuel(){
   const t=E.tally(),tot=totals(),f=S.fixture;
   const me=S.online?S.online.slot:0;
   const out=tot[me]>tot[1-me]?'W':tot[me]<tot[1-me]?'L':'D';
-  if(S.online){store.del('fld.online');if(S.syncT){clearInterval(S.syncT);S.syncT=null}
+  if(S.online){store.del('fld.online');S.mine=(S.mine||[]).filter(x=>x.code!==S.online.code);if(S.syncT){clearInterval(S.syncT);S.syncT=null}
     onlineFetch({body:{action:'final',code:S.online.code,token:S.online.token,tot}}).then(()=>{S.league=null}).catch(()=>{})}
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
   const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
@@ -2364,7 +2381,7 @@ function plTimeline(id){
   const dPts=d=>STATDEF.reduce((x,[k,,,p])=>x+(d[k]||0)*p,0);
   if(E.kind==='real'&&E.replay)return null;
   E.shown().filter(e=>e.type!=='stats'&&e.pts&&e.pts[id]).forEach(e=>out.push({o:e.ord,m:e.lbl,t:evWord(e,id),v:e.pts[id]}));
-  if(E.kind==='real'){(E.plLog[id]||[]).forEach((x,n)=>out.push({o:x.el+0.5+n/1000,m:(x.first?'≤':'')+x.el+'′',t:dTxt(x.d),v:dPts(x.d)}))}
+  if(E.kind==='real'){(E.plLog[id]||[]).forEach((x,n)=>out.push({o:x.el+((x.ex||0)+0.5)/100+n/100000,m:(x.first?'≤':'')+x.el+(x.ex?'+'+x.ex:'')+'′',t:dTxt(x.d),v:dPts(x.d)}))}
   else E.shown().filter(e=>e.type==='stats'&&e.player===id&&e.d).forEach(e=>out.push({o:e.ord,m:e.lbl,t:dTxt(e.d),v:dPts(e.d)}));
   return out.sort((a,b)=>a.o-b.o);
 }
@@ -2818,12 +2835,12 @@ function openSignIn(){
   bindAccount();setTimeout(()=>{const i=document.getElementById('acmail');if(i)i.focus()},50);
 }
 function signOutHere(){const me=store.get('fld.me',null);if(me)accFetch({action:'signout',id:me.id,token:me.token}).catch(()=>{});
-  ['fld.me','fld.acct','fld.history','fld.online','fld.duels','fld.active'].forEach(k=>store.del(k));store.set('fld.names',['You','Friend']);S.names=['You','Friend'];S.history=[];S.league=null;S.acct={}}
+  ['fld.me','fld.acct','fld.history','fld.online','fld.duels','fld.active'].forEach(k=>store.del(k));store.set('fld.names',['You','Friend']);S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};S.mine=null;S.mineAt=0}
 function rerenderAccount(){const el=document.getElementById('acct');if(!el)return;el.outerHTML=accountHtml();bindAccount()}
 async function finishSignIn(p){
   const me=store.get('fld.me',null);
   const b=await accFetch({...p,id:me&&me.id,token:me&&me.token,data:localData()});
-  applyAccount(b);toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
+  applyAccount(b);S.mineAt=0;fetchMine();toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
   if(document.getElementById('signsheet')){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();if(then)then();return}
   render();
 }
@@ -2915,7 +2932,7 @@ function viewProfile(){
 }
 // My duels: ongoing duels on top (same phone / computer, and online duels of the last 12 h), finished ones below
 function viewDuels(){
-  const h=S.history,active=store.get('fld.active',null),seats=Object.values(seatsAll()).filter(x=>Date.now()-(x.at||0)<12*3600e3).sort((a,b)=>(b.at||0)-(a.at||0));
+  fetchMine();const h=S.history,active=store.get('fld.active',null),loc=seatsAll(),seats=[...Object.values(loc).filter(x=>Date.now()-(x.at||0)<12*3600e3),...(signedIn()?S.mine||[]:[]).filter(x=>!loc[x.code])].sort((a,b)=>(b.at||0)-(a.at||0));
   const go1=(id,eb,t,sub)=>`<button class="resume" ${id}><span><span class="eyebrow">${eb}</span><b data-noi18n>${esc(t)}</b><span class="small muted">${sub}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`;
   const ongoing=(active?go1('id="dresume"',active.mode==='cpu'?'Vs computer':'Same phone',active.title,esc(active.names[0])+' vs '+esc(active.names[1])):'')
     +seats.map(x=>go1(`data-code="${esc(x.code)}"`,'Online duel',x.title||'Your duel','Tap to open')).join('');
@@ -2938,7 +2955,9 @@ function viewDuels(){
 
 const hm=location.hash.match(/^#duel-([a-z0-9]{8})$/),hf=location.hash.match(/^#friend-([a-z0-9]{8})$/);
 addEventListener('hashchange',()=>{const m=location.hash.match(/^#duel-([a-z0-9]{8})$/);if(m&&S.joinCode!==m[1])openOnline(m[1])});
-if(hm)openOnline(hm[1]);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){S.view='onboard';S.obStep=0;render()}else render();
+const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!seatFor(pj.code);if(pj&&!pjOk)store.del('fld.pjoin');
+fetchMine();
+if(hm)openOnline(hm[1]);else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){S.view='onboard';S.obStep=0;render()}else render();
 setTimeout(hideSplash,900);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 })();
