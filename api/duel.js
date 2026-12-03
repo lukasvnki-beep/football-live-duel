@@ -9,6 +9,7 @@
 //   duel:<code>:dp:<n>   the nth draft pick (0-3), order first, other, first, other; no duplicates
 //   reports              chat reports (newest first, last 500 kept, no expiry); each one is also emailed to GMAIL_USER
 //   duel:<code>:start    when the duel started on a match already in progress (so earlier points don't count)
+//   my:<pid>             codes of this account's online duels (3 days), so 'My duels' finds them on any phone or browser
 //
 // Seats belong to accounts: playing online needs a signed-in account (email code, Google, later Apple).
 // Each seat keeps the account id (pid). If a player loses their duel key (other browser, new phone,
@@ -124,6 +125,8 @@ const SIGNIN = { error: 'Sign in to play online.', signin: true };
 // The seat already held by this account, if any
 const seatOf = (d, pid) => pid ? d.p.findIndex(p => p && p.pid === pid) : -1;
 // Give the account a new key for its own seat (kept with up to 5 others, one per phone/browser)
+// Remember the duel in the account's own list (works even when this phone/browser lost its local data)
+const remember = (pid, code) => pid ? [['SADD', 'my:' + pid, code], ['EXPIRE', 'my:' + pid, String(TTL)]] : [];
 async function newSeatKey(k, d, slot) {
   const token = crypto.randomBytes(18).toString('hex'), p = d.p[slot];
   const upd = { ...p, toks: [...(p.toks || []), hashTok(token)].slice(-5) };
@@ -175,10 +178,31 @@ export default async function handler(req, res) {
       await redis([
         ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
         ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 1', tok: hashTok(token), pid: pl.id }), 'EX', String(TTL)],
+        ...remember(pl.id, meta.code),
       ]);
       await addGame(redis, pl.who, pl.p);
       const d = await load(meta.code);
       return res.status(200).json({ token, state: view(d, 0) });
+    }
+
+    if (b.action === 'mine') {
+      // This account's online duels that are not finished, for 'My duels' (any phone or browser)
+      const pid = await profileId(b.pid, b.ptok);
+      if (!pid) return res.status(401).json(SIGNIN);
+      const [codes] = await redis([['SMEMBERS', 'my:' + pid]]);
+      const list = (codes || []).filter(okCode).slice(0, 20);
+      if (!list.length) return res.status(200).json({ duels: [] });
+      const [vals] = await redis([['MGET', ...list.flatMap(c => ['duel:' + c + ':meta', 'duel:' + c + ':final'])]]);
+      const duels = [];
+      list.forEach((c, n) => {
+        const m = vals[2 * n] && JSON.parse(vals[2 * n]);
+        if (!m || vals[2 * n + 1]) return; // expired or finished
+        const ko = Date.parse(m.fx.kickoff || '') || m.created;
+        if (Date.now() - ko > 4 * 3600e3) return; // match is long over
+        const t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
+        duels.push({ code: c, title: nm(m.fx.home) + ' vs ' + nm(m.fx.away), at: m.created || 0 });
+      });
+      return res.status(200).json({ duels: duels.sort((a, b2) => b2.at - a.at) });
     }
 
     const code = String(b.code || '');
@@ -201,7 +225,7 @@ export default async function handler(req, res) {
         const i = pids.findIndex((x, n) => al[n] === pid);
         if (i >= 0) { mine = seatOf(d, pids[i]); if (mine >= 0) { d.p[mine] = { ...d.p[mine], pid }; } }
       }
-      if (mine >= 0) { const token = await newSeatKey(k, d, mine); return res.status(200).json({ token, back: true, state: view(await load(code), mine) }); }
+      if (mine >= 0) { await redis(remember(pid, code)); const token = await newSeatKey(k, d, mine); return res.status(200).json({ token, back: true, state: view(await load(code), mine) }); }
       if (b.action === 'rejoin') {
         // Say if a seat has no account behind it (duel made before accounts): it can't be given back
         const [vals] = pids.length ? await redis([['MGET', ...pids.map(x => 'pl:' + x)]]) : [[]];
@@ -215,6 +239,7 @@ export default async function handler(req, res) {
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
       const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player ' + (free + 1), tok: hashTok(token), pid }), 'EX', String(TTL), 'NX']]);
       if (!ok[0]) return res.status(409).json({ error: 'Someone just took that place. Try again.' });
+      await redis(remember(pid, code));
       await addGame(redis, pl.who, pl.p);
       // Coin flip: decides who picks first. With 3-4 players: a random draft order once everyone is in.
       if (d.max === 2 && b.draft) await redis([['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: Date.now() }), 'EX', String(TTL), 'NX']]);
