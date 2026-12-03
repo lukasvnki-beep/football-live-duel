@@ -309,6 +309,14 @@ export default async function handler(req, res) {
         const [a, c] = await redis([['MGET', 'pl:' + pids[0], 'pl:' + pids[1]]]).then(([v]) => v);
         const profs = [a, c].map(x => x && JSON.parse(x));
         const cmds = [];
+        // Elo ranking (start 1000, K 32): beating a stronger player gives more. Only when both are accounts.
+        const elo = profs.map(pr => (pr && pr.elo) || 1000);
+        if (profs[0] && profs[1]) {
+          const s0 = tot[0] > tot[1] ? 1 : tot[0] < tot[1] ? 0 : 0.5, e0 = 1 / (1 + Math.pow(10, (elo[1] - elo[0]) / 400));
+          const ch = Math.round(32 * (s0 - e0));
+          profs[0].elo = elo[0] + ch; profs[1].elo = elo[1] - ch;
+          profs.forEach((pr, i) => { pr.eloLast = i ? -ch : ch; cmds.push(['ZADD', 'lb:elo', String(pr.elo), pids[i]]); });
+        }
         profs.forEach((pr, i) => {
           if (!pr) return;
           const res2 = tot[i] > tot[1 - i] ? 'w' : tot[i] < tot[1 - i] ? 'l' : 'd';

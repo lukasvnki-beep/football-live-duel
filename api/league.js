@@ -2,7 +2,8 @@
 // Keys (no expiry):
 //   pl:<id>      JSON {name, tok (hashed), w, d, l, streak, best, pts, games, at}
 //   fr:<id>      set of friend ids
-//   lb:wins      sorted set: wins per player (global top list)
+//   lb:wins      sorted set: wins per player
+//   lb:elo       sorted set: Elo rating per player (global top list, online 1v1 duels between accounts)
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -17,7 +18,7 @@ const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex')
 const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const okId = c => /^[a-z0-9]{8}$/.test(String(c || ''));
 const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (const x of crypto.randomBytes(8)) s += a[x % a.length]; return s; };
-const pub = (id, p) => p && { id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0 };
+const pub = (id, p) => p && { id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0 };
 
 const regs = new Map();
 function limited(ip) { const now = Date.now(); let v = regs.get(ip); if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; regs.set(ip, v); } v.count++; if (regs.size > 5000) regs.clear(); return v.count > 20; }
@@ -44,10 +45,10 @@ export default async function handler(req, res) {
       const me = await auth(String(req.query.id || ''), req.query.token);
       if (!me) return res.status(403).json({ error: 'Profile not found.' });
       const id = String(req.query.id);
-      const [fr, top] = await redis([['SMEMBERS', 'fr:' + id], ['ZREVRANGE', 'lb:wins', '0', '19']]);
+      const [fr, top, rk] = await redis([['SMEMBERS', 'fr:' + id], ['ZREVRANGE', 'lb:elo', '0', '19'], ['ZREVRANK', 'lb:elo', id]]);
       const friends = await getMany([id, ...(fr || []).slice(0, 100)]);
       const topList = await getMany(top || []);
-      return res.status(200).json({ me: pub(id, me), friends, top: topList, email: me.email || '', google: !!me.google, data: me.data || null });
+      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1 }, friends, top: topList, email: me.email || '', google: !!me.google, data: me.data || null });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});

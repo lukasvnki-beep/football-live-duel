@@ -31,7 +31,7 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.acbar{max-width:480px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.acbar{position:relative;z-index:4;height:0;max-width:480px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:flex-end;align-items:flex-start;gap:8px}
 .menubtn{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;cursor:pointer}.menubtn svg{width:20px;height:20px}
 .acbadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acbadge .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 auto}
@@ -339,7 +339,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .prevbanner{background:rgba(124,199,255,.12);border:1px solid rgba(124,199,255,.4);border-radius:12px;padding:8px 12px;font-size:.8rem;text-align:center}
 .lg{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
 .lg h3{font-size:1.05rem;text-transform:uppercase;color:var(--muted)}
-.pcard{display:flex;justify-content:space-between;gap:10px;align-items:center;background:linear-gradient(135deg,rgba(100,239,176,.14),rgba(255,215,124,.10));border:1px solid rgba(100,239,176,.35);border-radius:14px;padding:12px}
+.pcard{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;background:linear-gradient(135deg,rgba(100,239,176,.14),rgba(255,215,124,.10));border:1px solid rgba(100,239,176,.35);border-radius:14px;padding:12px}
 .pcard>div:first-child{display:flex;flex-direction:column;min-width:0}
 .pcard b{font-family:var(--display);font-size:1.6rem;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pcard code{font-size:.85rem;background:rgba(0,0,0,.3);padding:1px 6px;border-radius:6px;color:var(--accent)}
@@ -2602,12 +2602,13 @@ function leagueHtml(part){
   if(!me)return `<div class="lg"><h3>🏆 Friends league</h3><p class="small muted" style="margin:0">Make your player card to add friends, see win streaks and climb the rankings. Only online duels count, so every win is against a real friend.</p>
     <div class="addf"><input id="lgname" maxlength="14" placeholder="Your player name" value="${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'')}"><button class="btn" id="lgmake" style="padding:10px 14px">Create</button></div><button class="linkbtn" id="lgsignin" style="text-align:left;padding:0">Already have an account? Sign in on the Profile tab</button></div>`;
   if(!L)return `<div class="lg"><h3>🏆 Friends league</h3>${S.leagueErr?`<p class="small" style="color:var(--red);margin:0">${esc(S.leagueErr)}</p>`:'<div class="spin"></div>'}</div>`;
-  const m=L.me,rank=L.friends.slice().sort((a,b)=>b.w-a.w||b.streak-a.streak||b.pts-a.pts);
-  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}"><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small></span><b class="num lw">${p.w}</b>${p.id!==m.id&&rank===L.friends?'':''}</div>`;
+  const m=L.me,elo=p=>p.elo||1000,rank=L.friends.slice().sort((a,b)=>elo(b)-elo(a)||b.w-a.w||b.pts-a.pts);
+  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}"><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small></span><b class="num lw">${elo(p)}</b>${p.id!==m.id&&rank===L.friends?'':''}</div>`;
   const card=`<div class="pcard"><div><span class="eyebrow">Your player card</span><b>${esc(m.name)}</b><small>Friend code <code>${esc(m.id)}</code></small></div>
-      <div class="pst"><div><b class="num">${m.w}</b><span>Wins</span></div><div><b class="num">${m.streak}</b><span>Streak</span></div><div><b class="num">${m.best}</b><span>Best</span></div></div></div>`;
+      <div class="pst"><div><b class="num" style="color:var(--accent)">${elo(m)}</b><span>Elo</span></div><div><b class="num">${m.rank?'#'+m.rank:'–'}</b><span>Rank</span></div><div><b class="num">${m.streak}</b><span>Streak</span></div></div>
+      ${m.eloLast?`<small style="flex-basis:100%;color:var(--muted)"><span>Last duel</span> <b data-noi18n style="color:${m.eloLast>0?'var(--accent)':'var(--red)'}">${m.eloLast>0?'+':''}${m.eloLast} Elo</b></small>`:''}</div>`;
   if(part==='card')return card;
-  const top=L.top&&L.top.length?`<div class="ltable">${L.top.slice(0,20).map(row).join('')}</div>${L.top.some(p=>p.id===m.id)?'':`<p class="small muted" style="margin:0">You: ${m.w} wins. Win online duels to enter the top 20.</p>`}`:'<div class="empty">No ranked players yet. Win an online duel to be first.</div>';
+  const top=L.top&&L.top.length?`<div class="ltable">${L.top.slice(0,20).map(row).join('')}</div>${L.top.some(p=>p.id===m.id)?'':`<p class="small muted" style="margin:0"><span>You:</span> <span data-noi18n>${elo(m)} Elo${m.rank?' · #'+m.rank:''}</span></p>`}`:'<div class="empty">No ranked players yet. Play an online duel to be first.</div>';
   if(part==='top')return `<div class="lg">${top}</div>`;
   return `<div class="lg">${card}
     <div class="addf"><input id="lgcode" maxlength="8" placeholder="Friend code" autocapitalize="off"><button class="btn ghost" id="lgadd" style="padding:10px 14px">Add</button><button class="btn" id="lginv" style="padding:10px 14px">Invite</button></div>

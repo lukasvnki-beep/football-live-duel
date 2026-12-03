@@ -506,9 +506,12 @@ Friend code|Code ami|Código de amigo
 Wins|Victoires|Victorias
 Streak|Série|Racha
 Best|Record|Récord
+Elo|Elo|Elo
+Rank|Rang|Puesto
+Last duel|Dernier duel|Último duelo
 You:|Toi :|Tú:
 wins. Win online duels to enter the top 20.|victoires. Gagne des duels en ligne pour entrer dans le top 20.|victorias. Gana duelos en línea para entrar en el top 20.
-No ranked players yet. Win an online duel to be first.|Personne au classement pour l'instant. Gagne un duel en ligne pour être le premier.|Aún no hay nadie en el ranking. Gana un duelo en línea para ser el primero.
+No ranked players yet. Play an online duel to be first.|Personne au classement pour l'instant. Joue un duel en ligne pour être le premier.|Aún no hay nadie en el ranking. Juega un duelo en línea para ser el primero.
 Add a friend or play an online duel to start your league.|Ajoute un ami ou joue un duel en ligne pour lancer ta ligue.|Añade un amigo o juega un duelo en línea para empezar tu liga.
 Add|Ajouter|Añadir
 Invite|Inviter|Invitar
