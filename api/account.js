@@ -31,7 +31,7 @@ const okId = c => /^[a-z0-9]{8}$/.test(String(c || ''));
 const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (const x of crypto.randomBytes(8)) s += a[x % a.length]; return s; };
 const normEmail = e => String(e || '').trim().toLowerCase();
 const okEmail = e => e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
-const pub = (id, p) => ({ id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0 });
+const pub = (id, p) => ({ id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0 });
 const tokOk = (p, t) => !!t && (p.tok === sha(t) || (p.toks || []).includes(sha(t)));
 
 const hits = new Map();
@@ -82,7 +82,7 @@ async function mergeInto(aid, a, gid, g) {
   const [fr] = await redis([['SMEMBERS', 'fr:' + gid]]);
   const cmds = [];
   (fr || []).filter(f => f !== aid && okId(f)).forEach(f => cmds.push(['SADD', 'fr:' + aid, f], ['SREM', 'fr:' + f, gid], ['SADD', 'fr:' + f, aid]));
-  cmds.push(['DEL', 'pl:' + gid, 'fr:' + gid], ['ZREM', 'lb:wins', gid], ['SREM', 'fr:' + aid, gid]);
+  cmds.push(['DEL', 'pl:' + gid, 'fr:' + gid], ['ZREM', 'lb:wins', gid], ['ZREM', 'lb:elo', gid], ['SREM', 'fr:' + aid, gid]);
   cmds.push(['SET', 'alias:' + gid, aid, 'EX', String(7 * 24 * 3600)]); // duel seats taken with the old phone profile still find this account
   if (a.w) cmds.push(['ZADD', 'lb:wins', String(a.w), aid]);
   await redis(cmds);
@@ -193,7 +193,7 @@ export default async function handler(req, res) {
     if (b.action === 'delete') { // really delete: profile, friends links, ranking, email and Google links
       const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
       const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-      cmds.push(['DEL', 'pl:' + id, 'fr:' + id], ['ZREM', 'lb:wins', id]);
+      cmds.push(['DEL', 'pl:' + id, 'fr:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
       await redis(cmds);
