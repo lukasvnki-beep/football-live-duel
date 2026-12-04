@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Codes promo · Admin</title>
+<meta name="theme-color" content="#08111e">
+<link rel="icon" href="/icon.svg">
+<style>
+:root{--bg:#08111e;--panel:#111f31;--line:#294056;--text:#edf5ff;--muted:#a9bbcf;--accent:#64efb0;--red:#ff6b7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 40px}
+h1{font-size:1.6rem;margin:0 0 4px}
+.muted{color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.free{color:var(--accent);font-weight:700}
+.used{color:var(--red);font-weight:700}
+.who{font-size:.88rem;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+button{background:var(--accent);color:#04150c;font-weight:700;border:0}
+</style></head>
+<body><main>
+<h1>Codes promo</h1>
+<p class="muted" id="sum">Chargement…</p>
+<div id="list"></div>
+<form id="f" hidden><p class="muted">Clé admin :</p><input id="k" type="password" autocomplete="off"> <button>Voir</button></form>
+</main>
+<script>
+const list=document.getElementById('list'),sum=document.getElementById('sum'),f=document.getElementById('f');
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let key=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorage.getItem('fld.admin')||'';
+async function go(){
+  if(!key){sum.textContent='';f.hidden=false;return}
+  try{
+    const r=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'admin',key})});
+    const b=await r.json();
+    if(!r.ok)throw new Error(b.error||'Erreur');
+    try{sessionStorage.setItem('fld.admin',key)}catch(e){}
+    const n=b.codes.filter(c=>c.used).length;
+    sum.textContent=n+' code(s) utilisé(s) sur '+b.codes.length+'. Chaque code donne 1 mois de premium.';
+    list.innerHTML=b.codes.map(c=>`<div class="card"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
+      <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${new Date(c.used.at).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}`:''}</div></div>`).join('');
+    f.hidden=true;
+  }catch(e){sum.textContent=e.message==='Wrong key.'?'Mauvaise clé.':e.message;key='';try{sessionStorage.removeItem('fld.admin')}catch(x){}f.hidden=false}
+}
+f.onsubmit=e=>{e.preventDefault();key=document.getElementById('k').value.trim();go()};
+go();
+</script>
+</body></html>

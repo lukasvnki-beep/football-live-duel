@@ -631,6 +631,13 @@ Coming soon|Bientôt|Próximamente
 Manage premium|Gérer premium|Gestionar premium
 Sign in below to keep your plan on every phone.|Connecte-toi ci-dessous pour garder ton offre sur chaque téléphone.|Inicia sesión abajo para mantener tu plan en cada móvil.
 Your plan|Ton offre|Tu plan
+Have a promo code?|Tu as un code promo ?|¿Tienes un código promocional?
+Sign in to use a promo code.|Connecte-toi pour utiliser un code promo.|Inicia sesión para usar un código promocional.
+Use|Valider|Usar
+Premium until|Premium jusqu'au|Premium hasta el
+🎉 Premium is on! 1 month free.|🎉 Premium activé ! 1 mois offert.|🎉 ¡Premium activado! 1 mes gratis.
+This code does not exist.|Ce code n'existe pas.|Este código no existe.
+This code has already been used.|Ce code a déjà été utilisé.|Este código ya se ha usado.
 Block|Bloquer|Bloquear
 Unblock|Débloquer|Desbloquear
 Block this player|Bloquer ce joueur|Bloquear a este jugador
