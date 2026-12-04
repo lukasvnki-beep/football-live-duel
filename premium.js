@@ -26,15 +26,22 @@
 .pm-bar{height:8px;border-radius:8px;background:var(--panel2);overflow:hidden}
 .pm-bar i{display:block;height:100%;background:var(--accent)}
 .pm-tag{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:.8rem}
+.pm-promo{display:flex;gap:8px}.pm-promo input{flex:1;min-width:0;text-transform:uppercase;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit}
+.pm-badge{display:inline-block;vertical-align:middle;margin-left:8px;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,#ffd54a,#f5a623);color:#2a1a00;font-family:inherit;font-size:.85rem;font-weight:800;letter-spacing:.04em}
 .pm-test{border:1px dashed var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}`;
   document.head.appendChild(css);
 
   function usedHtml(p) {
-    if (p.premium) return '<p class="small" style="margin:0"><span class="pm-tag">PREMIUM</span> Unlimited online duels. Thank you!</p>';
+    if (p.premium) return '<p class="small" style="margin:0"><span class="pm-tag">PREMIUM</span> Unlimited online duels. Thank you!</p>'
+      + (p.premiumUntil ? `<p class="small muted" style="margin:0"><span>Premium until</span> <span data-noi18n>${until(p.premiumUntil)}</span></p>` : '');
     const row = (lab, n, max) => `<div class="small" style="display:flex;justify-content:space-between"><span>${lab}</span><b>${Math.min(n, max)} of ${max}</b></div><div class="pm-bar"><i style="width:${Math.min(100, n / max * 100)}%"></i></div>`;
     return `<p class="small muted" style="margin:0">Free plan: ${p.limits.day} online duel a day, ${p.limits.week} a week. Practice games are always free.</p>
       ${row('Online duels today', p.day, p.limits.day)}${row('Online duels this week', p.week, p.limits.week)}`;
   }
+
+  const until = t => { const l = (document.documentElement.lang || 'fr').slice(0, 2); try { return new Date(t).toLocaleDateString(l, { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return new Date(t).toDateString(); } };
+  // Premium badge next to the name on the Profile tab: fills <span id="pm-badge"></span>
+  function badge(p) { const b = document.getElementById('pm-badge'); if (b) b.innerHTML = p && p.premium ? '<span class="pm-badge" data-noi18n>⭐ PREMIUM</span>' : ''; }
 
   function open(reason) {
     close();
@@ -44,6 +51,7 @@
       ov.innerHTML = `<div class="pm-box">
         <div class="pm-star">⭐</div>
         <h2>Go premium</h2>
+        ${p && p.premium && p.premiumUntil ? '<p id="pm-ok" style="margin:0;color:var(--accent);font-weight:700">🎉 Premium is on! 1 month free.</p>' : ''}
         ${reason ? `<p style="margin:0">${reason.replace(/[<>&]/g, '')}</p>` : '<p class="muted" style="margin:0">Play as many duels as you want.</p>'}
         <div class="pm-list">
           <div><b>✓</b><span>Unlimited online duels with your friends, every day</span></div>
@@ -52,6 +60,10 @@
         </div>
         ${p ? `<div class="pm-list">${usedHtml(p)}</div>` : ''}
         ${p && p.premium ? '' : '<button class="btn" id="pm-buy">Go premium</button>'}
+        ${p && !p.premium ? `<div class="pm-list" style="gap:10px"><b style="color:inherit">Have a promo code?</b>
+          ${signedIn() ? '' : '<span class="small muted">Sign in to use a promo code.</span>'}
+          <div class="pm-promo"><input id="pm-code" placeholder="FLD-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="pm-use" style="width:auto;padding:12px 16px">Use</button></div>
+          <span class="small" id="pm-msg"></span></div>` : ''}
         <p class="small muted" style="margin:0">Payments are coming soon. Practice and same-phone games stay free.</p>
         ${p && p.canTest ? `<div class="pm-test"><span class="small muted">Test only (no payment): you see this because you are a tester.</span>
           <button class="btn ghost" id="pm-tog">${p.premium ? 'Turn premium off' : 'Turn premium on (test)'}</button></div>` : ''}
@@ -59,6 +71,14 @@
       ov.querySelector('#pm-close').onclick = close;
       const buy = ov.querySelector('#pm-buy');
       if (buy) buy.onclick = () => { buy.textContent = 'Coming soon'; buy.disabled = true; };
+      const use = ov.querySelector('#pm-use');
+      if (use) use.onclick = async () => {
+        const code = ov.querySelector('#pm-code').value.trim(), msg = ov.querySelector('#pm-msg');
+        if (!code) return;
+        use.disabled = true; msg.style.color = ''; msg.textContent = '…';
+        try { await load({ action: 'redeem', code }); draw(); card(); const m = ov.querySelector('#pm-ok'); if (m) m.scrollIntoView(); }
+        catch (e) { msg.style.color = 'var(--red)'; msg.textContent = e.message; use.disabled = false; }
+      };
       const tog = ov.querySelector('#pm-tog');
       if (tog) tog.onclick = async () => { tog.disabled = true; try { await load({ action: 'test', on: !plan.premium }); draw(); card(); } catch (e) { tog.textContent = e.message; } };
     };
@@ -71,6 +91,7 @@
   function card() {
     const el = document.getElementById('plan'); if (!el) return;
     const draw = p => {
+      badge(p);
       el.className = 'lg';
       el.innerHTML = `<h3>Your plan</h3>${p ? usedHtml(p) : '<p class="small muted" style="margin:0">Loading…</p>'}
         ${p && !p.premium ? '<button class="btn" id="pm-go" style="padding:12px">⭐ Go premium</button>' : ''}
