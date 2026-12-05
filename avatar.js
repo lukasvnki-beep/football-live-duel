@@ -75,7 +75,7 @@
       curly: `<g fill="${hc}"><circle cx="36" cy="32" r="7"/><circle cx="45" cy="25" r="7"/><circle cx="55" cy="25" r="7"/><circle cx="64" cy="32" r="7"/><circle cx="50" cy="29" r="7"/></g>`,
       bald: '',
       long: `<path d="M31 46C29 24 40 19 50 19C60 19 71 24 69 46L70 66L63 64L64 40C60 32 40 32 36 40L37 64L30 66Z" fill="${hc}"/>`,
-      afro: `<ellipse cx="50" cy="28" rx="23" ry="15" fill="${hc}"/>`,
+      afro: `<g fill="${hc}"><circle cx="50" cy="25" r="15"/><circle cx="35" cy="31" r="10"/><circle cx="65" cy="31" r="10"/><circle cx="40" cy="20" r="10"/><circle cx="60" cy="20" r="10"/></g>`,
       mohawk: `<path d="M45 34L47 12L53 12L55 34Z" fill="${hc}"/><path d="M33 40C34 32 38 29 44 28M67 40C66 32 62 29 56 28" stroke="${hc}" stroke-width="2" opacity=".5" fill="none"/>`,
       bun: `<circle cx="50" cy="14" r="7" fill="${hc}"/><path d="M32 42C31 26 40 20 50 20C61 20 69 26 68 42C66 34 60 30 50 30C41 30 35 33 32 42Z" fill="${hc}"/>`,
       spiky: `<path d="M32 40L34 26L40 30L42 18L48 27L52 15L56 27L61 18L63 30L68 26L68 40C64 33 58 31 50 31C42 31 36 33 32 40Z" fill="${hc}"/>`,
@@ -90,13 +90,18 @@
       crown: '<path d="M37 22L40 10L45 17L50 7L55 17L60 10L63 22Z" fill="#ffd54a" stroke="#b8860b" stroke-width="1"/><circle cx="50" cy="15" r="1.6" fill="#e63946"/>',
     }[l.ac] || '';
     const px = 1.3 * dir; // eyes look towards the opponent
-    const face = `<rect x="44" y="58" width="12" height="16" rx="4" fill="${skin}"/><path d="M44 66L50 70L56 66" fill="#000" opacity=".12"/>
+    const neck = `<rect x="44" y="58" width="12" height="16" rx="4" fill="${skin}"/><path d="M44 66L50 70L56 66" fill="#000" opacity=".12"/>`;
+    defs += `<radialGradient id="${id}h" cx=".42" cy=".38" r=".7"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient>`;
+    const head = `
       <circle cx="31.5" cy="47" r="4" fill="${skin}"/><circle cx="68.5" cy="47" r="4" fill="${skin}"/>
-      <ellipse cx="50" cy="44" rx="18" ry="20" fill="${skin}"/>
+      <ellipse cx="50" cy="44" rx="18" ry="20" fill="${skin}"/><ellipse cx="50" cy="44" rx="18" ry="20" fill="url(#${id}h)"/>
       ${l.sk === 6 ? '<path d="M36 52L64 52" stroke="#7b8796" stroke-width="1.2"/><circle cx="50" cy="60" r="1.5" fill="#39ff88"/>' : ''}
-      <g fill="#1b1b1f"><ellipse cx="${43 + px}" cy="44" rx="2" ry="2.5"/><ellipse cx="${57 + px}" cy="44" rx="2" ry="2.5"/></g>
+      <g fill="#fff"><ellipse cx="43" cy="44" rx="3.2" ry="3.4"/><ellipse cx="57" cy="44" rx="3.2" ry="3.4"/></g>
+      <g fill="#1b1b1f"><circle cx="${43 + px}" cy="44.3" r="2.1"/><circle cx="${57 + px}" cy="44.3" r="2.1"/></g>
+      <g fill="#fff"><circle cx="${43.7 + px}" cy="43.4" r=".7"/><circle cx="${57.7 + px}" cy="43.4" r=".7"/></g>
       <path d="M39 38.5Q43 36.5 47 38M53 38Q57 36.5 61 38.5" stroke="${l.hs === 'bald' ? '#5b3a29' : hc}" stroke-width="1.8" stroke-linecap="round" fill="none"/>
       <path d="M${45 + px} 54Q${50 + px} 57.5 ${55 + px} 54" stroke="#7a3b2e" stroke-width="1.8" stroke-linecap="round" fill="none"/>`;
+    const face = neck + head;
     const body = `<path d="${shirt}" fill="${fill}"/><g clip-path="url(#${id}s)">${pat}</g>
       <path d="M38 72L50 81L62 72" stroke="${num}" stroke-opacity=".8" stroke-width="2.2" fill="none"/>`;
     const number = o.num !== false && s >= 44 ? `<text x="50" y="98" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="15" fill="${num}">${Math.max(0, Math.min(99, l.n | 0))}</text>` : '';
@@ -115,6 +120,39 @@
       + (l.fr === 'fire' ? '<path d="M18 86q-6-8 0-14q1 6 5 6q-4 4-5 8zM82 86q6-8 0-14q-1 6-5 6q4 4 5 8z" fill="#ff7a1a"/>' : '')
       : '';
     const flip = dir < 0 ? ' transform="translate(100 0) scale(-1 1)"' : '';
+    // Full body (Dec 5): chibi footballer with a big head, kit, shorts, socks, boots and a ball. 2D with light shading.
+    function full() {
+      const W = s, Hh = Math.round(s * 1.6);
+      const torso = 'M28 93Q50 85 72 93L74 124L26 124Z';
+      const shorts = l.kp === 'gold' || l.kp === 'galaxy' || l.kp === 'neon' || l.kp === 'lava' ? '#111827' : (k2 === k1 ? '#ffffff' : k2);
+      const sock = ['gold', 'galaxy', 'neon', 'lava', 'camo', 'ice'].includes(l.kp) ? (l.kp === 'ice' ? '#e0f6ff' : l.kp === 'camo' ? '#4d5b37' : '#111827') : k1;
+      const fr = FR ? `url(#${id}r)` : 'rgba(100,239,176,.35)';
+      // Kit pattern from the bust drawing, moved onto the body's shirt
+      const shirtPat = `<g clip-path="url(#${id}t)"><rect x="20" y="80" width="60" height="50" fill="${fill}"/><g transform="translate(18 82) scale(.727 1.3) translate(-6 -72)">${pat}</g></g>`;
+      const shade = `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>`;
+      const limbs = `
+        <path d="M24 108L21 121" stroke="${skin}" stroke-width="7" stroke-linecap="round"/><path d="M76 108L79 121" stroke="${skin}" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="21" cy="122" r="4" fill="${skin}"/><circle cx="79" cy="122" r="4" fill="${skin}"/>
+        <path d="M31 93L18 105L24 112L35 102Z" fill="${fill}"/><path d="M69 93L82 105L76 112L65 102Z" fill="${fill}"/>
+        <path d="M31 93L18 105L24 112L35 102ZM69 93L82 105L76 112L65 102Z" fill="#000" opacity=".12"/>`;
+      const legs = `
+        <rect x="35" y="134" width="10" height="9" fill="${skin}"/><rect x="56" y="132" width="10" height="8" fill="${skin}"/>
+        <rect x="35" y="142" width="10" height="12" rx="2" fill="${sock}"/><rect x="35" y="144" width="10" height="2" fill="${k2}" opacity=".9"/>
+        <rect x="56" y="139" width="10" height="11" rx="2" fill="${sock}"/><rect x="56" y="141" width="10" height="2" fill="${k2}" opacity=".9"/>
+        <path d="M34 152h11a4 4 0 0 1 4 4v1.5H32.5v-2a3.5 3.5 0 0 1 1.5-3.5z" fill="#f1f5f9"/><path d="M32.5 157.5H49" stroke="#0b0f17" stroke-width="1.6"/><path d="M36 154.5l5 0" stroke="${k1}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M55 148h11a4 4 0 0 1 4 4v1.5H53.5v-2a3.5 3.5 0 0 1 1.5-3.5z" fill="#f1f5f9"/><path d="M53.5 153.5H70" stroke="#0b0f17" stroke-width="1.6"/><path d="M57 150.5l5 0" stroke="${k1}" stroke-width="1.6" stroke-linecap="round"/>`;
+      const ball = `<g transform="translate(73 150)"><circle r="8.5" fill="#fff"/><path d="M0-3.2L3 -1 2 2.6-2 2.6-3-1Z" fill="#1b1b1f"/><path d="M0-3.2V-8.3M3-1L8-2.6M2 2.6L5 6.8M-2 2.6L-5 6.8M-3-1L-8-2.6" stroke="#1b1b1f" stroke-width=".9"/><circle r="8.5" fill="url(#${id}b)"/></g>`;
+      const shorty = `<path d="M28 122L72 122L74 136L53 136L50 129L47 136L26 136Z" fill="${shorts}"/><path d="M28 122L72 122L74 136L53 136L50 129L47 136L26 136Z" fill="url(#${id}g)"/>`;
+      const numTxt = s >= 60 ? `<text x="50" y="117" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="800" font-size="14" fill="${num}" stroke="#000" stroke-opacity=".35" stroke-width="1.4" paint-order="stroke">${Math.max(0, Math.min(99, l.n | 0))}</text>` : '';
+      const fdefs = defs + shade + `<radialGradient id="${id}b" cx=".35" cy=".3" r=".8"><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient><clipPath id="${id}t"><path d="${torso}"/></clipPath>`;
+      return `<svg class="avsvg avbody" viewBox="0 0 100 160" width="${W}" height="${Hh}" aria-hidden="true" style="border-radius:0;overflow:visible"><defs>${fdefs}</defs>
+        <ellipse cx="50" cy="156" rx="30" ry="4.5" fill="none" stroke="${fr}" stroke-width="2.5"/><ellipse cx="50" cy="156" rx="26" ry="3" fill="#000" opacity=".3"/>
+        <g${flip}>${legs}${shorty}<rect x="44.5" y="80" width="11" height="12" rx="3" fill="${skin}"/>${limbs}${shirtPat}<path d="${torso}" fill="url(#${id}g)"/>
+        <path d="M41 89L50 97L59 89" stroke="${num}" stroke-opacity=".8" stroke-width="2.2" fill="none"/>${ball}
+        <g transform="translate(50 55) scale(1.45) translate(-50 -44)">${head}${H}${A.replace(/<path d="M40 73[^>]*>|<circle cx="50" cy="80"[^>]*>/g, '')}</g>
+        ${l.ac === 'chain' ? '<path d="M42 90C45 98 55 98 58 90" stroke="#ffd54a" stroke-width="2" fill="none"/><circle cx="50" cy="96.5" r="2.2" fill="#ffd54a"/>' : ''}</g>${numTxt}</svg>`;
+    }
+    if (o.full) return full();
     return `<svg class="avsvg fr-${E(l.fr)}" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><defs><clipPath id="${id}c"><circle cx="50" cy="50" r="${FR ? 45 : 49}"/></clipPath><clipPath id="${id}s"><path d="${shirt}"/></clipPath>${defs}</defs>
       <g clip-path="url(#${id}c)"><rect width="100" height="100" fill="#1d3550"/><g${flip}>${body}${face}${H}${A}</g>${number}</g>${ring}</svg>`;
   }
@@ -164,6 +202,7 @@
 .c-lightning{animation:cshake .1s linear 10;filter:drop-shadow(0 0 10px #ffe14a)}@keyframes cshake{25%{transform:translate(3%,-2%)}75%{transform:translate(-3%,2%)}}
 .av-spark{position:fixed;z-index:41;pointer-events:none;font-size:1.6rem;animation:avspark 1.3s ease-out forwards}
 @keyframes avspark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2)}}
+.av-win{display:flex;justify-content:center;line-height:0;margin-bottom:4px}
 .fx-av{animation:fxin .5s .1s ease-out both;line-height:0}
 .avcard{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
 .avcard .avinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
@@ -264,7 +303,7 @@
   function goalAv(i, left) {
     const l = lookOfSide(i); if (!l) return null;
     const d = document.createElement('div'); d.className = 'fx-av';
-    d.innerHTML = svg(l, { size: 96, face: left ? 1 : -1 });
+    d.innerHTML = svg(l, { size: 84, face: left ? 1 : -1, full: true });
     const cel = fix(l).cel;
     setTimeout(() => { const s = d.firstElementChild; if (s) s.classList.add('c-' + cel); sparks(d, cel); }, 350);
     return d;
@@ -298,7 +337,7 @@
       };
     } else {
       const l = fix(lookOfSide(i)), nm = (APP().pname ? APP().pname(i) : '');
-      popAt(b, `${svg(l, { size: 84, face: -1 })}<b data-noi18n>${E(nm)}</b><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span>`, 'av-card');
+      popAt(b, `${svg(l, { size: 80, face: -1, full: true })}<b data-noi18n>${E(nm)}</b><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span>`, 'av-card');
     }
   });
   let lastEmote = 0;
@@ -392,7 +431,7 @@
     const ov = document.getElementById('lk-ov'); if (!ov) return;
     const sc = ov.querySelector('.lk-body') ? ov.querySelector('.lk-body').scrollTop : 0;
     ov.innerHTML = `<div class="lk-hd"><h2>${T('Locker')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="coinpill" id="lk-coins" aria-label="${E(T('Add coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span> ＋</button><button class="lk-x" id="lk-close">${T('Close')}</button></div>
-      <div class="lk-prev"><button id="lk-av" aria-label="${E(T('Celebrate'))}">${svg(draft, { size: 132 })}</button><span class="av-tag">${BADGE[draft.bd] || ''} ${E(T(NAMES[draft.bd] || ''))}</span></div>
+      <div class="lk-prev"><button id="lk-av" aria-label="${E(T('Celebrate'))}">${svg(draft, { size: 128, full: true })}</button><span class="av-tag">${BADGE[draft.bd] || ''} ${E(T(NAMES[draft.bd] || ''))}</span></div>
       <div class="lk-msg" id="lk-msg">${E(msg)}</div>
       <div class="lk-tabs">${TABS.map(([k, t]) => `<button aria-pressed="${tab === k}" data-tab="${k}">${T(t)}</button>`).join('')}</div>
       <div class="lk-body">${body()}</div>`;
@@ -445,5 +484,14 @@
   // What an online duel pays this player (same rule as the server), for the result screen
   function duelPay(mine, theirs) { const p = (data && data.pay) || { finish: 20, win: 30, draw: 10 }; return p.finish + (mine > theirs ? p.win : mine === theirs ? p.draw : 0); }
 
-  window.FLDAvatar = { svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  // Result screen (Dec 5): the winner, full body, plays their celebration
+  function winner(i, left) {
+    const l = lookOfSide(i); if (!l) return '';
+    return `<div class="av-win" data-cel="${E(fix(l).cel)}">${svg(l, { size: 120, face: left ? 1 : -1, full: true })}</div>`;
+  }
+  function playWinner() {
+    const d = document.querySelector('.av-win'); if (!d || d.dataset.done) return; d.dataset.done = '1';
+    setTimeout(() => { const s = d.firstElementChild; if (s) { s.classList.add('c-' + d.dataset.cel); sparks(d, d.dataset.cel); } }, 300);
+  }
+  window.FLDAvatar = { winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();
