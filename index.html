@@ -356,6 +356,16 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .lrow .ln b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lrow .ln small{color:var(--muted);font-size:.72rem}
 .lrow .lw{font-family:var(--display);font-size:1.3rem;color:var(--accent)}
+.rdot{position:absolute;top:4px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--bg)}
+.tabbar button,.menubtn,.moregrid button{position:relative}.menubtn .rdot{top:-3px;right:-3px}.moregrid button .rdot{top:8px;right:10px}
+.inbox{display:flex;flex-direction:column;gap:8px}
+.ibx{display:flex;align-items:center;gap:10px;background:#12302d;border:1px solid var(--accent);border-radius:16px;padding:10px 12px}
+.ibx>span{flex:1;min-width:0;display:flex;flex-direction:column}.ibx b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibx .btn{padding:8px 12px}.ibx .x{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;width:32px;height:32px;flex:none;cursor:pointer}
+.inbox+.lg{margin-top:10px}
+.frinv{display:flex;flex-direction:column;gap:6px}.frinv .lrow{grid-template-columns:1fr auto}
+.addfr{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:2px 8px;font:inherit;font-size:.7rem;font-weight:700;cursor:pointer;margin-left:6px;vertical-align:middle}
+.lrow .addfr{margin:0}
 .tabbar div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
 .tabbar button{padding:6px 2px;border-radius:12px;font-weight:600;font-size:.68rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .tabbar svg{width:22px;height:22px}
@@ -843,10 +853,10 @@ function render(){
   const TABS=['home','duels','friends','ranking','profile','rules','settings'];
   tabbar.hidden=!TABS.includes(S.view);
   tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
-  acBadge(TABS.includes(S.view));
+  acBadge(TABS.includes(S.view));if(TABS.includes(S.view))fetchInbox();
   if(['friends','ranking','profile'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
   ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard})[S.view]();
-  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;
+  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
 // Signed in or not, shown at the top of every main tab
@@ -866,7 +876,8 @@ function openMore(){
   const on=signedIn(),acc=store.get('fld.acct',null)||{},nm=S.names[0]&&S.names[0]!=='You'?S.names[0]:'';
   const sc=document.createElement('div');sc.id='morescrim';sc.className='scrim';sc.onclick=closeMore;
   const sh=document.createElement('div');sh.id='moresheet';sh.className='sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','More');
-  const it=(k,svg,t)=>`<button data-go="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg>${t}</button>`;
+  const nReq=(S.inbox&&S.inbox.reqs||[]).length;
+  const it=(k,svg,t)=>`<button data-go="${k}">${k==='friends'&&nReq?'<i class="rdot"></i>':''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg>${t}</button>`;
   sh.innerHTML=`<div class="hd"><h3 style="font-size:1.6rem">More</h3><button class="x" data-close="1">Close</button></div>
     <div class="morecard">${on?`<div><b data-noi18n>${esc(nm||acc.email||'')}</b><small data-noi18n>${esc(acc.email||'')}</small><small>Signed in</small></div><button class="btn ghost" data-go="profile">Profile</button>`
       :`<div><b>Profile</b><small>Sign in to keep your stats, friends, ranking and badges, on every phone.</small></div><button class="btn" id="moresign">Sign in</button>`}</div>
@@ -945,6 +956,7 @@ function viewHome(){
     <div class="daytabs" id="daytabs" role="group" aria-label="Day">${days.some(d=>d.iso===day)?'':`<button data-day="${day}" aria-pressed="true">${new Date(day+'T12:00:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})}</button>`}${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}">${d.label}</button>`).join('')}</div>
     ${active?`<button class="resume" id="resume"><span><span class="eyebrow">Duel in progress</span><b>${esc(active.title)}</b><span class="small muted">${esc(active.names[0])} vs ${esc(active.names[1])}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     ${online?`<button class="resume" id="oresume"><span><span class="eyebrow">Online duel</span><b>${esc(online.title||'Your duel')}</b><span class="small muted">Tap to open</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
+    ${inboxHtml(true)}
     <div class="comps">
       ${list}
       ${compCard('practice','Practice · fake match, runs fast',SIM_FIXTURES.map(matchRow).join(''))}
@@ -957,7 +969,7 @@ function viewHome(){
   if(cur){dt.style.scrollBehavior='auto';dt.scrollLeft=cur.offsetLeft-(dt.clientWidth-cur.offsetWidth)/2;dt.style.scrollBehavior=''}
   const setDay=d=>{buzz(8);S.day=d===today?null:d;viewHome()};
   const orr=document.getElementById('oresume');if(orr)orr.onclick=()=>openOnline(online.code);
-  document.getElementById('homemenu').onclick=openMore;
+  document.getElementById('homemenu').onclick=openMore;bindInbox();
   app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>setDay(b.dataset.day));
   const tf=document.getElementById('todayfab');if(tf)tf.onclick=()=>setDay(today);
   const pd=document.getElementById('pickday');if(pd)pd.onchange=()=>{if(pd.value)setDay(pd.value)};
@@ -1326,7 +1338,7 @@ function duelPanel(live){
         ${tags?`<div class="tags">${tags}</div>`:''}${prev?`<span class="prev">${prev}</span>`:''}
         ${live&&canControl(i)&&!swapUsed(i)&&!E.final?`<button class="swapbtn" data-swap="${i}:${k}" ${ok?'':'disabled'}>⇄ SWAP</button>`:''}
       </div>`}).join('');
-    return `<div class="side ${lead===i?'lead':''}"><div class="sh"><div class="who"${multi()?` style="color:${PCOL[i]}"`:''}>${multi()&&live?['🥇','🥈','🥉','4.'][tot.filter(x=>x>tot[i]).length]+' ':''}${esc(pname(i))}</div><div class="tot num">${tot[i]<0?'−'+(-tot[i]):tot[i]}<small> pts</small></div></div>${cards}</div>`}).join('')}</div>`;
+    return `<div class="side ${lead===i?'lead':''}"><div class="sh"><div class="who"${multi()?` style="color:${PCOL[i]}"`:''}>${multi()&&live?['🥇','🥈','🥉','4.'][tot.filter(x=>x>tot[i]).length]+' ':''}${esc(pname(i))}${addFrBtn(i)}</div><div class="tot num">${tot[i]<0?'−'+(-tot[i]):tot[i]}<small> pts</small></div></div>${cards}</div>`}).join('')}</div>`;
 }
 // Online 1v1 and vs the computer: mirror layout like the pregame. You on the left, your opponent on the right,
 // each with their total and their two players stacked. Only your side has Trade buttons.
@@ -1843,6 +1855,7 @@ function viewWait(){
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · Online duel</div><h2>${S.picks[o.slot]&&S.picks[o.slot].length?'Your picks are locked':'Invite your friend'}</h2></div></div>
     ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>`}
     <div ${S.picks[o.slot]&&S.picks[o.slot].length?'':'hidden'} class="duel" style="grid-template-columns:1fr"><div class="side"><div class="sh"><div class="who">${esc(pname(o.slot))}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${S.picks[o.slot].map((id,k)=>`<div class="sc ${CAPTAIN&&(S.capt[o.slot]||0)===k?'cap':''}">${CAPTAIN&&(S.capt[o.slot]||0)===k?'<span class="cb">C</span>':''}${shirt(id)}<b class="nm">${esc(PL[id].name)}</b><span class="sub">${PL[id].pos||'–'} · ${esc(TEAMS[PL[id].team].short)}</span></div>`).join('')}</div></div></div>
+    ${o.slot===0&&mx===2&&!full?friendInviteHtml():''}
     ${(o.slot===0||mx>2)&&!full?`<div class="invite">
       <b>${mx>2?`<span>Send this link to your friends</span> (${joined}/${mx})`:'Send this link to your friend'}</b>
       <input id="ilink" readonly value="${esc(url)}">
@@ -1856,6 +1869,7 @@ function viewWait(){
   const sh=document.getElementById('ishare');
   if(sh)sh.onclick=async()=>{try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied. Paste it in WhatsApp')}catch(e){document.getElementById('ilink').select()}};
+  bindFriendInvite();
   const cp=document.getElementById('icopy');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){const i=document.getElementById('ilink');i.select()}};
 }
@@ -1978,13 +1992,14 @@ function openChat(){
   S.chatOpen=true;S.online.unread=0;
   let sh=document.getElementById('chatsheet');
   if(!sh){sh=document.createElement('div');sh.id='chatsheet';sh.className='chatsheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Chat');
-    sh.innerHTML=`<header><b></b><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="chatlist" id="clist"></div>
+    sh.innerHTML=`<header><b></b><button id="cfriend" hidden>+ Friend</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="chatlist" id="clist"></div>
       <div class="emorow">${EMOJIS.map(e=>`<button data-emo="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div>
       <form class="chatin" id="cform"><input id="ctext" maxlength="200" placeholder="Say something…" autocomplete="off"><button>Send</button></form>`;
     document.body.appendChild(sh);
     sh.querySelector('#cclose').onclick=closeChat;
     sh.querySelector('#cblock').onclick=blockChat;
     sh.querySelector('#creport').onclick=reportChat;
+    sh.querySelector('#cfriend').onclick=()=>addFriendFromDuel(1-S.online.slot);
     sh.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>say(b.dataset.emo,true));
     sh.querySelector('#cform').onsubmit=e=>{e.preventDefault();const i=document.getElementById('ctext');const t=i.value.trim();if(!t)return;i.value='';say(t,false)};
   }
@@ -1997,6 +2012,7 @@ function drawChat(scroll){
   const sh=document.getElementById('chatsheet');if(!sh||!S.online)return;
   const os=1-S.online.slot,muted=hiddenFrom(os),other=pname(os);
   sh.querySelector('header b').textContent='Chat with '+other;
+  const cf=sh.querySelector('#cfriend');cf.hidden=!canAddFr(os);cf.textContent=(S.frSent||{})[S.online.code+':'+os]?'✓ Friend':'+ Friend';
   const bb=sh.querySelector('#cblock');if(!bb.dataset.arm){bb.textContent=muted?'Unblock':'Block';bb.setAttribute('aria-label',muted?'Unblock this player':'Block this player')}
   const list=(S.online.chat||[]).filter(m=>!hiddenFrom(m.s));
   const box=sh.querySelector('#clist');const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
@@ -2605,7 +2621,7 @@ async function ensureProfile(name){
 async function loadLeague(){
   const me=store.get('fld.me',null);if(!me){S.league=null;return}
   S.leagueLoading=true;
-  try{S.league=await leagueFetch({get:{id:me.id,token:me.token}});S.leagueAt=Date.now();S.leagueErr=null
+  try{S.league=await leagueFetch({get:{id:me.id,token:me.token}});S.leagueAt=Date.now();S.leagueErr=null;if(S.league.reqs&&signedIn()){S.inboxAt=Date.now();setInbox(S.league)}
     if(S.league.email||S.league.google){store.set('fld.acct',{email:S.league.email,google:S.league.google});const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
       if(m.length!==S.history.length){S.history=m;store.set('fld.history',m)}if(m.length!==sv.length)syncAccount()}}
   catch(e){S.leagueErr=e.message;if(/not found/i.test(e.message)){store.del('fld.me');store.del('fld.acct');S.league=null;S.leagueErr=null;rerenderAccount()}}
@@ -2620,14 +2636,14 @@ function leagueHtml(part){
     <div class="addf"><input id="lgname" maxlength="14" placeholder="Your player name" value="${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'')}"><button class="btn" id="lgmake" style="padding:10px 14px">Create</button></div><button class="linkbtn" id="lgsignin" style="text-align:left;padding:0">Already have an account? Sign in on the Profile tab</button></div>`;
   if(!L)return `<div class="lg"><h3>🏆 Friends league</h3>${S.leagueErr?`<p class="small" style="color:var(--red);margin:0">${esc(S.leagueErr)}</p>`:'<div class="spin"></div>'}</div>`;
   const m=L.me,elo=p=>p.elo||1000,rank=L.friends.slice().sort((a,b)=>elo(b)-elo(a)||b.w-a.w||b.pts-a.pts);
-  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}"><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small></span><b class="num lw">${elo(p)}</b>${p.id!==m.id&&rank===L.friends?'':''}</div>`;
+  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}"><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small></span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
   const card=`<div class="pcard"><div><span class="eyebrow">Your player card</span><b>${esc(m.name)}</b><small>Friend code <code>${esc(m.id)}</code></small></div>
       <div class="pst"><div><b class="num" style="color:var(--accent)">${elo(m)}</b><span>Elo</span></div><div><b class="num">${m.rank?'#'+m.rank:'–'}</b><span>Rank</span></div><div><b class="num">${m.streak}</b><span>Streak</span></div></div>
       ${m.eloLast?`<small style="flex-basis:100%;color:var(--muted)"><span>Last duel</span> <b data-noi18n style="color:${m.eloLast>0?'var(--accent)':'var(--red)'}">${m.eloLast>0?'+':''}${m.eloLast} Elo</b></small>`:''}</div>`;
   if(part==='card')return card;
   const top=L.top&&L.top.length?`<div class="ltable">${L.top.slice(0,20).map(row).join('')}</div>${L.top.some(p=>p.id===m.id)?'':`<p class="small muted" style="margin:0"><span>You:</span> <span data-noi18n>${elo(m)} Elo${m.rank?' · #'+m.rank:''}</span></p>`}`:'<div class="empty">No ranked players yet. Play an online duel to be first.</div>';
   if(part==='top')return `<div class="lg">${top}</div>`;
-  return `<div class="lg">${card}
+  return `${inboxHtml('reqs')}<div class="lg">${card}
     <div class="addf"><input id="lgcode" maxlength="8" placeholder="Friend code" autocapitalize="off"><button class="btn ghost" id="lgadd" style="padding:10px 14px">Add</button><button class="btn" id="lginv" style="padding:10px 14px">Invite</button></div>
     <p class="small muted" style="margin:0">Friends you duel online are added automatically.</p>
     <h3 style="margin-top:6px">Friends ranking</h3>
@@ -2642,11 +2658,78 @@ function bindLeague(){
     const me=await ensureProfile(n);if(!me){toast('Could not create your card. Try again.');mk.disabled=false;return}loadLeague()};
   const ad=document.getElementById('lgadd');
   if(ad)ad.onclick=async()=>{const me=store.get('fld.me',null),code=document.getElementById('lgcode').value.trim().toLowerCase();if(!code)return;
-    try{await leagueFetch({body:{action:'addfriend',id:me.id,token:me.token,code}});toast('Friend added');loadLeague()}catch(e){toast(e.message)}};
+    try{const b=await leagueFetch({body:{action:'request',id:me.id,token:me.token,to:code}});toast(frToast(b));document.getElementById('lgcode').value='';loadLeague()}catch(e){toast(e.message)}};
+  bindInbox();
   const iv=document.getElementById('lginv');
   if(iv)iv.onclick=async()=>{const me=store.get('fld.me',null);const url=location.origin+location.pathname+'#friend-'+me.id;const msg=`Add me on Football Live Duel and let's duel on the next match ⚽ ${url}`;
     try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied')}catch(e){toast(url)}};
+}
+// ================= In-app friend requests and duel invites =================
+// Requests: by friend code, from the ranking, or to your opponent during an online duel. Invites: from the
+// "invite your friend" screen of an online duel; they wait in the friend's app (Play + My duels) until opened or declined.
+const frToast=b=>b.already?'Already friends':b.friends?'Friend added':'Friend request sent';
+async function fetchInbox(force){
+  const me=store.get('fld.me',null);if(!me||!signedIn()||S.inboxLoading||(!force&&Date.now()-(S.inboxAt||0)<20000))return;
+  S.inboxLoading=true;S.inboxAt=Date.now();
+  try{const b=await leagueFetch({body:{action:'inbox',id:me.id,token:me.token}});setInbox(b)}catch(e){}
+  S.inboxLoading=false;
+}
+function setInbox(b){
+  const old=JSON.stringify(S.inbox||{}),nw={reqs:b.reqs||[],invs:b.invs||[]};S.inbox=nw;
+  if(JSON.stringify(nw)===old){inboxDots();return}
+  const prev=JSON.parse(old);if(prev.invs&&nw.invs.some(x=>!prev.invs.some(y=>y.code===x.code))){sfx('msg');buzz(20)}
+  if(['home','duels','friends'].includes(S.view))render();else inboxDots();
+}
+function inboxDots(){
+  const ib=S.inbox||{},nI=(ib.invs||[]).length,nR=(ib.reqs||[]).length,on=signedIn();
+  const dot=(el,show)=>{if(!el)return;let d=el.querySelector(':scope>.rdot');if(show&&!d){d=document.createElement('i');d.className='rdot';el.prepend(d)}else if(!show&&d)d.remove()};
+  dot(document.getElementById('tab-duels'),on&&nI>0);dot(document.getElementById('homemenu'),on&&nR>0);dot(document.getElementById('menubtn'),on&&nR>0);
+}
+function inboxHtml(part){
+  if(!signedIn())return '';const ib=S.inbox||{},invs=part==='reqs'?[]:ib.invs||[],reqs=part===false?[]:ib.reqs||[];
+  if(!invs.length&&!reqs.length)return '';
+  return `<div class="inbox">${invs.map(x=>`<div class="ibx"><span><span class="eyebrow"><span data-noi18n>${esc(x.name)}</span> <span>challenges you</span></span><b data-noi18n>${esc(x.title)}</b></span><button class="btn" data-invgo="${esc(x.code)}">Play</button><button class="x" data-invno="${esc(x.code)}" aria-label="Decline">✕</button></div>`).join('')}
+    ${reqs.map(p=>`<div class="ibx"><span><span class="eyebrow">Friend request</span><b data-noi18n>${esc(p.name)}</b><small class="muted" data-noi18n>${p.elo||1000} Elo</small></span><button class="btn" data-frok="${esc(p.id)}">Accept</button><button class="x" data-frno="${esc(p.id)}" aria-label="Decline">✕</button></div>`).join('')}</div>`;
+}
+function bindInbox(){
+  inboxDots();const me=store.get('fld.me',null);if(!me)return;
+  const drop=c=>{S.inbox.invs=(S.inbox.invs||[]).filter(x=>x.code!==c);leagueFetch({body:{action:'dropinv',id:me.id,token:me.token,duel:c}}).catch(()=>{})};
+  app.querySelectorAll('[data-invgo]').forEach(b=>b.onclick=()=>{buzz(8);const c=b.dataset.invgo;drop(c);openOnline(c)});
+  app.querySelectorAll('[data-invno]').forEach(b=>b.onclick=()=>{buzz(8);drop(b.dataset.invno);render()});
+  const ans=async(from,ok)=>{buzz(8);S.inbox.reqs=(S.inbox.reqs||[]).filter(p=>p.id!==from);render();
+    try{const b=await leagueFetch({body:{action:ok?'accept':'decline',id:me.id,token:me.token,from}});setInbox(b);if(ok){toast('Friend added');S.leagueAt=0;loadLeague()}}catch(e){toast(e.message)}};
+  app.querySelectorAll('[data-frok]').forEach(b=>b.onclick=()=>ans(b.dataset.frok,true));
+  app.querySelectorAll('[data-frno]').forEach(b=>b.onclick=()=>ans(b.dataset.frno,false));
+}
+// "+ Friend" on the other player of an online 1v1 duel (live screen and chat)
+const canAddFr=i=>S.mode==='online'&&S.online&&S.online.state&&(S.online.state.max||2)===2&&i!==S.online.slot&&signedIn()&&!!(S.online.state.players||[])[i];
+function addFrBtn(i){if(!canAddFr(i))return '';const k=S.online.code+':'+i;return `<button class="addfr" data-addseat="${i}">${(S.frSent||{})[k]?'✓':'+ Friend'}</button>`}
+async function addFriendFromDuel(i){
+  const me=store.get('fld.me',null),k=S.online.code+':'+i;if(!me||(S.frSent||{})[k])return;buzz(8);
+  try{const b=await leagueFetch({body:{action:'request',id:me.id,token:me.token,duel:S.online.code,seat:i}});S.frSent={...(S.frSent||{}),[k]:1};toast(frToast(b));
+    app.querySelectorAll(`[data-addseat="${i}"]`).forEach(x=>x.textContent='✓');const cf=document.getElementById('cfriend');if(cf)cf.textContent='✓ Friend'}catch(e){toast(e.message)}
+}
+async function addFriendById(id,btn){
+  const me=store.get('fld.me',null);if(!me||(S.frSent||{})[id])return;buzz(8);
+  try{const b=await leagueFetch({body:{action:'request',id:me.id,token:me.token,to:id}});S.frSent={...(S.frSent||{}),[id]:1};toast(frToast(b));if(btn)btn.textContent='✓';if(b.friends)loadLeague()}catch(e){toast(e.message)}
+}
+app.addEventListener('click',e=>{const s=e.target.closest('[data-addseat]');if(s){e.stopPropagation();addFriendFromDuel(Number(s.dataset.addseat));return}
+  const t=e.target.closest('[data-addto]');if(t){e.stopPropagation();addFriendById(t.dataset.addto,t)}});
+setInterval(()=>{if(['home','duels','friends'].includes(S.view)&&!document.hidden)fetchInbox()},30000);
+// Invite your friends from the app, on the "invite your friend" screen of an online duel
+function friendInviteHtml(){
+  if(!signedIn())return '';const L=S.league,me=store.get('fld.me',null);
+  if(!L){if(!S.leagueLoading)loadLeague().then(()=>{if(S.view==='wait')render()});return ''}
+  const fr=L.friends.filter(p=>p.id!==(me&&me.id));if(!fr.length)return '';
+  const sent=S.invSent||{};
+  return `<div class="lg frinv"><h3>Invite a friend</h3>${fr.map(p=>`<div class="lrow"><span class="ln"><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${p.elo||1000} Elo</small></span><button class="btn ${sent[S.online.code+':'+p.id]?'ghost':''}" style="padding:8px 14px" data-invite="${esc(p.id)}">${sent[S.online.code+':'+p.id]?'✓ Invited':'Invite'}</button></div>`).join('')}</div>`;
+}
+function bindFriendInvite(){
+  const me=store.get('fld.me',null);
+  app.querySelectorAll('[data-invite]').forEach(b=>b.onclick=async()=>{const k=S.online.code+':'+b.dataset.invite;if((S.invSent||{})[k])return;buzz(8);b.disabled=true;
+    try{await leagueFetch({body:{action:'invite',id:me.id,token:me.token,to:b.dataset.invite,duel:S.online.code}});S.invSent={...(S.invSent||{}),[k]:1};b.textContent='✓ Invited';b.classList.add('ghost');toast('Invite sent')}
+    catch(e){toast(e.message)}b.disabled=false});
 }
 async function openFriendLink(code){
   history.replaceState(null,'',location.pathname);
@@ -2939,6 +3022,7 @@ function viewDuels(){
     +seats.map(x=>go1(`data-code="${esc(x.code)}"`,'Online duel',x.title||'Your duel','Tap to open')).join('');
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">My duels</div><h2 style="font-size:2.4rem;text-transform:uppercase">Your duels</h2></div>
+    ${inboxHtml(false)}
     <div class="section-title"><h2 style="font-size:1.2rem">Ongoing</h2></div>
     ${ongoing||'<div class="empty">No duel in progress. Pick a match on the Play tab.</div>'}
     <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2><span class="small muted">${store.get('fld.acct',null)?'Saved in your account':'Saved on this phone'}</span></div>
@@ -2948,7 +3032,7 @@ function viewDuels(){
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
     ${h.length?'<button class="linkbtn" id="clear">Clear history</button>':''}
   </section>`;
-  const dr=document.getElementById('dresume');if(dr)dr.onclick=resumeDuel;
+  const dr=document.getElementById('dresume');if(dr)dr.onclick=resumeDuel;bindInbox();
   app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openOnline(b.dataset.code));
   const cl=document.getElementById('clear');
   if(cl)cl.onclick=()=>{if(cl.dataset.sure){S.history=[];store.set('fld.history',[]);const me=store.get('fld.me',null);if(me&&store.get('fld.acct',null))accFetch({action:'sync',id:me.id,token:me.token,data:{...localData(),clear:1}}).catch(()=>{});render()}else{cl.dataset.sure=1;cl.textContent='Tap again to clear all duels'}};
