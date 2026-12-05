@@ -12,6 +12,69 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Duel of the day|Duel du jour|Duelo del día
+Leaderboard and prizes|Classement et prix|Clasificación y premios
+Trophy + 1 week premium|Trophée + 1 semaine premium|Trofeo + 1 semana premium
+Nobody yet. Play an online duel on this match to be first.|Personne pour l'instant. Joue un duel en ligne sur ce match pour être premier.|Nadie todavía. Juega un duelo online en este partido para ser el primero.
+Your best online duel on this match counts. Prizes are given after the match.|Ton meilleur duel en ligne sur ce match compte. Les prix sont donnés après le match.|Cuenta tu mejor duelo online en este partido. Los premios se dan después del partido.
+You:|Toi :|Tú:
+Watch|Regarder|Ver
+Watch their duel|Regarder son duel|Ver su duelo
+Head to head|Face à face|Cara a cara
+Record|Bilan|Balance
+Won|Gagnés|Ganados
+Drawn|Nuls|Empates
+Lost|Perdus|Perdidos
+Streak|Série|Racha
+Opening the duel…|Ouverture du duel…|Abriendo el duelo…
+Their duel has not started yet.|Son duel n'a pas encore commencé.|Su duelo aún no ha empezado.
+👀 Watching|👀 En spectateur|👀 Viendo
+Watching|Spectateur|Viendo
+World|Monde|Mundo
+Country|Pays|País
+City|Ville|Ciudad
+Your city|Ta ville|Tu ciudad
+Your country|Ton pays|Tu país
+Save|Enregistrer|Guardar
+Change|Modifier|Cambiar
+Pick your country|Choisis ton pays|Elige tu país
+No ranked players here yet. Play an online duel to be first.|Pas encore de joueurs classés ici. Joue un duel en ligne pour être premier.|Aún no hay jugadores clasificados aquí. Juega un duelo online para ser el primero.
+Tournaments|Tournois|Torneos
+Tournament|Tournoi|Torneo
+Weekend cups|Coupes du week-end|Copas del fin de semana
+Create a tournament|Créer un tournoi|Crear un torneo
+Your tournaments|Tes tournois|Tus torneos
+Join one|En rejoindre un|Únete a uno
+invites you|t'invite|te invita
+Open to everyone|Ouvert à tous|Abierto a todos
+Private|Privé|Privado
+Live|En direct|En directo
+Cancelled|Annulé|Cancelado
+No open tournament right now. Create one and invite your friends.|Aucun tournoi ouvert pour l'instant. Crée-en un et invite tes amis.|No hay torneos abiertos ahora. Crea uno e invita a tus amigos.
+New tournament|Nouveau tournoi|Nuevo torneo
+Name|Nom|Nombre
+Quarter-final|Quart de finale|Cuartos de final
+Semi-final|Demi-finale|Semifinal
+Final|Finale|Final
+8 players, knockout. Each round starts at least 2 h 30 after the one before. Winner: 150 🪙 and a trophy. Finalist: 50 🪙.|8 joueurs, élimination directe. Chaque tour commence au moins 2 h 30 après le précédent. Vainqueur : 150 🪙 et un trophée. Finaliste : 50 🪙.|8 jugadores, eliminatoria. Cada ronda empieza al menos 2 h 30 después de la anterior. Ganador: 150 🪙 y un trofeo. Finalista: 50 🪙.
+Not enough big matches left this weekend for 3 rounds. Try again next week.|Pas assez de gros matchs ce week-end pour 3 tours. Réessaie la semaine prochaine.|No quedan suficientes grandes partidos este fin de semana para 3 rondas. Inténtalo la semana que viene.
+Each round needs a match that starts at least 2 h 30 after the one before.|Chaque tour doit avoir un match qui commence au moins 2 h 30 après le précédent.|Cada ronda necesita un partido que empiece al menos 2 h 30 después del anterior.
+Create|Créer|Crear
+Play|Jouer|Jugar
+Bye|Exempt|Exento
+Draw by Elo at|Tirage par Elo à|Sorteo por Elo a las
+Waiting for the round before|En attente du tour précédent|Esperando la ronda anterior
+wins the tournament|gagne le tournoi|gana el torneo
+Not enough players joined. The tournament was cancelled.|Pas assez de joueurs. Le tournoi a été annulé.|No se unieron suficientes jugadores. El torneo se canceló.
+Players|Joueurs|Jugadores
+Leave|Quitter|Salir
+Tap again to leave|Touche encore pour quitter|Toca otra vez para salir
+Share link|Partager le lien|Compartir enlace
+Join|Rejoindre|Unirse
+You are in!|Tu es inscrit !|¡Estás dentro!
+Link copied|Lien copié|Enlace copiado
+Tournament winner|Vainqueur de tournoi|Ganador de torneo
+Finalist|Finaliste|Finalista
 Accept|Accepter|Aceptar
 Decline|Refuser|Rechazar
 Friend request|Demande d’ami|Solicitud de amistad

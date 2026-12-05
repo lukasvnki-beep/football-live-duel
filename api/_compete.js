@@ -112,8 +112,8 @@ export const ROUND_NAMES = ['Quarter-final', 'Semi-final', 'Final'];
 export const TOUR_PRIZES = { champ: 150, final: 50 };
 const OPEN_BEFORE = 45 * 60e3;          // a round's duels are made when its match opens (45 min before kickoff)
 const OVER_AFTER = 165 * 60e3;          // 2 h 45 after kickoff a match is over (extra time and penalties included)
-// Seeds by Elo: 1 v 8, 4 v 5, 2 v 7, 3 v 6
-const SEED_POS = [0, 7, 3, 4, 1, 6, 2, 5];
+// Seeds by Elo: 1 v 8, 4 v 5, 2 v 7, 3 v 6 (bracket position of seed 1, 2, 3 … 8), so 1 and 2 can only meet in the final
+const SEED_POS = [0, 4, 6, 2, 3, 7, 5, 1];
 const koOf = (t, r) => Date.parse(t.rounds[r].fx.kickoff);
 
 export async function loadTour(redis, code) {
