@@ -2752,7 +2752,7 @@ function viewResult(){
     +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′ for ${POWER[p.type].dur} min${p.type==='freeze'?`, taken off ${pname(1-i)==='You'?'your':esc(pname(1-i))+'\'s'} score`:''}</span></div>`).join('');
   app.innerHTML=`<section class="screen">
     <div class="result">
-      <div class="trophy" aria-hidden="true">${w===-1?'🤝':'🏆'}</div>
+      ${AV&&w!==-1?AV.winner(w,w===0):`<div class="trophy" aria-hidden="true">${w===-1?'🤝':'🏆'}</div>`}
       <div class="eyebrow" style="color:var(--gold)">Full time · ${esc(TEAMS[f.home].short)} ${t.hs}–${t.as} ${esc(TEAMS[f.away].short)}</div>
       <h2>${w===-1?'It\'s a draw':(pname(w)==='You'||(S.online&&S.online.slot===w))?'You win':esc(pname(w))+' wins'}</h2>
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
@@ -2771,6 +2771,7 @@ function viewResult(){
   <div class="actionbar"><div><button class="btn ghost" id="home">New match</button><button class="btn" id="again">Rematch</button></div></div>`;
   document.getElementById('home').onclick=()=>go('home');
   document.getElementById('again').onclick=()=>startDuel(f,S.mode==='friend'?1-S.first:0);
+  if(AV)AV.playWinner();
   document.getElementById('card').onclick=ev=>shareCard(ev.currentTarget);
   document.getElementById('copy').onclick=()=>{
     const txt=`Football Live Duel: ${pname(0)} ${tot[0]} – ${tot[1]} ${pname(1)} (${TEAMS[f.home].name} ${t.hs}–${t.as} ${TEAMS[f.away].name}). ${w===-1?'Draw!':pname(w)+' wins!'}${w!==-1&&S.dares&&S.dares[w]&&S.dareOk[w]?` Forfeit for ${pname(1-w)}: ${S.dares[w]}`:''}`;
