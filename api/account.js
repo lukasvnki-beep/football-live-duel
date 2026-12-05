@@ -11,6 +11,7 @@
 //
 // Email is sent from a Gmail account with an app password (Vercel env vars GMAIL_USER and GMAIL_APP_PASSWORD).
 // Google sign-in needs GOOGLE_CLIENT_ID. Until email is set up, preview deployments show the code on screen.
+import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -32,13 +33,12 @@ const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; f
 const normEmail = e => String(e || '').trim().toLowerCase();
 const okEmail = e => e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const pub = (id, p) => ({ id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0 });
-const tokOk = (p, t) => !!t && (p.tok === sha(t) || (p.toks || []).includes(sha(t)));
 
 const hits = new Map();
 function limited(key, max) { const now = Date.now(); let v = hits.get(key); if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; hits.set(key, v); } v.count++; if (hits.size > 5000) hits.clear(); return v.count > max; }
 
 async function getProfile(id) { if (!okId(id)) return null; const [v] = await redis([['GET', 'pl:' + id]]); return v ? JSON.parse(v) : null; }
-async function auth(id, token) { const p = await getProfile(id); return p && tokOk(p, token) ? p : null; }
+async function auth(id, token) { const p = await getProfile(id); return p && await tokValid(redis, id, p, token) ? p : null; }
 
 // Merge duel history lists from two phones: keep each duel once (by its time), newest first
 function mergeHistory(a, b) {
@@ -82,7 +82,7 @@ async function mergeInto(aid, a, gid, g) {
   const [fr] = await redis([['SMEMBERS', 'fr:' + gid]]);
   const cmds = [];
   (fr || []).filter(f => f !== aid && okId(f)).forEach(f => cmds.push(['SADD', 'fr:' + aid, f], ['SREM', 'fr:' + f, gid], ['SADD', 'fr:' + f, aid]));
-  cmds.push(['DEL', 'pl:' + gid, 'fr:' + gid], ['ZREM', 'lb:wins', gid], ['ZREM', 'lb:elo', gid], ['SREM', 'fr:' + aid, gid]);
+  cmds.push(['DEL', 'pl:' + gid, 'fr:' + gid, 'tk:' + gid], ['ZREM', 'lb:wins', gid], ['ZREM', 'lb:elo', gid], ['SREM', 'fr:' + aid, gid]);
   cmds.push(['SET', 'alias:' + gid, aid, 'EX', String(7 * 24 * 3600)]); // duel seats taken with the old phone profile still find this account
   if (a.w) cmds.push(['ZADD', 'lb:wins', String(a.w), aid]);
   await redis(cmds);
@@ -109,7 +109,7 @@ async function signIn({ email, gsub }, b) {
   p.data.history = mergeHistory(p.data.history, local.history);
   if (!p.data.name) p.data.name = local.name || p.name;
   p.toks = [...(p.toks || []), sha(token)].slice(-10);
-  const cmds = [['SET', 'pl:' + id, JSON.stringify(p)]];
+  const cmds = [['SET', 'pl:' + id, JSON.stringify(p)], ['SADD', 'tk:' + id, sha(token)]];
   if (p.email) cmds.push(['SET', 'acct:em:' + sha(p.email), id]);
   if (p.google) cmds.push(['SET', 'acct:g:' + p.google, id]);
   await redis(cmds);
@@ -186,14 +186,14 @@ export default async function handler(req, res) {
     if (b.action === 'signout') {
       me.toks = (me.toks || []).filter(t => t !== sha(b.token));
       if (me.tok === sha(b.token)) delete me.tok;
-      await redis([['SET', 'pl:' + id, JSON.stringify(me)]]);
+      await redis([['SET', 'pl:' + id, JSON.stringify(me)], ['SREM', 'tk:' + id, sha(b.token)]]);
       return res.status(200).json({ ok: true });
     }
 
     if (b.action === 'delete') { // really delete: profile, friends links, ranking, email and Google links
       const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
       const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'frq:' + id, 'inv:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
+      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
       await redis(cmds);

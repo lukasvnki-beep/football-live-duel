@@ -57,6 +57,17 @@ Whole match, before power-ups and ×2 bonuses. ≤ means everything up to that m
 ↻ Release to refresh|↻ Relâche pour actualiser|↻ Suelta para actualizar
 ↻ Refreshing…|↻ Actualisation…|↻ Actualizando…
 Match feed|Fil du match|Directo
+Came on|Entré en jeu|Entró
+Match in progress: only players on the pitch right now can be picked.|Match en cours : seuls les joueurs sur le terrain en ce moment peuvent être choisis.|Partido en curso: solo se pueden elegir los jugadores que están en el campo ahora.
+📺 Sync with my stream|📺 Caler sur mon streaming|📺 Sincronizar con mi stream
+Is your TV or stream behind the app? Enter the minute your stream shows. On this phone, the feed, the score and the points then wait for your stream. Points don't change, only when you see them.|Ta télé ou ton streaming est en retard sur l’appli ? Entre la minute affichée sur ton streaming. Sur ce téléphone, le fil, le score et les points attendent alors ton streaming. Les points ne changent pas, seulement le moment où tu les vois.|¿Tu tele o tu stream va por detrás de la app? Escribe el minuto que muestra tu stream. En este móvil, el directo, el marcador y los puntos esperan a tu stream. Los puntos no cambian, solo cuándo los ves.
+Live data|Données en direct|Datos en directo
+Your delay|Ton retard|Tu retraso
+Minute on my stream|Minute sur mon streaming|Minuto en mi stream
+Sync|Caler|Sincronizar
+No delay|Pas de retard|Sin retraso
+Paused for a few minutes. Try again soon.|En pause quelques minutes. Réessaie bientôt.|En pausa unos minutos. Vuelve a intentarlo pronto.
+📺 Waiting for your stream delay…|📺 On attend ton streaming…|📺 Esperando a tu stream…
 All players|Tous les joueurs|Todos los jugadores
 📋 Points|📋 Points|📋 Puntos
 All players of the match, ranked by live points. Tap one to see the details.|Tous les joueurs du match, classés par points en direct. Touche un joueur pour voir le détail.|Todos los jugadores del partido, ordenados por puntos en directo. Toca uno para ver el detalle.
