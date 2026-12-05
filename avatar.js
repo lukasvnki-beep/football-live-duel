@@ -169,9 +169,9 @@
 .avcard .avinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .coinpill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:rgba(255,215,124,.13);color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;border:0;font-size:.95rem;cursor:pointer}
 .lk-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
-.lk-hd{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
-.lk-hd h2{flex:1;font-family:var(--display);font-size:1.8rem;text-transform:uppercase;margin:0;line-height:1}
-.lk-x{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 13px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.lk-hd{display:flex;align-items:center;gap:6px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
+.lk-hd h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
+.lk-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .lk-gift{white-space:nowrap;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:5px 11px;font:inherit;font-weight:800;cursor:pointer;animation:lkg 1.6s ease-in-out infinite}@keyframes lkg{50%{transform:scale(1.06)}}
 .lk-prev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 10px;background:radial-gradient(60% 90% at 50% 40%,rgba(100,239,176,.12),transparent)}
 .lk-prev button{border:0;background:none;padding:0;cursor:pointer;line-height:0}
@@ -179,6 +179,7 @@
 .lk-tabs button{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
 .lk-tabs button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
 .lk-body{flex:1;overflow-y:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px}
+.lk-body>.btn{flex:none}
 .lk-body h4{margin:0;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
 .lk-it{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 7px;border-radius:14px;border:2px solid transparent;background:var(--panel);color:inherit;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;min-height:100px;justify-content:center}
@@ -197,6 +198,7 @@
 .lk-num{display:flex;align-items:center;gap:12px}
 .lk-num button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-size:1.3rem;cursor:pointer}
 .lk-num b{font-family:var(--display);font-size:2.2rem;min-width:54px;text-align:center}
+.lk-code{display:flex;gap:8px}.lk-code input{flex:1;min-width:0;text-transform:uppercase;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit}.lk-code .btn{flex:none;width:auto;padding:12px 16px}
 .lk-msg{min-height:1.2em;text-align:center;font-size:.85rem;font-weight:700}
 .lk-log{display:flex;flex-direction:column;gap:2px;font-size:.85rem}
 .lk-log div{display:flex;justify-content:space-between;color:var(--muted)}
@@ -372,7 +374,10 @@
     // Coins: earn, buy (only once Apple purchases are on), history
     const p = data.pay;
     return `<div class="lk-log"><div><span>${T('Every online duel')}</span><b>+${p.finish}</b></div><div><span>${T('Win bonus')}</span><b>+${p.win}</b></div><div><span>${T('Draw bonus')}</span><b>+${p.draw}</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div></div>
-      ${data.iap && window.NATIVE && NATIVE.buyCoins ? `<h4>${T('Buy coins')}</h4><div class="lk-grid">${data.packs.map(x => `<button class="lk-it" data-pack="${x.id}"><span class="em">🪙</span><span data-noi18n>${coinsTxt(x.coins)}</span></button>`).join('')}</div>` : ''}
+      <h4>${T('Add coins')}</h4>
+      ${data.iap && window.NATIVE && NATIVE.buyCoins ? `<div class="lk-grid">${data.packs.map(x => `<button class="lk-it" data-pack="${x.id}"><span class="em">🪙</span><span data-noi18n>${coinsTxt(x.coins)}</span></button>`).join('')}</div>`
+        : `<button class="btn ghost" disabled>🪙 ${T('Buy coins')} · ${T('Coming soon')}</button>`}
+      <div class="lk-code"><input id="lk-code" placeholder="COIN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>
       ${data.canTest ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}
       ${data.log.length ? `<h4>${T('History')}</h4><div class="lk-log">${data.log.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))}</b></div>`).join('')}</div>` : ''}`;
   }
@@ -381,12 +386,12 @@
     if (w.startsWith('shop:')) return T(NAMES[w.slice(5)] || 'Shop');
     if (w.startsWith('duel:')) return T('Online duel');
     if (w.startsWith('apple:')) return T('Coins bought');
-    return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test coins' }[w] || w.replace(/^\w+:/, '') || 'Coins');
+    return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test coins', code: 'Coin code' }[w] || w.replace(/^\w+:/, '') || 'Coins');
   }
   function draw() {
     const ov = document.getElementById('lk-ov'); if (!ov) return;
     const sc = ov.querySelector('.lk-body') ? ov.querySelector('.lk-body').scrollTop : 0;
-    ov.innerHTML = `<div class="lk-hd"><h2>${T('Locker')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="coinpill" id="lk-coins">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="lk-x" id="lk-close">${T('Close')}</button></div>
+    ov.innerHTML = `<div class="lk-hd"><h2>${T('Locker')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="coinpill" id="lk-coins" aria-label="${E(T('Add coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span> ＋</button><button class="lk-x" id="lk-close">${T('Close')}</button></div>
       <div class="lk-prev"><button id="lk-av" aria-label="${E(T('Celebrate'))}">${svg(draft, { size: 132 })}</button><span class="av-tag">${BADGE[draft.bd] || ''} ${E(T(NAMES[draft.bd] || ''))}</span></div>
       <div class="lk-msg" id="lk-msg">${E(msg)}</div>
       <div class="lk-tabs">${TABS.map(([k, t]) => `<button aria-pressed="${tab === k}" data-tab="${k}">${T(t)}</button>`).join('')}</div>
@@ -395,6 +400,7 @@
     ov.querySelector('#lk-close').onclick = closeLocker;
     ov.querySelector('#lk-coins').onclick = () => { tab = 'coins'; draw(); };
     const g = ov.querySelector('#lk-gift'); if (g) g.onclick = () => run({ action: 'daily' }, '🎁 +' + data.dailyN);
+    const u = ov.querySelector('#lk-use'); if (u) u.onclick = () => { const c = ov.querySelector('#lk-code').value.trim(); if (c) run({ action: 'redeem', code: c }, '🎉 +' + coinsTxt(100000)); };
     const t = ov.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000');
     ov.querySelector('#lk-av').onclick = () => celebratePreview(ov.querySelector('#lk-av'), draft.cel);
     ov.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; arm = null; msg = ''; draw(); ov.querySelector('.lk-body').scrollTop = 0; });

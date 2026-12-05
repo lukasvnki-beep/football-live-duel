@@ -40,8 +40,9 @@ async function go(){
     try{sessionStorage.setItem('fld.admin',key)}catch(e){}
     const n=b.codes.filter(c=>c.used).length;
     sum.textContent=n+' code(s) utilisé(s) sur '+b.codes.length+'. Chaque code donne 1 mois de premium.';
-    list.innerHTML=b.codes.map(c=>`<div class="card"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
-      <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${new Date(c.used.at).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}`:''}</div></div>`).join('');
+    const card=c=>`<div class="card"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
+      <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${new Date(c.used.at).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}`:''}</div></div>`;
+    list.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2 style="margin:18px 0 6px">Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'');
     f.hidden=true;
   }catch(e){sum.textContent=e.message==='Wrong key.'?'Mauvaise clé.':e.message;key='';try{sessionStorage.removeItem('fld.admin')}catch(x){}f.hidden=false}
 }

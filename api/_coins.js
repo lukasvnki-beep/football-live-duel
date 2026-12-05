@@ -16,6 +16,18 @@ export async function addCoins(redis, pid, n, why) {
 }
 
 // What a duel pays (online 1v1 between two accounts): every finished duel, plus a win or draw bonus
+// Coin codes (Dec 5): 5 one-time codes "COIN-XXXX-XXXX", each gives 100,000 coins to the signed-in account.
+// Only SHA-256 hashes are here. Used = Redis ccode:<hash> (SET NX). Listed on /admin.html.
+export const COIN_CODES = {
+  '07ec4429cf3f1d7642b5b9d17248e58faeb10734de534ab04670736f8b10258b': 'Coins 1',
+  'bb37e436a7a1270ad962546e443a6e97bf6b46787f181a8a3b5d5def28f6c53f': 'Coins 2',
+  '7bc3018f6fc71c6968ddf67609a03a43586f6589420633d617bdf2ccc97173db': 'Coins 3',
+  '8cfa2cfdc77fd55f8475565d97b6b04788fa0036de99887ca57da82d51e968f2': 'Coins 4',
+  '9283b96cf14fda972ac57ff4786f4e0bcf483f875398ab2585c9d0542e90beba': 'Coins 5',
+};
+export const COIN_CODE_N = 100000;
+export const coinCodeHash = (code, sha) => sha(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^COIN(\w{4})(\w{4})$/, 'COIN-$1-$2'));
+
 export const PAY = { finish: 20, win: 30, draw: 10, daily: 10, welcome: 200 };
 
 // The catalog: id -> [type, price]. Price 0 = free for everyone. The look of each item is drawn by avatar.js.

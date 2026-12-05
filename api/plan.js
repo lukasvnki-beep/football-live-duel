@@ -8,6 +8,7 @@
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { usage, ipWho, isPremium } from './_plan.js';
+import { COIN_CODES } from './_coins.js';
 
 // The 5 promo codes, stored only as SHA-256 hashes (the codes themselves are not in the code).
 // Each one works once: promo:<hash> is set (SET NX) when it is used.
@@ -56,8 +57,10 @@ export default async function handler(req, res) {
       const ok = k && (sha(k) === ADMIN_HASH || (process.env.PROMO_ADMIN_KEY && k === process.env.PROMO_ADMIN_KEY));
       if (!ok) return res.status(403).json({ error: 'Wrong key.' });
       const hs = Object.keys(PROMOS);
-      const [vals] = await redis([['MGET', ...hs.map(h => 'promo:' + h)]]);
-      return res.status(200).json({ codes: hs.map((h, i) => ({ label: PROMOS[h], used: vals[i] ? JSON.parse(vals[i]) : null })) });
+      const ch = Object.keys(COIN_CODES);
+      const [vals, cv] = await redis([['MGET', ...hs.map(h => 'promo:' + h)], ['MGET', ...ch.map(h => 'ccode:' + h)]]);
+      return res.status(200).json({ codes: hs.map((h, i) => ({ label: PROMOS[h], used: vals[i] ? JSON.parse(vals[i]) : null })),
+        coinCodes: ch.map((h, i) => ({ label: COIN_CODES[h], used: cv[i] ? JSON.parse(cv[i]) : null })) });
     }
     if (b.action === 'redeem') {
       if (!p || !(p.email || p.google || p.apple)) return res.status(403).json({ error: 'Sign in to use a promo code.' });

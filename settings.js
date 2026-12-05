@@ -12,6 +12,8 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Add coins|Ajouter des pièces|Añadir monedas
+Coin code|Code pièces|Código de monedas
 Duel of the day|Duel du jour|Duelo del día
 Leaderboard and prizes|Classement et prix|Clasificación y premios
 Trophy + 1 week premium|Trophée + 1 semaine premium|Trofeo + 1 semana premium
