@@ -11,7 +11,20 @@
   window.NATIVE = null;
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   var plat = C.getPlatform();
-  var P = function (n) { try { return C.registerPlugin(n); } catch (e) { return null; } };
+  // The app loads the live website, which doesn't bundle @capacitor/core, so window.Capacitor has no registerPlugin there.
+  // Talk to the native plugins directly through the bridge (nativePromise / nativeCallback), like @capacitor/core does.
+  var P = function (n) {
+    if (typeof C.registerPlugin === 'function') { try { return C.registerPlugin(n); } catch (e) {} }
+    if (typeof C.nativePromise !== 'function') return null;
+    return new Proxy({}, { get: function (_, m) {
+      if (m === 'then' || typeof m !== 'string') return undefined;
+      if (m === 'addListener') return function (ev, cb) {
+        C.nativeCallback(n, 'addListener', { eventName: ev }, function (data, err) { if (!err) cb(data); });
+        return Promise.resolve({ remove: function () {} });
+      };
+      return function (o) { return C.nativePromise(n, m, o || {}); };
+    } });
+  };
   var Prefs = P('Preferences'), Splash = P('SplashScreen'), Hap = P('Haptics'), Share = P('Share'), Push = P('PushNotifications'),
       Auth = P('NativeAuth'), FS = P('Filesystem');
   var root = document.documentElement;
