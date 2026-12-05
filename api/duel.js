@@ -24,6 +24,7 @@ import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify } from './_push.js';
 import { afterDuel } from './_compete.js';
+import { addCoins, PAY, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -91,6 +92,8 @@ function view(d, slot) {
   const both = d.p.every(p => p && p.ready);
   const players = d.p.map((p, i) => p && {
     name: p.name, ready: !!p.ready,
+    // Avatar look (face, hair, kit, frame, badge, celebration), taken when the seat was taken
+    av: p.av || null,
     // Stable, anonymous key for this player's profile so a phone can block them across duels (never the real id)
     bk: p.pid ? crypto.createHash('sha256').update('blk:' + p.pid).digest('hex').slice(0, 16) : null,
     picks: (both || i === slot) ? p.picks || [] : [],
@@ -138,6 +141,7 @@ const remember = (pid, code) => pid ? [['SADD', 'my:' + pid, code], ['EXPIRE', '
 async function newSeatKey(k, d, slot) {
   const token = crypto.randomBytes(18).toString('hex'), p = d.p[slot];
   const upd = { ...p, toks: [...(p.toks || []), hashTok(token)].slice(-5) };
+  if (p.pid) { const av = await lookOf(redis, p.pid).catch(() => null); if (av) upd.av = av; }
   await redis([['SET', k + ':p' + slot, JSON.stringify(upd), 'KEEPTTL']]);
   return token;
 }
@@ -201,7 +205,7 @@ export default async function handler(req, res) {
       const k = 'duel:' + meta.code;
       await redis([
         ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
-        ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 1', tok: hashTok(token), pid: pl.id, ak: idKeys(pl.p) }), 'EX', String(TTL)],
+        ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 1', tok: hashTok(token), pid: pl.id, ak: idKeys(pl.p), av: await lookOf(redis, pl.id) }), 'EX', String(TTL)],
         ...remember(pl.id, meta.code),
         // For push notifications: "kick-off in 15 min" and goals of your players (api/push.js)
         ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
@@ -260,10 +264,11 @@ export default async function handler(req, res) {
         const op = ov ? JSON.parse(ov) : null;
         const meta = { ...buildMeta({ fx, teams: b.teams, max: 2 }), mm: true };
         const k = 'duel:' + meta.code, t0 = crypto.randomBytes(18).toString('hex'), t1 = crypto.randomBytes(18).toString('hex');
+        const avs = await looksOf(redis, [c.pid, me]);
         await redis([
           ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
-          ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(c.e.name, 14)) || 'Player 1', tok: hashTok(t0), pid: c.pid, ak: idKeys(op) }), 'EX', String(TTL)],
-          ['SET', k + ':p1', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 2', tok: hashTok(t1), pid: me, ak: idKeys(pl.p) }), 'EX', String(TTL)],
+          ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(c.e.name, 14)) || 'Player 1', tok: hashTok(t0), pid: c.pid, ak: idKeys(op), av: avs[0] }), 'EX', String(TTL)],
+          ['SET', k + ':p1', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 2', tok: hashTok(t1), pid: me, ak: idKeys(pl.p), av: avs[1] }), 'EX', String(TTL)],
           ['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: now }), 'EX', String(TTL)],
           ['SET', 'mm:r:' + c.pid, JSON.stringify({ code: meta.code, token: t0, slot: 0 }), 'EX', '600'],
           ...remember(c.pid, meta.code), ...remember(me, meta.code),
@@ -342,7 +347,7 @@ export default async function handler(req, res) {
       const token = crypto.randomBytes(18).toString('hex');
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
-      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player ' + (free + 1), tok: hashTok(token), pid, ak: idKeys(pl.p) }), 'EX', String(TTL), 'NX']]);
+      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player ' + (free + 1), tok: hashTok(token), pid, ak: idKeys(pl.p), av: await lookOf(redis, pid) }), 'EX', String(TTL), 'NX']]);
       if (!ok[0]) return res.status(409).json({ error: 'Someone just took that place. Try again.' });
       await redis(remember(pid, code));
       await addGame(redis, pl.who, pl.p);
@@ -403,12 +408,16 @@ export default async function handler(req, res) {
       await redis([['SET', k + ':p' + o, JSON.stringify(upd), 'KEEPTTL']]);
     } else if (b.action === 'say') {
       // Chat message or quick emoji reaction, only between the two players of this duel
-      const text = filterText(clean(b.text, 200));
+      // Emote (Dec 5): shown as a bubble next to the sender's avatar. Free emotes or ones bought in the shop.
+      const em = b.em ? String(b.em) : '';
+      if (em && !(await canEmote(redis, me.pid, em))) return res.status(403).json({ error: 'Get this emote in the shop first.' });
+      const text = em ? EMOTE_TXT[em] : filterText(clean(b.text, 200));
       if (!text) return res.status(400).json({ error: 'Empty message.' });
       const lk = code + ':' + slot, now = Date.now();
-      if (now - (lastSay.get(lk) || 0) < 300) return res.status(429).json({ error: 'Slow down a little.' });
+      if (now - (lastSay.get(lk) || 0) < (em ? 1500 : 300)) return res.status(429).json({ error: 'Slow down a little.' });
       lastSay.set(lk, now); if (lastSay.size > 5000) lastSay.clear();
-      const m = { s: slot, t: text, e: b.emoji ? 1 : 0, at: now, id: crypto.randomBytes(4).toString('hex') };
+      const m = { s: slot, t: text, e: b.emoji || em ? 1 : 0, at: now, id: crypto.randomBytes(4).toString('hex') };
+      if (em) m.em = em;
       await redis([['RPUSH', k + ':chat', JSON.stringify(m)], ['LTRIM', k + ':chat', '-200', '-1'], ['EXPIRE', k + ':chat', String(TTL)]]);
     } else if (b.action === 'report') {
       // Report the other player: saves the duel's recent chat for review (once per player per duel)
@@ -461,6 +470,8 @@ export default async function handler(req, res) {
         await redis(cmds);
         // Head-to-head record, duel of the day board, country/city rankings, tournament progress (api/_compete.js)
         await afterDuel(redis, d.meta, pids, tot, profs).catch(() => {});
+        // Coins (Dec 5): every finished duel pays, a win or a draw pays a bit more (accounts only)
+        await Promise.all([0, 1].map(i => profs[i] && addCoins(redis, pids[i], PAY.finish + (tot[i] > tot[1 - i] ? PAY.win : tot[i] === tot[1 - i] ? PAY.draw : 0), 'duel:' + code))).catch(() => {});
       }
     } else if (b.action === 'lead') {
       // A phone saw the leader change in a 2-player duel: tell the new leader (push), at most every 8 minutes per duel.

@@ -49,3 +49,8 @@ Google's web button can't work inside an app, so the app opens Google's page in 
    `https://football-live-duel.vercel.app/api/push?job=tick&key=<PUSH_CRON_KEY>` **every minute**.
 
 What sends notifications: duel invites and friend requests (right away), "kick-off in 15 min", goals and assists of your players, the daily "big games today" at 10:00 Paris time (the timer, `api/push.js`), "you take the lead" (sent when a phone in the duel sees the lead change by 5+ pts, at most every 8 min), and the final result. Each player can turn them off in Settings > Notifications.
+
+## Avatar, coins and shop (Dec 5)
+- Coins: `coins:<pid>` in Redis. Earned by playing online duels (+20, +30 win, +10 draw), daily bonus (+10), welcome gift (200). Other code gives coins with `addCoins(redis, pid, n, why)` from `api/_coins.js`.
+- Coins only buy looks (kits, hair, frames, badges, celebrations, emotes), never points or power-ups.
+- Buying coins with money: Apple in-app purchase only, off for now. To turn on (needs the paid Apple developer account): create consumable products `fld.coins.500`, `fld.coins.1200`, `fld.coins.3000` in App Store Connect, add a StoreKit plugin exposing `NATIVE.buyCoins(productId)` (returns the signed transaction), then set `APPLE_IAP=on` in Vercel. The server checks Apple's signature (`api/shop.js`).
