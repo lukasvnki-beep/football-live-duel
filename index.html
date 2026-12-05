@@ -1771,7 +1771,7 @@ async function onlineFetch(opts){
   let r,b;
   try{r=await fetch('/api/duel'+(opts.get?'?'+new URLSearchParams(opts.get):''),opts.body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(opts.body)}:{});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
-  if(!r.ok||b.error){if(b&&b.signin)store.del('fld.acct');throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),notMine:!!(b&&b.notMine),old:!!(b&&b.old)})}
+  if(!r.ok||b.error){if(b&&b.signin)store.del('fld.acct');throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),notMine:!!(b&&b.notMine),old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[]})}
   return b;
 }
 // Duel keys on this phone: one per duel (last 10), so opening an old link or another duel never loses a seat
@@ -1789,7 +1789,7 @@ async function rejoinSeat(code){
   const me=store.get('fld.me',null);if(!me||!signedIn())return false;
   S.rejoinWhy=null;
   try{const b=await onlineFetch({body:{action:'rejoin',code,pid:me.id,ptok:me.token}});saveSeat(code,b.token,b.state.slot,stTitle(b.state));return true}
-  catch(e){S.rejoinWhy=e.notMine?(e.old?'old':'other'):e.status?null:'net';return false}
+  catch(e){S.rejoinWhy=e.notMine?(e.old?'old':'other'):e.status?null:'net';S.rejoinSeats=e.seats||[];return false}
 }
 // The account's own list of online duels (kept on the server): found again on any phone or browser,
 // even when this one lost its local data (app closed by the phone, other browser, link opened inside another app)
@@ -1955,7 +1955,7 @@ function viewJoin(){
     const f=st.fx,host=st.players[0];
     body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
       :S.rejoinWhy==='net'?'<div class="note"><b>No connection.</b> We could not check your seat.<br><button class="btn" id="jretry" style="margin-top:10px">Try again</button></div>'
-      :`<div class="note"><b>Already in this duel?</b> ${S.rejoinWhy==='old'?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc((store.get('fld.acct',null)||{}).email||'')}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'}${S.rejoinWhy==='old'?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}`:`
+      :`<div class="note"><b>Already in this duel?</b> ${S.rejoinWhy==='old'?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc((store.get('fld.acct',null)||{}).email||'')}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((S.rejoinSeats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(S.rejoinSeats.join(', '))}</b>`:'')}${S.rejoinWhy==='old'?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}`:`
     <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
       <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
     <p style="margin:0;text-align:center"><b>${esc(host?host.name:'Your friend')}</b> challenged you to a duel on this match.${(st.max||2)>2?` <span>${st.max} players</span>`:''}</p>

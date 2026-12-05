@@ -58,6 +58,7 @@ Whole match, before power-ups and ×2 bonuses. ≤ means everything up to that m
 ↻ Refreshing…|↻ Actualisation…|↻ Actualizando…
 Match feed|Fil du match|Directo
 Came on|Entré en jeu|Entró
+Accounts in this duel:|Comptes dans ce duel :|Cuentas en este duelo:
 Match in progress: only players on the pitch right now can be picked.|Match en cours : seuls les joueurs sur le terrain en ce moment peuvent être choisis.|Partido en curso: solo se pueden elegir los jugadores que están en el campo ahora.
 📺 Sync with my stream|📺 Caler sur mon streaming|📺 Sincronizar con mi stream
 Is your TV or stream behind the app? Enter the minute your stream shows. On this phone, the feed, the score and the points then wait for your stream. Points don't change, only when you see them.|Ta télé ou ton streaming est en retard sur l’appli ? Entre la minute affichée sur ton streaming. Sur ce téléphone, le fil, le score et les points attendent alors ton streaming. Les points ne changent pas, seulement le moment où tu les vois.|¿Tu tele o tu stream va por detrás de la app? Escribe el minuto que muestra tu stream. En este móvil, el directo, el marcador y los puntos esperan a tu stream. Los puntos no cambian, solo cuándo los ves.

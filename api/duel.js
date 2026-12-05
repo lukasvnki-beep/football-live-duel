@@ -123,6 +123,9 @@ function slotOf(d, token) {
 // A real account (signed in with email or Google; Apple later) — guest profiles can't play online
 const isAccount = p => !!(p && (p.email || p.google || p.apple));
 const SIGNIN = { error: 'Sign in to play online.', signin: true };
+// What identifies a person whatever the profile id: email and Google account (hashed)
+const idKeys = p => p ? [p.email && 'em:' + hashTok(String(p.email).trim().toLowerCase()), p.google && 'g:' + hashTok(String(p.google))].filter(Boolean) : [];
+const mask = e => { const m = String(e || '').match(/^(.)[^@]*?(.)?@(.+)$/); return m ? m[1] + '•••' + (m[2] || '') + '@' + m[3] : ''; };
 // The seat already held by this account, if any
 const seatOf = (d, pid) => pid ? d.p.findIndex(p => p && p.pid === pid) : -1;
 // Give the account a new key for its own seat (kept with up to 5 others, one per phone/browser)
@@ -178,7 +181,7 @@ export default async function handler(req, res) {
       const k = 'duel:' + meta.code;
       await redis([
         ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
-        ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 1', tok: hashTok(token), pid: pl.id }), 'EX', String(TTL)],
+        ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 1', tok: hashTok(token), pid: pl.id, ak: idKeys(pl.p) }), 'EX', String(TTL)],
         ...remember(pl.id, meta.code),
       ]);
       await addGame(redis, pl.who, pl.p);
@@ -226,19 +229,30 @@ export default async function handler(req, res) {
         const i = pids.findIndex((x, n) => al[n] === pid);
         if (i >= 0) { mine = seatOf(d, pids[i]); if (mine >= 0) { d.p[mine] = { ...d.p[mine], pid }; } }
       }
+      // Same person, other profile id (Dec 5): a seat taken by a profile with the same email or Google account
+      // is this person's seat too (e.g. a second profile made for the same email, or the old one replaced).
+      const profs = {};
+      if (mine < 0 && pids.length) {
+        const [vals] = await redis([['MGET', ...pids.map(x => 'pl:' + x)]]);
+        pids.forEach((x, n) => { try { profs[x] = vals[n] ? JSON.parse(vals[n]) : null; } catch (e) { profs[x] = null; } });
+        const mk = idKeys(pl.p);
+        mine = d.p.findIndex(p => p && ((p.ak || []).some(x => mk.includes(x)) || idKeys(profs[p.pid]).some(x => mk.includes(x))));
+        if (mine >= 0) d.p[mine] = { ...d.p[mine], pid };
+      }
       if (mine >= 0) { await redis(remember(pid, code)); const token = await newSeatKey(k, d, mine); return res.status(200).json({ token, back: true, state: view(await load(code), mine) }); }
       if (b.action === 'rejoin') {
         // Say if a seat has no account behind it (duel made before accounts): it can't be given back
-        const [vals] = pids.length ? await redis([['MGET', ...pids.map(x => 'pl:' + x)]]) : [[]];
-        const old = d.p.some(p => p && (!p.pid || !isAccount(vals[pids.indexOf(p.pid)] && JSON.parse(vals[pids.indexOf(p.pid)]))));
-        return res.status(404).json({ error: 'You are not a player in this duel.', notMine: true, old });
+        const old = d.p.some(p => p && (!p.pid || !isAccount(profs[p.pid])));
+        // Which accounts are in this duel (hidden emails), so the player sees which one to sign in with
+        const seats = d.p.map(p => p && profs[p.pid] && mask(profs[p.pid].email)).filter(Boolean);
+        return res.status(404).json({ error: 'You are not a player in this duel.', notMine: true, old, seats });
       }
       const free = d.p.findIndex(p => !p);
       if (free < 0) return res.status(409).json({ error: d.max > 2 ? 'This game is full.' : 'Two players are already in this duel.' });
       const token = crypto.randomBytes(18).toString('hex');
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
-      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player ' + (free + 1), tok: hashTok(token), pid }), 'EX', String(TTL), 'NX']]);
+      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player ' + (free + 1), tok: hashTok(token), pid, ak: idKeys(pl.p) }), 'EX', String(TTL), 'NX']]);
       if (!ok[0]) return res.status(409).json({ error: 'Someone just took that place. Try again.' });
       await redis(remember(pid, code));
       await addGame(redis, pl.who, pl.p);
