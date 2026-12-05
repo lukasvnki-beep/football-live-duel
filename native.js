@@ -1,0 +1,134 @@
+// Football Live Duel: extras that only run inside the iPhone / Android app (Capacitor).
+// On the website this file does nothing (window.NATIVE stays null), so the site works exactly as before.
+// What it adds in the app:
+// - Stay signed in for good: the sign-in and important settings are also saved in the phone's own app storage
+//   (Capacitor Preferences). iOS can clear a web page's storage; if that happens they are put back on the next launch.
+// - Native vibrations (Haptics), the iPhone share sheet, the native splash screen hand-off.
+// - Sign in with Apple and Google in a secure system window (Google's web button can't work inside an app).
+// - Push notifications: ask permission after sign-in, send this phone's token to /api/push, open the duel on tap.
+(function () {
+  var C = window.Capacitor;
+  window.NATIVE = null;
+  if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+  var plat = C.getPlatform();
+  var P = function (n) { try { return C.registerPlugin(n); } catch (e) { return null; } };
+  var Prefs = P('Preferences'), Splash = P('SplashScreen'), Hap = P('Haptics'), Share = P('Share'), Push = P('PushNotifications'),
+      Auth = P('NativeAuth'), FS = P('Filesystem');
+  var root = document.documentElement;
+  root.classList.add('native', 'native-' + plat);
+  // No zoom when tapping a text field, no pinch zoom: the app should feel like an app, not a web page
+  var vp = document.querySelector('meta[name=viewport]');
+  if (vp) vp.setAttribute('content', 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
+
+  // ---------- 1. Keep the sign-in and settings safe ----------
+  var KEEP = /^fld\.(me|acct|names|history|online|active|duels|pjoin|onboarded|blocked|vib|lang|sound|music|muteAll|mode|np|push)$/;
+  var LS = window.localStorage, SP = Storage.prototype, set0 = SP.setItem, rm0 = SP.removeItem;
+  var safe = function (p) { if (p && p.catch) p.catch(function () {}); };
+  if (Prefs) {
+    SP.setItem = function (k, v) { set0.call(this, k, v); if (this === LS && KEEP.test(k)) safe(Prefs.set({ key: k, value: String(v) })); };
+    SP.removeItem = function (k) { rm0.call(this, k); if (this === LS && KEEP.test(k)) safe(Prefs.remove({ key: k })); };
+    Prefs.keys().then(function (r) {
+      var keys = (r.keys || []).filter(function (k) { return KEEP.test(k); }), lost = false;
+      return Promise.all(keys.map(function (k) {
+        return Prefs.get({ key: k }).then(function (v) {
+          if (v && v.value != null && LS.getItem(k) == null) { set0.call(LS, k, v.value); if (k === 'fld.me' || k === 'fld.acct') lost = true; }
+        });
+      })).then(function () {
+        // Back up what this phone already has (first launch of this version)
+        for (var i = 0; i < LS.length; i++) { var k = LS.key(i); if (KEEP.test(k) && keys.indexOf(k) < 0) safe(Prefs.set({ key: k, value: LS.getItem(k) })); }
+        // The page started without its sign-in (iOS had cleared it): reload once with everything back
+        if (lost && !sessionStorage.getItem('fld.restored')) { sessionStorage.setItem('fld.restored', '1'); location.reload(); }
+      });
+    }).catch(function () {});
+  }
+  var get = function (k) { try { return JSON.parse(LS.getItem(k)); } catch (e) { return null; } };
+
+  // ---------- 2. Splash, vibrations, share sheet ----------
+  function hideSplash() { if (Splash) safe(Splash.hide({ fadeOutDuration: 250 })); }
+  addEventListener('load', function () { setTimeout(hideSplash, 150); });
+  // ms is what the web version passes to navigator.vibrate: a number or a pattern
+  function buzz(ms) {
+    if (!Hap) return;
+    var total = Array.isArray(ms) ? ms.reduce(function (a, b) { return a + b; }, 0) : Number(ms) || 0;
+    if (Array.isArray(ms) && ms.length >= 3 && total >= 250) return safe(Hap.notification({ type: 'SUCCESS' }));
+    if (Array.isArray(ms) && ms.length >= 3) return safe(Hap.notification({ type: 'WARNING' }));
+    safe(Hap.impact({ style: total >= 100 ? 'HEAVY' : total >= 35 ? 'MEDIUM' : 'LIGHT' }));
+  }
+  // o = {text, url, title} or {file: Blob, name}
+  function share(o) {
+    if (!Share) return Promise.reject(new Error('no share'));
+    if (o.file && FS) {
+      return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.onerror = ko; r.readAsDataURL(o.file); })
+        .then(function (b64) { return FS.writeFile({ path: o.name || 'football-live-duel.png', data: b64, directory: 'CACHE' }); })
+        .then(function (w) { return Share.share({ files: [w.uri] }); });
+    }
+    return Share.share({ title: o.title, text: o.text, url: o.url, dialogTitle: o.title });
+  }
+  var cancelled = function (e) { return !!e && (e.code === 'CANCELED' || /cancel/i.test(String(e.message || e))); };
+
+  // ---------- 3. Sign in with Apple / Google ----------
+  var b64u = function (bytes) { var s = ''; bytes.forEach(function (b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var rnd = function (n) { return b64u(crypto.getRandomValues(new Uint8Array(n))); };
+  // Returns what /api/account needs to finish the sign-in, or null if the person closed the window
+  function google(cid) {
+    var rev = cid.split('.').reverse().join('.'), redirect = rev + ':/oauth2redirect', ver = rnd(32), state = rnd(16);
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)).then(function (h) {
+      var url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({ client_id: cid, redirect_uri: redirect, response_type: 'code',
+        scope: 'openid email profile', code_challenge: b64u(new Uint8Array(h)), code_challenge_method: 'S256', state: state, prompt: 'select_account' });
+      return Auth.web({ url: url, scheme: rev });
+    }).then(function (r) {
+      var q = new URL(r.url).searchParams;
+      if (q.get('error') || q.get('state') !== state || !q.get('code')) throw new Error('Google sign-in did not work. Try again.');
+      return { action: 'googlecode', code: q.get('code'), verifier: ver, redirect: redirect };
+    }).catch(function (e) { if (cancelled(e)) return null; throw e; });
+  }
+  function apple() {
+    return Auth.apple().then(function (r) { return { action: 'apple', identityToken: r.identityToken, name: r.name || '' }; })
+      .catch(function (e) { if (cancelled(e) || /1001/.test(String(e.message))) return null; throw new Error('Apple sign-in did not work. Try again.'); });
+  }
+
+  // ---------- 4. Push notifications ----------
+  var post = function (body) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); };
+  var lang = function () { var l = get('fld.lang'); return ['fr', 'en', 'es'].indexOf(l) >= 0 ? l : ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : (navigator.language || '').slice(0, 2) === 'es' ? 'es' : 'en'); };
+  var pushCfg = null;
+  function pushOn() { return pushCfg ? Promise.resolve(pushCfg) : fetch('/api/push').then(function (r) { return r.json(); }).then(function (c) { pushCfg = c; return c; }).catch(function () { return { on: false }; }); }
+  // ask = show Apple's "Allow notifications?" window if the person hasn't answered yet
+  function pushSetup(ask) {
+    if (!Push || !get('fld.me') || !get('fld.acct')) return Promise.resolve(false);
+    return pushOn().then(function (c) {
+      if (!c.on) return false;
+      return Push.checkPermissions().then(function (p) {
+        if (p.receive === 'granted') return p;
+        if (ask && /prompt/.test(p.receive)) return Push.requestPermissions();
+        return p;
+      }).then(function (p) { if (p.receive !== 'granted') return false; return Push.register().then(function () { return true; }); });
+    }).catch(function () { return false; });
+  }
+  if (Push) {
+    Push.addListener('registration', function (t) {
+      var me = get('fld.me'); if (!me || !t || !t.value) return;
+      set0.call(LS, 'fld.push', JSON.stringify(t.value));
+      safe(post({ action: 'register', id: me.id, token: me.token, dev: t.value, lang: lang() }));
+    });
+    // Tapped a notification: open what it is about (a duel, the friends page, the match list)
+    Push.addListener('pushNotificationActionPerformed', function (a) {
+      var d = (a && a.notification && a.notification.data) || {}, h = String(d.h || '');
+      var go2 = function () {
+        if (/^#duel-[a-z0-9]{8}$/.test(h)) { if (location.hash === h) history.replaceState(null, '', location.pathname); location.hash = h; }
+        else if (h === '#friends' && window.go) window.go('friends');
+        else if (window.go) window.go('home');
+      };
+      if (document.readyState === 'complete') setTimeout(go2, 300); else addEventListener('load', function () { setTimeout(go2, 600); });
+    });
+    // Already signed in and allowed before: refresh this phone's token (it can change)
+    addEventListener('load', function () { setTimeout(function () { pushSetup(false); }, 2500); });
+  }
+  function pushSignOut(me) {
+    var dev = get('fld.push');
+    if (me && dev) safe(post({ action: 'unregister', id: me.id, dev: dev }));
+    if (Push) safe(Push.unregister());
+  }
+
+  window.NATIVE = { platform: plat, buzz: buzz, share: share, hideSplash: hideSplash, google: google, apple: apple,
+    pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post };
+})();

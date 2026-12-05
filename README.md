@@ -26,3 +26,26 @@ Players sign in with a 6-digit code sent by email (`api/account.js`). Codes are 
 ## Settings, sound and languages
 
 `settings.js` holds the Settings tab logic: language (English, French, Spanish), background music, sound effects and vibration, all saved on the phone. The music and sounds are generated in code (Web Audio), so there are no audio files. Translations are the `DICT` list at the top of `settings.js` (one line per text: English | French | Spanish). When you add new English text to the app, add a line there too.
+
+## iPhone app (Capacitor)
+
+The app in `ios/` shows the live website (`server.url` in `capacitor.config.json`), so every website update reaches the app without a new build. `www/index.html` is only the "No connection" screen. `native.js` adds the app-only parts (it does nothing on the website): sign-in kept in the phone's app storage, vibrations, the iPhone share sheet, Sign in with Apple / Google, and push notifications. `ios/App/App/NativeApp.swift` turns off the scroll bounce and holds the small Apple/Google sign-in plugin.
+
+After pulling new code on the Mac: `npm install`, `npx cap sync ios`, then open `ios/App/App.xcodeproj` in Xcode and press ▶.
+
+### Google sign-in in the app
+Google's web button can't work inside an app, so the app opens Google's page in a secure system window. In Google Cloud > APIs & Services > Credentials > Create credentials > OAuth client ID > **iOS**, bundle ID `app.footballliveduel`. Copy the client ID into Vercel as `GOOGLE_IOS_CLIENT_ID` (Production) and redeploy. Works with the free Apple account.
+
+### When the paid Apple Developer account is active (99 €/year)
+1. Xcode > App target > Signing & Capabilities: pick the paid team, then **+ Capability** > **Push Notifications**, and **+ Capability** > **Sign in with Apple**.
+2. developer.apple.com > Certificates, IDs & Profiles > **Keys** > + > tick **Apple Push Notifications service (APNs)** > Continue > Register > Download the `.p8` file (only once!). Note the **Key ID** and your **Team ID** (top right).
+3. Vercel > Settings > Environment Variables (Production):
+   - `APNS_KEY` = the whole text of the .p8 file (open it with TextEdit, copy everything)
+   - `APNS_KEY_ID` = the Key ID, `APNS_TEAM_ID` = the Team ID
+   - `APPLE_SIGNIN` = `1` (shows the "Continue with Apple" button)
+   - `PUSH_CRON_KEY` = a long random password you make up
+   Then redeploy.
+4. Free timer for live notifications: on cron-job.org (free account) create a job that opens
+   `https://football-live-duel.vercel.app/api/push?job=tick&key=<PUSH_CRON_KEY>` **every minute**.
+
+What sends notifications: duel invites and friend requests (right away), "kick-off in 15 min", goals and assists of your players, the daily "big games today" at 10:00 Paris time (the timer, `api/push.js`), "you take the lead" (sent when a phone in the duel sees the lead change by 5+ pts, at most every 8 min), and the final result. Each player can turn them off in Settings > Notifications.

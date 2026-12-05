@@ -1,3 +1,22 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Football Live Duel</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#08111e;color:#edf5ff;font-family:system-ui,sans-serif;text-align:center;padding:24px}a{color:#64efb0}</style></head>
-<body><div><h1>Football Live Duel</h1><p>No internet connection. Connect and reopen the app.</p><p><a href="https://football-live-duel.vercel.app">Try again</a></p></div></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Football Live Duel</title>
+<!-- Shown by the app when it can't reach the website (no internet). It tries again by itself when the connection is back. -->
+<style>
+html,body{height:100%;margin:0}
+body{background:radial-gradient(120% 80% at 50% 30%,#123a2b 0%,#08111e 60%);color:#edf5ff;font:16px/1.5 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:24px;box-sizing:border-box;-webkit-user-select:none;user-select:none}
+.ball{width:96px;height:96px;opacity:.9}.ball svg{width:100%;height:100%}
+h1{margin:0;font-size:1.5rem}p{margin:0;color:#a9bbcf;max-width:30ch}
+button{margin-top:8px;border:0;border-radius:14px;background:#64efb0;color:#04261a;font:inherit;font-weight:700;padding:14px 28px}
+.spin{display:none;width:22px;height:22px;border:3px solid rgba(255,255,255,.2);border-top-color:#64efb0;border-radius:50%;animation:r 0.8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+.busy .spin{display:block}.busy button{display:none}
+</style></head>
+<body><div class="ball"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="ibg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="ia" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="ib" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="ic"><circle cx="256" cy="256" r="176"/></clipPath></defs><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#ic)"><rect width="256" height="512" fill="url(#ia)"/><rect x="256" width="256" height="512" fill="url(#ib)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><h1 id="t">No connection</h1><p id="p">Check your internet. The app will reload by itself when you're back online.</p><button id="b">Try again</button><div class="spin"></div>
+<script>
+var SITE='https://football-live-duel.vercel.app/';
+var L={fr:['Pas de connexion','Vérifie ta connexion internet. L\'appli se recharge toute seule dès que tu es de nouveau en ligne.','Réessayer'],
+       es:['Sin conexión','Revisa tu internet. La app se recargará sola cuando vuelvas a tener conexión.','Reintentar']};
+var lang='en';try{lang=JSON.parse(localStorage.getItem('fld.lang'))||''}catch(e){}if(!L[lang])lang=(navigator.language||'en').slice(0,2);
+if(L[lang]){t.textContent=L[lang][0];p.textContent=L[lang][1];b.textContent=L[lang][2]}
+try{var C=window.Capacitor;if(C&&C.registerPlugin)C.registerPlugin('SplashScreen').hide().catch(function(){})}catch(e){}
+function retry(){document.body.className='busy';fetch(SITE+'manifest.webmanifest',{mode:'no-cors',cache:'no-store'}).then(function(){location.replace(SITE)}).catch(function(){setTimeout(function(){document.body.className=''},800)})}
+b.onclick=retry;addEventListener('online',retry);setInterval(function(){if(navigator.onLine)retry()},15000);
+</script></body></html>

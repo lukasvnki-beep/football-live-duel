@@ -7,6 +7,7 @@
 //   frq:<id>     hash: friend requests waiting for this player (from id -> time)
 //   inv:<id>     hash: duel invites from friends waiting for this player (duel code -> {from, name, title, at}), 3 days
 import { tokValid } from './_tok.js';
+import { notify } from './_push.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -75,7 +76,7 @@ export default async function handler(req, res) {
       const friends = await getMany([id, ...(fr || []).slice(0, 100)]);
       const topList = await getMany(top || []);
       const box = await inbox(id);
-      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1 }, friends, top: topList, email: me.email || '', google: !!me.google, data: me.data || null, ...box });
+      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1 }, friends, top: topList, email: me.email || '', google: !!me.google, apple: !!me.apple, data: me.data || null, ...box });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -122,7 +123,8 @@ export default async function handler(req, res) {
       if (isFr) return res.status(200).json({ already: true });
       if (theyAsked) { await makeFriends(b.id, to); return res.status(200).json({ friends: true }); }
       if (n >= 100) return res.status(429).json({ error: 'This player has too many friend requests waiting.' });
-      await redis([['HSET', 'frq:' + to, b.id, String(Date.now())]]);
+      const [fresh] = await redis([['HSET', 'frq:' + to, b.id, String(Date.now())]]);
+      if (fresh) await notify(redis, [to], 'friend', { a: me.name || 'Player' }, { h: '#friends' }).catch(() => {});
       return res.status(200).json({ sent: true });
     }
     if (b.action === 'accept' || b.action === 'decline') {
@@ -144,6 +146,7 @@ export default async function handler(req, res) {
       const m = JSON.parse(meta), t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
       const inv = { from: b.id, name: me.name || 'Player', title: nm(m.fx.home) + ' vs ' + nm(m.fx.away), kickoff: m.fx.kickoff || '', at: Date.now() };
       await redis([['HSET', 'inv:' + to, dc, JSON.stringify(inv)], ['EXPIRE', 'inv:' + to, String(INV_TTL)]]);
+      await notify(redis, [to], 'invite', { a: inv.name, b: inv.title }, { h: '#duel-' + dc }).catch(() => {});
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'dropinv') {

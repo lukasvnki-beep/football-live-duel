@@ -430,6 +430,16 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .ob-card input{width:100%;max-width:320px;background:var(--panel);border:1px solid var(--line);border-radius:14px;color:var(--text);padding:14px;font:inherit;font-size:18px;text-align:center}
 .ob-i{font-size:4.5rem;width:120px;height:120px;border-radius:32px;display:grid;place-items:center;background:linear-gradient(150deg,var(--panel2),var(--panel));border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.35)}
 .ob-dots{display:flex;gap:8px;justify-content:center}
+/* Sign in with Apple / Google buttons (iPhone app) */
+.ssobtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:13px 16px;border-radius:14px;background:#fff;color:#000;font-weight:600;font-size:1rem}
+.ssobtn svg{width:20px;height:20px;flex:none}.ssobtn:disabled{opacity:.6}
+.ssoor{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.78rem}.ssoor::before,.ssoor::after{content:"";flex:1;height:1px;background:var(--line)}
+/* In the app: no text selection or long-press menus on buttons and cards, like a real app */
+html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+html.native input,html.native textarea,html.native [data-noi18n].msg{-webkit-user-select:text;user-select:text}
+html.native input,html.native textarea{font-size:16px}
+/* No connection */
+.offline{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:90;background:#3a1f24;color:#ffd5d5;border:1px solid rgba(255,107,107,.5);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .ob-dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}
 .ob-dots i.on{width:22px;background:var(--accent)}
 .steps{display:flex;flex-direction:column;gap:8px}
@@ -629,6 +639,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
   </div>
 </nav>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-ball"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="sba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="sbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="sbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#sbc)"><rect width="256" height="512" fill="url(#sba)"/><rect x="256" width="256" height="512" fill="url(#sbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><div class="sp-logo">FOOTBALL<br><span>LIVE</span> DUEL</div><div class="sp-bar"><i></i></div></div>
+<script src="/native.js"></script>
 <script src="/settings.js"></script>
 <script src="/premium.js"></script>
 <script>
@@ -1909,7 +1920,7 @@ function viewWait(){
   </section>`;
   document.getElementById('back').onclick=()=>go('home');
   const sh=document.getElementById('ishare');
-  if(sh)sh.onclick=async()=>{try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
+  if(sh)sh.onclick=async()=>{if(window.NATIVE){try{await NATIVE.share({text:msg})}catch(e){}return}try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied. Paste it in WhatsApp')}catch(e){document.getElementById('ilink').select()}};
   bindFriendInvite();
   const cp=document.getElementById('icopy');
@@ -2371,6 +2382,12 @@ function tick(){
   if(E.done){finishDuel();return}
   updateLive(before);
 }
+// Online 2-player duel: tell the server when the leader changes (5+ pts ahead), so the new leader gets a notification
+function reportLead(tot){
+  const E=S.eng;if(S.mode!=='online'||!S.online||!E||E.kind!=='real'||E.replay||E.done||tot.length!==2)return;
+  const l=tot[0]-tot[1]>=5?0:tot[1]-tot[0]>=5?1:-1;const lk=S.online.code+':'+l;if(l<0||lk===S.leadSent)return;S.leadSent=lk;
+  onlineFetch({body:{action:'lead',code:S.online.code,token:S.online.token,tot}}).catch(()=>{});
+}
 function totals(){const t=S.eng.tally(),a=powerAdjust();return ALL().map(i=>sideScore(i,t,a).total)}
 function finishDuel(){
   stopTimer();const E=S.eng;if(!E.done)E.finish();
@@ -2537,7 +2554,7 @@ function setHTML(el,h){if(el&&el._h!==h){el._h=h;el.innerHTML=h}}
 function updateLive(before){
   const E=S.eng;if(!document.getElementById('board'))return;
   activateSwaps();cpuPowers();reactToFeed();
-  const tot=totals();
+  const tot=totals();reportLead(tot);
   setHTML(document.getElementById('mstrip'),mstrip());
   setHTML(document.getElementById('board'),duelPanel(true));
   if(before){SIDES().forEach((i,n)=>{if(before[i]!==tot[i]){const el=document.querySelectorAll('.duel .tot')[n];if(el)el.classList.add('bump')}})}
@@ -2707,7 +2724,7 @@ async function loadLeague(){
   const me=store.get('fld.me',null);if(!me){S.league=null;return}
   S.leagueLoading=true;
   try{S.league=await leagueFetch({get:{id:me.id,token:me.token}});S.leagueAt=Date.now();S.leagueErr=null;if(S.league.reqs&&signedIn()){S.inboxAt=Date.now();setInbox(S.league)}
-    if(S.league.email||S.league.google){store.set('fld.acct',{email:S.league.email,google:S.league.google});const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
+    if(S.league.email||S.league.google||S.league.apple){store.set('fld.acct',{email:S.league.email,google:S.league.google,apple:!!S.league.apple});const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
       if(m.length!==S.history.length){S.history=m;store.set('fld.history',m)}if(m.length!==sv.length)syncAccount()}}
   catch(e){S.leagueErr=e.message;if(/not found/i.test(e.message)){store.del('fld.me');store.del('fld.acct');S.league=null;S.leagueErr=null;rerenderAccount()}}
   S.leagueLoading=false;
@@ -2747,6 +2764,7 @@ function bindLeague(){
   bindInbox();
   const iv=document.getElementById('lginv');
   if(iv)iv.onclick=async()=>{const me=store.get('fld.me',null);const url=location.origin+location.pathname+'#friend-'+me.id;const msg=`Add me on Football Live Duel and let's duel on the next match ⚽ ${url}`;
+    if(window.NATIVE){try{await NATIVE.share({text:msg})}catch(e){}return}
     try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied')}catch(e){toast(url)}};
 }
@@ -2825,7 +2843,7 @@ async function openFriendLink(code){
 }
 
 // ================= App feel: splash, onboarding, haptics, sound =================
-function buzz(ms){try{if(store.get('fld.vib',true)&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
+function buzz(ms){try{if(!store.get('fld.vib',true))return;if(window.NATIVE){NATIVE.buzz(ms);return}if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}}
 function goalSound(){sfx('goal')}
 function LOC(){try{return window.FLDSettings?FLDSettings.lang():undefined}catch(e){return undefined}}
 function sfx(n){try{window.FLDSettings&&FLDSettings.sfx(n)}catch(e){}}
@@ -2854,13 +2872,21 @@ function reactToFeed(){
     try{const E=S.eng;if(S.view==='live'&&E&&E.kind==='real'&&!E.replay){await E.refresh();if(S.online)await syncOnce()}else if(S.view==='live')updateLive();else{location.reload();return}}catch(e){}
     setTimeout(hide,400)});
 })();
-function hideSplash(){const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600)}
+function hideSplash(){if(window.NATIVE)NATIVE.hideSplash();const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600)}
 const OB=[
   {i:'⚽',h:'One match. Two players each.',p:'Pick a real football match and choose 2 players. Your friend does the same, on their own phone.'},
   {i:'📈',h:'Every touch counts.',p:'Passes, shots, tackles, goals and assists score live points. Cards and fouls cost you.'},
   {i:'⚡',h:'Play your power-ups.',p:'Double your player, freeze one of theirs, or swap a player who\'s having a bad day.'}];
 function viewOnboard(){
-  const k=S.obStep||0,last=k>=OB.length;
+  const k=S.obStep||0,last=k>=OB.length,named=S.names[0]&&!['You','Player'].includes(S.names[0]);
+  // After the 3 intro cards: sign in (Apple, Google or email) like a real app, or "Not now". Then the player name.
+  const acct=last&&!signedIn()&&!S.obNoAcct;
+  if(last&&signedIn()&&named){store.set('fld.onboarded',1);go('home');return}
+  if(acct){S.acctSheet=false;
+    app.innerHTML=`<section class="screen onboard"><div class="ob-card"><div class="ob-i">🔐</div><h2>Your account</h2><p>Play online with friends and keep your stats, friends and badges on every phone.</p></div>
+      ${accountHtml(true)}<div class="ob-dots">${[...OB,0].map((_,n)=>`<i class="${n===OB.length?'on':''}"></i>`).join('')}</div></section>
+      <div class="actionbar"><div><button class="btn ghost" id="obnoacct">Not now</button></div></div>`;
+    bindAccount();document.getElementById('obnoacct').onclick=()=>{S.obNoAcct=true;viewOnboard()};return}
   app.innerHTML=`<section class="screen onboard">
     ${last?`<div class="ob-card"><div class="ob-i">👋</div><h2>Pick your player name</h2><p>It's how friends find you and how you show up in the rankings.</p>
       <input id="obname" maxlength="14" placeholder="e.g. Lukas" value="${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'')}" autocomplete="nickname"></div>`
@@ -2876,7 +2902,8 @@ function viewOnboard(){
     const n=document.getElementById('obname').value.trim();if(!n){toast('Pick a name first');return}
     ev.target.disabled=true;ev.target.textContent='Setting up…';
     S.names[0]=n;const nm=store.get('fld.names',['You','Friend']);nm[0]=n;store.set('fld.names',nm);
-    await ensureProfile(n);store.set('fld.onboarded',1);buzz(20);go('home')};
+    const m0=await ensureProfile(n);if(m0&&signedIn())await leagueFetch({body:{action:'rename',id:m0.id,token:m0.token,name:n}}).catch(()=>{});
+    store.set('fld.onboarded',1);buzz(20);go('home')};
 }
 
 // ================= Share card (1080×1920 story image) =================
@@ -2933,6 +2960,7 @@ async function shareCard(btn){
   const old=btn.textContent;btn.disabled=true;btn.textContent='Making your card…';
   try{
     const blob=await resultCard();const file=new File([blob],'football-live-duel-result.png',{type:'image/png'});
+    if(window.NATIVE){try{await NATIVE.share({file:blob,name:file.name})}catch(e){}btn.disabled=false;btn.textContent=old;return}
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')throw e}}
     else{const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Image saved')}
   }catch(e){toast('Could not make the image')}
@@ -2966,25 +2994,26 @@ async function accFetch(body){
 const localData=()=>({name:S.names[0]&&S.names[0]!=='You'?S.names[0]:'',history:S.history});
 function mergeHist(a,b){const seen=new Set(),out=[];[...(a||[]),...(b||[])].sort((x,y)=>(y.at||0)-(x.at||0)).forEach(x=>{if(x&&x.at&&!seen.has(x.at)){seen.add(x.at);out.push(x)}});return out.slice(0,30)}
 function applyAccount(b){
-  store.set('fld.me',{id:b.id,token:b.token});store.set('fld.acct',{email:b.email||'',google:!!b.google});
+  store.set('fld.me',{id:b.id,token:b.token});store.set('fld.acct',{email:b.email||'',google:!!b.google,apple:!!b.apple});
   if(b.data){S.history=mergeHist(b.data.history,[]);store.set('fld.history',S.history)}
   const nm=store.get('fld.names',['You','Friend']);nm[0]=(b.me&&b.me.name)||nm[0];store.set('fld.names',nm);S.names[0]=nm[0];
   store.set('fld.onboarded',1);S.acct={};S.league=null;
 }
 // Called after each duel and when this phone has duels the account does not have yet
 function syncAccount(){const me=store.get('fld.me',null);if(!me||!store.get('fld.acct',null))return;accFetch({action:'sync',id:me.id,token:me.token,data:localData()}).catch(()=>{})}
-function accountHtml(){
+function accountHtml(bare){
   const acc=store.get('fld.acct',null),A=S.acct||(S.acct={});
-  if(acc)return `<div class="lg" id="acct"><h3>Account</h3><div class="acme"><span class="acbadge on" style="align-self:flex-start"><span class="dot"></span><span>Signed in</span></span><b data-noi18n style="font-size:1.15rem">${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player')}</b><span class="small muted" data-noi18n>${acc.email?esc(acc.email):'Google'}</span></div><p class="small muted" style="margin:0">Your stats, friends and badges are saved on every phone where you sign in.</p>
+  if(acc)return `<div class="lg" id="acct"><h3>Account</h3><div class="acme"><span class="acbadge on" style="align-self:flex-start"><span class="dot"></span><span>Signed in</span></span><b data-noi18n style="font-size:1.15rem">${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player')}</b><span class="small muted" data-noi18n>${acc.email?esc(acc.email):acc.apple?'Apple':'Google'}</span></div><p class="small muted" style="margin:0">Your stats, friends and badges are saved on every phone where you sign in.</p>
     <div class="addf"><button class="btn ghost" id="acout" style="padding:10px 14px">Sign out</button></div>
     <button class="linkbtn" id="acdel" style="color:var(--red)">Delete my account</button></div>`;
   const cfg=S.acctCfg;
-  return `<div class="lg" id="acct">${S.acctSheet?'':'<h3>Save your profile</h3><p class="small muted" style="margin:0">Sign in to keep your stats, friends and badges, and play on any phone. Your duels on this phone come with you.</p>'}
+  const N=window.NATIVE,sso=N&&A.step!=='code'&&cfg?`${cfg.apple&&N.platform==='ios'?`<button class="ssobtn" id="acapple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span>Continue with Apple</span></button>`:''}${cfg.googleIos?`<button class="ssobtn" id="acgoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7.1l3.7 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>`:''}`:'';
+  return `<div class="lg" id="acct">${S.acctSheet||bare?'':'<h3>Save your profile</h3><p class="small muted" style="margin:0">Sign in to keep your stats, friends and badges, and play on any phone. Your duels on this phone come with you.</p>'}
     ${A.step==='code'?`<p class="small" style="margin:0">We sent a 6-digit code to <b>${esc(A.email)}</b>.${A.dev?` Preview test code: <b>${esc(A.dev)}</b>`:''}</p>
       <div class="addf"><input id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="btn" id="acok" style="padding:10px 14px">Sign in</button></div>
       <button class="linkbtn" id="acback" style="text-align:left;padding:0">Use another email</button>`
-    :`<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
-    ${cfg&&cfg.google&&A.step!=='code'?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}
+    :`${sso}${sso?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
+    ${cfg&&cfg.google&&!N&&A.step!=='code'?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}
     <p class="small muted" style="margin:0">By signing in you accept the <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
 }
 // Online play needs an account: a sign-in window opens, then the action goes on by itself
@@ -3003,19 +3032,19 @@ function openSignIn(){
   w.onclick=e=>{if(e.target===w)close()};w.querySelector('#signno').onclick=close;
   bindAccount();setTimeout(()=>{const i=document.getElementById('acmail');if(i)i.focus()},50);
 }
-function signOutHere(){const me=store.get('fld.me',null);if(me)accFetch({action:'signout',id:me.id,token:me.token}).catch(()=>{});
+function signOutHere(){const me=store.get('fld.me',null);if(window.NATIVE)NATIVE.pushSignOut(me);if(me)accFetch({action:'signout',id:me.id,token:me.token}).catch(()=>{});
   ['fld.me','fld.acct','fld.history','fld.online','fld.duels','fld.active'].forEach(k=>store.del(k));store.set('fld.names',['You','Friend']);S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};S.mine=null;S.mineAt=0}
-function rerenderAccount(){const el=document.getElementById('acct');if(!el)return;el.outerHTML=accountHtml();bindAccount()}
+function rerenderAccount(){const el=document.getElementById('acct');if(!el)return;el.outerHTML=accountHtml(S.view==='onboard'&&!document.getElementById('signsheet'));bindAccount()}
 async function finishSignIn(p){
   const me=store.get('fld.me',null);
   const b=await accFetch({...p,id:me&&me.id,token:me&&me.token,data:localData()});
-  applyAccount(b);S.mineAt=0;fetchMine();toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
+  applyAccount(b);S.mineAt=0;fetchMine();if(window.NATIVE)NATIVE.pushSetup(true);toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
   if(document.getElementById('signsheet')){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();if(then)then();return}
   render();
 }
 function bindAccount(){
   const A=S.acct||(S.acct={}),$=id=>document.getElementById(id);
-  if(!S.acctCfg&&!store.get('fld.acct',null))accFetch().then(c=>{S.acctCfg=c;if(c.google)rerenderAccount()}).catch(()=>{});
+  if(!S.acctCfg&&!store.get('fld.acct',null))accFetch().then(c=>{S.acctCfg=c;if(c.google||c.googleIos||c.apple)rerenderAccount()}).catch(()=>{});
   if($('acsend'))$('acsend').onclick=async()=>{const e=$('acmail').value.trim();if(!e){toast('Enter your email');return}$('acsend').disabled=true;
     try{const b=await accFetch({action:'sendcode',email:e});S.acct={step:'code',email:e,dev:b.devCode||''};rerenderAccount();setTimeout(()=>$('accode')&&$('accode').focus(),50)}catch(x){toast(x.message);$('acsend').disabled=false}};
   if($('acok'))$('acok').onclick=async()=>{const c=$('accode').value.trim();if(c.length!==6){toast('Enter the 6-digit code');return}$('acok').disabled=true;
@@ -3025,6 +3054,9 @@ function bindAccount(){
   if($('gbtn'))loadGoogle().then(g=>{if(!g||!$('gbtn'))return;
     g.accounts.id.initialize({client_id:S.acctCfg.google,callback:async r=>{try{await finishSignIn({action:'google',credential:r.credential})}catch(x){toast(x.message)}}});
     g.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:280})});
+  const sso=async(b,fn)=>{b.disabled=true;try{const p=await fn();if(p)await finishSignIn(p)}catch(x){toast(x.message)}b.disabled=false};
+  if($('acapple'))$('acapple').onclick=e=>sso(e.currentTarget,()=>NATIVE.apple());
+  if($('acgoogle'))$('acgoogle').onclick=e=>sso(e.currentTarget,()=>NATIVE.google(S.acctCfg.googleIos));
   if($('acout'))$('acout').onclick=()=>{signOutHere();toast('Signed out');render()};
   if($('acdel'))$('acdel').onclick=confirmDelete;
 }
@@ -3042,7 +3074,7 @@ function confirmDelete(){
   w.onclick=e=>{if(e.target===w)close()};w.querySelector('#delno').onclick=close;
   w.querySelector('#delyes').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Deleting…';
     const me=store.get('fld.me',null);
-    try{if(me)await accFetch({action:'delete',id:me.id,token:me.token});
+    try{if(me)await accFetch({action:'delete',id:me.id,token:me.token});if(window.NATIVE)NATIVE.pushSignOut(null);
       try{Object.keys(localStorage).filter(k=>k.startsWith('fld.')&&k!=='fld.lang').forEach(k=>localStorage.removeItem(k))}catch(x){}
       close();S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};toast('Your account and data are deleted');S.view='onboard';S.obStep=0;render()}
     catch(x){toast(x.message);b.disabled=false;b.textContent='Delete for good'}};
@@ -3063,6 +3095,7 @@ function viewSettings(){
       ${tg('s-sfx',o.sfx,'Sound effects','Goals, picks, power-ups and taps',o.all)}
       ${tg('s-vib',vib,'Vibration','Vibrate on goals and power-ups')}
     </div>
+    ${window.NATIVE&&hasAcc?'<div id="pushset"></div>':''}
     ${blk.length?`<div class="lg"><h3>Blocked players</h3><p class="small muted" style="margin:0">You don't see their chat messages.</p>
       ${blk.map((x,i)=>`<div class="setrow"><span data-noi18n><b>${esc(x.name||'Player')}</b></span><button class="btn ghost" data-unblock="${i}" style="padding:8px 14px;width:auto;flex:0 0 auto">Unblock</button></div>`).join('')}</div>`:''}
     <a class="linkbtn" href="/privacy.html" style="text-align:center;padding:0">Privacy policy</a>
@@ -3076,6 +3109,20 @@ function viewSettings(){
   on('s-music',v=>FS&&FS.setOpt('music',v));
   on('s-sfx',v=>{FS&&FS.setOpt('sfx',v);if(v)sfx('pick')});
   on('s-vib',v=>{store.set('fld.vib',v);if(v)buzz(40)});
+  pushSettings();
+}
+// iPhone app: notifications on/off and the daily "big games" message (saved on the account, see api/push.js)
+async function pushSettings(){
+  const box=document.getElementById('pushset');if(!box||!window.NATIVE)return;
+  const c=await NATIVE.pushOn();const me=store.get('fld.me',null);if(!c.on||!me||!document.getElementById('pushset'))return;
+  let pr;try{pr=await NATIVE.pushPost({action:'getprefs',id:me.id,token:me.token});if(pr.error)return}catch(e){return}
+  const tg=(id,on,title,sub,dis)=>`<label class="setrow${dis?' dim':''}"><span><b>${title}</b><small>${sub}</small></span><input type="checkbox" class="sw" id="${id}" ${on?'checked':''}></label>`;
+  const draw=()=>{const b=document.getElementById('pushset');if(!b)return;
+    b.innerHTML=`<div class="lg"><h3>Notifications</h3>${tg('s-push',!pr.off,'Notifications','Duel invites, kick-off in 15 min, goals of your players, lead changes and the final result')}${tg('s-daily',pr.daily,'Big games every day','A message in the morning when big games are on',pr.off)}</div>`;
+    const save=async()=>{try{pr=await NATIVE.pushPost({action:'prefs',id:me.id,token:me.token,off:pr.off,daily:pr.daily})}catch(e){}draw()};
+    b.querySelector('#s-push').onchange=async e=>{pr.off=!e.target.checked;if(!pr.off&&!(await NATIVE.pushSetup(true)))toast('Notifications are off in your iPhone settings. Turn them on in Settings > Live Duel > Notifications.');save()};
+    b.querySelector('#s-daily').onchange=e=>{pr.daily=e.target.checked;save()}};
+  draw();
 }
 let gsiP=null;
 function loadGoogle(){return gsiP||(gsiP=new Promise(ok=>{if(window.google&&google.accounts)return ok(google);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>ok(window.google);s.onerror=()=>{gsiP=null;ok(null)};document.head.appendChild(s)}))}
@@ -3129,6 +3176,9 @@ const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!s
 fetchMine();
 if(hm)openOnline(hm[1]);else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){S.view='onboard';S.obStep=0;render()}else render();
 setTimeout(hideSplash,900);
+// No connection: a small red pill at the top until the internet is back
+(()=>{let el=null;const up=()=>{if(navigator.onLine){if(el){el.remove();el=null}}else if(!el){el=document.createElement('div');el.className='offline';el.setAttribute('role','status');el.textContent='No connection';document.body.appendChild(el)}};
+  addEventListener('online',()=>{up();if(S.view==='live'&&S.online)syncOnce()});addEventListener('offline',up);up()})();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
 })();
 

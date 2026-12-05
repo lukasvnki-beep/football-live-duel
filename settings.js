@@ -697,6 +697,19 @@ The official lineups are not out yet. They usually come 40 to 60 minutes before 
 Waiting for the official starting XI.|En attente du 11 de départ officiel.|Esperando el once inicial oficial.
 Official starting XI. Only players who start the match can be picked.|Le 11 de départ officiel. Seuls les titulaires peuvent être choisis.|El once inicial oficial. Solo se pueden elegir titulares.
 This duel opens 45 minutes before kickoff.|Ce duel ouvre 45 minutes avant le coup d'envoi.|Este duelo abre 45 minutos antes del inicio.
+Continue with Apple|Continuer avec Apple|Continuar con Apple
+Continue with Google|Continuer avec Google|Continuar con Google
+or with your email|ou avec ton email|o con tu email
+Your account|Ton compte|Tu cuenta
+Play online with friends and keep your stats, friends and badges on every phone.|Joue en ligne avec tes amis et garde tes stats, tes amis et tes badges sur tous tes téléphones.|Juega online con tus amigos y conserva tus estadísticas, amigos e insignias en todos tus móviles.
+No connection|Pas de connexion|Sin conexión
+Apple sign-in did not work. Try again.|La connexion avec Apple n'a pas marché. Réessaie.|El inicio de sesión con Apple no ha funcionado. Inténtalo de nuevo.
+Google sign-in did not work. Try again.|La connexion avec Google n'a pas marché. Réessaie.|El inicio de sesión con Google no ha funcionado. Inténtalo de nuevo.
+Notifications|Notifications|Notificaciones
+Duel invites, kick-off in 15 min, goals of your players, lead changes and the final result|Invitations, coup d'envoi dans 15 min, buts de tes joueurs, changements de leader et résultat final|Invitaciones, inicio en 15 min, goles de tus jugadores, cambios de líder y resultado final
+Big games every day|Gros matchs chaque jour|Grandes partidos cada día
+A message in the morning when big games are on|Un message le matin quand il y a des gros matchs|Un mensaje por la mañana cuando hay grandes partidos
+Notifications are off in your iPhone settings. Turn them on in Settings > Live Duel > Notifications.|Les notifications sont désactivées dans les réglages de l'iPhone. Active-les dans Réglages > Live Duel > Notifications.|Las notificaciones están desactivadas en los ajustes del iPhone. Actívalas en Ajustes > Live Duel > Notificaciones.
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]

@@ -4,13 +4,14 @@
 //   pl:<id>        profile JSON; adds email, google, toks (hashed tokens, one per signed-in phone), data {name, history}
 //   acct:em:<h>    profile id for an email (h = sha256 of the lowercase email)
 //   acct:g:<sub>   profile id for a Google account
-//   acct:apple:<sub> (later) profile id for a Sign in with Apple account: add an 'apple' action that checks
-//                  Apple's identity token, then call signIn({ email, apple: sub }, b) like Google does.
+//   acct:ap:<sub>  profile id for a Sign in with Apple account (iPhone app, needs APPLE_SIGNIN=1 in Vercel)
 //   code:<h>       pending sign-in code (hashed), expires after 10 minutes
 //   rl:em:<h>      codes sent to that email in the last hour
 //
 // Email is sent from a Gmail account with an app password (Vercel env vars GMAIL_USER and GMAIL_APP_PASSWORD).
-// Google sign-in needs GOOGLE_CLIENT_ID. Until email is set up, preview deployments show the code on screen.
+// Google sign-in needs GOOGLE_CLIENT_ID (website). In the iPhone app Google's web button can't work, so the app opens
+// Google's sign-in page in a secure system window instead; that needs GOOGLE_IOS_CLIENT_ID (an "iOS" OAuth client
+// in Google Cloud, bundle id app.footballliveduel). Until email is set up, preview deployments show the code on screen.
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 
@@ -18,6 +19,9 @@ const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const GMAIL_USER = (process.env.GMAIL_USER || '').trim(), GMAIL_PASS = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
 const GOOGLE_ID = process.env.GOOGLE_CLIENT_ID || '';
+const GOOGLE_IOS = (process.env.GOOGLE_IOS_CLIENT_ID || '').trim();
+const APPLE_ON = process.env.APPLE_SIGNIN === '1';
+const APPLE_AUD = (process.env.APNS_BUNDLE_ID || 'app.footballliveduel').trim();
 const PREVIEW = process.env.VERCEL_ENV !== 'production';
 const MAIL_ON = !!(GMAIL_USER && GMAIL_PASS);
 
@@ -66,12 +70,40 @@ async function sendMail(to, code) {
 
 // Check a Google sign-in credential (an ID token from Google's button) with Google
 async function googleUser(credential) {
-  if (!GOOGLE_ID || !credential) return null;
+  if ((!GOOGLE_ID && !GOOGLE_IOS) || !credential) return null;
   const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(String(credential).slice(0, 4096)));
   if (!r.ok) return null;
   const t = await r.json();
-  if (t.aud !== GOOGLE_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(t.iss) || Number(t.exp) * 1000 < Date.now()) return null;
+  if (![GOOGLE_ID, GOOGLE_IOS].filter(Boolean).includes(t.aud) || !['accounts.google.com', 'https://accounts.google.com'].includes(t.iss) || Number(t.exp) * 1000 < Date.now()) return null;
   return { sub: String(t.sub), email: t.email_verified === 'true' || t.email_verified === true ? normEmail(t.email) : '' };
+}
+
+// iPhone app: Google sends back a one-time code (PKCE, no secret needed for an iOS client); swap it for the ID token
+async function googleCode(code, verifier, redirect) {
+  if (!GOOGLE_IOS || !code || !verifier) return null;
+  const rev = GOOGLE_IOS.split('.').reverse().join('.');
+  if (redirect !== rev + ':/oauth2redirect') return null;
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: GOOGLE_IOS, code: String(code).slice(0, 1024), code_verifier: String(verifier).slice(0, 200), redirect_uri: redirect, grant_type: 'authorization_code' }) });
+  if (!r.ok) return null;
+  const t = await r.json();
+  return t.id_token ? googleUser(t.id_token) : null;
+}
+
+// Sign in with Apple: check the identity token's signature with Apple's public keys, and that it is for this app
+let appleKeys = null, appleKeysAt = 0;
+async function appleUser(idToken) {
+  if (!APPLE_ON || !idToken) return null;
+  const parts = String(idToken).split('.');
+  if (parts.length !== 3) return null;
+  const head = JSON.parse(Buffer.from(parts[0], 'base64url').toString()), body = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
+  if (!appleKeys || Date.now() - appleKeysAt > 6 * 3600e3) { const r = await fetch('https://appleid.apple.com/auth/keys'); if (!r.ok) return null; appleKeys = (await r.json()).keys || []; appleKeysAt = Date.now(); }
+  const jwk = appleKeys.find(k => k.kid === head.kid);
+  if (!jwk || head.alg !== 'RS256') return null;
+  const ok = crypto.verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), crypto.createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(parts[2], 'base64url'));
+  if (!ok || body.iss !== 'https://appleid.apple.com' || body.aud !== APPLE_AUD || Number(body.exp) * 1000 < Date.now()) return null;
+  const verified = body.email_verified === true || body.email_verified === 'true';
+  return { sub: String(body.sub), email: verified && body.email ? normEmail(body.email) : '' };
 }
 
 // Fold a guest profile from this phone into an existing account, then delete the guest profile
@@ -89,22 +121,23 @@ async function mergeInto(aid, a, gid, g) {
 }
 
 // Finish a sign-in: find the account for this email/Google id, or turn this phone's profile into one
-async function signIn({ email, gsub }, b) {
-  const keys = [email && 'acct:em:' + sha(email), gsub && 'acct:g:' + gsub].filter(Boolean);
+async function signIn({ email, gsub, asub, name }, b) {
+  const keys = [asub && 'acct:ap:' + asub, gsub && 'acct:g:' + gsub, email && 'acct:em:' + sha(email)].filter(Boolean);
   const found = (await redis([['MGET', ...keys]]))[0].find(Boolean);
   const gid = okId(b.id) ? String(b.id) : null, guest = gid ? await auth(gid, b.token) : null;
   const local = cleanData(b.data);
   let id, p, token = crypto.randomBytes(18).toString('hex'), merged = false;
   if (found && (p = await getProfile(found))) {
     id = found;
-    if (guest && gid !== id && !guest.email && !guest.google) { await mergeInto(id, p, gid, guest); merged = true; }
-  } else if (guest && !guest.email && !guest.google) {
+    if (guest && gid !== id && !guest.email && !guest.google && !guest.apple) { await mergeInto(id, p, gid, guest); merged = true; }
+  } else if (guest && !guest.email && !guest.google && !guest.apple) {
     id = gid; p = guest; // first sign-in on this phone: the local profile becomes the account
   } else {
-    id = newId(); p = { name: local.name || 'Player', w: 0, d: 0, l: 0, streak: 0, best: 0, pts: 0, games: 0, at: Date.now() };
+    id = newId(); p = { name: local.name || clean(name, 14) || 'Player', w: 0, d: 0, l: 0, streak: 0, best: 0, pts: 0, games: 0, at: Date.now() };
   }
   if (email && !p.email) p.email = email;
   if (gsub) p.google = gsub;
+  if (asub) p.apple = asub;
   if (!p.data) p.data = { name: '', history: [] };
   p.data.history = mergeHistory(p.data.history, local.history);
   if (!p.data.name) p.data.name = local.name || p.name;
@@ -112,15 +145,16 @@ async function signIn({ email, gsub }, b) {
   const cmds = [['SET', 'pl:' + id, JSON.stringify(p)], ['SADD', 'tk:' + id, sha(token)]];
   if (p.email) cmds.push(['SET', 'acct:em:' + sha(p.email), id]);
   if (p.google) cmds.push(['SET', 'acct:g:' + p.google, id]);
+  if (p.apple) cmds.push(['SET', 'acct:ap:' + p.apple, id]);
   await redis(cmds);
-  return { id, token, email: p.email || '', google: !!p.google, merged, me: pub(id, p), data: p.data };
+  return { id, token, email: p.email || '', google: !!p.google, apple: !!p.apple, merged, me: pub(id, p), data: p.data };
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
-  if (req.method === 'GET') return res.status(200).json({ google: GOOGLE_ID || null, email: MAIL_ON || PREVIEW });
+  if (req.method === 'GET') return res.status(200).json({ google: GOOGLE_ID || null, googleIos: GOOGLE_IOS || null, apple: APPLE_ON, email: MAIL_ON || PREVIEW });
   if (!URL_ || !TOKEN) return res.status(500).json({ error: 'Accounts are not set up yet.' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
   try {
@@ -172,6 +206,20 @@ export default async function handler(req, res) {
       return res.status(200).json(await signIn({ email: g.email, gsub: g.sub }, b));
     }
 
+    if (b.action === 'googlecode') {
+      if (limited('g:' + ip, 30)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+      const g = await googleCode(b.code, b.verifier, String(b.redirect || ''));
+      if (!g) return res.status(400).json({ error: 'Google sign-in did not work. Try again.' });
+      return res.status(200).json(await signIn({ email: g.email, gsub: g.sub }, b));
+    }
+
+    if (b.action === 'apple') {
+      if (limited('a:' + ip, 30)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+      const a = await appleUser(b.identityToken).catch(() => null);
+      if (!a) return res.status(400).json({ error: 'Apple sign-in did not work. Try again.' });
+      return res.status(200).json(await signIn({ email: a.email, asub: a.sub, name: b.name }, b));
+    }
+
     const me = await auth(b.id, b.token);
     if (!me) return res.status(403).json({ error: 'Please sign in again.' });
     const id = String(b.id);
@@ -180,7 +228,7 @@ export default async function handler(req, res) {
       const local = cleanData(b.data);
       me.data = { name: local.name || (me.data && me.data.name) || me.name, history: b.data && b.data.clear ? [] : mergeHistory(me.data && me.data.history, local.history) };
       await redis([['SET', 'pl:' + id, JSON.stringify(me)]]);
-      return res.status(200).json({ data: me.data, email: me.email || '', google: !!me.google });
+      return res.status(200).json({ data: me.data, email: me.email || '', google: !!me.google, apple: !!me.apple });
     }
 
     if (b.action === 'signout') {
@@ -196,6 +244,8 @@ export default async function handler(req, res) {
       cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
+      if (me.apple) cmds.push(['DEL', 'acct:ap:' + me.apple]);
+      cmds.push(['DEL', 'pt:' + id, 'pp:' + id], ['SREM', 'pall', id]);
       await redis(cmds);
       return res.status(200).json({ ok: true });
     }
