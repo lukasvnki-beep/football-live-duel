@@ -12,6 +12,15 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Lock in|Valider|Confirmar
+One more|Encore un|Uno más
+Kick off!|Coup d'envoi !|¡A jugar!
++ points live|+ points en direct|+ puntos en directo
+Power-up|Bonus|Poder
+This one|Celui-là|Este
+×2 points|Points ×2|Puntos ×2
+Play for real|Jouer pour de vrai|Jugar de verdad
+Guided duel|Duel guidé|Duelo guiado
 Season pass|Pass de saison|Pase de temporada
 Invite friends|Inviter des amis|Invitar amigos
 days left|jours restants|días restantes

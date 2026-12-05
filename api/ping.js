@@ -1,0 +1,108 @@
+// Anonymous usage stats + crash alerts (Dec 5).
+//
+// POST {e:[...]}   usage events from the app, in one small batch:
+//   ['open', platform, lang]   the app was opened (one per launch)
+//   ['v', view]                a screen was seen (once per screen per launch)
+//   ['f', step]                a funnel step was reached (once per step per launch)
+// No cookie, no device id, nothing about the person is stored. Daily visitors are counted with a
+// HyperLogLog of sha256(daily secret salt + IP + browser), so the same phone can't be followed from one day to the next,
+// and the IP itself is never saved. Everything expires after 120 days.
+//
+// POST {err:{m, s, l, c, k, v}}  a crash in the app (message, file, line, column, stack, screen).
+//   Saved in Redis list `errs` (last 200) and counted per kind; the first time a kind of error shows up in 24 h,
+//   an email goes to GMAIL_USER (at most 12 emails a day in total). No player name or email is sent.
+//
+// Keys: st:<day>:uv (HLL visitors) st:<day>:open (hash platform -> launches) st:<day>:v (hash view -> count)
+//       st:<day>:f (hash step -> count) st:<day>:lang  errs (list) errn:<day> (hash kind -> count) errm:<kind> (mail sent)
+import crypto from 'node:crypto';
+
+const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const GMAIL_USER = (process.env.GMAIL_USER || '').trim(), GMAIL_PASS = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+const PREVIEW = process.env.VERCEL_ENV !== 'production';
+const KEEP = 120 * 86400;
+const MAIL_PER_DAY = 12;
+
+async function redis(cmds) {
+  const r = await fetch(URL_ + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
+  if (!r.ok) throw new Error('db ' + r.status);
+  return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
+}
+const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+const parisDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+const okName = s => typeof s === 'string' && /^[a-z0-9_]{1,24}$/.test(s);
+export const STEPS = ['open', 'match', 'mode', 'draft', 'live', 'result', 'signin', 'tut_start', 'tut_done', 'online', 'seek'];
+const PLATFORMS = ['ios', 'android', 'pwa', 'web'];
+const LANGS = ['en', 'fr', 'es', 'other'];
+
+// Small per-instance limits so one phone (or a bot) can't flood the counters or the inbox.
+const hits = new Map();
+function limited(k, max) {
+  const now = Date.now(); let v = hits.get(k);
+  if (!v || now - v.t > 600e3) { v = { t: now, n: 0 }; hits.set(k, v); }
+  v.n++; if (hits.size > 5000) hits.clear();
+  return v.n > max;
+}
+
+async function mailError(e, n) {
+  if (!GMAIL_USER || !GMAIL_PASS) return;
+  const { default: nodemailer } = await import('nodemailer');
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_PASS } });
+  await t.sendMail({ from: `"Football Live Duel" <${GMAIL_USER}>`, to: GMAIL_USER, subject: `⚠️ App crash: ${e.m.slice(0, 80)}`,
+    text: `A player's app hit an error${PREVIEW ? ' (preview site)' : ''}.\n\nError: ${e.m}\nWhere: ${e.s || '?'} line ${e.l || '?'}:${e.c || '?'}\nScreen: ${e.v || '?'}\nApp: ${e.p || '?'} · ${e.ua || '?'}\nSeen ${n} time(s) today.\n\n${e.k ? 'Details:\n' + e.k + '\n\n' : ''}All recent errors: https://football-live-duel.vercel.app/admin.html\n(You get at most one email per kind of error per day.)\n` });
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
+  if (!URL_ || !TOKEN) return res.status(204).end();
+  try {
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+    const ua = String(req.headers['user-agent'] || '').slice(0, 300);
+    const day = parisDay();
+
+    if (b.err && typeof b.err === 'object') {
+      if (limited('e:' + ip, 20)) return res.status(204).end();
+      const s = (x, n) => String(x == null ? '' : x).slice(0, n);
+      const e = { m: s(b.err.m, 300), s: s(b.err.s, 120).replace(/^https?:\/\/[^/]+/, ''), l: Number(b.err.l) || 0, c: Number(b.err.c) || 0, k: s(b.err.k, 1200), v: s(b.err.v, 24), p: s(b.err.p, 10),
+        ua: ua.replace(/\s*\(KHTML, like Gecko\)/, '').slice(0, 160), at: Date.now() };
+      if (!e.m) return res.status(204).end();
+      const kind = sha(e.m + '|' + e.s + '|' + e.l).slice(0, 16);
+      e.kind = kind;
+      const [, , n, fresh, mails] = await redis([
+        ['LPUSH', 'errs', JSON.stringify(e)], ['LTRIM', 'errs', '0', '199'],
+        ['HINCRBY', 'errn:' + day, kind, '1'],
+        ['SET', 'errm:' + kind, '1', 'EX', '86400', 'NX'],
+        ['INCR', 'errmail:' + day],
+      ]);
+      await redis([['EXPIRE', 'errn:' + day, String(KEEP)], ['EXPIRE', 'errmail:' + day, '172800']]);
+      if (fresh === 'OK' && mails <= MAIL_PER_DAY) await mailError(e, n).catch(x => console.error('error mail failed', x && x.message));
+      return res.status(204).end();
+    }
+
+    const ev = Array.isArray(b.e) ? b.e.slice(0, 40) : [];
+    if (!ev.length || limited('s:' + ip, 120)) return res.status(204).end();
+    const k = 'st:' + day + ':';
+    const cmds = [];
+    for (const x of ev) {
+      if (!Array.isArray(x)) continue;
+      if (x[0] === 'open') {
+        const plat = PLATFORMS.includes(x[1]) ? x[1] : 'web', lang = LANGS.includes(x[2]) ? x[2] : 'other';
+        const [, sv] = await redis([['SET', 'st:salt:' + day, crypto.randomBytes(16).toString('hex'), 'EX', '93600', 'NX'], ['GET', 'st:salt:' + day]]);
+        cmds.push(['PFADD', k + 'uv', sha(sv + ip + ua).slice(0, 20)], ['HINCRBY', k + 'open', plat, '1'], ['HINCRBY', k + 'lang', lang, '1'], ['HINCRBY', k + 'f', 'open', '1']);
+      } else if (x[0] === 'v' && okName(x[1])) cmds.push(['HINCRBY', k + 'v', x[1], '1']);
+      else if (x[0] === 'f' && STEPS.includes(x[1]) && x[1] !== 'open') cmds.push(['HINCRBY', k + 'f', x[1], '1']);
+    }
+    if (cmds.length) {
+      ['uv', 'open', 'lang', 'v', 'f'].forEach(s => cmds.push(['EXPIRE', k + s, String(KEEP)]));
+      await redis(cmds);
+    }
+    return res.status(204).end();
+  } catch (e) {
+    console.error('ping', e && e.message);
+    return res.status(204).end();
+  }
+}

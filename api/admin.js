@@ -1,0 +1,77 @@
+// Admin page data (admin.html), protected by the admin key (api/_admin.js). Read-only.
+// POST {key, action:'overview', days}  usage stats per day (api/ping.js) + recent crashes
+// POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
+// POST {key, action:'players'}         every player profile with coins, Elo, premium (newest first, 1000 max)
+import { adminOk } from './_admin.js';
+import { isPremium } from './_plan.js';
+
+const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+async function redis(cmds) {
+  const r = await fetch(URL_ + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
+  if (!r.ok) throw new Error('db ' + r.status);
+  return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
+}
+const parisDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+const obj = a => { const o = {}; for (let i = 0; a && i < a.length; i += 2) o[a[i]] = Number(a[i + 1]) || 0; return o; };
+const json = v => { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+
+const fails = new Map();
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  const site = req.headers['sec-fetch-site'];
+  if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
+  if (!URL_ || !TOKEN) return res.status(500).json({ error: 'Not set up yet.' });
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+  const f = fails.get(ip) || { n: 0, t: 0 };
+  if (f.n >= 10 && Date.now() - f.t < 3600e3) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+  try {
+    const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    if (!adminOk(b.key)) { fails.set(ip, { n: f.n + 1, t: Date.now() }); return res.status(403).json({ error: 'Wrong key.' }); }
+
+    if (b.action === 'overview') {
+      const n = Math.min(60, Math.max(1, Number(b.days) || 14));
+      const days = Array.from({ length: n }, (_, i) => parisDay(Date.now() - i * 86400e3));
+      const cmds = [];
+      days.forEach(d => { const k = 'st:' + d + ':'; cmds.push(['PFCOUNT', k + 'uv'], ['HGETALL', k + 'open'], ['HGETALL', k + 'lang'], ['HGETALL', k + 'v'], ['HGETALL', k + 'f'], ['HGETALL', 'errn:' + d]); });
+      cmds.push(['LRANGE', 'errs', '0', '99']);
+      const out = await redis(cmds);
+      const per = days.map((d, i) => { const o = out.slice(i * 6, i * 6 + 6); return { day: d, visitors: Number(o[0]) || 0, opens: obj(o[1]), lang: obj(o[2]), views: obj(o[3]), funnel: obj(o[4]), errors: obj(o[5]) }; });
+      return res.status(200).json({ days: per, errs: (out[out.length - 1] || []).map(json).filter(Boolean) });
+    }
+
+    if (b.action === 'reports') {
+      const [r] = await redis([['LRANGE', 'reports', '0', '99']]);
+      return res.status(200).json({ reports: (r || []).map(json).filter(Boolean) });
+    }
+
+    if (b.action === 'players') {
+      // No list of all players exists, so walk the profile keys (fine for the first few thousand players).
+      const ids = new Set(); let cur = '0', loops = 0;
+      do {
+        const [[next, keys]] = await redis([['SCAN', cur, 'MATCH', 'pl:*', 'COUNT', '1000']]);
+        cur = String(next); (keys || []).forEach(k => { const id = k.slice(3); if (/^[a-z0-9]{8}$/.test(id)) ids.add(id); });
+      } while (cur !== '0' && ++loops < 30 && ids.size < 5000);
+      const all = [...ids], players = [];
+      for (let i = 0; i < all.length; i += 250) {
+        const part = all.slice(i, i + 250);
+        const [ps, cs] = await redis([['MGET', ...part.map(id => 'pl:' + id)], ['MGET', ...part.map(id => 'coins:' + id)]]);
+        part.forEach((id, j) => {
+          const p = json(ps[j]); if (!p) return;
+          players.push({ id, name: p.name || '', email: p.email || '', via: p.apple ? 'apple' : p.google ? 'google' : p.email ? 'email' : 'guest',
+            coins: Number(cs[j]) || 0, elo: p.elo || 1000, games: p.games || 0, w: p.w || 0, d: p.d || 0, l: p.l || 0,
+            premium: isPremium(p), premiumUntil: p.premiumUntil || null, at: p.at || 0, country: p.country || '', city: p.city || '' });
+        });
+      }
+      players.sort((a, b) => b.at - a.at);
+      const acc = players.filter(p => p.via !== 'guest');
+      return res.status(200).json({ total: players.length, accounts: acc.length, premium: players.filter(p => p.premium).length,
+        coins: players.reduce((s, p) => s + p.coins, 0), players: players.slice(0, 1000), partial: cur !== '0' });
+    }
+    return res.status(400).json({ error: 'Unknown action.' });
+  } catch (e) {
+    console.error('admin', e && e.message);
+    return res.status(500).json({ error: 'Server error: ' + String(e && e.message || e).slice(0, 80) });
+  }
+}

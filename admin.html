@@ -4,48 +4,131 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Codes promo · Admin</title>
+<title>Admin · Football Live Duel</title>
 <meta name="theme-color" content="#08111e">
 <link rel="icon" href="/icon.svg">
 <style>
-:root{--bg:#08111e;--panel:#111f31;--line:#294056;--text:#edf5ff;--muted:#a9bbcf;--accent:#64efb0;--red:#ff6b7a;color-scheme:dark}
+:root{--bg:#08111e;--panel:#111f31;--line:#294056;--text:#edf5ff;--muted:#a9bbcf;--accent:#64efb0;--red:#ff6b7a;--gold:#ffd166;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:640px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) 16px 40px}
-h1{font-size:1.6rem;margin:0 0 4px}
-.muted{color:var(--muted)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}
-.free{color:var(--accent);font-weight:700}
-.used{color:var(--red);font-weight:700}
+main{max-width:760px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top,0px)) 14px 40px}
+h1{font-size:1.5rem;margin:0 0 8px}h2{font-size:1.1rem;margin:20px 0 6px}
+.muted{color:var(--muted)}.small{font-size:.86rem}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;position:sticky;top:0;background:var(--bg);z-index:2}
+nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);font-weight:600;white-space:nowrap}
+nav button[aria-current=true]{background:var(--accent);color:#04150c;border-color:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.kpi b{display:block;font-size:1.6rem;line-height:1.1}
+.free{color:var(--accent);font-weight:700}.used,.bad{color:var(--red);font-weight:700}
 .who{font-size:.88rem;color:var(--muted);text-align:right;overflow-wrap:anywhere}
-input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
-button{background:var(--accent);color:#04150c;font-weight:700;border:0}
+table{width:100%;border-collapse:collapse;font-size:.88rem}th,td{text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+.tw{overflow-x:auto}
+pre{white-space:pre-wrap;word-break:break-word;font-size:.78rem;color:var(--muted);margin:6px 0 0;max-height:160px;overflow:auto}
+input,button{font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+button{background:var(--accent);color:#04150c;font-weight:700;border:0;cursor:pointer}
+.chat{font-size:.86rem;margin:6px 0 0;padding-left:10px;border-left:2px solid var(--line)}
 </style></head>
 <body><main>
-<h1>Codes promo</h1>
-<p class="muted" id="sum">Chargement…</p>
-<div id="list"></div>
+<h1>Admin</h1>
 <form id="f" hidden><p class="muted">Clé admin :</p><input id="k" type="password" autocomplete="off"> <button>Voir</button></form>
+<nav id="tabs" hidden>
+  <button data-t="stats">📊 Stats</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="codes">🎟 Codes</button>
+</nav>
+<p class="muted" id="sum"></p>
+<div id="out"></div>
 </main>
 <script>
-const list=document.getElementById('list'),sum=document.getElementById('sum'),f=document.getElementById('f');
+const out=document.getElementById('out'),sum=document.getElementById('sum'),f=document.getElementById('f'),tabs=document.getElementById('tabs');
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('fr-FR');
+const when=t=>t?new Date(t).toLocaleString('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
 let key=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorage.getItem('fld.admin')||'';
-async function go(){
-  if(!key){sum.textContent='';f.hidden=false;return}
-  try{
-    const r=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'admin',key})});
-    const b=await r.json();
-    if(!r.ok)throw new Error(b.error||'Erreur');
-    try{sessionStorage.setItem('fld.admin',key)}catch(e){}
-    const n=b.codes.filter(c=>c.used).length;
-    sum.textContent=n+' code(s) utilisé(s) sur '+b.codes.length+'. Chaque code donne 1 mois de premium.';
-    const card=c=>`<div class="card"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
-      <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${new Date(c.used.at).toLocaleString('fr-FR',{timeZone:'Europe/Paris'})}`:''}</div></div>`;
-    list.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2 style="margin:18px 0 6px">Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'');
-    f.hidden=true;
-  }catch(e){sum.textContent=e.message==='Wrong key.'?'Mauvaise clé.':e.message;key='';try{sessionStorage.removeItem('fld.admin')}catch(x){}f.hidden=false}
+let tab=sessionStorage.getItem('fld.admintab')||'stats';
+const cache={};
+async function api(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...body})});
+  const b=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(b.error||'Erreur');e.status=r.status;throw e}
+  return b;
 }
+// Screens and funnel steps, in words
+const VIEW={home:'Accueil (matchs)',draft:'Choix des joueurs',pass:'Passer le téléphone',reveal:'Révélation',live:'Duel en direct',result:'Résultat',profile:'Profil',wait:'Attente ami (en ligne)',seek:'Recherche adversaire',join:'Rejoindre un duel',flip:'Pile ou face',lflip:'Pile ou face (même tél.)',friends:'Amis',ranking:'Classement',rules:'Règles',settings:'Réglages',onboard:'Premier lancement',duels:'Mes duels',tours:'Tournois',tnew:'Nouveau tournoi',tour:'Tournoi',tutorial:'Duel guidé'};
+const STEPS=[['open','A ouvert l\'app'],['tut_start','A commencé le duel guidé'],['tut_done','A fini le duel guidé'],['match','A touché un match'],['draft','A choisi ses joueurs'],['live','A regardé un duel en direct'],['result','A vu un résultat'],['online','Duel en ligne (inviter/rejoindre)'],['seek','A cherché un adversaire'],['signin','S\'est connecté']];
+const sumO=o=>Object.values(o||{}).reduce((s,n)=>s+n,0);
+const addO=(a,b)=>{for(const k in b)a[k]=(a[k]||0)+b[k];return a};
+
+const draw={
+  async stats(){
+    const b=cache.stats||(cache.stats=await api('/api/admin',{action:'overview',days:14}));
+    const d=b.days,t=d[0],w=d.slice(0,7);
+    const wk=w.reduce((s,x)=>s+x.visitors,0),opens7=w.reduce((s,x)=>s+sumO(x.opens),0);
+    sum.textContent='Compté sans cookie et sans nom : juste des chiffres. Jour = heure de Paris.';
+    const fun=w.reduce((a,x)=>addO(a,x.funnel),{}),views=w.reduce((a,x)=>addO(a,x.views),{}),plat=w.reduce((a,x)=>addO(a,x.opens),{}),lang=w.reduce((a,x)=>addO(a,x.lang),{});
+    const top=Math.max(1,fun.open||0);
+    const funRows=STEPS.map(([k,l])=>`<tr><td>${l}</td><td class="n">${fmt(fun[k])}</td><td style="width:40%"><div class="bar" style="width:${Math.min(100,Math.round(100*(fun[k]||0)/top))}%"></div></td><td class="n muted">${top?Math.round(100*(fun[k]||0)/top):0}%</td></tr>`).join('');
+    const vmax=Math.max(1,...Object.values(views));
+    const vRows=Object.entries(views).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(VIEW[k]||k)}</td><td class="n">${fmt(n)}</td><td style="width:40%"><div class="bar" style="width:${Math.round(100*n/vmax)}%;background:#7cc4ff"></div></td></tr>`).join('');
+    const dRows=d.map(x=>`<tr><td>${new Date(x.day+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</td><td class="n">${fmt(x.visitors)}</td><td class="n">${fmt(sumO(x.opens))}</td><td class="n">${fmt(x.funnel.live)}</td><td class="n">${fmt(x.funnel.result)}</td><td class="n ${sumO(x.errors)?'bad':''}">${fmt(sumO(x.errors))}</td></tr>`).join('');
+    out.innerHTML=`<div class="kpis">
+      <div class="kpi"><b>${fmt(t.visitors)}</b><span class="small muted">joueurs aujourd'hui</span></div>
+      <div class="kpi"><b>${fmt(wk)}</b><span class="small muted">joueurs (cumul des jours) sur 7 j</span></div>
+      <div class="kpi"><b>${fmt(opens7)}</b><span class="small muted">ouvertures sur 7 j</span></div>
+      <div class="kpi"><b>${fmt(fun.result)}</b><span class="small muted">duels finis sur 7 j</span></div></div>
+      <h2>Où les gens s'arrêtent (7 jours)</h2><p class="small muted">Sur 100 ouvertures de l'app, combien vont jusqu'à chaque étape.</p>
+      <div class="card tw"><table>${funRows}</table></div>
+      <h2>Écrans les plus vus (7 jours)</h2><p class="small muted">Une fois par écran et par ouverture.</p>
+      <div class="card tw"><table>${vRows||'<tr><td class="muted">Rien encore.</td></tr>'}</table></div>
+      <h2>Appareils et langues (7 jours)</h2>
+      <div class="card small">📱 App iPhone ${fmt(plat.ios)} · 🤖 Android ${fmt(plat.android)} · 🏠 Écran d'accueil ${fmt(plat.pwa)} · 🌐 Navigateur ${fmt(plat.web)}<br>🇫🇷 ${fmt(lang.fr)} · 🇬🇧 ${fmt(lang.en)} · 🇪🇸 ${fmt(lang.es)} · autre ${fmt(lang.other)}</div>
+      <h2>Jour par jour</h2>
+      <div class="card tw"><table><tr><th>Jour</th><th class="n">Joueurs</th><th class="n">Ouvertures</th><th class="n">En direct</th><th class="n">Résultats</th><th class="n">Bugs</th></tr>${dRows}</table></div>`;
+  },
+  async errs(){
+    const b=cache.stats||(cache.stats=await api('/api/admin',{action:'overview',days:14}));
+    const kinds={};b.errs.forEach(e=>{const k=kinds[e.kind]||(kinds[e.kind]={...e,n:0,last:e.at});k.n++});
+    const list=Object.values(kinds).sort((a,b)=>b.last-a.last);
+    sum.textContent=list.length?`${b.errs.length} erreur(s) récente(s), ${list.length} sorte(s). Tu reçois un mail la première fois qu'une sorte d'erreur arrive (max 1 par jour et par sorte).`:'Aucun bug signalé. 🎉';
+    out.innerHTML=list.map(e=>`<div class="card"><div class="row"><b class="bad">${esc(e.m)}</b><span class="who">${e.n}× · ${when(e.last)}</span></div>
+      <div class="small muted">${esc(e.s||'?')} ligne ${e.l||'?'} · écran : ${esc(VIEW[e.v]||e.v||'?')} · ${esc(e.p||'')}</div><div class="small muted">${esc(e.ua||'')}</div>${e.k?`<pre>${esc(e.k)}</pre>`:''}</div>`).join('');
+  },
+  async reports(){
+    const b=cache.reports||(cache.reports=await api('/api/admin',{action:'reports'}));
+    sum.textContent=b.reports.length?`${b.reports.length} signalement(s) du chat, le plus récent en haut. Le joueur qui signale bloque aussi l'autre.`:'Aucun signalement. 👍';
+    out.innerHTML=b.reports.map(r=>`<div class="card"><div class="row"><b>${esc(r.by||'?')} → ${esc(r.about||'?')}</b><span class="who">${when(r.at)}</span></div>
+      <div class="small muted">Duel ${esc(r.code||'')} · signalé : ${esc(r.aboutPid||'invité')} · par : ${esc(r.byPid||'invité')}${r.reason?' · raison : '+esc(r.reason):''}</div>
+      <div class="chat">${(r.chat||[]).map(m=>`<div><span class="muted">${esc(m.who)} :</span> ${esc(m.t)}</div>`).join('')||'<span class="muted">(pas de messages)</span>'}</div></div>`).join('');
+  },
+  async players(){
+    const b=cache.players||(cache.players=await api('/api/admin',{action:'players'}));
+    sum.textContent=`${fmt(b.total)} profils, dont ${fmt(b.accounts)} comptes connectés et ${fmt(b.premium)} premium. ${fmt(b.coins)} 🪙 en tout.${b.partial?' (liste partielle)':''}`;
+    out.innerHTML=`<input id="q" placeholder="Chercher un nom, un email, un code ami…" style="width:100%;margin:6px 0">
+      <div class="card tw"><table id="pt"></table></div>`;
+    const via={apple:'Apple',google:'Google',email:'Email',guest:'Invité'};
+    const rows=q=>{q=q.trim().toLowerCase();const ps=b.players.filter(p=>!q||[p.name,p.email,p.id,p.city].some(x=>String(x||'').toLowerCase().includes(q)));
+      document.getElementById('pt').innerHTML=`<tr><th>Joueur</th><th class="n">🪙</th><th class="n">Elo</th><th class="n">V-N-D</th><th>Depuis</th></tr>`+ps.slice(0,300).map(p=>`<tr><td><b>${esc(p.name)}</b>${p.premium?' ⭐':''}<br><span class="small muted">${esc(p.email||via[p.via])} · ${esc(p.id)}${p.country?' · '+esc(p.country)+(p.city?' '+esc(p.city):''):''}</span></td><td class="n">${fmt(p.coins)}</td><td class="n">${p.elo}</td><td class="n">${p.w}-${p.d}-${p.l}</td><td class="small muted">${p.at?new Date(p.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</td></tr>`).join('')+(ps.length>300?`<tr><td colspan="5" class="muted">+ ${ps.length-300} autres, cherche pour affiner.</td></tr>`:'')};
+    const q=document.getElementById('q');q.oninput=()=>rows(q.value);rows('');
+  },
+  async codes(){
+    const b=cache.codes||(cache.codes=await api('/api/plan',{action:'admin'}));
+    const n=b.codes.filter(c=>c.used).length;
+    sum.textContent=n+' code(s) premium utilisé(s) sur '+b.codes.length+'. Chaque code donne 1 mois de premium.';
+    const card=c=>`<div class="card row"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
+      <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${when(c.used.at)}`:''}</div></div>`;
+    out.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2>Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'');
+  }
+};
+async function go(){
+  if(!key){sum.textContent='';f.hidden=false;tabs.hidden=true;return}
+  tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x.dataset.t===tab));
+  sum.textContent='Chargement…';out.innerHTML='';
+  try{await draw[tab]();try{sessionStorage.setItem('fld.admin',key)}catch(e){}f.hidden=true;tabs.hidden=false;if(location.hash)history.replaceState(null,'',location.pathname)}
+  catch(e){if(e.status===403||e.status===429){sum.textContent=e.message==='Wrong key.'?'Mauvaise clé.':e.message;key='';try{sessionStorage.removeItem('fld.admin')}catch(x){}f.hidden=false;tabs.hidden=true}else sum.textContent='Erreur : '+e.message}
+}
+tabs.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;tab=t.dataset.t;sessionStorage.setItem('fld.admintab',tab);go()};
 f.onsubmit=e=>{e.preventDefault();key=document.getElementById('k').value.trim();go()};
 go();
 </script>
