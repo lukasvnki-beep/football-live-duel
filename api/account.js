@@ -193,7 +193,7 @@ export default async function handler(req, res) {
     if (b.action === 'delete') { // really delete: profile, friends links, ranking, email and Google links
       const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
       const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-      cmds.push(['DEL', 'pl:' + id, 'fr:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
+      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'frq:' + id, 'inv:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
       await redis(cmds);

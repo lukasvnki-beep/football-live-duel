@@ -12,6 +12,25 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Accept|Accepter|Aceptar
+Decline|Refuser|Rechazar
+Friend request|Demande d’ami|Solicitud de amistad
++ Friend|+ Ami|+ Amigo
+✓ Friend|✓ Ami|✓ Amigo
+Invite a friend|Inviter un ami|Invitar a un amigo
+✓ Invited|✓ Invité|✓ Invitado
+Invite sent|Invitation envoyée|Invitación enviada
+Friend request sent|Demande d’ami envoyée|Solicitud de amistad enviada
+Already friends|Déjà amis|Ya sois amigos
+challenges you|te défie|te reta
+Sign in to add friends.|Connecte-toi pour ajouter des amis.|Inicia sesión para añadir amigos.
+You can only invite your friends.|Tu ne peux inviter que tes amis.|Solo puedes invitar a tus amigos.
+Only the player who made the duel can invite.|Seul le joueur qui a créé le duel peut inviter.|Solo quien creó el duelo puede invitar.
+Your friend already joined.|Ton ami a déjà rejoint.|Tu amigo ya se ha unido.
+This player has too many friend requests waiting.|Ce joueur a trop de demandes d’ami en attente.|Este jugador tiene demasiadas solicitudes pendientes.
+Invalid invite.|Invitation invalide.|Invitación no válida.
+Invalid request.|Demande invalide.|Solicitud no válida.
+Invalid duel.|Duel invalide.|Duelo no válido.
 Challenge|Défier|Retar
 My duels|Mes duels|Mis duelos
 Duels played|Duels joués|Duelos jugados
