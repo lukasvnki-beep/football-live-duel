@@ -20,6 +20,7 @@ import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
+import { notify } from './_push.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -124,7 +125,7 @@ function slotOf(d, token) {
 const isAccount = p => !!(p && (p.email || p.google || p.apple));
 const SIGNIN = { error: 'Sign in to play online.', signin: true };
 // What identifies a person whatever the profile id: email and Google account (hashed)
-const idKeys = p => p ? [p.email && 'em:' + hashTok(String(p.email).trim().toLowerCase()), p.google && 'g:' + hashTok(String(p.google))].filter(Boolean) : [];
+const idKeys = p => p ? [p.email && 'em:' + hashTok(String(p.email).trim().toLowerCase()), p.google && 'g:' + hashTok(String(p.google)), p.apple && 'ap:' + hashTok(String(p.apple))].filter(Boolean) : [];
 const mask = e => { const m = String(e || '').match(/^(.)[^@]*?(.)?@(.+)$/); return m ? m[1] + '•••' + (m[2] || '') + '@' + m[3] : ''; };
 // The seat already held by this account, if any
 const seatOf = (d, pid) => pid ? d.p.findIndex(p => p && p.pid === pid) : -1;
@@ -183,6 +184,8 @@ export default async function handler(req, res) {
         ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
         ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 1', tok: hashTok(token), pid: pl.id, ak: idKeys(pl.p) }), 'EX', String(TTL)],
         ...remember(pl.id, meta.code),
+        // For push notifications: "kick-off in 15 min" and goals of your players (api/push.js)
+        ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
       ]);
       await addGame(redis, pl.who, pl.p);
       const d = await load(meta.code);
@@ -345,6 +348,9 @@ export default async function handler(req, res) {
       if (tot.length !== 2) return res.status(400).json({ error: 'Invalid result.' });
       const [first] = await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now() }), 'EX', String(TTL), 'NX']]);
       const pids = [d.p[0].pid, d.p[1].pid];
+      // Full-time notification to both players (the one whose app is closed finds out this way)
+      if (first) await Promise.all([0, 1].map(s => notify(redis, [pids[s]], tot[s] > tot[1 - s] ? 'won' : tot[s] < tot[1 - s] ? 'lost' : 'draw',
+        { a: tot[s], b: tot[1 - s], c: d.p[1 - s].name || '' }, { h: '#duel-' + code }))).catch(() => {});
       if (first && pids[0] && pids[1] && pids[0] !== pids[1]) {
         const [a, c] = await redis([['MGET', 'pl:' + pids[0], 'pl:' + pids[1]]]).then(([v]) => v);
         const profs = [a, c].map(x => x && JSON.parse(x));
@@ -367,6 +373,20 @@ export default async function handler(req, res) {
         cmds.push(['SADD', 'fr:' + pids[0], pids[1]], ['SADD', 'fr:' + pids[1], pids[0]]);
         await redis(cmds);
       }
+    } else if (b.action === 'lead') {
+      // A phone saw the leader change in a 2-player duel: tell the new leader (push), at most every 8 minutes per duel.
+      // Small leads (under 5 pts) don't count, so passes early in the match don't send a flood.
+      if (d.max > 2 || !d.p.every(p => p && p.ready)) return res.status(200).json({ ok: true });
+      const tot = (Array.isArray(b.tot) ? b.tot : []).slice(0, 2).map(v => Math.round(Number(v) || 0));
+      if (tot.length !== 2 || Math.abs(tot[0] - tot[1]) < 5) return res.status(200).json({ ok: true });
+      const s = tot[0] > tot[1] ? 0 : 1;
+      const [lv, fin] = await redis([['MGET', k + ':lead', k + ':final']]).then(r => r[0]);
+      const L = lv ? JSON.parse(lv) : { s: -1, at: 0 };
+      if (fin || L.s === s) return res.status(200).json({ ok: true });
+      const quiet = Date.now() - (L.at || 0) < 8 * 60e3;
+      await redis([['SET', k + ':lead', JSON.stringify({ s, at: quiet ? L.at : Date.now() }), 'EX', String(TTL)]]);
+      if (!quiet) await notify(redis, [d.p[s].pid], 'lead', { a: tot[s], b: tot[1 - s], c: d.p[1 - s].name || '' }, { h: '#duel-' + code }).catch(() => {});
+      return res.status(200).json({ ok: true });
     } else if (b.action === 'start') {
       // First phone to open the live match records the starting point; the other phone reuses it.
       if (!d.p.every(p => p && p.ready)) return res.status(409).json({ error: 'Everyone must lock their picks first.' });

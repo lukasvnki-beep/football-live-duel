@@ -6,6 +6,22 @@
     "url": "https://football-live-duel.vercel.app",
     "errorPath": "index.html"
   },
-  "ios": { "contentInset": "never", "backgroundColor": "#08111e" },
-  "android": { "backgroundColor": "#08111e" }
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#08111e",
+    "allowsLinkPreview": false
+  },
+  "android": { "backgroundColor": "#08111e" },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "launchAutoHide": true,
+      "launchFadeOutDuration": 250,
+      "backgroundColor": "#08111e",
+      "showSpinner": false
+    },
+    "PushNotifications": {
+      "presentationOptions": []
+    }
+  }
 }
