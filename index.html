@@ -642,6 +642,7 @@ html.native input,html.native textarea{font-size:16px}
 <script src="/native.js"></script>
 <script src="/settings.js"></script>
 <script src="/premium.js"></script>
+<script src="/avatar.js"></script>
 <script>
 (function(){
 // ================= Shared registry =================
@@ -893,6 +894,7 @@ function openMore(){
     <div class="morecard">${on?`<div><b data-noi18n>${esc(nm||acc.email||'')}</b><small data-noi18n>${esc(acc.email||'')}</small><small>Signed in</small></div><button class="btn ghost" data-go="profile">Profile</button>`
       :`<div><b>Profile</b><small>Sign in to keep your stats, friends, ranking and badges, on every phone.</small></div><button class="btn" id="moresign">Sign in</button>`}</div>
     <div class="moregrid">
+      <button id="morelock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg>Avatar & shop</button>
       ${it('friends','<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M15 14.5c2.5 0 4.5 1.5 5.5 4.5"/>','Friends')}
       ${it('ranking','<path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5v8M2 21h20"/>','Ranking')}
       ${it('duels','<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 3 3 2-2"/>','My duels')}
@@ -904,6 +906,7 @@ function openMore(){
   sh.querySelector('[data-close]').onclick=closeMore;
   sh.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{closeMore();go(b.dataset.go)});
   const si=document.getElementById('moresign');if(si)si.onclick=()=>{closeMore();needAccount(()=>render())};
+  document.getElementById('morelock').onclick=()=>{closeMore();if(window.FLDAvatar)FLDAvatar.open()};
 }
 document.getElementById('menubtn').onclick=openMore;
 // Friends, Ranking and Profile need an account
@@ -1383,7 +1386,7 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
         :x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`
         :me&&!E.final?`<button class="tradebtn" data-swap="${L}:${k}" ${ok&&!swapUsed(L)?'':'disabled'}>${swapUsed(L)?'Trade used':'Trade'}</button>`:''}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
-  const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><small>${esc(pname(i))}</small><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
+  const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
 }
 function pbar(){
@@ -2071,7 +2074,7 @@ function gotChat(list){
   if(S.chatOpen)return;
   o.unread=(o.unread||0)+fresh.length;
   const m=fresh[fresh.length-1],who=pname(m.s);
-  sfx('msg');if(m.e)burst(m.t,who);else toast(`💬 ${who}: ${m.t.slice(0,60)}`);
+  sfx('msg');if(m.em&&window.FLDAvatar&&S.view==='live'&&FLDAvatar.incoming(m)){}else if(m.e)burst(m.t,who);else toast(`💬 ${who}: ${m.t.slice(0,60)}`);
 }
 // Full-screen moments: goals, power-ups, Final 10'
 function fx(kind,o){o=o||{};if(S.view!=='live')return;
@@ -2081,7 +2084,10 @@ function fx(kind,o){o=o||{};if(S.view!=='live')return;
     for(let n=0;n<26;n++){const c=document.createElement('i');c.className='conf';c.style.left=(Math.random()*100)+'%';c.style.background=['var(--accent)','var(--gold)','#fff','#6fb6ff'][n%4];c.style.animationDelay=(Math.random()*.35)+'s';c.style.setProperty('--dx',(Math.random()*120-60)+'px');d.appendChild(c)}}
   else if(kind==='power'){sfx('power');const P=POWER[o.type];big.textContent=P.icon;sub.textContent=`${pname(o.owner)} · ${P.label}${o.target&&PL[o.target]?' on '+PL[o.target].name:''}`}
   else if(kind==='f10'){sfx('whistle');big.textContent='🔥 FINAL 10′';sub.textContent='Every point ×2 · power-ups locked'}
-  d.prepend(big);d.appendChild(sub);document.body.appendChild(d);setTimeout(()=>d.remove(),kind==='goal'?2400:1800);
+  d.prepend(big);
+  // The side that scored: its avatar plays its celebration (Dec 5)
+  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const a=FLDAvatar.goalAv(o.side,o.side===SIDES()[0]);if(a)d.appendChild(a)}
+  d.appendChild(sub);document.body.appendChild(d);setTimeout(()=>d.remove(),kind==='goal'?2400:1800);
   if(kind==='goal'||kind==='f10'){const a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
 }
 function burst(emoji,who){const d=document.createElement('div');d.className='burst';d.textContent=emoji;const l=document.createElement('span');l.textContent=who;d.appendChild(l);document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}
@@ -2692,6 +2698,11 @@ function viewResult(){
   const w=tot[0]>tot[1]?0:tot[1]>tot[0]?1:-1;
   if(S.resSndFor!==E){S.resSndFor=E;const me=S.mode==='online'&&S.online?S.online.slot:0;sfx(w<0?'draw':(w===me||S.mode==='friend')?'win':'lose')}
   const sc=[0,1].map(i=>sideScore(i,t,a));
+  // Avatars next to the final score, and the coins this online duel paid (Dec 5)
+  const AV=window.FLDAvatar&&(S.mode==='online'||S.mode==='cpu')?FLDAvatar:null,mySide=S.mode==='online'&&S.online?S.online.slot:0;
+  const av=i=>{const l=AV&&AV.lookOfSide(i);return l?`<span style="line-height:0">${AV.svg(l,{size:48,face:i===0?1:-1,num:false})}</span>`:''};
+  const coins=AV&&S.mode==='online'&&signedIn()&&E.final?AV.duelPay(tot[mySide],tot[1-mySide]):0;
+  if(coins&&S.coinsFor!==E){S.coinsFor=E;setTimeout(()=>AV.refresh(),4000)}
   const lines=i=>sc[i].rows.map((g,n)=>{const p=PL[g.id];const first=sc[i].rows.findIndex(r=>r.id===g.id)===n;const adj=first?sc[i].adjOf(g.id):0;
     let why;if(!g.startKeys&&!g.endKeys){why=E.why(g.id);if(adj)why.push(`power-ups ${sign(adj)}`)}else why=[];
     if(g.how==='sub')why.unshift(`came on ${g.fromLbl}`);if(g.how==='swap')why.unshift(`swapped in at ${g.fromLbl}`);
@@ -2706,8 +2717,9 @@ function viewResult(){
       <div class="trophy" aria-hidden="true">${w===-1?'🤝':'🏆'}</div>
       <div class="eyebrow" style="color:var(--gold)">Full time · ${esc(TEAMS[f.home].short)} ${t.hs}–${t.as} ${esc(TEAMS[f.away].short)}</div>
       <h2>${w===-1?'It\'s a draw':(pname(w)==='You'||(S.online&&S.online.slot===w))?'You win':esc(pname(w))+' wins'}</h2>
-      <div class="final num">${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</div>
+      <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
+      ${coins?`<div class="coinpill" style="margin:8px auto 0;cursor:default">🪙 <span data-noi18n>+${coins}</span></div>`:''}
     </div>
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
       :S.dares[w]&&S.dareOk[w]?`<div class="dare-res"><span class="eyebrow" style="color:var(--gold)">🔓 Forfeit unlocked</span><b>${esc(pname(1-w))} must:</b><q>${esc(S.dares[w])}</q><span class="small muted">Chosen by ${esc(pname(w))}</span></div>`
@@ -2910,7 +2922,7 @@ function reactToFeed(){
   const me=S.mode==='online'&&S.online?S.online.slot:0;let added=false;
   [...E.shown(),...S.pwFeed].forEach(e=>{const k=evKey(e)+'|'+(e.ptype||'')+(e.owner??'');if(seen.has(k))return;seen.add(k);added=true;if(first)return;
     if(e.type==='goal'){const x2=!e.spread&&matchMin(e)>=F10?2:1,v=sideEvPts(me,e)*x2,oi=ALL().filter(j=>j!==me).find(j=>sideEvPts(j,e)>0),o=oi!=null?sideEvPts(oi,e)*x2:0;goalSound();buzz(v>0?[80,60,160]:o>0?[40]:[30]);
-      fx('goal',{text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${pname(me)==='You'?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
+      fx('goal',{side:(S.mode==='online'||S.mode==='cpu')&&!multi()?(v>0?me:o>0?oi:null):null,text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${pname(me)==='You'?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
     else if(e.type==='power'&&e.owner!==me&&S.mode==='online'){buzz([60,40,60]);fx('power',{type:e.ptype,owner:e.owner,target:e.player})}});
   if(added&&E.kind==='real'&&!E.replay)store.set(fk,[...seen].slice(-400));
 }
@@ -3182,6 +3194,7 @@ function viewProfile(){
   const h=S.history;const c={W:0,D:0,L:0};h.forEach(x=>c[x.out]++);
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">Profile</div><h2 style="font-size:2.4rem;text-transform:uppercase">${esc(S.names[0]||'You')}<span id="pm-badge"></span></h2></div>
+    <div id="avcard"></div>
     ${accountHtml()}
     <div class="record"><div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div></div>
     <div id="league">${leagueHtml('card')}</div>
@@ -3192,7 +3205,7 @@ function viewProfile(){
     <a class="linkbtn" href="/privacy.html">Privacy policy</a>
     <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;
-  bindLeague();bindAccount();if(window.FLDPremium)FLDPremium.card();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
+  bindLeague();bindAccount();if(window.FLDPremium)FLDPremium.card();if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
   document.getElementById('rename').onclick=async()=>{const me=store.get('fld.me',null);const n=(prompt('Your player name',S.names[0])||'').trim().slice(0,14);if(!n)return;
     S.names[0]=n;const nm=store.get('fld.names',['You','Friend']);nm[0]=n;store.set('fld.names',nm);
     if(me){try{await leagueFetch({body:{action:'rename',id:me.id,token:me.token,name:n}});S.league=null}catch(e){toast(e.message)}}viewProfile()};
@@ -3232,6 +3245,8 @@ setTimeout(hideSplash,900);
 (()=>{let el=null;const up=()=>{if(navigator.onLine){if(el){el.remove();el=null}}else if(!el){el=document.createElement('div');el.className='offline';el.setAttribute('role','status');el.textContent='No connection';document.body.appendChild(el)}};
   addEventListener('online',()=>{up();if(S.view==='live'&&S.online)syncOnce()});addEventListener('offline',up);up()})();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});
+// For avatar.js (emotes, looks on the duel screen)
+window.FLDApp={S,pname,onlinePost,toast,buzz,sfx,needAccount};
 })();
 
 </script>

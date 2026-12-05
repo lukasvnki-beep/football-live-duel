@@ -12,6 +12,115 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Avatar & shop|Avatar & boutique|Avatar y tienda
+Locker|Vestiaire|Vestuario
+Face|Visage|Cara
+Kit|Maillot|Camiseta
+Frames|Cadres|Marcos
+Badges|Badges|Insignias
+Celebrations|Célébrations|Celebraciones
+Emotes|Emotes|Emotes
+Coins|Pièces|Monedas
+Skin|Peau|Piel
+Hair|Cheveux|Pelo
+Hair colour|Couleur des cheveux|Color de pelo
+Extras|Accessoires|Accesorios
+Main colour|Couleur principale|Color principal
+Second colour|Deuxième couleur|Segundo color
+Number|Numéro|Número
+Buy|Acheter|Comprar
+History|Historique|Historial
+Not enough coins yet.|Pas encore assez de pièces.|Aún no tienes suficientes monedas.
+welcome coins|pièces de bienvenue|monedas de bienvenida
+per online duel|par duel en ligne|por duelo en línea
+for a win|pour une victoire|por una victoria
+daily bonus|bonus du jour|bono diario
+Every online duel|Chaque duel en ligne|Cada duelo en línea
+Win bonus|Bonus victoire|Bono por victoria
+Draw bonus|Bonus nul|Bono por empate
+Daily bonus|Bonus du jour|Bono diario
+Buy coins|Acheter des pièces|Comprar monedas
+Coins bought|Pièces achetées|Monedas compradas
+Welcome gift|Cadeau de bienvenue|Regalo de bienvenida
+Test coins|Pièces de test|Monedas de prueba
+Celebrate|Célébrer|Celebrar
+More emotes|Plus d’emotes|Más emotes
+Opponent|Adversaire|Rival
+Shop|Boutique|Tienda
+Plain|Uni|Lisa
+Stripes|Rayures|Rayas
+Hoops|Cerceaux|Aros
+Halves|Moitiés|Mitades
+Sash|Écharpe|Banda
+Pinstripes|Fines rayures|Rayas finas
+Chevron|Chevron|Chevrón
+Fade|Dégradé|Degradado
+Camo|Camouflage|Camuflaje
+Neon|Néon|Neón
+Lava|Lave|Lava
+Ice|Glace|Hielo
+Gold|Or|Oro
+Galaxy|Galaxie|Galaxia
+Short|Court|Corto
+Buzz cut|Rasé|Rapado
+Curly|Bouclés|Rizado
+Bald|Chauve|Calvo
+Long|Longs|Largo
+Afro|Afro|Afro
+Mohawk|Crête|Cresta
+Bun|Chignon|Moño
+Spiky|Hérissés|De punta
+Braids|Tresses|Trenzas
+Black|Noir|Negro
+Brown|Brun|Castaño
+Blonde|Blond|Rubio
+Ginger|Roux|Pelirrojo
+Grey|Gris|Gris
+Platinum|Platine|Platino
+Pink|Rose|Rosa
+Blue|Bleu|Azul
+Green|Vert|Verde
+Nothing|Rien|Nada
+Headband|Bandeau|Cinta
+Earring|Boucle d’oreille|Pendiente
+Shades|Lunettes de soleil|Gafas de sol
+Gold chain|Chaîne en or|Cadena de oro
+Crown|Couronne|Corona
+No frame|Sans cadre|Sin marco
+Silver|Argent|Plata
+Fire|Feu|Fuego
+Diamond|Diamant|Diamante
+Rookie|Débutant|Novato
+Playmaker|Meneur de jeu|Organizador
+Clutch|Décisif|Decisivo
+Tactician|Tacticien|Táctico
+Maestro|Maestro|Maestro
+Legend|Légende|Leyenda
+Fist pump|Poing levé|Puño en alto
+Shush|Chut|Silencio
+Knee slide|Glissade à genoux|Rodillazo
+Robot|Robot|Robot
+Backflip|Salto arrière|Mortal atrás
+Fireworks|Feu d’artifice|Fuegos artificiales
+Lightning|Éclair|Rayo
+Hi|Salut|Hola
+On fire|En feu|En llamas
+Cool|Cool|Guay
+Ice cold|Glacial|Frío como el hielo
+Shh|Chut|Shh
+Boring|Ennuyeux|Aburrido
+Tears|Larmes|Lágrimas
+Called it|Je l’avais dit|Lo dije
+Brick wall|Mur|Muro
+Popcorn|Pop-corn|Palomitas
+Clown|Clown|Payaso
+King|Roi|Rey
+GOAT|GOAT|GOAT
+Sign in to use the shop.|Connecte-toi pour utiliser la boutique.|Inicia sesión para usar la tienda.
+Come back tomorrow for your next bonus.|Reviens demain pour ton prochain bonus.|Vuelve mañana para tu próximo bono.
+Get this emote in the shop first.|Achète d’abord cette emote dans la boutique.|Consigue primero este emote en la tienda.
+Buying coins is coming soon.|L’achat de pièces arrive bientôt.|La compra de monedas llega pronto.
+This item is not for sale.|Cet objet n’est pas en vente.|Este objeto no está a la venta.
 Accept|Accepter|Aceptar
 Decline|Refuser|Rechazar
 Friend request|Demande d’ami|Solicitud de amistad
