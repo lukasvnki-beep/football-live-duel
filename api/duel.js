@@ -16,6 +16,7 @@
 // cleared data), signing in with the same account gives them their own seat back ('rejoin'),
 // and nobody else can take it.
 
+import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
@@ -102,7 +103,7 @@ async function profileId(pid, ptok) {
   if (!/^[a-z0-9]{8}$/.test(String(pid || '')) || !ptok) return null;
   const [v] = await redis([['GET', 'pl:' + pid]]);
   if (!v) return null; const p = JSON.parse(v);
-  return (p.tok === hashTok(ptok) || (p.toks || []).includes(hashTok(ptok))) ? pid : null;
+  return (await tokValid(redis, pid, p, ptok)) ? pid : null;
 }
 
 // Who is playing, for the free plan limit: the profile (with premium flag), or the network address without one

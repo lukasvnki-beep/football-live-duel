@@ -4,6 +4,7 @@
 //   fr:<id>      set of friend ids
 //   lb:wins      sorted set: wins per player
 //   lb:elo       sorted set: Elo rating per player (global top list, online 1v1 duels between accounts)
+import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -32,7 +33,7 @@ async function auth(id, token) {
   if (!okId(id) || !token) return null;
   const [v] = await redis([['GET', 'pl:' + id]]);
   if (!v) return null; const p = JSON.parse(v);
-  return (p.tok === hashTok(token) || (p.toks || []).includes(hashTok(token))) ? p : null;
+  return (await tokValid(redis, id, p, token)) ? p : null;
 }
 
 export default async function handler(req, res) {
