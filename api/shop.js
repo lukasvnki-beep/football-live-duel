@@ -6,9 +6,13 @@
 // POST {action:'redeem', id, token, code}  -> one-time coin code (100,000 coins)
 // POST {action:'test', id, token}           -> +1000 coins, testers only (like premium testing)
 // POST {action:'iap', id, token, product, jws} -> coins bought with Apple in-app purchase. OFF until APPLE_IAP=on in Vercel.
+// POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
+// POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
+// POST {action:'cpuxp', id, token}          -> a finished real-match duel against the computer: a little pass XP (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
+import { passState, claimAll, cpuXp, refState, addXp, XP } from './_season.js';
 import { addCoins, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, COIN_CODES, COIN_CODE_N, coinCodeHash } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -68,6 +72,13 @@ export default async function handler(req, res) {
     const me = v ? JSON.parse(v) : null;
     if (!me || !(await tokValid(redis, id, me, b.token)) || !isAccount(me)) return res.status(401).json({ error: 'Sign in to use the shop.', signin: true });
 
+    if (b.action === 'pass' || b.action === 'claim' || b.action === 'cpuxp') {
+      const out = {};
+      if (b.action === 'claim') out.got = await claimAll(redis, id, me);
+      if (b.action === 'cpuxp') out.xp = await cpuXp(redis, id);
+      const [pass, ref, bal] = await Promise.all([passState(redis, id, me), refState(redis, id), redis([['GET', 'coins:' + id]])]);
+      return res.status(200).json({ ...out, pass, ref, coins: Number(bal[0]) || 0 });
+    }
     if (b.action === 'buy') {
       const it = item(String(b.item || ''));
       if (!it || it.price <= 0) return res.status(400).json({ error: 'This item is not for sale.' });
@@ -80,6 +91,7 @@ export default async function handler(req, res) {
       const [ok] = await redis([['SET', 'cd:' + id + ':' + parisDay(), '1', 'EX', String(2 * 86400), 'NX']]);
       if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next bonus.' });
       await addCoins(redis, id, PAY.daily, 'daily');
+      await addXp(redis, id, XP.daily);
     } else if (b.action === 'redeem') {
       const h = coinCodeHash(b.code, t => crypto.createHash('sha256').update(String(t)).digest('hex'));
       if (!COIN_CODES[h]) return res.status(400).json({ error: 'This code does not exist.' });

@@ -2,6 +2,7 @@
 //   POST {action:'register', id, token, dev, lang}   this phone (signed in) wants notifications; dev = APNs device token
 //   POST {action:'unregister', id, token, dev}       sign out / notifications turned off on this phone
 //   POST {action:'prefs', id, token, off, daily}     on/off for this account, and the daily "big games" message
+//   POST {action:'follow', id, token, fx, ko, title, on}  lineup alert for one match (fx = API-Football fixture id)
 //   GET  ?job=tick&key=<PUSH_CRON_KEY>               called every minute by a free timer (cron-job.org), see README
 // The tick sends: "kick-off in 15 min" for online duels, goals and assists of your players (from API-Football),
 // and once a day at 10:00 Paris time "big games today" (same big-match rule as the app's match list).
@@ -13,6 +14,9 @@
 //   pall            set of profile ids with at least one phone (for the daily message)
 //   pq:ko           sorted set: online duel code -> kickoff time (ms), added in api/duel.js
 //   pn:<...>        "already sent" marks so nothing is sent twice
+//   pq:lu           sorted set: fixture id -> kickoff (ms), matches someone wants a lineup alert for
+//   lf:<fx>         set of profile ids that want the lineup alert for this fixture; lft:<fx> = "Home – Away"
+//   lfm:<pid>       set of fixture ids this account follows (so the app shows the bell on any phone)
 import crypto from 'node:crypto';
 import { tokValid } from './_tok.js';
 import { notify, pushOn } from './_push.js';
@@ -113,6 +117,30 @@ async function liveGoals(now, log) {
   }
 }
 
+// Lineup alert: when both official starting XIs are out for a followed match (usually about 1 h before kickoff).
+// Each match is checked at most every 4 minutes, from 90 min before kickoff to 15 min after.
+async function lineupAlerts(now, log) {
+  if (!API_KEY) return;
+  const fxs = await redis([['ZRANGEBYSCORE', 'pq:lu', String(now - 15 * 60e3), String(now + 90 * 60e3), 'WITHSCORES']]).then(r => r[0] || []);
+  for (let i = 0; i < fxs.length && i < 40; i += 2) {
+    const fx = fxs[i], ko = Number(fxs[i + 1]);
+    const [chk] = await redis([['SET', 'pn:luc:' + fx, '1', 'EX', '230', 'NX']]);
+    if (!chk) continue;
+    let r; try { r = await football('fixtures/lineups', { fixture: String(fx) }); } catch (e) { continue; }
+    log.lineupChecks++;
+    if (r.length < 2 || !r.every(t => (t.startXI || []).length >= 11)) continue;
+    const [first] = await redis([['SET', 'pn:lu:' + fx, '1', 'EX', '86400', 'NX']]);
+    await redis([['ZREM', 'pq:lu', fx]]);
+    if (!first) continue;
+    const [pids, title] = await redis([['SMEMBERS', 'lf:' + fx], ['GET', 'lft:' + fx]]);
+    const opens = ko - 45 * 60e3, mins = Math.ceil((opens - Date.now()) / 60e3);
+    const a = title || (r[0].team.name + ' – ' + r[1].team.name);
+    for (let j = 0; j < (pids || []).length; j += 50) {
+      log.lineup += await notify(redis, pids.slice(j, j + 50), mins > 1 ? 'lineupsoon' : 'lineup', { a, b: mins }, { h: '#home' });
+    }
+  }
+}
+
 async function dailyBigGames(log) {
   if (parisHour() < 10 || !API_KEY) return;
   const day = parisDay();
@@ -149,8 +177,9 @@ export default async function handler(req, res) {
       // Tournaments move on and duel-of-the-day prizes are given even before notifications are set up
       await competeTick(redis).catch(() => {});
       if (!pushOn()) return res.status(200).json({ ok: true, off: 'APNs keys are not set yet.' });
-      const now = Date.now(), log = { soon: 0, goal: 0, assist: 0, daily: 0, fixtures: 0 };
-      await redis([['ZREMRANGEBYSCORE', 'pq:ko', '0', String(now - 4 * 3600e3)]]);
+      const now = Date.now(), log = { soon: 0, goal: 0, assist: 0, daily: 0, fixtures: 0, lineup: 0, lineupChecks: 0 };
+      await redis([['ZREMRANGEBYSCORE', 'pq:ko', '0', String(now - 4 * 3600e3)], ['ZREMRANGEBYSCORE', 'pq:lu', '0', String(now - 15 * 60e3)]]);
+      await lineupAlerts(now, log).catch(e => { log.err4 = String(e.message || e); });
       await kickoffSoon(now, log).catch(e => { log.err1 = String(e.message || e); });
       await liveGoals(now, log).catch(e => { log.err2 = String(e.message || e); });
       await dailyBigGames(log).catch(e => { log.err3 = String(e.message || e); });
@@ -192,6 +221,22 @@ export default async function handler(req, res) {
       const pr = { off: !!b.off, daily: b.daily !== false };
       await redis([['SET', 'pp:' + id, JSON.stringify(pr)]]);
       return res.status(200).json({ ok: true, ...pr });
+    }
+    if (b.action === 'follow') {
+      // Lineup alert for one match: on/off. Kept until 3 h after kickoff.
+      const fx = String(b.fx || ''), ko = Number(b.ko);
+      if (!/^\d{1,10}$/.test(fx) || !Number.isFinite(ko) || ko < Date.now() - 3600e3 || ko > Date.now() + 15 * 86400e3) return res.status(400).json({ error: 'Invalid match.' });
+      const ttl = String(Math.max(3600, Math.round((ko - Date.now()) / 1000) + 3 * 3600));
+      const title = String(b.title || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 60);
+      if (b.on === false) await redis([['SREM', 'lf:' + fx, id], ['SREM', 'lfm:' + id, fx]]);
+      else await redis([['SADD', 'lf:' + fx, id], ['EXPIRE', 'lf:' + fx, ttl], ['ZADD', 'pq:lu', String(ko), fx], ...(title ? [['SET', 'lft:' + fx, title, 'EX', ttl]] : []),
+        ['SADD', 'lfm:' + id, fx], ['EXPIRE', 'lfm:' + id, String(15 * 86400)]]);
+      const [mine] = await redis([['SMEMBERS', 'lfm:' + id]]);
+      return res.status(200).json({ ok: true, follows: mine || [], on: pushOn() });
+    }
+    if (b.action === 'follows') {
+      const [mine] = await redis([['SMEMBERS', 'lfm:' + id]]);
+      return res.status(200).json({ follows: mine || [], on: pushOn() });
     }
     if (b.action === 'getprefs') {
       const [v] = await redis([['GET', 'pp:' + id]]);

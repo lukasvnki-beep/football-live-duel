@@ -24,6 +24,7 @@ import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify } from './_push.js';
 import { afterDuel } from './_compete.js';
+import { addXp, XP, payRef } from './_season.js';
 import { addCoins, PAY, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -472,6 +473,8 @@ export default async function handler(req, res) {
         await afterDuel(redis, d.meta, pids, tot, profs).catch(() => {});
         // Coins (Dec 5): every finished duel pays, a win or a draw pays a bit more (accounts only)
         await Promise.all([0, 1].map(i => profs[i] && addCoins(redis, pids[i], PAY.finish + (tot[i] > tot[1 - i] ? PAY.win : tot[i] === tot[1 - i] ? PAY.draw : 0), 'duel:' + code))).catch(() => {});
+        // Season pass XP, and the referral reward when an invited friend finishes a first online duel (api/_season.js)
+        await Promise.all([0, 1].map(async i => { if (!profs[i]) return; await addXp(redis, pids[i], XP.finish + (tot[i] > tot[1 - i] ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0)); await payRef(redis, pids[i], profs[i].name); })).catch(() => {});
       }
     } else if (b.action === 'lead') {
       // A phone saw the leader change in a 2-player duel: tell the new leader (push), at most every 8 minutes per duel.

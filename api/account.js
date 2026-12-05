@@ -14,6 +14,7 @@
 // in Google Cloud, bundle id app.footballliveduel). Until email is set up, preview deployments show the code on screen.
 import { locKeys } from './_compete.js';
 import { tokValid } from './_tok.js';
+import { bindRef, seasonKeysToDelete } from './_season.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -127,14 +128,14 @@ async function signIn({ email, gsub, asub, name }, b) {
   const found = (await redis([['MGET', ...keys]]))[0].find(Boolean);
   const gid = okId(b.id) ? String(b.id) : null, guest = gid ? await auth(gid, b.token) : null;
   const local = cleanData(b.data);
-  let id, p, token = crypto.randomBytes(18).toString('hex'), merged = false;
+  let id, p, token = crypto.randomBytes(18).toString('hex'), merged = false, isNew = false;
   if (found && (p = await getProfile(found))) {
     id = found;
     if (guest && gid !== id && !guest.email && !guest.google && !guest.apple) { await mergeInto(id, p, gid, guest); merged = true; }
   } else if (guest && !guest.email && !guest.google && !guest.apple) {
-    id = gid; p = guest; // first sign-in on this phone: the local profile becomes the account
+    id = gid; p = guest; isNew = true; // first sign-in on this phone: the local profile becomes the account
   } else {
-    id = newId(); p = { name: local.name || clean(name, 14) || 'Player', w: 0, d: 0, l: 0, streak: 0, best: 0, pts: 0, games: 0, at: Date.now() };
+    isNew = true; id = newId(); p = { name: local.name || clean(name, 14) || 'Player', w: 0, d: 0, l: 0, streak: 0, best: 0, pts: 0, games: 0, at: Date.now() };
   }
   if (email && !p.email) p.email = email;
   if (gsub) p.google = gsub;
@@ -148,7 +149,9 @@ async function signIn({ email, gsub, asub, name }, b) {
   if (p.google) cmds.push(['SET', 'acct:g:' + p.google, id]);
   if (p.apple) cmds.push(['SET', 'acct:ap:' + p.apple, id]);
   await redis(cmds);
-  return { id, token, email: p.email || '', google: !!p.google, apple: !!p.apple, merged, me: pub(id, p), data: p.data };
+  // Invited with a friend's link (#ref-<id>): remember who, so both get coins after this account's first online duel
+  const refBy = isNew && b.ref ? await bindRef(redis, id, String(b.ref)).catch(() => null) : null;
+  return { id, token, email: p.email || '', google: !!p.google, apple: !!p.apple, merged, me: pub(id, p), data: p.data, ...(refBy != null ? { refBy } : {}) };
 }
 
 export default async function handler(req, res) {
@@ -248,6 +251,7 @@ export default async function handler(req, res) {
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
       if (me.apple) cmds.push(['DEL', 'acct:ap:' + me.apple]);
       cmds.push(['DEL', 'pt:' + id, 'pp:' + id], ['SREM', 'pall', id]);
+      cmds.push(['DEL', ...seasonKeysToDelete(id)]);
       await redis(cmds);
       return res.status(200).json({ ok: true });
     }

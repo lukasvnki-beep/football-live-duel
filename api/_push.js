@@ -34,6 +34,9 @@ const T = {
   tourready: { en: ['🏟 {a} ready', 'You play {b} on {c}. Tap to draft.'], fr: ['🏟 {a} prêt', 'Tu joues contre {b} sur {c}. Touche pour drafter.'], es: ['🏟 {a} listo', 'Juegas contra {b} en {c}. Toca para elegir.'] },
   tourwin: { en: ['🏆 You won {a}!', 'Champion! {c} coins and a trophy for your profile.'], fr: ['🏆 Tu gagnes {a} !', 'Champion ! {c} pièces et un trophée pour ton profil.'], es: ['🏆 ¡Ganas {a}!', '¡Campeón! {c} monedas y un trofeo para tu perfil.'] },
   tourinv: { en: ['🏟 {a} invites you to a tournament', '{b}: 8 players, knockout, this weekend.'], fr: ['🏟 {a} t\'invite à un tournoi', '{b} : 8 joueurs, élimination directe, ce week-end.'], es: ['🏟 {a} te invita a un torneo', '{b}: 8 jugadores, eliminatoria, este fin de semana.'] },
+  lineup: { en: ['📋 Starting XIs are out', '{a}. Duel open: pick your players!'], fr: ['📋 Compos officielles', '{a}. Le duel est ouvert : choisis tes joueurs !'], es: ['📋 Alineaciones oficiales', '{a}. Duelo abierto: ¡elige a tus jugadores!'] },
+  lineupsoon: { en: ['📋 Starting XIs are out', '{a}. The duel opens in {b} min.'], fr: ['📋 Compos officielles', '{a}. Le duel ouvre dans {b} min.'], es: ['📋 Alineaciones oficiales', '{a}. El duelo abre en {b} min.'] },
+  refok:  { en: ['🎁 +{b} coins', '{a} played their first duel. Thanks for the invite!'], fr: ['🎁 +{b} pièces', '{a} a joué son premier duel. Merci pour l\'invitation !'], es: ['🎁 +{b} monedas', '{a} jugó su primer duelo. ¡Gracias por invitar!'] },
   more:   { en: [' and {n} more'], fr: [' et {n} autres'], es: [' y {n} más'] },
 };
 export function text(kind, lang, v = {}) {

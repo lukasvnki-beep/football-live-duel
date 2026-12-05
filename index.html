@@ -666,6 +666,7 @@ html.native input,html.native textarea{font-size:16px}
 <script src="/settings.js"></script>
 <script src="/premium.js"></script>
 <script src="/avatar.js"></script>
+<script src="/season.js"></script>
 <script>
 (function(){
 // ================= Shared registry =================
@@ -918,6 +919,8 @@ function openMore(){
       :`<div><b>Profile</b><small>Sign in to keep your stats, friends, ranking and badges, on every phone.</small></div><button class="btn" id="moresign">Sign in</button>`}</div>
     <div class="moregrid">
       <button id="morelock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg>Avatar & shop</button>
+      <button id="morepass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/></svg>Season pass</button>
+      <button id="moreref"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7c-2-4-6-4-6-1.5S10 7 12 7c2 0 6 1 6-1.5S14 3 12 7"/></svg>Invite friends</button>
       ${it('friends','<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M15 14.5c2.5 0 4.5 1.5 5.5 4.5"/>','Friends')}
       ${it('ranking','<path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5v8M2 21h20"/>','Ranking')}
       ${it('tours','<path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/>','Tournaments')}
@@ -931,6 +934,8 @@ function openMore(){
   sh.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{closeMore();go(b.dataset.go)});
   const si=document.getElementById('moresign');if(si)si.onclick=()=>{closeMore();needAccount(()=>render())};
   document.getElementById('morelock').onclick=()=>{closeMore();if(window.FLDAvatar)FLDAvatar.open()};
+  document.getElementById('morepass').onclick=()=>{closeMore();if(window.FLDSeason)FLDSeason.openPass()};
+  document.getElementById('moreref').onclick=()=>{closeMore();if(window.FLDSeason)FLDSeason.openRef()};
 }
 document.getElementById('menubtn').onclick=openMore;
 // Friends, Ranking and Profile need an account
@@ -1066,8 +1071,10 @@ function openLockSheet(f){
       <div class="mmatch">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b><span class="vs">vs</span><b>${esc(TEAMS[f.away].name)}</b>${crest(f.away)}</div>
       <p style="text-align:center;margin:6px 0 0"><span class="small muted">Duel opens in</span><br><b style="font-size:2rem">${untilTxt(opensAt(f)-Date.now())}</b></p>
       <p class="small muted" style="text-align:center;margin:0">Opens at ${hhmm(opensAt(f))}, 45 min before kickoff, so you pick from the official starting XI.</p>
+      ${window.FLDSeason?FLDSeason.bell(f):''}
       <button class="btn ghost" data-close="1" style="width:100%">OK</button>`;
     sh.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModeSheet);
+    if(window.FLDSeason)FLDSeason.bindBell(f,TEAMS[f.home].name+' – '+TEAMS[f.away].name);
   };
   draw();S.lockT=setInterval(()=>{if(!document.getElementById('msheet')){clearInterval(S.lockT);S.lockT=null;return}draw()},15000);
 }
@@ -2490,6 +2497,7 @@ function finishDuel(){
     comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:swapUsed(me)});
   S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount();
   if(f.kind==='real')store.del('fld.active');
+  if(S.mode==='cpu'&&f.kind==='real'&&window.FLDSeason)FLDSeason.cpuDone();
   go('result');
 }
 
@@ -3325,6 +3333,7 @@ function badgesHtml(){const L=S.league,me=L&&L.me,fr=L&&L.friends?L.friends.filt
     <div class="badges">${BADGES.map((b,k)=>`<div class="badge ${got[k]?'on':'off'}"><span class="bi">${b.i}</span><b>${b.n}</b><small>${b.d}</small></div>`).join('')}</div>`}
 // ================= Accounts: email code or Google, same profile on every phone =================
 async function accFetch(body){
+  if(body&&['verify','google','googlecode','apple'].includes(body.action)&&window.FLDSeason){const rf=FLDSeason.refId();if(rf)body={...body,ref:rf}}
   let r,b;try{r=await fetch('/api/account',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(!r.ok||b.error)throw new Error(b.error||'Something went wrong.');return b;
@@ -3336,6 +3345,7 @@ function applyAccount(b){
   if(b.data){S.history=mergeHist(b.data.history,[]);store.set('fld.history',S.history)}
   const nm=store.get('fld.names',['You','Friend']);nm[0]=(b.me&&b.me.name)||nm[0];store.set('fld.names',nm);S.names[0]=nm[0];
   store.set('fld.onboarded',1);S.acct={};S.league=null;
+  if(window.FLDSeason)FLDSeason.signedIn(b);
 }
 // Called after each duel and when this phone has duels the account does not have yet
 function syncAccount(){const me=store.get('fld.me',null);if(!me||!store.get('fld.acct',null))return;accFetch({action:'sync',id:me.id,token:me.token,data:localData()}).catch(()=>{})}

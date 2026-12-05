@@ -12,6 +12,26 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Season pass|Pass de saison|Pase de temporada
+Invite friends|Inviter des amis|Invitar amigos
+days left|jours restants|días restantes
+Tier|Palier|Nivel
+Win|Victoire|Victoria
+Free|Gratuit|Gratis
+Premium|Premium|Premium
+Collect|Récupérer|Recoger
+coins|pièces|monedas
+new looks|nouveaux looks|looks nuevos
+Gold frame|Cadre or|Marco dorado
+Unlock the premium track|Débloquer la voie premium|Desbloquear la vía premium
+Share|Partager|Compartir
+Invited|Invités|Invitados
+Coins won|Pièces gagnées|Monedas ganadas
+For you and your friend, after their first online duel.|Pour toi et ton ami, après son premier duel en ligne.|Para ti y tu amigo, después de su primer duelo online.
+Join me on Football Live Duel: we both get 500 coins after your first online duel ⚽|Rejoins-moi sur Football Live Duel : on gagne 500 pièces chacun après ton premier duel en ligne ⚽|Únete a Football Live Duel: ganamos 500 monedas cada uno tras tu primer duelo online ⚽
+Lineup alert on|Alerte compos activée|Alerta de alineaciones activada
+Alert me when lineups are out|Préviens-moi quand les compos sortent|Avísame cuando salgan las alineaciones
+Play your first online duel: you and your friend get 500 coins|Joue ton premier duel en ligne : toi et ton ami gagnez 500 pièces|Juega tu primer duelo online: tú y tu amigo ganáis 500 monedas
 Add coins|Ajouter des pièces|Añadir monedas
 Coin code|Code pièces|Código de monedas
 Duel of the day|Duel du jour|Duelo del día
