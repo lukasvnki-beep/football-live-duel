@@ -3,12 +3,13 @@
 // POST {action:'look', id, token, look}     -> saves the avatar look (only free or owned items)
 // POST {action:'buy', id, token, item}      -> buys one cosmetic with coins
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
+// POST {action:'redeem', id, token, code}  -> one-time coin code (100,000 coins)
 // POST {action:'test', id, token}           -> +1000 coins, testers only (like premium testing)
 // POST {action:'iap', id, token, product, jws} -> coins bought with Apple in-app purchase. OFF until APPLE_IAP=on in Vercel.
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
-import { addCoins, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy } from './_coins.js';
+import { addCoins, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, COIN_CODES, COIN_CODE_N, coinCodeHash } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -79,6 +80,12 @@ export default async function handler(req, res) {
       const [ok] = await redis([['SET', 'cd:' + id + ':' + parisDay(), '1', 'EX', String(2 * 86400), 'NX']]);
       if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next bonus.' });
       await addCoins(redis, id, PAY.daily, 'daily');
+    } else if (b.action === 'redeem') {
+      const h = coinCodeHash(b.code, t => crypto.createHash('sha256').update(String(t)).digest('hex'));
+      if (!COIN_CODES[h]) return res.status(400).json({ error: 'This code does not exist.' });
+      const [set] = await redis([['SET', 'ccode:' + h, JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
+      if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
+      await addCoins(redis, id, COIN_CODE_N, 'code');
     } else if (b.action === 'test') {
       if (!(PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase()))) return res.status(403).json({ error: 'Not allowed.' });
       await addCoins(redis, id, 1000, 'test');
