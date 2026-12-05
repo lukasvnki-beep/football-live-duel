@@ -857,7 +857,7 @@ function holderOf(id){return ALL().find(j=>segsOf(j).some(g=>g.id===id))}
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const backBtn=`<button class="back" id="back" aria-label="Back to matches"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>`;
 
-function go(view){S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S.eng;S.reactSeen=null;S.reactInit=false}if(!['wait','reveal','live','join','flip','draft'].includes(view)&&S.syncT){clearInterval(S.syncT);S.syncT=null}
+function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S.eng;S.reactSeen=null;S.reactInit=false}if(!['wait','reveal','live','join','flip','draft'].includes(view)&&S.syncT){clearInterval(S.syncT);S.syncT=null}
   if(view==='home'&&S.mode==='online')S.names=store.get('fld.names',['You','Friend']);
   render();window.scrollTo(0,0);chatUI()}
 function render(){
@@ -866,7 +866,7 @@ function render(){
   tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
   acBadge(TABS.includes(S.view));if(TABS.includes(S.view))fetchInbox();
   if(['friends','ranking','profile'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
-  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard})[S.view]();
+  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard})[S.view]();
   const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
@@ -1006,20 +1006,21 @@ function openModeSheet(f){
       <div class="mmatch">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b><span class="vs">vs</span><b>${esc(TEAMS[f.away].name)}</b>${crest(f.away)}</div>
       <div class="modes">
         ${opt('online','📲','Friend online',onlineOk?'You each play on your own phone. Send them a link.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
+        ${opt('seek','🎲','Find an opponent',onlineOk?'Play someone online who picked this match.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
         ${opt('friend','🤝','Same phone','Pass the phone to pick players, then watch together.')}
         ${opt('cpu','🤖','Computer','Play solo against the computer.')}
       </div>
       <div class="names">
-        <div class="field"><label for="mn1">${mode==='online'||mode==='cpu'?'Your name':'Player 1'}</label><input id="mn1" maxlength="14" value="${esc(S.names[0]==='You'?'':S.names[0])}" placeholder="You"></div>
+        <div class="field"><label for="mn1">${mode==='online'||mode==='cpu'||mode==='seek'?'Your name':'Player 1'}</label><input id="mn1" maxlength="14" value="${esc(S.names[0]==='You'?'':S.names[0])}" placeholder="You"></div>
         ${mode==='friend'?`<div class="field"><label for="mn2">Player 2</label><input id="mn2" maxlength="14" value="${esc(S.names[1]==='Friend'?'':S.names[1])}" placeholder="Friend"></div>`:''}
         ${mode==='friend'&&MULTI_ON?[2,3].filter(k=>k<np).map(k=>`<div class="field"><label for="mn${k+1}">Player ${k+1}</label><input id="mn${k+1}" maxlength="14" value="${esc(S.names[k]&&S.names[k]!=='Player '+(k+1)?S.names[k]:'')}" placeholder="Player ${k+1}"></div>`).join(''):''}
       </div>
       ${MULTI_ON&&(mode==='friend'||mode==='online')?`<div class="npick" role="group" aria-label="Number of players"><span class="small muted">Players</span>${[2,3,4].map(k=>`<button data-np="${k}" aria-pressed="${np===k}">${k}</button>`).join('')}</div>`:''}
-      <button class="btn" id="mgo" style="width:100%">${mode==='online'?'Create duel & invite':'Start duel'}</button>`;
+      <button class="btn" id="mgo" style="width:100%">${mode==='online'?'Create duel & invite':mode==='seek'?'Find an opponent':'Start duel'}</button>`;
     sh.querySelector('[data-close]').onclick=closeModeSheet;
     sh.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{save();mode=b.dataset.mode;draw()});
     sh.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{save();np=+b.dataset.np;buzz(8);draw()});
-    sh.querySelector('#mgo').onclick=()=>{save();S.mode=mode;S.np=MULTI_ON&&(mode==='friend'||mode==='online')?np:2;store.set('fld.np',S.np);store.set('fld.mode',mode);S.src=sim?'sim':'real';buzz(20);closeModeSheet();startDuel(f)};
+    sh.querySelector('#mgo').onclick=()=>{save();if(mode==='seek'){buzz(20);closeModeSheet();startSeek(f);return}S.mode=mode;S.np=MULTI_ON&&(mode==='friend'||mode==='online')?np:2;store.set('fld.np',S.np);store.set('fld.mode',mode);S.src=sim?'sim':'real';buzz(20);closeModeSheet();startDuel(f)};
   };
   const save=()=>{const a=sh.querySelector('#mn1'),b=sh.querySelector('#mn2');if(a)S.names[0]=a.value.trim()||'You';if(b)S.names[1]=b.value.trim()||'Friend';[2,3].forEach(k=>{const c=sh.querySelector('#mn'+(k+1));if(c)S.names[k]=c.value.trim()||'Player '+(k+1)});store.set('fld.names',S.names)};
   draw();
@@ -1859,6 +1860,57 @@ async function submitOnlinePicks(){
     await onlinePost({action:'picks',picks:S.picks[i],players:S.picks[i].map(id=>({...PL[id],num:PL[id].num!=null?String(PL[id].num):''})),dare:S.dares[i]||'',capt:S.capt[i]||0});
     if(S.online.state.both){go('reveal');startSync(5000)}else{go('wait');startSync(4000)}
   }catch(e){toast(e.message);if(btn){btn.disabled=false;btn.textContent='Lock in picks'}}
+}
+// ---- Find an opponent: wait for someone else who picked the same match (close Elo first), then a normal online duel ----
+const SEEK_MS=120000;
+const fxBody=f=>({fx:{apiId:f.apiId,home:f.home,away:f.away,comp:f.comp,leagueId:f.leagueId,kickoff:f.kickoff,status:f.status,elapsed:f.elapsed,homeTeam:f.homeTeam,awayTeam:f.awayTeam},teams:{[f.home]:TEAMS[f.home],[f.away]:TEAMS[f.away]}});
+function stopSeek(){if(S.seekT){clearInterval(S.seekT);S.seekT=null}}
+async function startSeek(f){
+  if(!signedIn()){needAccount(()=>startSeek(f));return}
+  stopSeek();S.fixture=f;S.names=[store.get('fld.names',['You'])[0]||'You',''];
+  S.seek={f,since:Date.now(),busy:false,none:false,n:0};
+  go('seek');seekTick();
+  S.seekT=setInterval(()=>{const k=S.seek;if(!k||S.view!=='seek'){stopSeek();return}
+    const t=document.getElementById('seekt');if(t)t.textContent=mmss(Date.now()-k.since);if(++k.n%3===0)seekTick()},1000);
+  if(f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f);
+}
+async function seekTick(){
+  const k=S.seek;if(!k||k.busy||k.none||S.view!=='seek')return;
+  if(Date.now()-k.since>SEEK_MS){k.none=true;stopSeek();cancelSeek(false);viewSeek();return}
+  k.busy=true;
+  try{const pr=await ensureProfile(S.names[0]);
+    const b=await onlineFetch({body:{action:'seek',name:S.names[0],pid:pr&&pr.id,ptok:pr&&pr.token,since:k.since,blk:blockedList().map(x=>x.k).filter(x=>x.startsWith('b:')).map(x=>x.slice(2)),...fxBody(k.f)}});
+    if(b.token&&S.seek===k)seekFound(b);
+  }catch(e){if(e.status&&S.seek===k){stopSeek();S.seek=null;if(e.status!==402)toast(e.message);go('home')}}
+  finally{k.busy=false}
+}
+// Leave the queue. If someone took us a second before, go to that duel instead (never leave them alone).
+async function cancelSeek(home){
+  const k=S.seek;if(!k)return;stopSeek();if(home)S.seek=null;
+  const me=store.get('fld.me',null);if(!me)return;
+  try{const b=await onlineFetch({body:{action:'unseek',pid:me.id,ptok:me.token,...fxBody(k.f)}});if(b.token)seekFound(b)}catch(e){}
+}
+function seekFound(b){
+  stopSeek();S.seek=null;const st=b.state,sl=st.slot;
+  S.mode='online';S.online={code:st.code,token:b.token,slot:sl};applyOnline(st);
+  saveSeat(st.code,b.token,sl,stTitle(st));
+  S.fixture=st.fx;S.picks=[[],[]];S.capt=[0,0];S.swaps=[];S.dares=['',''];S.dareOk=[false,false];S.eng=null;S.filter='all';S.turn=sl;S.flipDone=false;
+  buzz([60,40,60]);sfx('flip');toast('Opponent found!');
+  go('flip');startSync(4000);loadPlayers(S.fixture);
+}
+function viewSeek(){
+  const k=S.seek,f=S.fixture;if(!k){go('home');return}
+  app.innerHTML=`<section class="screen">
+    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · Online duel</div><h2>${k.none?'No opponent yet':'Finding an opponent'}</h2></div></div>
+    <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
+    ${k.none?'<div class="note" style="text-align:center"><p style="margin:0">Nobody else is looking for this match right now.</p></div>'
+      :`<div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0"><span>Searching…</span> <b id="seekt" data-noi18n>${mmss(Date.now()-k.since)}</b></p></div>`}
+  </section>
+  <div class="actionbar"><div>${k.none?'<button class="btn ghost" id="scpu">Play the computer</button><button class="btn" id="sagain">Search again</button>':'<button class="btn ghost" id="sx">Cancel</button>'}</div></div>`;
+  document.getElementById('back').onclick=()=>go('home');
+  const x=document.getElementById('sx');if(x)x.onclick=()=>go('home');
+  const a=document.getElementById('sagain');if(a)a.onclick=()=>startSeek(f);
+  const c=document.getElementById('scpu');if(c)c.onclick=()=>{S.seek=null;S.mode='cpu';S.src='real';startDuel(f)};
 }
 // ---- New online flow: create the duel first, invite, coin flip, then take turns picking ----
 async function startOnline(f){

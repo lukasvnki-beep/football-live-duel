@@ -27,6 +27,7 @@ const T = {
   lost:   { en: ['Full time', '{c} won {b} – {a}. Revenge next match?'], fr: ['Fin du match', '{c} gagne {b} – {a}. Revanche au prochain match ?'], es: ['Final', '{c} gana {b} – {a}. ¿Revancha en el próximo partido?'] },
   draw:   { en: ['🤝 Draw', '{a} – {b} against {c}'], fr: ['🤝 Match nul', '{a} – {b} contre {c}'], es: ['🤝 Empate', '{a} – {b} contra {c}'] },
   invite: { en: ['⚔️ {a} challenges you', '{b}. Tap to accept the duel.'], fr: ['⚔️ {a} te défie', '{b}. Touche pour accepter le duel.'], es: ['⚔️ {a} te reta', '{b}. Toca para aceptar el duelo.'] },
+  found: { en: ['⚔️ Opponent found', 'You play {a}. Tap to start the draft.'], fr: ['⚔️ Adversaire trouvé', 'Tu joues contre {a}. Touche pour commencer le draft.'], es: ['⚔️ Rival encontrado', 'Juegas contra {a}. Toca para empezar el draft.'] },
   friend: { en: ['👋 New friend request', '{a} wants to be your friend.'], fr: ['👋 Demande d\'ami', '{a} veut être ton ami.'], es: ['👋 Solicitud de amistad', '{a} quiere ser tu amigo.'] },
   daily:  { en: ['🔥 Big games today', '{a}. Pick your players!'], fr: ['🔥 Gros matchs aujourd\'hui', '{a}. Choisis tes joueurs !'], es: ['🔥 Grandes partidos hoy', '{a}. ¡Elige a tus jugadores!'] },
   more:   { en: [' and {n} more'], fr: [' et {n} autres'], es: [' y {n} más'] },

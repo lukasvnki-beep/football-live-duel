@@ -9,6 +9,8 @@
 //   duel:<code>:dp:<n>   the nth draft pick (0-3), order first, other, first, other; no duplicates
 //   reports              chat reports (newest first, last 500 kept, no expiry); each one is also emailed to GMAIL_USER
 //   duel:<code>:start    when the duel started on a match already in progress (so earlier points don't count)
+//   mm:q:<apiId>         'Find an opponent' queue for one match: hash pid -> {elo, name, bk, blk, since, seen} (10 min)
+//   mm:r:<pid>           where the matchmaker put this account: {code, token, slot} ('pending' while the duel is being made)
 //   my:<pid>             codes of this account's online duels (3 days), so 'My duels' finds them on any phone or browser
 //
 // Seats belong to accounts: playing online needs a signed-in account (email code, Google, later Apple).
@@ -139,6 +141,28 @@ async function newSeatKey(k, d, slot) {
   return token;
 }
 
+// ---- Find an opponent (matchmaking with strangers) ----
+// Each searching phone asks every 3 s. The first one waits in the match's queue; the next one takes the
+// waiting player with the closest Elo (the allowed gap grows the longer people wait) and makes a normal 1v1 duel.
+const bkOf = pid => crypto.createHash('sha256').update('blk:' + pid).digest('hex').slice(0, 16);
+const SEEN_MS = 20000; // a phone that stopped asking for 20 s has left the queue
+const eloGap = waitedMs => waitedMs > 90e3 ? Infinity : 100 + waitedMs / 200; // 100 at once, 400 after 1 min, anyone after 1 min 30
+// Take one waiting player out of the queue, together with ourselves, in one step (two phones can't take the same person)
+const CLAIM = "if redis.call('HEXISTS',KEYS[1],ARGV[1])==1 and redis.call('EXISTS',KEYS[2])==0 and redis.call('EXISTS',KEYS[3])==0 then redis.call('HDEL',KEYS[1],ARGV[1],ARGV[2]) redis.call('SET',KEYS[2],'pending','EX','60') return 1 end return 0";
+function fxCheck(fx) {
+  if (!/^\d{1,9}$/.test(String(fx.apiId || ''))) return 'Invalid match.';
+  // A duel opens 45 min before kickoff (official starting XI). 2 min of margin for phone clocks.
+  const ko = Date.parse(String(fx.kickoff || ''));
+  if (['NS', 'TBD', ''].includes(String(fx.status || '')) && ko && ko - Date.now() > 47 * 60e3) return 'This duel opens 45 minutes before kickoff.';
+  return null;
+}
+function buildMeta(b) {
+  const fx = b.fx || {}, teams = {};
+  for (const [k, t] of Object.entries(b.teams || {}).slice(0, 2)) teams[clean(k, 12)] = { name: clean(t.name, 60), short: clean(t.short, 4), color: clean(t.color, 30) };
+  return { code: newCode(), created: Date.now(), teams, max: Math.min(4, Math.max(2, Math.floor(Number(b.max) || 2))),
+    fx: { id: 'r' + fx.apiId, apiId: Number(fx.apiId), kind: 'real', home: clean(fx.home, 12), away: clean(fx.away, 12), comp: clean(fx.comp, 80), leagueId: Number(fx.leagueId) || 0, kickoff: clean(fx.kickoff, 40), status: clean(fx.status, 6), elapsed: Number(fx.elapsed) || null, goals: { home: null, away: null }, homeTeam: { id: Number(fx.homeTeam && fx.homeTeam.id) || 0, name: clean(fx.homeTeam && fx.homeTeam.name, 60) }, awayTeam: { id: Number(fx.awayTeam && fx.awayTeam.id) || 0, name: clean(fx.awayTeam && fx.awayTeam.name, 60) } } };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const site = req.headers['sec-fetch-site'];
@@ -165,19 +189,13 @@ export default async function handler(req, res) {
 
     if (b.action === 'create') {
       if (limited(ip)) return res.status(429).json({ error: 'Too many new duels. Try again later.' });
-      const fx = b.fx || {};
-      if (!/^\d{1,9}$/.test(String(fx.apiId || ''))) return res.status(400).json({ error: 'Invalid match.' });
-      // A duel opens 45 min before kickoff (official starting XI). 2 min of margin for phone clocks.
-      const ko = Date.parse(String(fx.kickoff || ''));
-      if (['NS', 'TBD', ''].includes(String(fx.status || '')) && ko && ko - Date.now() > 47 * 60e3) return res.status(400).json({ error: 'This duel opens 45 minutes before kickoff.' });
-      const teams = {};
-      for (const [k, t] of Object.entries(b.teams || {}).slice(0, 2)) teams[clean(k, 12)] = { name: clean(t.name, 60), short: clean(t.short, 4), color: clean(t.color, 30) };
+      const bad = fxCheck(b.fx || {});
+      if (bad) return res.status(400).json({ error: bad });
       const pl = await player(b.pid, b.ptok, ip);
       if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
-      const meta = { code: newCode(), created: Date.now(), teams, max: Math.min(4, Math.max(2, Math.floor(Number(b.max) || 2))),
-        fx: { id: 'r' + fx.apiId, apiId: Number(fx.apiId), kind: 'real', home: clean(fx.home, 12), away: clean(fx.away, 12), comp: clean(fx.comp, 80), leagueId: Number(fx.leagueId) || 0, kickoff: clean(fx.kickoff, 40), status: clean(fx.status, 6), elapsed: Number(fx.elapsed) || null, goals: { home: null, away: null }, homeTeam: { id: Number(fx.homeTeam && fx.homeTeam.id) || 0, name: clean(fx.homeTeam && fx.homeTeam.name, 60) }, awayTeam: { id: Number(fx.awayTeam && fx.awayTeam.id) || 0, name: clean(fx.awayTeam && fx.awayTeam.name, 60) } } };
+      const meta = buildMeta(b);
       const token = crypto.randomBytes(18).toString('hex');
       const k = 'duel:' + meta.code;
       await redis([
@@ -190,6 +208,74 @@ export default async function handler(req, res) {
       await addGame(redis, pl.who, pl.p);
       const d = await load(meta.code);
       return res.status(200).json({ token, state: view(d, 0) });
+    }
+
+    if (b.action === 'seek' || b.action === 'unseek') {
+      const fx = b.fx || {};
+      if (!/^\d{1,9}$/.test(String(fx.apiId || ''))) return res.status(400).json({ error: 'Invalid match.' });
+      const pl = await player(b.pid, b.ptok, ip);
+      if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
+      const me = pl.id, q = 'mm:q:' + Number(fx.apiId), rk = 'mm:r:' + me;
+      // Already put in a duel by the other player? Hand over the seat (also when cancelling a second too late).
+      const found = async () => {
+        const [r] = await redis([['GET', rk]]);
+        if (!r) return null;
+        if (r === 'pending') return { pending: true };
+        const m = JSON.parse(r); const d = await load(m.code);
+        await redis([['DEL', rk]]);
+        return d ? { token: m.token, state: view(d, m.slot) } : null;
+      };
+      if (b.action === 'unseek') {
+        await redis([['HDEL', q, me]]);
+        return res.status(200).json((await found()) || { ok: true });
+      }
+      const got = await found();
+      if (got) return res.status(200).json(got.pending ? { waiting: true } : got);
+      const bad = fxCheck(fx);
+      if (bad) return res.status(400).json({ error: bad });
+      const stop = await checkGame(redis, pl.who, pl.p);
+      if (stop) { await redis([['HDEL', q, me]]); return res.status(LIMIT).json({ error: stop, limit: true }); }
+      const now = Date.now(), elo = pl.p.elo || 1000, bk = bkOf(me);
+      const since = Math.min(now, Math.max(now - 15 * 60e3, Number(b.since) || now));
+      const blk = (Array.isArray(b.blk) ? b.blk : []).map(String).filter(x => /^[a-f0-9]{16}$/.test(x)).slice(0, 100);
+      const [flat] = await redis([['HGETALL', q]]);
+      const stale = [], cands = [];
+      for (let i = 0; i + 1 < (flat || []).length; i += 2) {
+        const pid = flat[i]; let e; try { e = JSON.parse(flat[i + 1]); } catch (x) { stale.push(pid); continue; }
+        if (pid === me) continue;
+        if (now - e.seen > SEEN_MS) { stale.push(pid); continue; }
+        if (blk.includes(e.bk) || (e.blk || []).includes(bk)) continue; // one of the two blocked the other
+        const gap = Math.abs((e.elo || 1000) - elo);
+        if (gap > eloGap(now - Math.min(e.since, since))) continue;
+        cands.push({ pid, e, gap });
+      }
+      if (stale.length) await redis([['HDEL', q, ...stale]]);
+      cands.sort((x, y) => x.gap - y.gap || x.e.since - y.e.since);
+      for (const c of cands.slice(0, 3)) {
+        const [ok] = await redis([['EVAL', CLAIM, '3', q, 'mm:r:' + c.pid, rk, c.pid, me]]);
+        if (!ok) continue;
+        // Paired: a normal online 1v1 duel. The one who waited is player 1; the coin flip decides who picks first.
+        const [ov] = await redis([['GET', 'pl:' + c.pid]]);
+        const op = ov ? JSON.parse(ov) : null;
+        const meta = { ...buildMeta({ fx, teams: b.teams, max: 2 }), mm: true };
+        const k = 'duel:' + meta.code, t0 = crypto.randomBytes(18).toString('hex'), t1 = crypto.randomBytes(18).toString('hex');
+        await redis([
+          ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
+          ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(c.e.name, 14)) || 'Player 1', tok: hashTok(t0), pid: c.pid, ak: idKeys(op) }), 'EX', String(TTL)],
+          ['SET', k + ':p1', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 2', tok: hashTok(t1), pid: me, ak: idKeys(pl.p) }), 'EX', String(TTL)],
+          ['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: now }), 'EX', String(TTL)],
+          ['SET', 'mm:r:' + c.pid, JSON.stringify({ code: meta.code, token: t0, slot: 0 }), 'EX', '600'],
+          ...remember(c.pid, meta.code), ...remember(me, meta.code),
+          ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
+        ]);
+        await addGame(redis, c.pid, op);
+        await addGame(redis, pl.who, pl.p);
+        await notify(redis, [c.pid], 'found', { a: filterText(clean(b.name, 14)) || 'Player' }, { h: '#duel-' + meta.code }).catch(() => {});
+        return res.status(200).json({ token: t1, state: view(await load(meta.code), 1) });
+      }
+      // Nobody fits yet: wait in the queue (this phone asks again in a few seconds)
+      await redis([['HSET', q, me, JSON.stringify({ elo, name: filterText(clean(b.name, 14)), bk, blk, since, seen: now })], ['EXPIRE', q, '600']]);
+      return res.status(200).json({ waiting: true });
     }
 
     if (b.action === 'mine') {

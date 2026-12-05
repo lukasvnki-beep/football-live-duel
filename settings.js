@@ -171,6 +171,15 @@ Fake match, runs fast|Faux match, en accéléré|Partido falso, va rápido
 Day|Jour|Día
 How do you want to play?|Comment veux-tu jouer ?|¿Cómo quieres jugar?
 Friend online|Ami en ligne|Amigo en línea
+Find an opponent|Trouver un adversaire|Buscar un rival
+Play someone online who picked this match.|Joue en ligne contre quelqu'un qui a choisi ce match.|Juega en línea contra alguien que eligió este partido.
+Finding an opponent|Recherche d'un adversaire|Buscando un rival
+No opponent yet|Pas encore d'adversaire|Aún no hay rival
+Nobody else is looking for this match right now.|Personne d'autre ne cherche ce match pour l'instant.|Nadie más busca este partido ahora mismo.
+Searching…|Recherche…|Buscando…
+Play the computer|Jouer contre l'ordi|Jugar contra el ordenador
+Search again|Chercher encore|Buscar otra vez
+Opponent found!|Adversaire trouvé !|¡Rival encontrado!
 You each play on your own phone. Send them a link.|Chacun joue sur son téléphone. Envoie-lui un lien.|Cada uno juega en su móvil. Envíale un enlace.
 Only for real matches.|Seulement pour les vrais matchs.|Solo para partidos reales.
 Only before or during the match.|Seulement avant ou pendant le match.|Solo antes o durante el partido.
