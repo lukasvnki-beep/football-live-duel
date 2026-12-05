@@ -16,6 +16,7 @@
 import crypto from 'node:crypto';
 import { tokValid } from './_tok.js';
 import { notify, pushOn } from './_push.js';
+import { competeTick } from './_compete.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -145,6 +146,8 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       if (req.query.job !== 'tick') return res.status(200).json({ on: pushOn() });
       if (!CRON_KEY || !same(req.query.key || '', CRON_KEY)) return res.status(403).json({ error: 'Not allowed.' });
+      // Tournaments move on and duel-of-the-day prizes are given even before notifications are set up
+      await competeTick(redis).catch(() => {});
       if (!pushOn()) return res.status(200).json({ ok: true, off: 'APNs keys are not set yet.' });
       const now = Date.now(), log = { soon: 0, goal: 0, assist: 0, daily: 0, fixtures: 0 };
       await redis([['ZREMRANGEBYSCORE', 'pq:ko', '0', String(now - 4 * 3600e3)]]);

@@ -285,7 +285,7 @@
   document.addEventListener('click', ev => {
     const b = ev.target.closest('.oav[data-av]'); if (!b) return;
     const S = St(), i = Number(b.dataset.av);
-    const mine = S && ((S.mode === 'online' && S.online && S.online.slot === i) || (S.mode === 'cpu' && i === 0));
+    const mine = S && !S.watch && ((S.mode === 'online' && S.online && S.online.slot === i) || (S.mode === 'cpu' && i === 0));
     if (mine) {
       const own = owned(), list = Object.keys(EMO).filter(x => own.has(x));
       const p = popAt(b, list.map(x => `<button data-emo="${x}" aria-label="${E(T(NAMES[x]))}">${EMO[x]}</button>`).join('') + (isIn() ? '<button class="avshop">More emotes</button>' : ''));
