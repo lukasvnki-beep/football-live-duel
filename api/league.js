@@ -4,6 +4,8 @@
 //   fr:<id>      set of friend ids
 //   lb:wins      sorted set: wins per player
 //   lb:elo       sorted set: Elo rating per player (global top list, online 1v1 duels between accounts)
+//   frq:<id>     hash: friend requests waiting for this player (from id -> time)
+//   inv:<id>     hash: duel invites from friends waiting for this player (duel code -> {from, name, title, at}), 3 days
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 
@@ -29,6 +31,29 @@ async function getMany(ids) {
   const [vals] = await redis([['MGET', ...ids.map(i => 'pl:' + i)]]);
   return ids.map((id, n) => vals[n] ? pub(id, JSON.parse(vals[n])) : null).filter(Boolean);
 }
+const isAccount = p => !!(p && (p.email || p.google || p.apple));
+const INV_TTL = 3 * 24 * 3600;
+// Friend requests and duel invites waiting for this player. Invites whose duel expired or is already full are dropped.
+async function inbox(id) {
+  const [rq, iv] = await redis([['HGETALL', 'frq:' + id], ['HGETALL', 'inv:' + id]]);
+  const pairs = a => { const o = []; for (let i = 0; a && i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
+  const reqIds = pairs(rq).map(([k]) => k).filter(okId).slice(0, 50);
+  const reqs = await getMany(reqIds);
+  let invs = pairs(iv).filter(([c]) => okId(c)).map(([c, v]) => { try { return { code: c, ...JSON.parse(v) }; } catch (e) { return null; } }).filter(Boolean);
+  if (invs.length) {
+    const [vals] = await redis([['MGET', ...invs.flatMap(x => ['duel:' + x.code + ':meta', 'duel:' + x.code + ':p1', 'duel:' + x.code + ':final'])]]);
+    const gone = [];
+    invs = invs.filter((x, n) => {
+      const ok = vals[3 * n] && !vals[3 * n + 2] && (!vals[3 * n + 1] || (JSON.parse(vals[3 * n + 1]).pid === id));
+      if (!ok) gone.push(x.code);
+      return ok;
+    });
+    if (gone.length) await redis([['HDEL', 'inv:' + id, ...gone]]);
+  }
+  return { reqs, invs: invs.sort((a, b) => b.at - a.at) };
+}
+async function makeFriends(a, b) { await redis([['SADD', 'fr:' + a, b], ['SADD', 'fr:' + b, a], ['HDEL', 'frq:' + a, b], ['HDEL', 'frq:' + b, a]]); }
+
 async function auth(id, token) {
   if (!okId(id) || !token) return null;
   const [v] = await redis([['GET', 'pl:' + id]]);
@@ -49,7 +74,8 @@ export default async function handler(req, res) {
       const [fr, top, rk] = await redis([['SMEMBERS', 'fr:' + id], ['ZREVRANGE', 'lb:elo', '0', '19'], ['ZREVRANK', 'lb:elo', id]]);
       const friends = await getMany([id, ...(fr || []).slice(0, 100)]);
       const topList = await getMany(top || []);
-      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1 }, friends, top: topList, email: me.email || '', google: !!me.google, data: me.data || null });
+      const box = await inbox(id);
+      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1 }, friends, top: topList, email: me.email || '', google: !!me.google, data: me.data || null, ...box });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -75,6 +101,54 @@ export default async function handler(req, res) {
       const [exists] = await redis([['EXISTS', 'pl:' + code]]);
       if (!exists) return res.status(404).json({ error: 'No player has that friend code.' });
       await redis([['SADD', 'fr:' + b.id, code], ['SADD', 'fr:' + code, b.id]]);
+      return res.status(200).json({ ok: true });
+    }
+    if (b.action === 'inbox') return res.status(200).json(await inbox(b.id));
+    // Friend request: by friend code, from the ranking, or to the other player of an online duel you are in
+    if (b.action === 'request') {
+      if (!isAccount(me)) return res.status(401).json({ error: 'Sign in to add friends.', signin: true });
+      let to = String(b.to || '').toLowerCase().trim();
+      if (b.duel) {
+        const dc = String(b.duel), seat = Number(b.seat);
+        if (!okId(dc) || !(seat >= 0 && seat < 4)) return res.status(400).json({ error: 'Invalid duel.' });
+        const [seats] = await redis([['MGET', ...[0, 1, 2, 3].map(n => 'duel:' + dc + ':p' + n)]]);
+        const ps = seats.map(x => x ? JSON.parse(x) : null);
+        if (!ps.some(p => p && p.pid === b.id)) return res.status(403).json({ error: 'You are not a player in this duel.' });
+        to = ps[seat] && ps[seat].pid || '';
+      }
+      if (!okId(to) || to === b.id) return res.status(400).json({ error: 'That friend code is not valid.' });
+      const [exists, isFr, theyAsked, n] = await redis([['EXISTS', 'pl:' + to], ['SISMEMBER', 'fr:' + b.id, to], ['HEXISTS', 'frq:' + b.id, to], ['HLEN', 'frq:' + to]]);
+      if (!exists) return res.status(404).json({ error: 'No player has that friend code.' });
+      if (isFr) return res.status(200).json({ already: true });
+      if (theyAsked) { await makeFriends(b.id, to); return res.status(200).json({ friends: true }); }
+      if (n >= 100) return res.status(429).json({ error: 'This player has too many friend requests waiting.' });
+      await redis([['HSET', 'frq:' + to, b.id, String(Date.now())]]);
+      return res.status(200).json({ sent: true });
+    }
+    if (b.action === 'accept' || b.action === 'decline') {
+      const from = String(b.from || '');
+      if (!okId(from)) return res.status(400).json({ error: 'Invalid request.' });
+      const [had] = await redis([['HDEL', 'frq:' + b.id, from]]);
+      if (b.action === 'accept' && had) { const [ex] = await redis([['EXISTS', 'pl:' + from]]); if (ex) await makeFriends(b.id, from); }
+      return res.status(200).json({ ok: true, ...(await inbox(b.id)) });
+    }
+    // Invite a friend to your online duel: it waits in their app until they open it, decline it, or the duel is full
+    if (b.action === 'invite') {
+      const to = String(b.to || ''), dc = String(b.duel || '');
+      if (!okId(to) || !okId(dc)) return res.status(400).json({ error: 'Invalid invite.' });
+      const [isFr, meta, p0, p1] = await redis([['SISMEMBER', 'fr:' + b.id, to], ['GET', 'duel:' + dc + ':meta'], ['GET', 'duel:' + dc + ':p0'], ['GET', 'duel:' + dc + ':p1']]);
+      if (!isFr) return res.status(403).json({ error: 'You can only invite your friends.' });
+      if (!meta) return res.status(404).json({ error: 'This duel does not exist or has expired.' });
+      if (!p0 || JSON.parse(p0).pid !== b.id) return res.status(403).json({ error: 'Only the player who made the duel can invite.' });
+      if (p1) return res.status(409).json({ error: 'Your friend already joined.' });
+      const m = JSON.parse(meta), t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
+      const inv = { from: b.id, name: me.name || 'Player', title: nm(m.fx.home) + ' vs ' + nm(m.fx.away), kickoff: m.fx.kickoff || '', at: Date.now() };
+      await redis([['HSET', 'inv:' + to, dc, JSON.stringify(inv)], ['EXPIRE', 'inv:' + to, String(INV_TTL)]]);
+      return res.status(200).json({ ok: true });
+    }
+    if (b.action === 'dropinv') {
+      const dc = String(b.duel || '');
+      if (okId(dc)) await redis([['HDEL', 'inv:' + b.id, dc]]);
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'unfriend') {
