@@ -9,6 +9,7 @@ import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { usage, ipWho, isPremium } from './_plan.js';
 import { COIN_CODES } from './_coins.js';
+import { adminOk } from './_admin.js';
 
 // The 5 promo codes, stored only as SHA-256 hashes (the codes themselves are not in the code).
 // Each one works once: promo:<hash> is set (SET NX) when it is used.
@@ -20,8 +21,7 @@ const PROMOS = {
   'ef4218d5c9833d761439872352f5359dc993e9cb8dae9250702c6166651cb2e3': 'Code 5',
 };
 const PROMO_DAYS = 30;
-// Key for the admin page (only its hash is here). PROMO_ADMIN_KEY in Vercel can replace it.
-const ADMIN_HASH = 'a19fcab4ae43076c099c2afe3fd905c0c45e8201bc129b2d9032b9d852eb91a2';
+// Key for the admin page: see api/_admin.js.
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -53,9 +53,7 @@ export default async function handler(req, res) {
       if (q && await tokValid(redis, String(b.id), q, b.token)) { id = String(b.id); p = q; }
     }
     if (b.action === 'admin') {
-      const k = String(b.key || '');
-      const ok = k && (sha(k) === ADMIN_HASH || (process.env.PROMO_ADMIN_KEY && k === process.env.PROMO_ADMIN_KEY));
-      if (!ok) return res.status(403).json({ error: 'Wrong key.' });
+      if (!adminOk(b.key)) return res.status(403).json({ error: 'Wrong key.' });
       const hs = Object.keys(PROMOS);
       const ch = Object.keys(COIN_CODES);
       const [vals, cv] = await redis([['MGET', ...hs.map(h => 'promo:' + h)], ['MGET', ...ch.map(h => 'ccode:' + h)]]);

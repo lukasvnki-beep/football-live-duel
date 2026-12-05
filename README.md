@@ -54,3 +54,10 @@ What sends notifications: duel invites and friend requests (right away), "kick-o
 - Coins: `coins:<pid>` in Redis. Earned by playing online duels (+20, +30 win, +10 draw), daily bonus (+10), welcome gift (200). Other code gives coins with `addCoins(redis, pid, n, why)` from `api/_coins.js`.
 - Coins only buy looks (kits, hair, frames, badges, celebrations, emotes), never points or power-ups.
 - Buying coins with money: Apple in-app purchase only, off for now. To turn on (needs the paid Apple developer account): create consumable products `fld.coins.500`, `fld.coins.1200`, `fld.coins.3000` in App Store Connect, add a StoreKit plugin exposing `NATIVE.buyCoins(productId)` (returns the signed transaction), then set `APPLE_IAP=on` in Vercel. The server checks Apple's signature (`api/shop.js`).
+
+## Stats, crash alerts, admin and guided first duel (Dec 5)
+- `stats.js` + `api/ping.js`: anonymous usage stats (no cookie, no id on the phone): screens seen and duel steps (open → match → draft → live → result), counted per Paris day in Redis `st:<day>:*`, kept 120 days. Only the real site counts (set `localStorage fld.statsdev=1` to test elsewhere).
+- Crash alerts: errors in the app go to `api/ping.js` (list `errs`, last 200) and send an email to `GMAIL_USER` the first time a kind of error appears in 24 h (max 12 emails a day).
+- `/admin.html#key=…` (same key as the codes page, `api/_admin.js`): Stats, Bugs, chat reports, players with coins/Elo/premium, promo and coin codes. Data from `api/admin.js` (read-only).
+- `tutorial.js`: on the very first launch, a guided practice duel vs the computer (finger + ring, 2–3 words). Replay from Rules › Guided duel.
+- Fonts are served from `/fonts` (no request to Google).
