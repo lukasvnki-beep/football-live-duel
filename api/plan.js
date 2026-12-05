@@ -5,6 +5,7 @@
 // Testing is allowed on preview deployments, for the app's own account (liveduelfootball@gmail.com),
 // and for any email listed in the Vercel env var PREMIUM_TESTERS (comma separated).
 // Rules and counting live in api/_plan.js.
+import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { usage, ipWho, isPremium } from './_plan.js';
 
@@ -48,7 +49,7 @@ export default async function handler(req, res) {
     if (okId(b.id) && b.token) {
       const [v] = await redis([['GET', 'pl:' + b.id]]);
       const q = v ? JSON.parse(v) : null;
-      if (q && (q.tok === sha(b.token) || (q.toks || []).includes(sha(b.token)))) { id = String(b.id); p = q; }
+      if (q && await tokValid(redis, String(b.id), q, b.token)) { id = String(b.id); p = q; }
     }
     if (b.action === 'admin') {
       const k = String(b.key || '');
