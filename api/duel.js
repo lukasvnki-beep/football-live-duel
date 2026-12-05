@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify } from './_push.js';
+import { afterDuel } from './_compete.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -98,7 +99,7 @@ function view(d, slot) {
     dareOk: !!p.dareOk,
     capt: (both || i === slot) ? (p.capt === 1 ? 1 : 0) : 0,
   });
-  return { code: d.meta.code, fx: d.meta.fx, teams: d.meta.teams, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], pen: both && d.max === 2 ? penView(d, slot) : null };
+  return { code: d.meta.code, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], pen: both && d.max === 2 ? penView(d, slot) : null };
 }
 
 // Link a duel player to their profile (api/league.js) so the result counts in the rankings
@@ -458,6 +459,8 @@ export default async function handler(req, res) {
         });
         cmds.push(['SADD', 'fr:' + pids[0], pids[1]], ['SADD', 'fr:' + pids[1], pids[0]]);
         await redis(cmds);
+        // Head-to-head record, duel of the day board, country/city rankings, tournament progress (api/_compete.js)
+        await afterDuel(redis, d.meta, pids, tot, profs).catch(() => {});
       }
     } else if (b.action === 'lead') {
       // A phone saw the leader change in a 2-player duel: tell the new leader (push), at most every 8 minutes per duel.

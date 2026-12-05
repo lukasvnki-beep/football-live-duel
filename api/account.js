@@ -12,6 +12,7 @@
 // Google sign-in needs GOOGLE_CLIENT_ID (website). In the iPhone app Google's web button can't work, so the app opens
 // Google's sign-in page in a secure system window instead; that needs GOOGLE_IOS_CLIENT_ID (an "iOS" OAuth client
 // in Google Cloud, bundle id app.footballliveduel). Until email is set up, preview deployments show the code on screen.
+import { locKeys } from './_compete.js';
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 
@@ -241,7 +242,8 @@ export default async function handler(req, res) {
     if (b.action === 'delete') { // really delete: profile, friends links, ranking, email and Google links
       const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
       const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
+      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
+      for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
       if (me.apple) cmds.push(['DEL', 'acct:ap:' + me.apple]);

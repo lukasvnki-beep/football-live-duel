@@ -30,6 +30,10 @@ const T = {
   found: { en: ['⚔️ Opponent found', 'You play {a}. Tap to start the draft.'], fr: ['⚔️ Adversaire trouvé', 'Tu joues contre {a}. Touche pour commencer le draft.'], es: ['⚔️ Rival encontrado', 'Juegas contra {a}. Toca para empezar el draft.'] },
   friend: { en: ['👋 New friend request', '{a} wants to be your friend.'], fr: ['👋 Demande d\'ami', '{a} veut être ton ami.'], es: ['👋 Solicitud de amistad', '{a} quiere ser tu amigo.'] },
   daily:  { en: ['🔥 Big games today', '{a}. Pick your players!'], fr: ['🔥 Gros matchs aujourd\'hui', '{a}. Choisis tes joueurs !'], es: ['🔥 Grandes partidos hoy', '{a}. ¡Elige a tus jugadores!'] },
+  dotdwin: { en: ['🏆 Duel of the day: you finished #{a}', '{b}. You won {c} coins and 1 week of premium.'], fr: ['🏆 Duel du jour : tu finis #{a}', '{b}. Tu gagnes {c} pièces et 1 semaine de premium.'], es: ['🏆 Duelo del día: terminas #{a}', '{b}. Ganas {c} monedas y 1 semana de premium.'] },
+  tourready: { en: ['🏟 {a} ready', 'You play {b} on {c}. Tap to draft.'], fr: ['🏟 {a} prêt', 'Tu joues contre {b} sur {c}. Touche pour drafter.'], es: ['🏟 {a} listo', 'Juegas contra {b} en {c}. Toca para elegir.'] },
+  tourwin: { en: ['🏆 You won {a}!', 'Champion! {c} coins and a trophy for your profile.'], fr: ['🏆 Tu gagnes {a} !', 'Champion ! {c} pièces et un trophée pour ton profil.'], es: ['🏆 ¡Ganas {a}!', '¡Campeón! {c} monedas y un trofeo para tu perfil.'] },
+  tourinv: { en: ['🏟 {a} invites you to a tournament', '{b}: 8 players, knockout, this weekend.'], fr: ['🏟 {a} t\'invite à un tournoi', '{b} : 8 joueurs, élimination directe, ce week-end.'], es: ['🏟 {a} te invita a un torneo', '{b}: 8 jugadores, eliminatoria, este fin de semana.'] },
   more:   { en: [' and {n} more'], fr: [' et {n} autres'], es: [' y {n} más'] },
 };
 export function text(kind, lang, v = {}) {
