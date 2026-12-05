@@ -1,0 +1,116 @@
+// Season pass and referrals (Dec 5).
+// Season pass: one season per calendar month (Paris time). XP comes from playing; every TIER_XP XP opens a tier.
+// Each tier has a free reward and a premium reward (premium track = isPremium). Rewards are coins and cosmetics only,
+// never points, power-ups or any advantage in a duel. A cosmetic you already own is paid in coins (its shop price).
+// Keys:
+//   sp:<pid>:<YYYY-MM>     hash: xp, and c:f<n> / c:p<n> once a reward is taken (70 days)
+//   sx:cpu:<pid>:<day>     vs-computer duels that gave XP today (2 days)
+// Referrals: a friend opens your link (#ref-<pid>), creates an account, plays a first online duel: 500 coins each.
+//   refby:<pid>   who invited this account (set once, when the account is created)
+//   refs:<pid>    accounts this player invited
+//   refpaid:<pid> '1' once this invited account's reward was paid
+//   refn:<pid>    rewards paid to this inviter (max REF_MAX)
+import { addCoins, item } from './_coins.js';
+import { isPremium } from './_plan.js';
+import { notify } from './_push.js';
+
+export const TIER_XP = 120;
+export const XP = { finish: 60, win: 40, draw: 20, daily: 20, cpu: 25, cpuMax: 2 };
+export const REF_N = 500, REF_MAX = 50;
+
+// Tier n (1..20): [free reward, premium reward]. A number = coins, a string = a cosmetic id from the shop catalog.
+export const TIERS = [
+  [50, 100], ['headband', 'popcorn'], [75, 150], ['hoops', 'camo'], [100, 'shades'],
+  ['shush', 200], [100, 'robot'], ['platinum', 'neon'], [150, 250], ['silver', 'fire'],
+  [150, 'clown'], ['cool', 300], [200, 'chain'], ['sash', 'lava'], [200, 'goat'],
+  ['playmaker', 400], [250, 'lightning'], ['spiky', 'galaxy'], [300, 500], ['goldfr', 'crown'],
+];
+
+const parisMonth = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
+const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+export const seasonKey = (pid, m) => 'sp:' + pid + ':' + (m || parisMonth());
+// When the current season ends (start of next month, Paris time, close enough in UTC+1/+2)
+function seasonEnd() {
+  const [y, m] = parisMonth().split('-').map(Number);
+  return Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1) - 3600e3;
+}
+
+export async function addXp(redis, pid, n) {
+  if (!pid || !n) return;
+  const k = seasonKey(pid);
+  await redis([['HINCRBY', k, 'xp', String(Math.round(n))], ['EXPIRE', k, String(70 * 86400)]]);
+}
+// A real-match duel against the computer: a little XP, twice a day at most
+export async function cpuXp(redis, pid) {
+  const k = 'sx:cpu:' + pid + ':' + parisDay();
+  const [n] = await redis([['INCR', k], ['EXPIRE', k, String(2 * 86400)]]);
+  if (n > XP.cpuMax) return false;
+  await addXp(redis, pid, XP.cpu);
+  return true;
+}
+
+export async function passState(redis, pid, me) {
+  const [h] = await redis([['HGETALL', seasonKey(pid)]]);
+  const m = {};
+  if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) m[h[i]] = h[i + 1]; else Object.assign(m, h || {});
+  const xp = Number(m.xp) || 0;
+  return { season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(TIERS.length, Math.floor(xp / TIER_XP)), premium: isPremium(me), xpRules: XP,
+    tiers: TIERS.map((t, i) => ({ n: i + 1, f: t[0], p: t[1], cf: !!m['c:f' + (i + 1)], cp: !!m['c:p' + (i + 1)] })) };
+}
+
+// Give one reward: coins, or the cosmetic (or its price in coins if already owned)
+async function give(redis, pid, r, why) {
+  if (typeof r === 'number') { await addCoins(redis, pid, r, why); return { coins: r }; }
+  const it = item(r);
+  if (!it) return null;
+  const [added] = await redis([['SADD', 'own:' + pid, it.id]]);
+  if (added) return { item: it.id };
+  await addCoins(redis, pid, it.price || 100, why);
+  return { coins: it.price || 100, dup: it.id };
+}
+// Take every reward that is open and not taken yet (premium track only with premium). Returns what was given.
+export async function claimAll(redis, pid, me) {
+  const st = await passState(redis, pid, me), k = seasonKey(pid), got = [];
+  for (const t of st.tiers) {
+    if (t.n > st.tier) break;
+    for (const [tr, r, done] of [['f', t.f, t.cf], ['p', t.p, t.cp]]) {
+      if (done || (tr === 'p' && !st.premium)) continue;
+      const [first] = await redis([['HSETNX', k, 'c:' + tr + t.n, '1']]);
+      if (!first) continue;
+      const g = await give(redis, pid, r, 'Season pass');
+      if (g) got.push(g);
+    }
+  }
+  return got;
+}
+
+// ---------- Referrals ----------
+// Called when a sign-in creates a new account. ref = the inviter's profile id from the link.
+export async function bindRef(redis, id, ref) {
+  if (!ref || ref === id || !/^[a-z0-9]{8}$/.test(ref)) return null;
+  const [v] = await redis([['GET', 'pl:' + ref]]);
+  const p = v ? JSON.parse(v) : null;
+  if (!p || !(p.email || p.google || p.apple)) return null;
+  const [ok] = await redis([['SET', 'refby:' + id, ref, 'NX']]);
+  if (!ok) return null;
+  // Invited by a friend: they become friends straight away
+  await redis([['SADD', 'refs:' + ref, id], ['SADD', 'fr:' + ref, id], ['SADD', 'fr:' + id, ref]]);
+  return p.name || '';
+}
+// After a finished online duel: pay the referral once, when an invited account plays its first one
+export async function payRef(redis, pid, name) {
+  const [ref] = await redis([['GET', 'refby:' + pid]]);
+  if (!ref) return;
+  const [first] = await redis([['SET', 'refpaid:' + pid, '1', 'NX']]);
+  if (!first) return;
+  await addCoins(redis, pid, REF_N, 'Invite friends');
+  const [n] = await redis([['INCR', 'refn:' + ref]]);
+  if (n > REF_MAX) return;
+  await addCoins(redis, ref, REF_N, 'Invite friends');
+  await notify(redis, [ref], 'refok', { a: name || '', b: REF_N }, { h: '#home' }).catch(() => {});
+}
+export async function refState(redis, pid) {
+  const [by, list, paid] = await redis([['GET', 'refby:' + pid], ['SMEMBERS', 'refs:' + pid], ['GET', 'refn:' + pid]]);
+  return { n: REF_N, max: REF_MAX, invited: (list || []).length, paid: Math.min(Number(paid) || 0, REF_MAX), by: !!by };
+}
+export const seasonKeysToDelete = pid => [seasonKey(pid), seasonKey(pid, parisMonth(Date.now() - 32 * 86400e3)), 'refby:' + pid, 'refs:' + pid, 'refpaid:' + pid, 'refn:' + pid];

@@ -1,0 +1,202 @@
+// Season pass, referrals and lineup alerts (Dec 5).
+// - Season pass: one season a month, XP from playing, 20 tiers with a free and a premium reward (coins and looks only)
+// - Invite friends: link #ref-<your id>; the friend creates an account and plays a first online duel: 500 coins each
+// - Lineup alert: a bell on a match that is not open yet; a notification when both starting XIs are out
+// Server: api/shop.js (pass, claim, cpuxp), api/_season.js, api/account.js (ref at sign-in), api/push.js (follow).
+(function () {
+  const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+  const me = () => LS.get('fld.me', null);
+  const isIn = () => !!(LS.get('fld.acct', null) && me());
+  const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const APP = () => window.FLDApp || {};
+  const T = s => (window.FLDSettings && FLDSettings.t ? FLDSettings.t(s) : s);
+  const toast = m => APP().toast && APP().toast(m);
+  const buzz = n => APP().buzz && APP().buzz(n || 8);
+  const num = n => Number(n || 0).toLocaleString(document.documentElement.lang || 'fr');
+
+  // A friend's invite link: keep who invited (7 days) until this phone signs in
+  const rm = location.hash.match(/^#ref-([a-z0-9]{8})$/);
+  if (rm) { if (!isIn()) LS.set('fld.ref', { id: rm[1], at: Date.now() }); history.replaceState(null, '', location.pathname); }
+  function refId() { const r = LS.get('fld.ref', null); if (!r || Date.now() - (r.at || 0) > 7 * 86400e3) return null; return r.id; }
+
+  async function shop(body) {
+    const m = me() || {};
+    const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.id, token: m.token, ...body }) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok || b.error) throw new Error(b.error || 'Something went wrong.');
+    if (b.coins != null) LS.set('fld.coins', b.coins);
+    return b;
+  }
+
+  const css = document.createElement('style');
+  css.textContent = `
+.sp-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+.sp-hd{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
+.sp-hd h2{flex:1;min-width:0;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
+.sp-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.sp-body{flex:1;overflow-y:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.sp-top{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.sp-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sp-row b{font-family:var(--display);font-size:1.9rem;line-height:1}
+.spp-bar{height:10px;border-radius:10px;background:var(--panel2);overflow:hidden}.sp-fill{display:block;height:100%;background:var(--accent);border-radius:10px;transition:width .4s}
+.sp-xp{display:flex;flex-wrap:wrap;gap:6px}.sp-xp span{font-size:.75rem;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);font-weight:700}
+.sp-cols{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:0 2px}
+.sp-list{display:flex;flex-direction:column;gap:6px}
+.sp-t{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:stretch}
+.sp-n{display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--panel2);font-weight:800;color:var(--muted)}
+.sp-t.on .sp-n{background:var(--accent);color:var(--accent-ink)}
+.sp-c{position:relative;display:flex;align-items:center;gap:8px;min-height:54px;padding:6px 8px;border-radius:12px;background:var(--panel);border:2px solid transparent;font-weight:700;font-size:.82rem;line-height:1.15}
+.sp-c .ic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;line-height:1;overflow:hidden;border-radius:50%}
+.sp-c.pr{background:linear-gradient(135deg,rgba(255,213,74,.13),var(--panel))}
+.sp-c.lock{opacity:.5}
+.sp-c.go{border-color:var(--accent)}
+.sp-c.done::after{content:'✓';position:absolute;top:4px;right:7px;color:var(--accent);font-weight:900}
+.sp-c.done{opacity:.65}
+.sp-cta{position:sticky;bottom:0}
+.rf-big{font-family:var(--display);font-size:2.6rem;line-height:1;text-align:center;margin:4px 0 0;color:var(--gold,#ffd54a)}
+.rf-link{display:flex;gap:8px}.rf-link .btn{flex:none}.rf-link input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit;font-size:.85rem}
+.rf-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rf-stats div{background:var(--panel2);border-radius:14px;padding:10px;text-align:center}.rf-stats b{display:block;font-family:var(--display);font-size:1.6rem}
+.lu-bell{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.lu-bell[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+`;
+  document.head.appendChild(css);
+
+  // ---------- Rewards ----------
+  const R = { headband: ['Headband', 'acc', '🎽'], popcorn: ['Popcorn', 'emote', '🍿'], hoops: ['Hoops', 'kit', '👕'], camo: ['Camo', 'kit', '👕'], shades: ['Shades', 'acc', '🕶️'],
+    shush: ['Shush', 'cel', '🤫'], robot: ['Robot', 'cel', '🤖'], platinum: ['Platinum', 'hc', '🎨'], neon: ['Neon', 'kit', '👕'], silver: ['Silver', 'frame', '🖼️'],
+    fire: ['Fire', 'frame', '🔥'], clown: ['Clown', 'emote', '🤡'], cool: ['Cool', 'emote', '😎'], chain: ['Gold chain', 'acc', '⛓️'], sash: ['Sash', 'kit', '👕'],
+    lava: ['Lava', 'kit', '🌋'], goat: ['GOAT', 'emote', '🐐'], playmaker: ['Playmaker', 'badge', '🎯'], lightning: ['Lightning', 'cel', '⚡'], spiky: ['Spiky', 'hair', '💇'],
+    galaxy: ['Galaxy', 'kit', '🌌'], goldfr: ['Gold frame', 'frame', '🖼️'], crown: ['Crown', 'acc', '👑'] };
+  const FIELD = { kit: 'kp', hair: 'hs', hc: 'hc', acc: 'ac', frame: 'fr' };
+  function icon(r) {
+    if (typeof r === 'number') return '🪙';
+    const x = R[r] || [r, '', '🎁'], f = FIELD[x[1]], A = window.FLDAvatar;
+    if (f && A && A.svg && A.myLook) { try { return A.svg({ ...A.myLook(), [f]: r }, { size: 40, num: false }); } catch (e) {} }
+    return x[2];
+  }
+  const label = r => typeof r === 'number' ? '<span data-noi18n>' + num(r) + '</span> ' + T('coins') : E(T((R[r] || [r])[0]));
+
+  let pass = null, ref = null, busy = false;
+  function daysLeft(t) { return Math.max(1, Math.ceil((t - Date.now()) / 86400e3)); }
+  function monthName(s) { try { return new Date(s + '-15T12:00:00Z').toLocaleString(document.documentElement.lang || 'fr', { month: 'long' }); } catch (e) { return s; } }
+  function canTake(p) { return p ? p.tiers.filter(t => t.n <= p.tier && (!t.cf || (p.premium && !t.cp))).length : 0; }
+
+  function drawPass() {
+    const ov = document.getElementById('sp-ov'); if (!ov) return;
+    const b = ov.querySelector('.sp-body'), sc = b ? b.scrollTop : 0, p = pass;
+    let html;
+    if (!p) html = '<p class="muted" style="text-align:center">…</p>';
+    else {
+      const inTier = p.tier >= p.tiers.length ? p.tierXp : p.xp % p.tierXp, n = canTake(p), x = p.xpRules;
+      html = `<div class="sp-top"><div class="sp-row"><span class="muted small"><span data-noi18n>${E(monthName(p.season))}</span> · <span data-noi18n>${daysLeft(p.ends)}</span> ${T('days left')}</span><span class="muted small" data-noi18n>${num(p.xp)} XP</span></div>
+        <div class="sp-row"><b>${T('Tier')} <span data-noi18n>${p.tier}/${p.tiers.length}</span></b><span class="muted small" data-noi18n>${inTier}/${p.tierXp}</span></div>
+        <div class="spp-bar"><span class="sp-fill" style="width:${Math.round(inTier / p.tierXp * 100)}%"></span></div>
+        <div class="sp-xp"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span><span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span></div></div>
+        ${p.premium ? '' : `<button class="btn ghost" id="sp-prem">⭐ ${T('Unlock the premium track')}</button>`}
+        <div class="sp-cols"><span></span><span>${T('Free')}</span><span>⭐ ${T('Premium')}</span></div>
+        <div class="sp-list">${p.tiers.map(t => {
+          const open = t.n <= p.tier;
+          const cell = (r, done, prem) => `<div class="sp-c ${prem ? 'pr' : ''} ${done ? 'done' : open && (!prem || p.premium) ? 'go' : 'lock'}"><span class="ic">${icon(r)}</span><span>${label(r)}</span></div>`;
+          return `<div class="sp-t ${open ? 'on' : ''}"><span class="sp-n" data-noi18n>${t.n}</span>${cell(t.f, t.cf, false)}${cell(t.p, t.cp, true)}</div>`;
+        }).join('')}</div>
+        ${n ? `<button class="btn sp-cta" id="sp-take" ${busy ? 'disabled' : ''}>🎁 ${T('Collect')} (<span data-noi18n>${n}</span>)</button>` : ''}`;
+    }
+    ov.innerHTML = `<div class="sp-hd"><h2>${T('Season pass')}</h2><button class="sp-x" id="sp-close">${T('Close')}</button></div><div class="sp-body">${html}</div>`;
+    ov.querySelector('.sp-body').scrollTop = sc;
+    ov.querySelector('#sp-close').onclick = closePass;
+    const pr = ov.querySelector('#sp-prem'); if (pr) pr.onclick = () => { closePass(); if (window.FLDPremium) FLDPremium.open(); };
+    const tk = ov.querySelector('#sp-take'); if (tk) tk.onclick = take;
+  }
+  async function take() {
+    if (busy) return; busy = true; drawPass(); buzz(15);
+    try {
+      const b = await shop({ action: 'claim' }); pass = b.pass; ref = b.ref;
+      const coins = (b.got || []).reduce((s, g) => s + (g.coins || 0), 0), items = (b.got || []).filter(g => g.item).length;
+      toast('🎁 ' + [coins ? '+' + num(coins) + ' 🪙' : '', items ? '+' + items + ' ' + T('new looks') : ''].filter(Boolean).join(' · '));
+      if (APP().sfx) try { APP().sfx('win'); } catch (e) {}
+      if (window.FLDAvatar && FLDAvatar.refresh) FLDAvatar.refresh();
+    } catch (e) { toast(e.message); }
+    busy = false; drawPass();
+  }
+  function openPass() {
+    if (!isIn()) { if (APP().needAccount) APP().needAccount(openPass); return; }
+    closePass(); buzz(8);
+    const ov = document.createElement('div'); ov.className = 'sp-ov'; ov.id = 'sp-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Season pass');
+    document.body.appendChild(ov); drawPass();
+    shop({ action: 'pass' }).then(b => {
+      pass = b.pass; ref = b.ref; drawPass();
+      // Start at the current tier
+      const row = ov.querySelectorAll('.sp-t')[Math.max(0, pass.tier - 2)], body = ov.querySelector('.sp-body');
+      if (row && body && pass.tier > 6) body.scrollTop = row.offsetTop - body.offsetTop - 8;
+    }).catch(e => { toast(e.message); });
+  }
+  function closePass() { const o = document.getElementById('sp-ov'); if (o) o.remove(); }
+
+  // ---------- Invite friends ----------
+  function inviteUrl() { return location.origin + '/#ref-' + (me() || {}).id; }
+  async function share() {
+    const url = inviteUrl(), msg = T('Join me on Football Live Duel: we both get 500 coins after your first online duel ⚽') + ' ' + url;
+    buzz(8);
+    if (window.NATIVE) { try { await NATIVE.share({ text: msg }); } catch (e) {} return; }
+    try { if (navigator.share) { await navigator.share({ text: msg }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(msg); toast(T('Invite copied')); } catch (e) { toast(url); }
+  }
+  function drawRef() {
+    const sh = document.getElementById('rf-sheet'); if (!sh) return;
+    sh.innerHTML = `<div class="hd"><h3>${T('Invite friends')}</h3><button class="x" data-close="1">${T('Close')}</button></div>
+      <p class="rf-big">+500 🪙</p><p class="small muted" style="text-align:center;margin:0">${T('For you and your friend, after their first online duel.')}</p>
+      <div class="rf-link"><input readonly value="${E(inviteUrl())}" data-noi18n aria-label="Link"><button class="btn" id="rf-share">${T('Share')}</button></div>
+      <div class="rf-stats"><div><b data-noi18n>${ref ? ref.invited : '…'}</b><span class="small muted">${T('Invited')}</span></div><div><b data-noi18n>${ref ? num(ref.paid * ref.n) : '…'}</b><span class="small muted">${T('Coins won')}</span></div></div>`;
+    sh.querySelector('[data-close]').onclick = closeRef;
+    sh.querySelector('#rf-share').onclick = share;
+  }
+  function openRef() {
+    if (!isIn()) { if (APP().needAccount) APP().needAccount(openRef); return; }
+    closeRef(); buzz(8);
+    const sc = document.createElement('div'); sc.id = 'rf-scrim'; sc.className = 'scrim'; sc.onclick = closeRef;
+    const sh = document.createElement('div'); sh.id = 'rf-sheet'; sh.className = 'sheet'; sh.setAttribute('role', 'dialog');
+    document.body.append(sc, sh); drawRef();
+    shop({ action: 'pass' }).then(b => { pass = b.pass; ref = b.ref; drawRef(); }).catch(() => {});
+  }
+  function closeRef() { document.getElementById('rf-sheet')?.remove(); document.getElementById('rf-scrim')?.remove(); }
+
+  // ---------- Lineup alert ----------
+  let follows = new Set(LS.get('fld.lu', []).map(String)), followsAt = 0;
+  async function pushApi(body) {
+    const m = me() || {};
+    const r = await fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.id, token: m.token, ...body }) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok || b.error) throw new Error(b.error || 'Something went wrong.');
+    if (b.follows) { follows = new Set(b.follows.map(String)); LS.set('fld.lu', [...follows]); }
+    return b;
+  }
+  function loadFollows() { if (!isIn() || Date.now() - followsAt < 60e3) return; followsAt = Date.now(); pushApi({ action: 'follows' }).catch(() => {}); }
+  // The bell button for the "not open yet" sheet. f = the app's fixture {apiId, kickoff}, title = "Home – Away"
+  function bell(f) {
+    if (!f || !f.apiId || !Date.parse(f.kickoff || '')) return '';
+    loadFollows();
+    const on = follows.has(String(f.apiId));
+    return `<button class="btn ghost lu-bell" id="lu-bell" aria-pressed="${on}">${on ? '🔔 ' + T('Lineup alert on') : '🔕 ' + T('Alert me when lineups are out')}</button>`;
+  }
+  function bindBell(f, title) {
+    const b = document.getElementById('lu-bell'); if (!b) return;
+    b.onclick = () => {
+      const go = async () => {
+        const id = String(f.apiId), on = !follows.has(id);
+        buzz(10); if (on) follows.add(id); else follows.delete(id); LS.set('fld.lu', [...follows]);
+        b.setAttribute('aria-pressed', on); b.textContent = on ? '🔔 ' + T('Lineup alert on') : '🔕 ' + T('Alert me when lineups are out');
+        if (on && window.NATIVE && NATIVE.pushSetup) { try { NATIVE.pushSetup(true); } catch (e) {} }
+        try { await pushApi({ action: 'follow', fx: id, ko: Date.parse(f.kickoff), title, on }); } catch (e) { toast(e.message); }
+      };
+      if (!isIn()) { if (APP().needAccount) APP().needAccount(go); return; }
+      go();
+    };
+  }
+
+  // A finished duel against the computer on a real match: a little season XP (the server allows 2 a day)
+  function cpuDone() { if (isIn()) shop({ action: 'cpuxp' }).catch(() => {}); }
+  // After a sign-in created a new account through a friend's link
+  function signedIn(b) { LS.del('fld.ref'); if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
+
+  window.FLDSeason = { openPass, openRef, bell, bindBell, cpuDone, refId, signedIn };
+})();
