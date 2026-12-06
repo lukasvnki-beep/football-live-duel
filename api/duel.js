@@ -6,6 +6,7 @@
 //   duel:<code>:powers   list of power-ups used, in order
 //   duel:<code>:chat     last chat messages and emoji reactions between the two players
 //   duel:<code>:coin     who picks first ({first: 0|1}), flipped when the friend joins
+//   duel:<code>:adx:<slot> '1' once that player doubled their coins with a rewarded ad
 //   duel:<code>:dp:<n>   the nth draft pick (0-3), order first, other, first, other; no duplicates
 //   reports              chat reports (newest first, last 500 kept, no expiry); each one is also emailed to GMAIL_USER
 //   duel:<code>:start    when the duel started on a match already in progress (so earlier points don't count)
@@ -476,6 +477,18 @@ export default async function handler(req, res) {
         // Season pass XP, and the referral reward when an invited friend finishes a first online duel (api/_season.js)
         await Promise.all([0, 1].map(async i => { if (!profs[i]) return; await addXp(redis, pids[i], XP.finish + (tot[i] > tot[1 - i] ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0)); await payRef(redis, pids[i], profs[i].name); })).catch(() => {});
       }
+    } else if (b.action === 'adx2') {
+      // Rewarded ad (Dec 6): after full time, a player who watched an ad gets the coins this duel paid a second time.
+      // Once per player per duel, online 1v1 between two accounts only (the same duels that pay coins).
+      if (d.max > 2 || !me.pid) return res.status(409).json({ error: 'Only online duels pay coins.' });
+      const [fv, pa, pb] = await redis([['GET', k + ':final'], ['GET', 'pl:' + (d.p[0] || {}).pid], ['GET', 'pl:' + (d.p[1] || {}).pid]]);
+      const fin = fv ? JSON.parse(fv) : null;
+      if (!fin || !pa || !pb || d.p[0].pid === d.p[1].pid) return res.status(409).json({ error: 'Only online duels pay coins.' });
+      const t = fin.tot, n = PAY.finish + (t[slot] > t[1 - slot] ? PAY.win : t[slot] === t[1 - slot] ? PAY.draw : 0);
+      const [ok] = await redis([['SET', k + ':adx:' + slot, '1', 'EX', String(TTL), 'NX']]);
+      if (!ok) return res.status(409).json({ error: 'Already doubled.', done: true });
+      const coins = await addCoins(redis, me.pid, n, 'ad:' + code);
+      return res.status(200).json({ ok: true, n, coins });
     } else if (b.action === 'lead') {
       // A phone saw the leader change in a 2-player duel: tell the new leader (push), at most every 8 minutes per duel.
       // Small leads (under 5 pts) don't count, so passes early in the match don't send a flood.

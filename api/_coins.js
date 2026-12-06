@@ -30,35 +30,83 @@ export const coinCodeHash = (code, sha) => sha(String(code || '').toUpperCase().
 
 export const PAY = { finish: 20, win: 30, draw: 10, daily: 10, welcome: 200 };
 
-// The catalog: id -> [type, price]. Price 0 = free for everyone. The look of each item is drawn by avatar.js.
+// The catalog: id -> [type, price, rarity]. Price 0 = free for everyone. Price -1 = only from packs.
+// Rarity (common, rare, epic, legendary) comes from the price when it isn't written. The look of each item is drawn by avatar.js.
 const C = {
   // Kits (shirt pattern; the last ones are full special kits)
   plain: ['kit', 0], stripes: ['kit', 0], hoops: ['kit', 150], half: ['kit', 150], sash: ['kit', 200], pin: ['kit', 200], chevron: ['kit', 250], fade: ['kit', 300],
   camo: ['kit', 600], neon: ['kit', 800], lava: ['kit', 1000], ice: ['kit', 1000], gold: ['kit', 1200], galaxy: ['kit', 1500],
+  checker: ['kit', -1, 'common'], retro: ['kit', -1, 'common'], dots: ['kit', -1, 'common'], sunset: ['kit', -1, 'rare'], ocean: ['kit', -1, 'rare'], zebra: ['kit', -1, 'rare'], toxic: ['kit', -1, 'rare'],
+  carbon: ['kit', -1, 'epic'], tiger: ['kit', -1, 'epic'], marble: ['kit', -1, 'epic'], holo: ['kit', -1, 'legendary'], aurora: ['kit', -1, 'legendary'],
   // Hair styles and colours
   short: ['hair', 0], buzz: ['hair', 0], curly: ['hair', 0], bald: ['hair', 0], long: ['hair', 0], afro: ['hair', 0],
-  mohawk: ['hair', 200], bun: ['hair', 200], spiky: ['hair', 250], braids: ['hair', 300],
+  mohawk: ['hair', 200], bun: ['hair', 200], spiky: ['hair', 250], braids: ['hair', 300], flattop: ['hair', -1, 'common'], quiff: ['hair', -1, 'rare'],
   black: ['hc', 0], brown: ['hc', 0], blonde: ['hc', 0], ginger: ['hc', 0], grey: ['hc', 0],
   platinum: ['hc', 150], pink: ['hc', 150], blue: ['hc', 150], green: ['hc', 150],
+  purple: ['hc', -1, 'common'], red: ['hc', -1, 'common'], teal: ['hc', -1, 'rare'], white: ['hc', -1, 'rare'], goldh: ['hc', -1, 'epic'],
   // Accessories
   none: ['acc', 0], headband: ['acc', 150], earring: ['acc', 200], shades: ['acc', 400], chain: ['acc', 500], crown: ['acc', 2500],
+  cap: ['acc', -1, 'rare'], visor: ['acc', -1, 'epic'], horns: ['acc', -1, 'epic'], halo: ['acc', -1, 'legendary'],
+  // Objects the full-body avatar holds in one hand (Dec 6): only from packs
+  noob: ['hold', 0],
+  flag: ['hold', -1, 'common'], scarf: ['hold', -1, 'common'], foam: ['hold', -1, 'common'], balloon: ['hold', -1, 'common'], whistle: ['hold', -1, 'common'], bucket: ['hold', -1, 'common'], bottle: ['hold', -1, 'common'],
+  mega: ['hold', -1, 'rare'], drum: ['hold', -1, 'rare'], camera: ['hold', -1, 'rare'], horn: ['hold', -1, 'rare'], pizza: ['hold', -1, 'rare'], guitar: ['hold', -1, 'rare'], duck: ['hold', -1, 'rare'],
+  flare: ['hold', -1, 'epic'], goldboot: ['hold', -1, 'epic'], sparkler: ['hold', -1, 'epic'], orb: ['hold', -1, 'epic'],
+  trophy: ['hold', -1, 'legendary'], goldball: ['hold', -1, 'legendary'], wand: ['hold', -1, 'legendary'], comet: ['hold', -1, 'legendary'],
   // Frames around the avatar
   nofr: ['frame', 0], silver: ['frame', 300], goldfr: ['frame', 800], neonfr: ['frame', 900], fire: ['frame', 1200], icefr: ['frame', 1200], diamond: ['frame', 2500],
+  emerald: ['frame', -1, 'rare'], ruby: ['frame', -1, 'rare'], shadow: ['frame', -1, 'epic'], plasma: ['frame', -1, 'epic'], rainbow: ['frame', -1, 'legendary'],
   // Badges (a title under your name)
   rookie: ['badge', 0], playmaker: ['badge', 200], wallb: ['badge', 200], sniper: ['badge', 200], clutch: ['badge', 400], tactician: ['badge', 400], maestro: ['badge', 600], legend: ['badge', 2000],
+  star: ['badge', -1, 'common'], rocketb: ['badge', -1, 'rare'], ghostb: ['badge', -1, 'rare'], beast: ['badge', -1, 'epic'], goatb: ['badge', -1, 'legendary'],
   // Celebrations (your avatar plays it when one of your players scores)
   pump: ['cel', 0], shush: ['cel', 300], slide: ['cel', 400], robot: ['cel', 500], flip: ['cel', 600], fireworks: ['cel', 800], lightning: ['cel', 1000],
+  heart: ['cel', -1, 'common'], spin: ['cel', -1, 'rare'], rocketc: ['cel', -1, 'epic'], dragon: ['cel', -1, 'legendary'],
   // Emotes (tap your avatar during a duel; your opponent sees it)
   hi: ['emote', 0], gg: ['emote', 0], lol: ['emote', 0], hot: ['emote', 0],
   cool: ['emote', 100], cold: ['emote', 150], shh: ['emote', 150], sleep: ['emote', 150], cry: ['emote', 150], called: ['emote', 200], brick: ['emote', 200], popcorn: ['emote', 200], clown: ['emote', 250], king: ['emote', 300], goat: ['emote', 500],
+  ghost: ['emote', -1, 'common'], skull: ['emote', -1, 'rare'], rocket: ['emote', -1, 'rare'], alien: ['emote', -1, 'epic'], crystal: ['emote', -1, 'legendary'],
 };
-export const CATALOG = Object.entries(C).map(([id, [type, price]]) => ({ id, type, price }));
-export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1] } : null;
+const rarOf = (price, r) => r || (price <= 200 ? 'common' : price <= 600 ? 'rare' : price <= 1200 ? 'epic' : 'legendary');
+export const CATALOG = Object.entries(C).map(([id, [type, price, r]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r) }));
+export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]) } : null;
 // Text shown in chat for an emote (older app versions show this)
-export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐' };
+export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮' };
 
-export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', bd: 'rookie', cel: 'pump' };
-const FIELDS = { hs: 'hair', hc: 'hc', kp: 'kit', ac: 'acc', fr: 'frame', bd: 'badge', cel: 'cel' };
+// ---------- Packs (Dec 6) ----------
+// Opened with coins, cosmetic only. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
+// Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
+export const RARS = ['common', 'rare', 'epic', 'legendary'];
+export const PACKS = [
+  { id: 'bronze', price: 300, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
+  { id: 'silver', price: 800, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
+  { id: 'goldpk', price: 2000, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
+];
+export const DUP_BACK = { common: 30, rare: 80, epic: 200, legendary: 600 };
+const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r).map(x => x.id);
+// rnd(n) -> whole number 0..n-1 (crypto.randomInt on the server)
+export function rollPack(pk, rnd) {
+  const out = [];
+  for (let k = 0; k < pk.n; k++) {
+    let x = rnd(100000) / 1000, rar = 'common';
+    for (const r of RARS) { if (x < pk.odds[r]) { rar = r; break; } x -= pk.odds[r]; }
+    const pool = POOL[rar]; out.push(pool[rnd(pool.length)]);
+  }
+  return out;
+}
+// Pay for the pack and add what it gave, in one step. Duplicates (owned before, or twice in this pack) are paid back.
+// ARGV: price, logJSON, then id1, back1, id2, back2 ... Returns {bal, -1 (not enough coins), dup flags...}
+const OPEN = "local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[1]) if b<p then return {-1} end local back=0 local res={} for i=3,#ARGV,2 do if redis.call('SADD',KEYS[2],ARGV[i])==1 then res[#res+1]=0 else res[#res+1]=1 back=back+tonumber(ARGV[i+1]) end end local nb=redis.call('INCRBY',KEYS[1],back-p) redis.call('LPUSH',KEYS[3],ARGV[2]) if back>0 then redis.call('LPUSH',KEYS[3],'{\"n\":'..back..',\"why\":\"dup\",\"at\":0}') end redis.call('LTRIM',KEYS[3],0,49) table.insert(res,1,nb) return res";
+export async function openPack(redis, pid, pk, ids) {
+  const args = [String(pk.price), JSON.stringify({ n: -pk.price, why: 'pack:' + pk.id, at: Date.now() })];
+  ids.forEach(id => args.push(id, String(DUP_BACK[item(id).rar] || 0)));
+  const [r] = await redis([['EVAL', OPEN, '3', 'coins:' + pid, 'own:' + pid, 'coinlog:' + pid, ...args]]);
+  if (!Array.isArray(r) || Number(r[0]) === -1 && r.length === 1) return null;
+  return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
+}
+
+export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
+const FIELDS = { hs: 'hair', hc: 'hc', kp: 'kit', ac: 'acc', fr: 'frame', bd: 'badge', cel: 'cel', ob: 'hold' };
 const int = (v, lo, hi, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
 
 // Clean a look sent by a phone: only known items of the right kind that are free or owned
@@ -72,16 +120,18 @@ export function cleanLook(l, owned) {
   return out;
 }
 
+// A player's look for a duel seat, with their win streak (st) going into the duel: 3+ = fire on the avatar (Dec 6)
+const withSt = (av, pl) => { let st = 0; try { st = (pl && JSON.parse(pl).streak) || 0; } catch (e) {} return av ? { ...av, st } : st >= 3 ? { st } : null; };
 export async function lookOf(redis, pid) {
   if (!pid) return null;
-  const [v] = await redis([['GET', 'av:' + pid]]);
-  try { return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  const [v, pl] = await redis([['GET', 'av:' + pid], ['GET', 'pl:' + pid]]);
+  try { return withSt(v ? JSON.parse(v) : null, pl); } catch (e) { return null; }
 }
 export async function looksOf(redis, pids) {
   const ids = pids.filter(Boolean);
   if (!ids.length) return pids.map(() => null);
-  const [vals] = await redis([['MGET', ...ids.map(x => 'av:' + x)]]);
-  const m = {}; ids.forEach((x, i) => { try { m[x] = vals[i] ? JSON.parse(vals[i]) : null; } catch (e) { m[x] = null; } });
+  const [vals, pls] = await redis([['MGET', ...ids.map(x => 'av:' + x)], ['MGET', ...ids.map(x => 'pl:' + x)]]);
+  const m = {}; ids.forEach((x, i) => { try { m[x] = withSt(vals[i] ? JSON.parse(vals[i]) : null, pls[i]); } catch (e) { m[x] = null; } });
   return pids.map(x => (x && m[x]) || null);
 }
 

@@ -108,6 +108,101 @@ Tournament winner|Vainqueur de tournoi|Ganador de torneo
 Finalist|Finaliste|Finalista
 Avatar & shop|Avatar & boutique|Avatar y tienda
 Locker|Vestiaire|Vestuario
+Packs|Packs|Sobres
+Objects|Objets|Objetos
+Bronze pack|Pack bronze|Sobre de bronce
+Silver pack|Pack argent|Sobre de plata
+Gold pack|Pack or|Sobre de oro
+item|objet|objeto
+items|objets|objetos
+chance per item|chances par objet|probabilidad por objeto
+Common|Commun|Común
+Rare|Rare|Raro
+Epic|Épique|Épico
+Legendary|Légendaire|Legendario
+Legendary!|Légendaire !|¡Legendario!
+Epic!|Épique !|¡Épico!
+Tap again to open|Touche encore pour ouvrir|Toca otra vez para abrir
+Collection|Collection|Colección
+Duplicates give coins back|Les doublons rendent des pièces|Los repetidos devuelven monedas
+Looks only. No advantage in duels.|Que du style. Aucun avantage en duel.|Solo estilo. Ninguna ventaja en los duelos.
+Only in packs|Seulement dans les packs|Solo en sobres
+New|Nouveau|Nuevo
+Duplicate|Doublon|Repetido
+Duplicates|Doublons|Repetidos
+Wear|Porter|Poner
+Continue|Continuer|Continuar
+wins in a row|victoires d'affilée|victorias seguidas
+Watch an ad|Regarder une pub|Ver un anuncio
+Test ad|Pub de test|Anuncio de prueba
+The real ad will play here once the app is on the App Store.|La vraie pub passera ici quand l'app sera sur l'App Store.|El anuncio real se verá aquí cuando la app esté en la App Store.
+Reward in|Récompense dans|Recompensa en
+Reward ready|Récompense prête|Recompensa lista
+Ad watched|Pub regardée|Anuncio visto
+Pack|Pack|Sobre
+Checkers|Damier|Cuadros
+Retro|Rétro|Retro
+Polka dots|Pois|Lunares
+Sunset|Coucher de soleil|Atardecer
+Ocean|Océan|Océano
+Zebra|Zèbre|Cebra
+Toxic|Toxique|Tóxico
+Carbon|Carbone|Carbono
+Tiger|Tigre|Tigre
+Marble|Marbre|Mármol
+Hologram|Hologramme|Holograma
+Aurora|Aurore boréale|Aurora
+Flat top|Brosse plate|Flat top
+Quiff|Banane|Tupé
+Purple|Violet|Morado
+Red|Rouge|Rojo
+Teal|Turquoise|Turquesa
+White|Blanc|Blanco
+Golden|Doré|Dorado
+Cap|Casquette|Gorra
+Sport visor|Lunettes sport|Gafas deportivas
+Horns|Cornes|Cuernos
+Halo|Auréole|Aureola
+Empty hands|Mains vides|Manos vacías
+Flag|Drapeau|Bandera
+Scarf|Écharpe|Bufanda
+Foam hand|Main en mousse|Mano de espuma
+Balloon|Ballon de baudruche|Globo
+Whistle|Sifflet|Silbato
+Snack bucket|Seau de pop-corn|Cubo de palomitas
+Water bottle|Gourde|Botella de agua
+Megaphone|Mégaphone|Megáfono
+Drum|Tambour|Tambor
+Camera|Caméra|Cámara
+Horn|Trompette|Corneta
+Pizza|Pizza|Pizza
+Guitar|Guitare|Guitarra
+Rubber duck|Canard en plastique|Patito de goma
+Flare|Fumigène|Bengala
+Golden boot|Soulier d'or|Bota de oro
+Sparkler|Cierge magique|Bengala de chispas
+Crystal ball|Boule de cristal|Bola de cristal
+Trophy|Trophée|Trofeo
+Golden ball|Ballon d'or|Balón dorado
+Magic wand|Baguette magique|Varita mágica
+Comet ball|Ballon comète|Balón cometa
+Emerald|Émeraude|Esmeralda
+Ruby|Rubis|Rubí
+Shadow|Ombre|Sombra
+Plasma|Plasma|Plasma
+Rainbow|Arc-en-ciel|Arcoíris
+Rising star|Étoile montante|Estrella emergente
+Rocket|Fusée|Cohete
+Ghost|Fantôme|Fantasma
+Beast|Bête|Bestia
+G.O.A.T.|G.O.A.T.|G.O.A.T.
+Heart hands|Cœur avec les mains|Corazón con las manos
+Tornado|Tornade|Tornado
+Lift-off|Décollage|Despegue
+Dragon|Dragon|Dragón
+Dead|Mort de rire|Muerto
+Alien|Alien|Alien
+Prophecy|Prophétie|Profecía
 Face|Visage|Cara
 Kit|Maillot|Camiseta
 Frames|Cadres|Marcos
