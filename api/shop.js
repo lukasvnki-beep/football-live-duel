@@ -2,6 +2,7 @@
 // POST {action:'get', id, token}            -> { coins, own, look, catalog, daily, log, packs, iap, canTest } (first time: welcome gift)
 // POST {action:'look', id, token, look}     -> saves the avatar look (only free or owned items)
 // POST {action:'buy', id, token, item}      -> buys one cosmetic with coins
+// POST {action:'open', id, token, pack}     -> opens a cosmetic pack (bronze/silver/goldpk) -> { got:[{id,rar,dup,back}], ...state }
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
 // POST {action:'redeem', id, token, code}  -> one-time coin code (100,000 coins)
 // POST {action:'test', id, token}           -> +1000 coins, testers only (like premium testing)
@@ -13,7 +14,7 @@
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP } from './_season.js';
-import { addCoins, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, COIN_CODES, COIN_CODE_N, coinCodeHash } from './_coins.js';
+import { addCoins, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, COIN_CODES, COIN_CODE_N, coinCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -54,7 +55,7 @@ async function state(id, me) {
   if (first) await addCoins(redis, id, PAY.welcome, 'welcome');
   const [bal, own, av, dly, log] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9']]);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
-  return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, daily: !dly, dailyN: PAY.daily, pay: PAY,
+  return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
     log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean), iap: IAP_ON, packs: Object.entries(PACKS).map(([id, n]) => ({ id, coins: n })), canTest, welcome: !!first };
 }
 
@@ -84,6 +85,12 @@ export default async function handler(req, res) {
       if (!it || it.price <= 0) return res.status(400).json({ error: 'This item is not for sale.' });
       const r = await buy(redis, id, it);
       if (r === -1) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
+    } else if (b.action === 'open') {
+      const pk = BOXES.find(x => x.id === b.pack);
+      if (!pk) return res.status(400).json({ error: 'This pack does not exist.' });
+      const r = await openPack(redis, id, pk, rollPack(pk, n => crypto.randomInt(n)));
+      if (!r) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
+      return res.status(200).json({ ...(await state(id, me)), got: r.got });
     } else if (b.action === 'look') {
       const own = new Set((await redis([['SMEMBERS', 'own:' + id]]))[0] || []);
       await redis([['SET', 'av:' + id, JSON.stringify(cleanLook(b.look, own))]]);

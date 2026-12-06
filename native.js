@@ -142,6 +142,21 @@
     if (Push) safe(Push.unregister());
   }
 
+  // ---------- 5. Rewarded ad (Dec 6) ----------
+  // Only when the AdMob plugin (@capacitor-community/admob) is installed in the app (steps in the README).
+  // Without it the app shows its own test ad screen instead (avatar.js). Resolves true when the ad was watched to the end.
+  var AD_TEST = { ios: 'ca-app-pub-3940256099942544/1712485313', android: 'ca-app-pub-3940256099942544/5224354917' };
+  var adReady = null;
+  function rewardedAd() {
+    var Ad = P('AdMob');
+    var unit = (window.FLD_ADMOB && window.FLD_ADMOB[plat]) || AD_TEST[plat];
+    if (!adReady) adReady = Ad.initialize({ initializeForTesting: !(window.FLD_ADMOB && window.FLD_ADMOB[plat]) }).catch(function () {});
+    return adReady.then(function () { return Ad.prepareRewardVideoAd({ adId: unit, isTesting: unit === AD_TEST[plat] }); })
+      .then(function () { return Ad.showRewardVideoAd(); })
+      .then(function (r) { return !!r; }, function (e) { if (cancelled(e)) return false; throw e; });
+  }
+  var hasAdMob = !!(C.isPluginAvailable && C.isPluginAvailable('AdMob'));
+
   window.NATIVE = { platform: plat, buzz: buzz, share: share, hideSplash: hideSplash, google: google, apple: apple,
-    pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post };
+    pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null };
 })();

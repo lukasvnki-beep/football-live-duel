@@ -2737,6 +2737,7 @@ function viewResultMulti(){
     try{navigator.clipboard.writeText(txt).then(()=>toast('Copied'),()=>toast(txt))}catch(e){toast(txt)}
   };
 }
+const adDone=()=>!!(S.online&&store.get('fld.adx.'+S.online.code,0));
 function viewResult(){
   if(multi())return viewResultMulti();
   const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),tot=totals();
@@ -2764,7 +2765,8 @@ function viewResult(){
       <h2>${w===-1?'It\'s a draw':(pname(w)==='You'||(S.online&&S.online.slot===w))?'You win':esc(pname(w))+' wins'}</h2>
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
-      ${coins?`<div class="coinpill" style="margin:8px auto 0;cursor:default">🪙 <span data-noi18n>+${coins}</span></div>`:''}
+      ${coins?`<div class="coinpill" style="margin:8px auto 0;cursor:default">🪙 <span data-noi18n>+${adDone()?coins*2:coins}</span></div>`:''}
+      ${coins&&!adDone()?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
     </div>
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
       :S.dares[w]&&S.dareOk[w]?`<div class="dare-res"><span class="eyebrow" style="color:var(--gold)">🔓 Forfeit unlocked</span><b>${esc(pname(1-w))} must:</b><q>${esc(S.dares[w])}</q><span class="small muted">Chosen by ${esc(pname(w))}</span></div>`
@@ -2779,6 +2781,16 @@ function viewResult(){
   document.getElementById('home').onclick=()=>go('home');
   document.getElementById('again').onclick=()=>startDuel(f,S.mode==='friend'?1-S.first:0);
   if(AV)AV.playWinner();
+  // Rewarded ad (Dec 6): optional, doubles the coins this online duel paid. Once per duel (the server checks).
+  const adb=document.getElementById('adx2');
+  if(adb)adb.onclick=async()=>{
+    adb.disabled=true;
+    try{
+      if(!await AV.watchAd()){adb.disabled=false;return}
+      const r=await onlinePost({action:'adx2'});
+      store.set('fld.adx.'+S.online.code,1);toast(`🪙 +${r.n}`);sfx('power');AV.refresh();viewResult();
+    }catch(e){if(/Already/.test(e.message||'')){store.set('fld.adx.'+S.online.code,1);viewResult()}else{toast(e.message);adb.disabled=false}}
+  };
   document.getElementById('card').onclick=ev=>shareCard(ev.currentTarget);
   document.getElementById('copy').onclick=()=>{
     const txt=`Football Live Duel: ${pname(0)} ${tot[0]} – ${tot[1]} ${pname(1)} (${TEAMS[f.home].name} ${t.hs}–${t.as} ${TEAMS[f.away].name}). ${w===-1?'Draw!':pname(w)+' wins!'}${w!==-1&&S.dares&&S.dares[w]&&S.dareOk[w]?` Forfeit for ${pname(1-w)}: ${S.dares[w]}`:''}`;

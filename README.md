@@ -55,6 +55,12 @@ What sends notifications: duel invites and friend requests (right away), "kick-o
 - Coins only buy looks (kits, hair, frames, badges, celebrations, emotes), never points or power-ups.
 - Buying coins with money: Apple in-app purchase only, off for now. To turn on (needs the paid Apple developer account): create consumable products `fld.coins.500`, `fld.coins.1200`, `fld.coins.3000` in App Store Connect, add a StoreKit plugin exposing `NATIVE.buyCoins(productId)` (returns the signed transaction), then set `APPLE_IAP=on` in Vercel. The server checks Apple's signature (`api/shop.js`).
 
+## Packs, held objects, streak fire and rewarded ad (Dec 6)
+- Packs (Locker > Packs): Bronze 300 coins (1 item), Silver 800 (3 items), Gold 2000 (3 items). Each item is drawn on its own with the odds shown on the pack (`PACKS` in `api/_coins.js`, Apple asks for the odds to be shown). Duplicates are paid back in coins. Pack-only items have price `-1` in the catalog. Cosmetic only.
+- Objects the full-body avatar holds (`ob` in the look): flag, scarf, trophy, flare, camera...
+- Win streak fire: 3 online wins in a row = red fire, 5 = blue, 10 = rainbow. Uses the profile `streak` (a draw or a loss resets it). Sent with the seat look as `st`.
+- Rewarded ad after an online duel: watch an ad to get the duel's coins a second time (once per duel, `duel:<code>:adx:<slot>`). On the website and in the app without AdMob, a 5-second test ad screen is shown. To use real ads (after the App Store): create an AdMob account and a rewarded ad unit, `npm install @capacitor-community/admob`, add `GADApplicationIdentifier` (your AdMob app id) and Google's `SKAdNetworkItems` to `ios/App/App/Info.plist`, `npx cap sync ios`, then set `window.FLD_ADMOB = { ios: 'ca-app-pub-…/…' }` in index.html. Until the ad unit is set it plays Google's test ads.
+
 ## Stats, crash alerts, admin and guided first duel (Dec 5)
 - `stats.js` + `api/ping.js`: anonymous usage stats (no cookie, no id on the phone): screens seen and duel steps (open → match → draft → live → result), counted per Paris day in Redis `st:<day>:*`, kept 120 days. Only the real site counts (set `localStorage fld.statsdev=1` to test elsewhere).
 - Crash alerts: errors in the app go to `api/ping.js` (list `errs`, last 200) and send an email to `GMAIL_USER` the first time a kind of error appears in 24 h (max 12 emails a day).
