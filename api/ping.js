@@ -31,7 +31,7 @@ async function redis(cmds) {
 const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const parisDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 const okName = s => typeof s === 'string' && /^[a-z0-9_]{1,24}$/.test(s);
-export const STEPS = ['open', 'match', 'mode', 'draft', 'live', 'result', 'signin', 'tut_start', 'tut_done', 'online', 'seek'];
+export const STEPS = ['open', 'intro_done', 'match', 'mode', 'draft', 'live', 'result', 'signin', 'tut_start', 'tut_done', 'online', 'seek'];
 const PLATFORMS = ['ios', 'android', 'pwa', 'web'];
 const LANGS = ['en', 'fr', 'es', 'other'];
 

@@ -667,9 +667,11 @@ html.native input,html.native textarea{font-size:16px}
 <script src="/native.js"></script>
 <script src="/settings.js"></script>
 <script src="/premium.js"></script>
+<script src="/avatar3d.js"></script>
 <script src="/avatar.js"></script>
 <script src="/season.js"></script>
 <script src="/tutorial.js"></script>
+<script src="/intro.js"></script>
 <script>
 (function(){
 // ================= Shared registry =================
@@ -1783,6 +1785,7 @@ function viewReveal(){
   app.innerHTML=`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">Picks locked</div><h2>Lineups revealed</h2></div></div>
     ${mstrip()}
+    ${window.FLDAvatar?FLDAvatar.versus():''}
     ${duelPanel(false)}
     ${[0,1].filter(i=>FORFEITS&&S.dares&&S.dares[i]).map(i=>`<div class="dare">
       <span class="small muted">Forfeit from <b>${esc(pname(i))}</b> for <b>${esc(pname(1-i))}</b>, if they lose:</span>
@@ -1796,6 +1799,7 @@ function viewReveal(){
   </section>
   <div class="actionbar"><div><button class="btn" id="ko">${f.kind==='sim'?'Kick off':replay?'Start replay':'Follow live'}</button></div></div>`;
   document.getElementById('back').onclick=()=>go('home');
+  if(window.FLDAvatar)FLDAvatar.mountAll(app);
   app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:true}).then(()=>viewReveal(),e=>toast(e.message));return}S.dareOk[+b.dataset.acc]=true;viewReveal()});
   app.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:false}).then(()=>viewReveal(),e=>toast(e.message));return}S.dares[+b.dataset.ref]='';viewReveal()});
   document.getElementById('ko').onclick=()=>{
@@ -2127,7 +2131,7 @@ function fx(kind,o){o=o||{};if(S.view!=='live')return;
   else if(kind==='f10'){sfx('whistle');big.textContent='🔥 FINAL 10′';sub.textContent='Every point ×2 · power-ups locked'}
   d.prepend(big);
   // The side that scored: its avatar plays its celebration (Dec 5)
-  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const a=FLDAvatar.goalAv(o.side,o.side===SIDES()[0]);if(a)d.appendChild(a)}
+  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const a=FLDAvatar.goalAv(o.side,o.side===SIDES()[0]);if(a)d.appendChild(a);FLDAvatar.celebrateSide(o.side)}
   d.appendChild(sub);document.body.appendChild(d);setTimeout(()=>d.remove(),kind==='goal'?2400:1800);
   if(kind==='goal'||kind==='f10'){const a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
 }
@@ -2537,6 +2541,7 @@ function viewLive(){
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${E.kind==='sim'?'Practice match':S.watch?'👀 Watching':S.online&&S.online.state&&S.online.state.tour?'🏟 '+RNAMES[S.online.state.tour.r]:S.mode==='online'?'Online duel':'Duel'}${S.preview&&E.kind==='real'?' · preview (fake match)':''}</div></div></div>
     <div id="mstrip"></div>
     <div id="banner"></div>
+    <div id="lv3"></div>
     <div id="board"></div>
     <div id="pbar"></div>
     ${timed?`<div class="controls">
@@ -2549,6 +2554,7 @@ function viewLive(){
     <div class="tl" id="feed"></div>
   </section>`;
   document.getElementById('back').onclick=()=>{stopTimer();closeSheet();if(E.kind==='real'&&!E.replay){E.stop()}go('home')};
+  if(window.FLDAvatar&&!multi())FLDAvatar.liveStrip(document.getElementById('lv3'));
   if(timed){
     document.getElementById('pause').onclick=ev=>{S.paused=!S.paused;ev.target.textContent=S.paused?'Play':'Pause';updateLive()};
     app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;app.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));startTimer()});
@@ -3115,7 +3121,7 @@ function rankBody(){
   if(R.err)return `<div class="note err">${esc(R.err)}</div>`;
   const loc=R.loc||{},geo=R.geo||{},need=!loc.country||(sc==='city'&&!loc.city);
   if(need||S.locEdit)return `<div class="lg"><h3>${sc==='city'?'Your city':'Your country'}</h3>
-    <select id="lcc" data-noi18n>${countryOpts(loc.country||geo.country||'')}</select>
+    <select id="lcc" data-noi18n>${countryOpts(loc.country||store.get('fld.cc','')||geo.country||'')}</select>
     <input id="lci" maxlength="30" placeholder="City" value="${esc(loc.city||geo.city||'')}" data-noi18n>
     <button class="btn" id="lsave">Save</button></div>`;
   const me=myId(),place=sc==='city'?loc.city:ccName(loc.country);
@@ -3368,6 +3374,8 @@ function applyAccount(b){
   const nm=store.get('fld.names',['You','Friend']);nm[0]=(b.me&&b.me.name)||nm[0];store.set('fld.names',nm);S.names[0]=nm[0];
   store.set('fld.onboarded',1);S.acct={};S.league=null;
   if(window.FLDSeason)FLDSeason.signedIn(b);
+  // Country picked on the first-launch screen (Dec 7): only fills an account that has none
+  const cc=store.get('fld.cc','');if(cc)setTimeout(()=>compFetch({action:'setloc',country:cc,city:'',ifEmpty:1}).catch(()=>{}),800);
 }
 // Called after each duel and when this phone has duels the account does not have yet
 function syncAccount(){const me=store.get('fld.me',null);if(!me||!store.get('fld.acct',null))return;accFetch({action:'sync',id:me.id,token:me.token,data:localData()}).catch(()=>{})}
@@ -3382,8 +3390,7 @@ function accountHtml(bare){
     ${A.step==='code'?`<p class="small" style="margin:0">We sent a 6-digit code to <b>${esc(A.email)}</b>.${A.dev?` Preview test code: <b>${esc(A.dev)}</b>`:''}</p>
       <div class="addf"><input id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="btn" id="acok" style="padding:10px 14px">Sign in</button></div>
       <button class="linkbtn" id="acback" style="text-align:left;padding:0">Use another email</button>`
-    :`${sso}${sso?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
-    ${cfg&&cfg.google&&!N&&A.step!=='code'?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}
+    :`${sso}${cfg&&cfg.google&&!N?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}${sso||(cfg&&cfg.google&&!N)?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
     <p class="small muted" style="margin:0">By signing in you accept the <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
 }
 // Online play needs an account: a sign-in window opens, then the action goes on by itself
@@ -3547,7 +3554,7 @@ const hm=location.hash.match(/^#duel-([a-z0-9]{8})$/),hf=location.hash.match(/^#
 addEventListener('hashchange',()=>{const m=location.hash.match(/^#duel-([a-z0-9]{8})$/);if(m&&S.joinCode!==m[1])openOnline(m[1]);const t=location.hash.match(/^#tour-([a-z0-9]{8})$/);if(t){history.replaceState(null,'',location.pathname);openTour(t[1])}});
 const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!seatFor(pj.code);if(pj&&!pjOk)store.del('fld.pjoin');
 fetchMine();
-if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}}else render();
+if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
 setTimeout(hideSplash,900);
 // No connection: a small red pill at the top until the internet is back
 (()=>{let el=null;const up=()=>{if(navigator.onLine){if(el){el.remove();el=null}}else if(!el){el=document.createElement('div');el.className='offline';el.setAttribute('role','status');el.textContent='No connection';document.body.appendChild(el)}};

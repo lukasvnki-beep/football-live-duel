@@ -16,8 +16,15 @@
   const SKIN = ['#f6d7c3', '#eac09f', '#d39b72', '#b07a52', '#8a5a3b', '#5e3b26', '#b9c3cf'];
   const KIT = ['#e63946', '#1d4ed8', '#ffffff', '#111827', '#16a34a', '#facc15', '#7c3aed', '#f97316', '#0ea5e9', '#9f1239', '#64748b', '#ec4899'];
   const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542' };
-  const DEF = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
+  const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
+  const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
   const CPU = { sk: 6, hs: 'bald', hc: 'grey', kp: 'neon', k1: 3, k2: 8, n: 0, ac: 'shades', fr: 'neonfr', bd: 'tactician', cel: 'robot' };
+  const STARTERS = [
+    { id: 'striker', name: 'The Striker', look: { sk: 1, hs: 'short', hc: 'black', kp: 'plain', k1: 0, k2: 2, n: 9, bt: 1, ac: 'none', cel: 'pump' } },
+    { id: 'maestro', name: 'The Maestro', look: { sk: 4, hs: 'afro', hc: 'black', kp: 'stripes', k1: 1, k2: 2, n: 10, bt: 0, ac: 'none', cel: 'pump' } },
+    { id: 'rock', name: 'The Rock', look: { sk: 2, hs: 'buzz', hc: 'brown', kp: 'plain', k1: 3, k2: 5, n: 4, bt: 5, ac: 'none', cel: 'pump' } },
+    { id: 'rocket', name: 'The Rocket', look: { sk: 0, hs: 'long', hc: 'blonde', kp: 'stripes', k1: 5, k2: 3, n: 7, bt: 2, ac: 'none', cel: 'pump' } },
+  ];
   const NAMES = {
     plain: 'Plain', stripes: 'Stripes', hoops: 'Hoops', half: 'Halves', sash: 'Sash', pin: 'Pinstripes', chevron: 'Chevron', fade: 'Fade',
     camo: 'Camo', neon: 'Neon', lava: 'Lava', ice: 'Ice', gold: 'Gold', galaxy: 'Galaxy',
@@ -119,7 +126,15 @@
   }
   // The avatar as an SVG. opt: {size, face: 1 looks right / -1 looks left, num: show the shirt number}
   function svg(look, opt) {
-    const l = fix(look), o = opt || {}, s = o.size || 40, id = 'av' + (++uid), dir = o.face || 1;
+    const l = fix(look), o = opt || {}, s = o.size || 40, dir = o.face || 1;
+    let hh = 5381; for (const ch of JSON.stringify([l, s, dir, !!o.full, o.num, o.fire])) hh = ((hh * 33) ^ ch.charCodeAt(0)) >>> 0;
+    const id = 'av' + hh.toString(36);
+    const D3 = window.FLD3D;
+    // Dec 7: the 3D avatar (avatar3d.js) as a cached picture, with the frame, streak fire and celebrations from here
+    if (D3 && o.full) {
+      const fire = fireTier(l) ? fireArt(fireTier(l), id, 50, 102, 33, 56, -210, 30, 18, .55) : null;
+      return `<svg class="avsvg avbody" viewBox="0 0 100 160" width="${s}" height="${Math.round(s * 1.6)}" aria-hidden="true" style="border-radius:0;overflow:visible"><defs>${fire ? fire.defs : ''}</defs>${fire ? fire.art : ''}<image href="${D3.snap(l, { size: s, face: dir })}" x="0" y="0" width="100" height="160"/></svg>`;
+    }
     const skin = SKIN[l.sk] || SKIN[2], hc = HC[l.hc] || HC.black, k1 = KIT[l.k1] || KIT[4], k2 = KIT[l.k2] || KIT[2];
     const shirt = 'M6 104C8 84 22 75 37 72L50 80L63 72C78 75 92 84 94 104Z';
     // Shirt colours and pattern
@@ -260,7 +275,7 @@
     const fire = o.fire !== false && fireTier(l) ? fireArt(fireTier(l), id, 50, 52, 46, 46, -200, 20, 20, .3) : null;
     if (fire) defs += fire.defs;
     return `<svg class="avsvg fr-${E(l.fr)}${fire ? ' onfire' : ''}" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><defs><clipPath id="${id}c"><circle cx="50" cy="50" r="${FR ? 45 : 49}"/></clipPath><clipPath id="${id}s"><path d="${shirt}"/></clipPath>${defs}</defs>
-      ${fire ? fire.art : ''}<g clip-path="url(#${id}c)"><rect width="100" height="100" fill="#1d3550"/><g${flip}>${body}${face}${H}${A}</g>${number}</g>${ring}</svg>`;
+      ${fire ? fire.art : ''}<g clip-path="url(#${id}c)"><rect width="100" height="100" fill="#1d3550"/>${D3 ? `<image href="${D3.snap(l, { size: s, bust: true, face: dir })}" x="0" y="0" width="100" height="100"/>` : `<g${flip}>${body}${face}${H}${A}</g>${number}`}</g>${ring}</svg>`;
   }
 
   // ---------- My data (cached on this phone) ----------
@@ -272,6 +287,8 @@
     const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...(body || {}) }) });
     const b = await r.json().catch(() => ({}));
     if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; throw e; }
+    // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
+    if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) return api({ action: 'look', look: il }); }
     data = b; LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.st', b.streak || 0);
     return b;
   }
@@ -309,6 +326,31 @@
 .av-spark{position:fixed;z-index:41;pointer-events:none;font-size:1.6rem;animation:avspark 1.3s ease-out forwards}
 @keyframes avspark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2)}}
 .av-win{display:flex;justify-content:center;line-height:0;margin-bottom:4px}
+/* Dec 7: 3D avatar */
+.a3{display:block}
+.lv3{display:flex;align-items:flex-end;justify-content:space-between;padding:0 18%;margin:-4px 0 -10px;height:104px;background:radial-gradient(60% 70% at 50% 85%,rgba(100,239,176,.10),transparent)}
+.lv3a{width:76px;height:104px;border-radius:0}
+.lv3a:active{transform:none}
+.lv3vs{font-family:var(--display);font-size:1.3rem;color:var(--gold);opacity:.8;align-self:center}
+.a3win .a3{width:150px;height:200px}
+.lk-3d{display:block;width:150px;height:205px;cursor:grab}
+.vs3{display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:6px 0 2px;background:radial-gradient(70% 80% at 50% 70%,rgba(100,239,176,.14),transparent)}
+.vs3-s{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1;max-width:160px}
+.vs3-s .a3{width:120px;height:165px}
+.vs3-s b{font-size:.9rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs3-vs{font-family:var(--display);font-size:2rem;color:var(--gold);align-self:center;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.wcam{position:fixed;inset:0;z-index:70;background:radial-gradient(80% 60% at 50% 55%,#1b3a5c 0%,#08111e 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;animation:wcin .35s ease-out;cursor:pointer}
+.wcam.out{animation:wcout .35s ease-in forwards}
+@keyframes wcin{from{opacity:0;transform:scale(1.08)}}@keyframes wcout{to{opacity:0}}
+.wc-rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,rgba(255,215,124,.09) 0 8deg,transparent 8deg 22deg);animation:wcspin 18s linear infinite}
+@keyframes wcspin{to{transform:rotate(360deg)}}
+.wc-av{position:relative;width:min(92vw,440px);height:min(68vh,560px)}
+.wc-txt{position:absolute;left:0;right:0;top:calc(40px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;animation:wctx .6s .15s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes wctx{from{opacity:0;transform:translateY(-20px) scale(.8)}}
+.wc-tag{font-family:var(--display);font-size:3.2rem;line-height:1;text-transform:uppercase;letter-spacing:.04em;color:var(--gold);text-shadow:0 4px 24px rgba(255,215,124,.45)}
+.wc-txt b{font-size:1.4rem}
+.wc-skip{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.wc-rays{animation:none}}
 .fx-av{animation:fxin .5s .1s ease-out both;line-height:0}
 .avcard{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
 .avcard .avinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
@@ -431,7 +473,7 @@
     b.textContent = sym; if (EMO_TXT[emote]) { const s = document.createElement('small'); s.textContent = EMO_TXT[emote]; b.appendChild(s); }
     b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top - 44) + 'px';
     document.body.appendChild(b); setTimeout(() => b.remove(), 2400);
-    flyCel(el, i, 'pump');
+    if (el._a3) el._a3.play(emote === 'hi' ? 'wave' : 'pump'); else flyCel(el, i, 'pump');
     return true;
   }
   // Play a celebration on a copy of the avatar at its place (the live screen redraws often)
@@ -466,7 +508,23 @@
     setTimeout(() => { const s = d.firstElementChild; if (s) s.classList.add('c-' + cel); sparks(d, cel); }, 350);
     return d;
   }
-  function celebrateSide(i) { const el = avEl(i), l = lookOfSide(i); if (el && l) { flyCel(el, i, fix(l).cel); } }
+  function celebrateSide(i) { const el = avEl(i), l = lookOfSide(i); if (el && l) { if (el._a3) el._a3.play(fix(l).cel); else flyCel(el, i, fix(l).cel); } }
+  // Live duel (Dec 7): both 3D avatars above the players. They breathe and sway a little (30 fps, only while on screen),
+  // celebrate when one of their players scores or assists, and now and then do a small emote by themselves.
+  // Tap yours for emotes, tap the other one to see their look (same as the small avatars).
+  function liveStrip(el) {
+    if (!el || !window.FLD3D) return;
+    const S = St(); if (!S || !(S.mode === 'online' || S.mode === 'cpu')) { el.innerHTML = ''; return; }
+    const L = S.mode === 'online' && S.online ? S.online.slot : 0, R = 1 - L, a = lookOfSide(L), b = lookOfSide(R);
+    if (!a || !b) { el.innerHTML = ''; return; }
+    el.className = 'lv3';
+    el.innerHTML = `<button class="oav lv3a" data-av="${L}" aria-label="Emotes"></button><span class="lv3vs">VS</span><button class="oav lv3a" data-av="${R}" aria-label="Opponent"></button>`;
+    const [bl, br] = el.querySelectorAll('.lv3a');
+    bl._a3 = FLD3D.mount(bl, fix(a), { face: .38, fps: 30 }); br._a3 = FLD3D.mount(br, fix(b), { face: -.38, fps: 30 });
+    const idle = ['wave', 'pump', 'heart', 'shush'];
+    const tick = () => { if (!el.isConnected || !bl.isConnected) return; if (!document.hidden) { const t = Math.random() < .5 ? bl : br; t._a3.play(idle[Math.floor(Math.random() * idle.length)]); } setTimeout(tick, 25000 + Math.random() * 20000); };
+    setTimeout(tick, 9000 + Math.random() * 6000);
+  }
 
   function closePop() { document.querySelectorAll('.av-pop').forEach(x => x.remove()); document.removeEventListener('pointerdown', outside, true); }
   function outside(ev) { if (!ev.target.closest('.av-pop')) closePop(); }
@@ -527,13 +585,13 @@
     el.querySelector('#avopen').onclick = () => open();
     el.querySelector('#avcoins').onclick = howToEarn;
   }
-  function howToEarn() { const p = (data && data.pay) || { finish: 20, win: 30, daily: 10 }; APP().toast && APP().toast(`🪙 +${p.finish} ${T('per online duel')} · +${p.win} ${T('for a win')} · +${p.daily} ${T('daily bonus')}`); }
+  function howToEarn() { const p = (data && data.pay) || { daily: 10 }; APP().toast && APP().toast(`🪙 ${T('1 point = 1 coin in online duels')} · +${p.daily} ${T('daily bonus')}`); }
 
   // ---------- Locker / shop ----------
-  const TABS = [['packs', 'Packs'], ['face', 'Face'], ['kit', 'Kit'], ['hold', 'Objects'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['coins', 'Coins']];
+  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['chars', 'Characters'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['coins', 'Coins']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
-  let tab = 'packs', arm = null, draft = null, saveT = null, msg = '';
+  let tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
   function rarOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && RARC[it.rar] ? it.rar : ''; }
   function open(t) {
@@ -544,7 +602,7 @@
     draft = fix(myLook()); draw();
     api().then(b => { draft = fix({ ...b.look, st: b.streak }); if (b.welcome) msg = '🎁 +' + b.pay.welcome + ' ' + T('welcome coins'); draw(); }).catch(e => { msg = e.message; draw(); });
   }
-  function closeLocker() { const o = document.getElementById('lk-ov'); if (o) o.remove(); if (saveT) { clearTimeout(saveT); saveT = null; save(); } card(); }
+  function closeLocker() { const o = document.getElementById('lk-ov'); if (o) o.remove(); if (lk3) lk3.stop(); lk3 = lk3el = null; if (saveT) { clearTimeout(saveT); saveT = null; save(); } card(); }
   function save() { if (!data) return; api({ action: 'look', look: draft }).then(() => card()).catch(() => {}); }
   function setLook(k, v) { draft = { ...draft, [k]: v }; if (saveT) clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 700); draw(); }
 
@@ -570,6 +628,7 @@
         <p class="pk-note" data-noi18n>${T('Collection')} ${mine}/${all.length}<br>${T('Duplicates give coins back')}: ${RAR.map(r => `${T(cap(r))} +${(data.dupBack || {})[r] || 0}`).join(' · ')}</p>
         <p class="pk-note">${T('Looks only. No advantage in duels.')}</p>`;
     }
+    if (tab === 'chars') return `<p class="pk-note">${T('Start from a character, then change anything you like.')}</p><div class="lk-grid">${STARTERS.map(c => `<button class="lk-it" data-char="${c.id}">${svg({ ...draft, ...c.look, ac: draft.ac, fr: draft.fr, ob: 'noob', st: 0 }, { size: 64, full: true })}<span>${E(T(c.name))}</span></button>`).join('')}</div>`;
     if (tab === 'hold') return `<div class="lk-grid">${ids('hold').map(id => tile(id, holdSvg(id, draft, 56), 'ob')).join('')}</div>`;
     if (tab === 'face') return `<h4>Skin</h4>${sw('sk', SKIN.slice(0, 6), true)}
       <h4>Hair</h4><div class="lk-grid">${ids('hair').map(id => tile(id, mini({ hs: id }), 'hs')).join('')}</div>
@@ -577,6 +636,7 @@
       <h4>Extras</h4><div class="lk-grid">${ids('acc').map(id => tile(id, mini({ ac: id }), 'ac')).join('')}</div>`;
     if (tab === 'kit') return `<h4>Kit</h4><div class="lk-grid">${ids('kit').map(id => tile(id, svg({ ...draft, kp: id }, { size: 56 }), 'kp')).join('')}</div>
       <h4>Main colour</h4>${sw('k1', KIT, true)}<h4>Second colour</h4>${sw('k2', KIT, true)}
+      <h4>${T('Boots')}</h4>${sw('bt', BOOT, true)}
       <h4>Number</h4><div class="lk-num"><button data-num="-1" aria-label="−">−</button><b data-noi18n>${draft.n}</b><button data-num="1" aria-label="+">+</button></div>`;
     if (tab === 'frame') return `<div class="lk-grid">${ids('frame').map(id => tile(id, mini({ fr: id }), 'fr')).join('')}</div>`;
     if (tab === 'badge') return `<div class="lk-grid">${ids('badge').map(id => tile(id, `<span class="em">${BADGE[id]}</span>`, 'bd')).join('')}</div>`;
@@ -584,7 +644,7 @@
     if (tab === 'emote') return `<div class="lk-grid">${ids('emote').map(id => tile(id, `<span class="em">${EMO[id]}</span>`, '')).join('')}</div>`;
     // Coins: earn, buy (only once Apple purchases are on), history
     const p = data.pay;
-    return `<div class="lk-log"><div><span>${T('Every online duel')}</span><b>+${p.finish}</b></div><div><span>${T('Win bonus')}</span><b>+${p.win}</b></div><div><span>${T('Draw bonus')}</span><b>+${p.draw}</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div></div>
+    return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div></div>
       <h4>${T('Add coins')}</h4>
       ${data.iap && window.NATIVE && NATIVE.buyCoins ? `<div class="lk-grid">${data.packs.map(x => `<button class="lk-it" data-pack="${x.id}"><span class="em">🪙</span><span data-noi18n>${coinsTxt(x.coins)}</span></button>`).join('')}</div>`
         : `<button class="btn ghost" disabled>🪙 ${T('Buy coins')} · ${T('Coming soon')}</button>`}
@@ -605,12 +665,15 @@
   function draw() {
     const ov = document.getElementById('lk-ov'); if (!ov) return;
     const sc = ov.querySelector('.lk-body') ? ov.querySelector('.lk-body').scrollTop : 0;
-    ov.innerHTML = `<div class="lk-hd"><h2>${T('Locker')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="coinpill" id="lk-coins" aria-label="${E(T('Add coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span> ＋</button><button class="lk-x" id="lk-close">${T('Close')}</button></div>
-      <div class="lk-prev"><button id="lk-av" aria-label="${E(T('Celebrate'))}">${svg(draft, { size: 128, full: true })}</button><span class="av-tag">${BADGE[draft.bd] || ''} ${E(T(NAMES[draft.bd] || ''))}</span>${fireTier(draft) ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
+    ov.innerHTML = `<div class="lk-hd"><h2>${T('Changing room')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="coinpill" id="lk-coins" aria-label="${E(T('Add coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span> ＋</button><button class="lk-x" id="lk-close">${T('Close')}</button></div>
+      <div class="lk-prev"><button id="lk-av" aria-label="${E(T('Celebrate'))}">${window.FLD3D ? '<span id="lk-3d"></span>' : svg(draft, { size: 128, full: true })}</button><span class="av-tag">${BADGE[draft.bd] || ''} ${E(T(NAMES[draft.bd] || ''))}</span>${fireTier(draft) ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
       <div class="lk-msg" id="lk-msg">${E(msg)}</div>
       <div class="lk-tabs">${TABS.map(([k, t]) => `<button aria-pressed="${tab === k}" data-tab="${k}">${T(t)}</button>`).join('')}</div>
       <div class="lk-body">${body()}</div>`;
     ov.querySelector('.lk-body').scrollTop = sc;
+    // The 3D avatar keeps turning between redraws: same canvas, new look
+    const ph = ov.querySelector('#lk-3d');
+    if (ph) { if (lk3el && lk3 && lk3el.isConnected === false) { ph.replaceWith(lk3el); lk3.set(draft); } else { lk3el = document.createElement('span'); lk3el.className = 'lk-3d'; ph.replaceWith(lk3el); lk3 = window.FLD3D.mount(lk3el, draft, { face: .45, drag: true }); } }
     ov.querySelector('#lk-close').onclick = closeLocker;
     ov.querySelector('#lk-coins').onclick = () => { tab = 'coins'; draw(); };
     const g = ov.querySelector('#lk-gift'); if (g) g.onclick = () => run({ action: 'daily' }, '🎁 +' + data.dailyN);
@@ -623,6 +686,7 @@
       try { const jws = await NATIVE.buyCoins(b.dataset.pack); if (jws) run({ action: 'iap', product: b.dataset.pack, jws }, '🪙'); } catch (e) { msg = e.message || ''; draw(); }
     });
     ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open));
+    ov.querySelectorAll('[data-char]').forEach(b => b.onclick = () => { const c = STARTERS.find(x => x.id === b.dataset.char); if (!c) return; const { cel, ...lk } = c.look; draft = { ...draft, ...lk }; setLook('n', draft.n); });
     ov.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
       const f = b.dataset.sw, v = f === 'hc' ? b.dataset.v : Number(b.dataset.v);
       if (f === 'hc' && !owned().has(v) && priceOf(v) < 0) return packOnly();
@@ -639,7 +703,7 @@
       setLook(f, id);
     });
   }
-  function celebratePreview(el, cel) { const s = el.firstElementChild; if (!s) return; s.classList.remove(...[...s.classList].filter(c => c.startsWith('c-'))); void s.getBoundingClientRect(); s.classList.add('c-' + cel); sparks(el, cel); setTimeout(() => s.classList.remove('c-' + cel), 1700); }
+  function celebratePreview(el, cel) { if (lk3 && lk3el && lk3el.isConnected) { lk3.play(cel); sparks(el, cel); return; } const s = el.firstElementChild; if (!s) return; s.classList.remove(...[...s.classList].filter(c => c.startsWith('c-'))); void s.getBoundingClientRect(); s.classList.add('c-' + cel); sparks(el, cel); setTimeout(() => s.classList.remove('c-' + cel), 1700); }
   function previewEmote(id) {
     const el = document.getElementById('lk-av'); if (!el) return;
     const r = el.getBoundingClientRect(), b = document.createElement('div'); b.className = 'av-bub';
@@ -700,17 +764,51 @@
   async function run(body, ok) { try { await api(body); msg = ok; } catch (e) { msg = e.message; } draw(); }
 
   // What an online duel pays this player (same rule as the server), for the result screen
-  function duelPay(mine, theirs) { const p = (data && data.pay) || { finish: 20, win: 30, draw: 10 }; return p.finish + (mine > theirs ? p.win : mine === theirs ? p.draw : 0); }
+  function duelPay(mine) { return Math.max(0, Math.round(Number(mine) || 0)); }
 
-  // Result screen (Dec 5): the winner, full body, plays their celebration
+  // Result screen: the winner, full body, plays their celebration (Dec 7: moving 3D avatar, on a loop)
+  const a3 = (l, o) => `<div class="a3" data-a3="${E(JSON.stringify({ look: l, ...o }))}"></div>`;
+  let winFor = null, winSeen = '';
   function winner(i, left) {
     const l = lookOfSide(i); if (!l) return '';
-    return `<div class="av-win" data-cel="${E(fix(l).cel)}">${svg(l, { size: 120, face: left ? 1 : -1, full: true })}</div>`;
+    winFor = { i, l: fix(l) };
+    if (!window.FLD3D) return `<div class="av-win" data-cel="${E(fix(l).cel)}">${svg(l, { size: 120, face: left ? 1 : -1, full: true })}</div>`;
+    return `<div class="av-win a3win">${a3(fix(l), { face: left ? .45 : -.45, cel: fix(l).cel, loop: true, gap: 900 })}</div>`;
   }
   function playWinner() {
+    if (window.FLD3D) { FLD3D.mountAll(document); if (winFor) winCam(winFor.i, winFor.l); return; }
     const d = document.querySelector('.av-win'); if (!d || d.dataset.done) return; d.dataset.done = '1';
     setTimeout(() => { const s = d.firstElementChild; if (s) { s.classList.add('c-' + d.dataset.cel); sparks(d, d.dataset.cel); } }, 300);
   }
+  // Winner close-up (Dec 7): full screen, the camera on the winner doing their celebration, once per duel. Tap to skip.
+  function winCam(i, l) {
+    const S = St(); if (!S) return;
+    const key = [S.mode, S.fixture && S.fixture.id, S.online && S.online.code, (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : ''), i].join(':');
+    if (winSeen === key || document.getElementById('wcam')) return; winSeen = key;
+    const mine = (S.mode === 'online' && S.online && S.online.slot === i) || (S.mode === 'cpu' && i === 0);
+    const nm = APP().pname ? APP().pname(i) : '';
+    const ov = document.createElement('div'); ov.className = 'wcam'; ov.id = 'wcam'; ov.setAttribute('role', 'dialog');
+    ov.innerHTML = `<div class="wc-rays"></div><div class="wc-av"></div><div class="wc-txt"><span class="wc-tag">${T(mine ? 'Victory' : 'Winner')}</span><b data-noi18n>${E(nm)}</b>${BADGE[l.bd] ? `<span class="av-tag">${BADGE[l.bd]} ${E(T(NAMES[l.bd] || ''))}</span>` : ''}</div><span class="wc-skip">${T('Tap to continue')}</span>`;
+    document.body.appendChild(ov);
+    const ctl = FLD3D.mount(ov.querySelector('.wc-av'), l, { kind: 'close', face: .25, cel: l.cel, loop: true, gap: 500, sway: true });
+    setTimeout(() => sparks(ov.querySelector('.wc-av'), l.cel), 500);
+    try { APP().buzz && APP().buzz([30, 60, 90]); } catch (e) {}
+    let t = null; const close = () => { clearTimeout(t); ctl.stop(); ov.classList.add('out'); setTimeout(() => ov.remove(), 350); };
+    ov.onclick = close; t = setTimeout(close, 5200);
+  }
+  // Before kickoff (Dec 7): both avatars side by side, facing each other, so you see each other's look
+  function versus() {
+    const S = St(); if (!S || !window.FLD3D) return '';
+    let a = lookOfSide(0), b = lookOfSide(1);
+    if (S.mode === 'friend' && (S.np || 2) === 2) { a = myLook(); b = fromName(APP().pname ? APP().pname(1) : ''); }
+    if (!a || !b) return '';
+    const L = S.mode === 'online' && S.online ? S.online.slot : 0, R = 1 - L, lk = [a, b];
+    const nm = i => E(APP().pname ? APP().pname(i) : '');
+    return `<div class="vs3"><div class="vs3-s">${a3(fix(lk[L]), { face: .4 })}<b data-noi18n>${nm(L)}</b></div><span class="vs3-vs">VS</span><div class="vs3-s">${a3(fix(lk[R]), { face: -.4 })}<b data-noi18n>${nm(R)}</b></div></div>`;
+  }
+  const mountAll = root => window.FLD3D && FLD3D.mountAll(root || document);
+  // A held object's picture finished loading: draw the avatars that use it again
+  function repaint() { card(); if (document.getElementById('lk-ov')) draw(); }
   // ---------- Rewarded ad (Dec 6) ----------
   // Optional, after an online duel: watch an ad, get the duel's coins again. In the app with AdMob: a real ad
   // (Google test ads until the ad unit is set). Everywhere else: our own 5-second test ad. Resolves true if watched to the end.
@@ -732,5 +830,5 @@
     });
   }
 
-  window.FLDAvatar = { watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { liveStrip, STARTERS, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();
