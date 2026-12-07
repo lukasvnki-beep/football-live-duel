@@ -108,6 +108,33 @@ Tournament winner|Vainqueur de tournoi|Ganador de torneo
 Finalist|Finaliste|Finalista
 Avatar & shop|Avatar & boutique|Avatar y tienda
 Locker|Vestiaire|Vestuario
+Changing room|Vestiaire|Vestuario
+Outfit|Tenue|Equipación
+Characters|Personnages|Personajes
+Boots|Crampons|Botas
+Start from a character, then change anything you like.|Pars d'un personnage, puis change ce que tu veux.|Empieza con un personaje y luego cambia lo que quieras.
+The Striker|Le Buteur|El Goleador
+The Maestro|Le Maestro|El Maestro
+The Rock|Le Roc|La Roca
+The Rocket|La Fusée|El Cohete
+Victory|Victoire|Victoria
+Winner|Vainqueur|Ganador
+Tap to continue|Touche pour continuer|Toca para continuar
+1 point = 1 coin in online duels|1 point = 1 pièce en duel en ligne|1 punto = 1 moneda en duelos en línea
+Each point you score in an online duel|Chaque point marqué en duel en ligne|Cada punto que marcas en un duelo en línea
+Welcome|Bienvenue|Bienvenido
+Pick 2 players from a real match|Choisis 2 joueurs d'un vrai match|Elige 2 jugadores de un partido real
+They score points live: goals, passes, tackles…|Ils marquent des points en direct : buts, passes, tacles…|Suman puntos en directo: goles, pases, entradas…
+Use power-ups and beat your friend|Utilise des bonus et bats ton pote|Usa potenciadores y gana a tu amigo
+Your points become coins for your avatar|Tes points deviennent des pièces pour ton avatar|Tus puntos se convierten en monedas para tu avatar
+Choose your language|Choisis ta langue|Elige tu idioma
+Choose your character|Choisis ton personnage|Elige tu personaje
+You can change everything later in the changing room.|Tu pourras tout changer plus tard au vestiaire.|Podrás cambiarlo todo luego en el vestuario.
+Where are you from?|Tu viens d'où ?|¿De dónde eres?
+Search|Rechercher|Buscar
+Choose|Choisir|Elegir
+Let's go|C'est parti|¡Vamos!
+No coins to double in this duel.|Pas de pièces à doubler pour ce duel.|No hay monedas que doblar en este duelo.
 Packs|Packs|Sobres
 Objects|Objets|Objetos
 Bronze pack|Pack bronze|Sobre de bronce

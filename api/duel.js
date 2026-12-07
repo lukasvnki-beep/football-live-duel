@@ -26,7 +26,7 @@ import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify } from './_push.js';
 import { afterDuel } from './_compete.js';
 import { addXp, XP, payRef } from './_season.js';
-import { addCoins, PAY, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
+import { addCoins, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -472,8 +472,8 @@ export default async function handler(req, res) {
         await redis(cmds);
         // Head-to-head record, duel of the day board, country/city rankings, tournament progress (api/_compete.js)
         await afterDuel(redis, d.meta, pids, tot, profs).catch(() => {});
-        // Coins (Dec 5): every finished duel pays, a win or a draw pays a bit more (accounts only)
-        await Promise.all([0, 1].map(i => profs[i] && addCoins(redis, pids[i], PAY.finish + (tot[i] > tot[1 - i] ? PAY.win : tot[i] === tot[1 - i] ? PAY.draw : 0), 'duel:' + code))).catch(() => {});
+        // Coins (Dec 7): the points you scored in the duel = the coins you win (accounts only, never negative)
+        await Promise.all([0, 1].map(i => profs[i] && addCoins(redis, pids[i], duelCoins(tot[i]), 'duel:' + code))).catch(() => {});
         // Season pass XP, and the referral reward when an invited friend finishes a first online duel (api/_season.js)
         await Promise.all([0, 1].map(async i => { if (!profs[i]) return; await addXp(redis, pids[i], XP.finish + (tot[i] > tot[1 - i] ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0)); await payRef(redis, pids[i], profs[i].name); })).catch(() => {});
       }
@@ -484,7 +484,8 @@ export default async function handler(req, res) {
       const [fv, pa, pb] = await redis([['GET', k + ':final'], ['GET', 'pl:' + (d.p[0] || {}).pid], ['GET', 'pl:' + (d.p[1] || {}).pid]]);
       const fin = fv ? JSON.parse(fv) : null;
       if (!fin || !pa || !pb || d.p[0].pid === d.p[1].pid) return res.status(409).json({ error: 'Only online duels pay coins.' });
-      const t = fin.tot, n = PAY.finish + (t[slot] > t[1 - slot] ? PAY.win : t[slot] === t[1 - slot] ? PAY.draw : 0);
+      const t = fin.tot, n = duelCoins(t[slot]);
+      if (!n) return res.status(409).json({ error: 'No coins to double in this duel.', done: true });
       const [ok] = await redis([['SET', k + ':adx:' + slot, '1', 'EX', String(TTL), 'NX']]);
       if (!ok) return res.status(409).json({ error: 'Already doubled.', done: true });
       const coins = await addCoins(redis, me.pid, n, 'ad:' + code);
