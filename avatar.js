@@ -313,7 +313,7 @@
 .ohn small{min-width:0}
 .ohn.r{flex-direction:row-reverse}
 .av-fly{position:fixed;z-index:40;pointer-events:none}
-.av-bub{position:fixed;z-index:41;pointer-events:none;background:var(--text);color:#08111e;border-radius:16px;padding:4px 10px;font-weight:800;font-size:1.25rem;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:avbub 2.4s ease-out forwards;transform-origin:50% 100%}
+.av-bub{position:fixed;z-index:75;pointer-events:none;background:var(--text);color:#08111e;border-radius:16px;padding:4px 10px;font-weight:800;font-size:1.25rem;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:avbub 2.4s ease-out forwards;transform-origin:50% 100%}
 .av-bub small{font-size:.8rem;margin-left:4px}
 .av-bub:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--text)}
 @keyframes avbub{0%{opacity:0;transform:translate(-50%,6px) scale(.4)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
@@ -331,7 +331,7 @@
 .c-flip{animation:cflip 1.1s cubic-bezier(.3,.7,.4,1)}@keyframes cflip{40%{transform:translateY(-40%) rotate(-180deg)}80%{transform:translateY(0) rotate(-360deg)}100%{transform:rotate(-360deg)}}
 .c-fireworks{animation:cpump .5s ease-in-out 3}
 .c-lightning{animation:cshake .1s linear 10;filter:drop-shadow(0 0 10px #ffe14a)}@keyframes cshake{25%{transform:translate(3%,-2%)}75%{transform:translate(-3%,2%)}}
-.av-spark{position:fixed;z-index:41;pointer-events:none;font-size:1.6rem;animation:avspark 1.3s ease-out forwards}
+.av-spark{position:fixed;z-index:75;pointer-events:none;font-size:1.6rem;animation:avspark 1.3s ease-out forwards}
 @keyframes avspark{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2)}}
 .av-win{display:flex;justify-content:center;line-height:0;margin-bottom:4px}
 /* Dec 7: 3D avatar */
@@ -341,7 +341,7 @@
 .lv3a:active{transform:none}
 .lv3vs{font-family:var(--display);font-size:1.3rem;color:var(--gold);opacity:.8;align-self:center}
 .a3win .a3{width:150px;height:200px}
-.lk-3d{display:block;width:150px;height:205px;cursor:grab}
+.lk-3d{display:block;width:min(320px,86vw);height:250px;cursor:grab}
 .vs3{display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:6px 0 2px;background:radial-gradient(70% 80% at 50% 70%,rgba(100,239,176,.14),transparent)}
 .vs3-s{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1;max-width:160px}
 .vs3-s .a3{width:120px;height:165px}
@@ -499,7 +499,7 @@
     b.textContent = sym; if (EMO_TXT[emote]) { const s = document.createElement('small'); s.textContent = EMO_TXT[emote]; b.appendChild(s); }
     b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top - 44) + 'px';
     document.body.appendChild(b); setTimeout(() => b.remove(), 2400);
-    if (el._a3) el._a3.play(emote === 'hi' ? 'wave' : 'pump'); else flyCel(el, i, 'pump');
+    if (el._a3) el._a3.play('em:' + emote); else flyCel(el, i, 'pump');
     return true;
   }
   // Play a celebration on a copy of the avatar at its place (the live screen redraws often)
@@ -548,7 +548,7 @@
     const [bl, br] = el.querySelectorAll('.lv3a');
     bl._a3 = FLD3D.mount(bl, fix(a), { face: .38, fps: 30 }); br._a3 = FLD3D.mount(br, fix(b), { face: -.38, fps: 30 });
     const idle = ['wave', 'pump', 'heart', 'shush'];
-    const tick = () => { if (!el.isConnected || !bl.isConnected) return; if (!document.hidden) { const t = Math.random() < .5 ? bl : br; t._a3.play(idle[Math.floor(Math.random() * idle.length)]); } setTimeout(tick, 25000 + Math.random() * 20000); };
+    const tick = () => { if (!el.isConnected || !bl.isConnected) return; if (!document.hidden) { const t = Math.random() < .5 ? bl : br; const ls = t._a3.holding() ? [...idle, 'ob', 'ob'] : idle; t._a3.play(ls[Math.floor(Math.random() * ls.length)]); } setTimeout(tick, 25000 + Math.random() * 20000); };
     setTimeout(tick, 9000 + Math.random() * 6000);
   }
 
@@ -599,7 +599,7 @@
 
   // ---------- Profile card ----------
   // Dec 7: Profile opens on the big moving 3D avatar (drag to turn), with the Changing room button under it.
-  let pf3 = null, pf3el = null;
+  let pf3 = null, pf3el = null, pfTap = 0;
   function card() {
     const el = document.getElementById('avcard'); if (!el) return;
     if (!isIn()) { el.innerHTML = ''; el.className = ''; if (pf3) pf3.stop(); pf3 = pf3el = null; return; }
@@ -621,10 +621,10 @@
           <span class="pf-top"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span><span class="pf-pills"><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button><button class="gempill" id="avgems">💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span></button></span></span></div>
           <button class="btn" id="avopen">👕 ${T('Changing room')}</button>`;
         pf3el = el.querySelector('#pf3d');
-        pf3 = window.FLD3D.mount(pf3el, l, { face: .35, drag: true });
+        pf3 = window.FLD3D.mount(pf3el, l, { face: .35, drag: true, room: .12, auto: 10 });
         let t0 = 0, x0 = 0;
         pf3el.addEventListener('pointerdown', e => { t0 = Date.now(); x0 = e.clientX; });
-        pf3el.addEventListener('pointerup', e => { if (Date.now() - t0 < 250 && Math.abs(e.clientX - x0) < 8) { pf3.play(l.cel); try { APP().buzz && APP().buzz(10); } catch (er) {} } });
+        pf3el.addEventListener('pointerup', e => { if (Date.now() - t0 < 250 && Math.abs(e.clientX - x0) < 8) { const L2 = fix(myLook()); pf3.play(L2.ob && L2.ob !== 'noob' && (pfTap++ % 2 === 0) ? 'ob' : L2.cel); try { APP().buzz && APP().buzz(10); } catch (er) {} } });
       } else {
         pf3.set(l);
         el.querySelector('.av-tag').innerHTML = `${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}`;
@@ -651,10 +651,11 @@
   function howToEarn() { const p = (data && data.pay) || { daily: 10 }; APP().toast && APP().toast(`🪙 ${T('1 point = 1 coin in online duels')} · +${p.daily} ${T('daily bonus')}`); }
 
   // ---------- Locker / shop ----------
-  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['chars', 'Characters'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['gems', 'Gems'], ['coins', 'Coins']];
+  // Dec 7 (Lukas): the 4 starting characters are only chosen at first launch (intro.js), so no Characters tab here
+  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['gems', 'Gems'], ['coins', 'Coins']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
-  let tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
+  let tapN = 0, tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
   // 💎 price of a gem exclusive (0 = not a gem item)
   function gemsOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && it.gems || 0; }
@@ -708,7 +709,6 @@
         <p class="gm-note">${T('Gems never open packs and never buy points or power-ups.')}</p>
         ${(data.gemLog || []).length ? `<h4>${T('History')}</h4><div class="lk-log">${data.gemLog.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} 💎</b></div>`).join('')}</div>` : ''}`;
     }
-    if (tab === 'chars') return `<p class="pk-note">${T('Start from a character, then change anything you like.')}</p><div class="lk-grid">${STARTERS.map(c => `<button class="lk-it" data-char="${c.id}">${svg({ ...draft, ...c.look, ac: draft.ac, fr: draft.fr, ob: 'noob', st: 0 }, { size: 64, full: true })}<span>${E(T(c.name))}</span></button>`).join('')}</div>`;
     if (tab === 'hold') return `<div class="lk-grid">${ids('hold').map(id => tile(id, holdSvg(id, draft, 56), 'ob')).join('')}</div>`;
     if (tab === 'face') return `<h4>Skin</h4>${sw('sk', SKIN.slice(0, 6), true)}
       <h4>Hair</h4><div class="lk-grid">${ids('hair').map(id => tile(id, mini({ hs: id }), 'hs')).join('')}</div>
@@ -757,7 +757,7 @@
     if (tb && tr && (tb.offsetLeft + tb.offsetWidth > tr.scrollLeft + tr.clientWidth || tb.offsetLeft < tr.scrollLeft)) tr.scrollLeft = tb.offsetLeft - 16;
     // The 3D avatar keeps turning between redraws: same canvas, new look
     const ph = ov.querySelector('#lk-3d');
-    if (ph) { if (lk3el && lk3 && lk3el.isConnected === false) { ph.replaceWith(lk3el); lk3.set(draft); } else { lk3el = document.createElement('span'); lk3el.className = 'lk-3d'; ph.replaceWith(lk3el); lk3 = window.FLD3D.mount(lk3el, draft, { face: .45, drag: true }); } }
+    if (ph) { if (lk3el && lk3 && lk3el.isConnected === false) { ph.replaceWith(lk3el); lk3.set(draft); } else { lk3el = document.createElement('span'); lk3el.className = 'lk-3d'; ph.replaceWith(lk3el); lk3 = window.FLD3D.mount(lk3el, draft, { face: .45, drag: true, room: .18, auto: 9 }); } }
     ov.querySelector('#lk-close').onclick = closeLocker;
     ov.querySelector('#lk-coins').onclick = () => { tab = 'coins'; arm = null; msg = ''; draw(); };
     ov.querySelector('#lk-gems').onclick = () => { tab = 'gems'; arm = null; msg = ''; draw(); };
@@ -769,14 +769,14 @@
       draw(); card();
     };
     const t = ov.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000 🪙 · +100 💎');
-    ov.querySelector('#lk-av').onclick = () => celebratePreview(ov.querySelector('#lk-av'), draft.cel);
+    // Tap the avatar: with an object in hand, it takes turns: the object's animation, then the celebration
+    ov.querySelector('#lk-av').onclick = () => { if (lk3 && draft.ob && draft.ob !== 'noob' && (tapN++ % 2 === 0)) { lk3.play('ob'); return; } celebratePreview(ov.querySelector('#lk-av'), draft.cel); };
     ov.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; arm = null; msg = ''; draw(); ov.querySelector('.lk-body').scrollTop = 0; });
     ov.querySelectorAll('[data-num]').forEach(b => b.onclick = () => setLook('n', (draft.n + Number(b.dataset.num) + 100) % 100));
     ov.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => {
       try { const jws = await NATIVE.buyGems(b.dataset.gpack); if (jws) run({ action: 'iap', product: b.dataset.gpack, jws }, '💎'); } catch (e) { msg = e.message || ''; draw(); }
     });
     ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open));
-    ov.querySelectorAll('[data-char]').forEach(b => b.onclick = () => { const c = STARTERS.find(x => x.id === b.dataset.char); if (!c) return; const { cel, ...lk } = c.look; draft = { ...draft, ...lk }; setLook('n', draft.n); });
     ov.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
       const f = b.dataset.sw, v = f === 'hc' ? b.dataset.v : Number(b.dataset.v);
       if (f === 'hc' && !owned().has(v) && priceOf(v) < 0) return packOnly();
@@ -792,15 +792,22 @@
       if (f === 'cel') { setLook(f, id); celebratePreview(ov.querySelector('#lk-av'), id); return; }
       if (!f) { previewEmote(id); return; }
       setLook(f, id);
+      if (f === 'ob') playOb();
     });
   }
   function celebratePreview(el, cel) { if (lk3 && lk3el && lk3el.isConnected) { lk3.play(cel); sparks(el, cel); return; } const s = el.firstElementChild; if (!s) return; s.classList.remove(...[...s.classList].filter(c => c.startsWith('c-'))); void s.getBoundingClientRect(); s.classList.add('c-' + cel); sparks(el, cel); setTimeout(() => s.classList.remove('c-' + cel), 1700); }
+  // Tap an emote (Dec 7): the avatar plays it, with the emoji bubble above its head. Locked ones play too, before you buy.
   function previewEmote(id) {
     const el = document.getElementById('lk-av'); if (!el) return;
-    const r = el.getBoundingClientRect(), b = document.createElement('div'); b.className = 'av-bub';
+    document.querySelectorAll('.av-bub.lkb').forEach(x => x.remove());
+    const r = el.getBoundingClientRect(), b = document.createElement('div'); b.className = 'av-bub lkb';
     b.textContent = EMO[id]; if (EMO_TXT[id]) { const s = document.createElement('small'); s.textContent = EMO_TXT[id]; b.appendChild(s); }
-    b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top - 30) + 'px'; document.body.appendChild(b); setTimeout(() => b.remove(), 2400);
+    b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = Math.max(8, r.top + r.height * .02) + 'px'; document.body.appendChild(b); setTimeout(() => b.remove(), 2400);
+    if (lk3 && lk3el && lk3el.isConnected) lk3.play('em:' + id);
+    try { APP().buzz && APP().buzz(8); } catch (e) {}
   }
+  // The held object's own animation (guitar strums, firework flies off...), right after picking it
+  function playOb() { if (lk3 && lk3el && lk3el.isConnected) setTimeout(() => lk3 && lk3.play('ob'), 60); }
   // First tap on a locked item: show "Buy · price". Second tap: buy it and put it on.
   async function buyOrArm(id, field, el) {
     if (arm !== id) { arm = id; msg = ''; draw(); if (!field) previewEmote(id); return; }
@@ -810,7 +817,7 @@
     try {
       await api({ action: 'buy', item: id }); msg = '✓ ' + T(NAMES[id] || id);
       try { APP().buzz && APP().buzz([30, 40, 60]); APP().sfx && APP().sfx('power'); } catch (e) {}
-      if (field) { setLook(field, id); if (field === 'cel') celebratePreview(document.getElementById('lk-av'), id); } else { draw(); previewEmote(id); }
+      if (field) { setLook(field, id); if (field === 'cel') celebratePreview(document.getElementById('lk-av'), id); if (field === 'ob') playOb(); } else { draw(); previewEmote(id); }
     } catch (e) { msg = e.message; draw(); }
   }
   function packOnly() { arm = null; msg = '📦 ' + T('Only in packs'); draw(); }
