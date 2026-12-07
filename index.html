@@ -934,6 +934,7 @@ function openMore(){
       ${it('rules','<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/>','Rules')}
       ${it('settings','<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>','Settings')}
       <a href="/privacy.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Privacy</a>
+      <a href="/terms.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>Terms of use</a>
     </div>`;
   document.body.append(sc,sh);
   sh.querySelector('[data-close]').onclick=closeMore;
@@ -3445,7 +3446,7 @@ function accountHtml(bare){
       <div class="addf"><input id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="btn" id="acok" style="padding:10px 14px">Sign in</button></div>
       <button class="linkbtn" id="acback" style="text-align:left;padding:0">Use another email</button>`
     :`${sso}${cfg&&cfg.google&&!N?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}${sso||(cfg&&cfg.google&&!N)?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
-    <p class="small muted" style="margin:0">By signing in you accept the <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
+    <p class="small muted" style="margin:0">By signing in you accept our <a href="/terms.html" style="color:inherit">terms of use</a> and our <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
 }
 // Online play needs an account: a sign-in window opens, then the action goes on by itself
 const signedIn=()=>!!(store.get('fld.acct',null)&&store.get('fld.me',null));
@@ -3529,6 +3530,7 @@ function viewSettings(){
     ${window.NATIVE&&hasAcc?'<div id="pushset"></div>':''}
     ${blk.length?`<div class="lg"><h3>Blocked players</h3><p class="small muted" style="margin:0">You don't see their chat messages.</p>
       ${blk.map((x,i)=>`<div class="setrow"><span data-noi18n><b>${esc(x.name||'Player')}</b></span><button class="btn ghost" data-unblock="${i}" style="padding:8px 14px;width:auto;flex:0 0 auto">Unblock</button></div>`).join('')}</div>`:''}
+    <a class="linkbtn" href="/terms.html" style="text-align:center;padding:0">Terms of use</a>
     <a class="linkbtn" href="/privacy.html" style="text-align:center;padding:0">Privacy policy</a>
     <p class="small muted" style="text-align:center;margin:4px 0 0">Not affiliated with any club or player.</p>
   </section>`;
@@ -3570,6 +3572,7 @@ function viewProfile(){
     <div id="badges">${badgesHtml()}</div>
     <button class="linkbtn" id="rename" style="text-align:left;padding:0">Change your player name</button>
     <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b><span>Duels played</span> <span data-noi18n>· ${h.length}</span></b><span class="small muted">Ongoing and finished duels</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
+    <a class="linkbtn" href="/terms.html">Terms of use</a>
     <a class="linkbtn" href="/privacy.html">Privacy policy</a>
     <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;

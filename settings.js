@@ -973,6 +973,10 @@ Recent duels|Duels récents|Duelos recientes
 No duels yet. Pick a match on the Play tab to play your first one.|Pas encore de duel. Choisis un match dans l'onglet Jouer pour jouer ton premier.|Aún no hay duelos. Elige un partido en la pestaña Jugar para jugar el primero.
 Clear history|Effacer l'historique|Borrar historial
 Privacy policy|Politique de confidentialité|Política de privacidad
+Terms of use|Conditions d’utilisation|Condiciones de uso
+terms of use|conditions d’utilisation|condiciones de uso
+By signing in you accept our|En te connectant tu acceptes nos|Al iniciar sesión aceptas nuestras
+and our|et notre|y nuestra
 Tap again to clear all duels|Touche encore pour effacer tous les duels|Toca otra vez para borrar todos los duelos
 Main|Principal|Principal
 Unlimited online duels. Thank you!|Duels en ligne illimités. Merci !|Duelos en línea ilimitados. ¡Gracias!
