@@ -328,6 +328,10 @@
 .av-win{display:flex;justify-content:center;line-height:0;margin-bottom:4px}
 /* Dec 7: 3D avatar */
 .a3{display:block}
+.lv3{display:flex;align-items:flex-end;justify-content:space-between;padding:0 18%;margin:-4px 0 -10px;height:104px;background:radial-gradient(60% 70% at 50% 85%,rgba(100,239,176,.10),transparent)}
+.lv3a{width:76px;height:104px;border-radius:0}
+.lv3a:active{transform:none}
+.lv3vs{font-family:var(--display);font-size:1.3rem;color:var(--gold);opacity:.8;align-self:center}
 .a3win .a3{width:150px;height:200px}
 .lk-3d{display:block;width:150px;height:205px;cursor:grab}
 .vs3{display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:6px 0 2px;background:radial-gradient(70% 80% at 50% 70%,rgba(100,239,176,.14),transparent)}
@@ -469,7 +473,7 @@
     b.textContent = sym; if (EMO_TXT[emote]) { const s = document.createElement('small'); s.textContent = EMO_TXT[emote]; b.appendChild(s); }
     b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top - 44) + 'px';
     document.body.appendChild(b); setTimeout(() => b.remove(), 2400);
-    flyCel(el, i, 'pump');
+    if (el._a3) el._a3.play(emote === 'hi' ? 'wave' : 'pump'); else flyCel(el, i, 'pump');
     return true;
   }
   // Play a celebration on a copy of the avatar at its place (the live screen redraws often)
@@ -504,7 +508,23 @@
     setTimeout(() => { const s = d.firstElementChild; if (s) s.classList.add('c-' + cel); sparks(d, cel); }, 350);
     return d;
   }
-  function celebrateSide(i) { const el = avEl(i), l = lookOfSide(i); if (el && l) { flyCel(el, i, fix(l).cel); } }
+  function celebrateSide(i) { const el = avEl(i), l = lookOfSide(i); if (el && l) { if (el._a3) el._a3.play(fix(l).cel); else flyCel(el, i, fix(l).cel); } }
+  // Live duel (Dec 7): both 3D avatars above the players. They breathe and sway a little (30 fps, only while on screen),
+  // celebrate when one of their players scores or assists, and now and then do a small emote by themselves.
+  // Tap yours for emotes, tap the other one to see their look (same as the small avatars).
+  function liveStrip(el) {
+    if (!el || !window.FLD3D) return;
+    const S = St(); if (!S || !(S.mode === 'online' || S.mode === 'cpu')) { el.innerHTML = ''; return; }
+    const L = S.mode === 'online' && S.online ? S.online.slot : 0, R = 1 - L, a = lookOfSide(L), b = lookOfSide(R);
+    if (!a || !b) { el.innerHTML = ''; return; }
+    el.className = 'lv3';
+    el.innerHTML = `<button class="oav lv3a" data-av="${L}" aria-label="Emotes"></button><span class="lv3vs">VS</span><button class="oav lv3a" data-av="${R}" aria-label="Opponent"></button>`;
+    const [bl, br] = el.querySelectorAll('.lv3a');
+    bl._a3 = FLD3D.mount(bl, fix(a), { face: .38, fps: 30 }); br._a3 = FLD3D.mount(br, fix(b), { face: -.38, fps: 30 });
+    const idle = ['wave', 'pump', 'heart', 'shush'];
+    const tick = () => { if (!el.isConnected || !bl.isConnected) return; if (!document.hidden) { const t = Math.random() < .5 ? bl : br; t._a3.play(idle[Math.floor(Math.random() * idle.length)]); } setTimeout(tick, 25000 + Math.random() * 20000); };
+    setTimeout(tick, 9000 + Math.random() * 6000);
+  }
 
   function closePop() { document.querySelectorAll('.av-pop').forEach(x => x.remove()); document.removeEventListener('pointerdown', outside, true); }
   function outside(ev) { if (!ev.target.closest('.av-pop')) closePop(); }
@@ -784,7 +804,7 @@
     if (!a || !b) return '';
     const L = S.mode === 'online' && S.online ? S.online.slot : 0, R = 1 - L, lk = [a, b];
     const nm = i => E(APP().pname ? APP().pname(i) : '');
-    return `<div class="vs3"><div class="vs3-s">${a3(fix(lk[L]), { face: .55 })}<b data-noi18n>${nm(L)}</b></div><span class="vs3-vs">VS</span><div class="vs3-s">${a3(fix(lk[R]), { face: -.55 })}<b data-noi18n>${nm(R)}</b></div></div>`;
+    return `<div class="vs3"><div class="vs3-s">${a3(fix(lk[L]), { face: .4 })}<b data-noi18n>${nm(L)}</b></div><span class="vs3-vs">VS</span><div class="vs3-s">${a3(fix(lk[R]), { face: -.4 })}<b data-noi18n>${nm(R)}</b></div></div>`;
   }
   const mountAll = root => window.FLD3D && FLD3D.mountAll(root || document);
   // A held object's picture finished loading: draw the avatars that use it again
@@ -810,5 +830,5 @@
     });
   }
 
-  window.FLDAvatar = { STARTERS, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { liveStrip, STARTERS, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

@@ -125,8 +125,7 @@ Each point you score in an online duel|Chaque point marqué en duel en ligne|Cad
 Welcome|Bienvenue|Bienvenido
 Pick 2 players from a real match|Choisis 2 joueurs d'un vrai match|Elige 2 jugadores de un partido real
 They score points live: goals, passes, tackles…|Ils marquent des points en direct : buts, passes, tacles…|Suman puntos en directo: goles, pases, entradas…
-Use power-ups and beat your friend|Utilise des bonus et bats ton pote|Usa potenciadores y gana a tu amigo
-Your points become coins for your avatar|Tes points deviennent des pièces pour ton avatar|Tus puntos se convierten en monedas para tu avatar
+Every point you score = 1 coin|Chaque point marqué = 1 pièce|Cada punto que marcas = 1 moneda
 Choose your language|Choisis ta langue|Elige tu idioma
 Choose your character|Choisis ton personnage|Elige tu personaje
 You can change everything later in the changing room.|Tu pourras tout changer plus tard au vestiaire.|Podrás cambiarlo todo luego en el vestuario.

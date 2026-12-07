@@ -320,7 +320,7 @@
   // ---------- framing ----------
   // full: whole body; bust: head and shoulders (round chips); close: big close-up for the winner screen
   function frame(kind, W, H, face, dpr) {
-    const yaw = face === -1 ? -.5 : face === 1 ? .5 : face === 0 ? 0 : face;
+    const yaw = face === -1 ? -.42 : face === 1 ? .42 : face === 0 ? 0 : face;
     if (kind === 'bust') { const sc = W / 15.5; return { yaw, pitch: .12, cx: W / 2, cy: H * .5 + 21.6 * sc, sc, dpr }; }
     if (kind === 'close') { const sc = Math.min(W / 16, H / 25); return { yaw, pitch: .08, cx: W / 2, cy: H + 4 * sc, sc, dpr }; }
     const sc = Math.min(W / 18, H / 31); return { yaw, pitch: .16, cx: W / 2, cy: H - 3.2 * sc, sc, dpr };
@@ -377,7 +377,7 @@
     const a = {
       el,
       draw(now) {
-        if (now - last < 15) return; last = now;
+        if (now - last < (o.fps ? 1000 / o.fps - 4 : 15)) return; last = now;
         if (!W) size();
         const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
         let t = (now - t0) / 1000;

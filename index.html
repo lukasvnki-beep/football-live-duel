@@ -2131,7 +2131,7 @@ function fx(kind,o){o=o||{};if(S.view!=='live')return;
   else if(kind==='f10'){sfx('whistle');big.textContent='🔥 FINAL 10′';sub.textContent='Every point ×2 · power-ups locked'}
   d.prepend(big);
   // The side that scored: its avatar plays its celebration (Dec 5)
-  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const a=FLDAvatar.goalAv(o.side,o.side===SIDES()[0]);if(a)d.appendChild(a)}
+  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const a=FLDAvatar.goalAv(o.side,o.side===SIDES()[0]);if(a)d.appendChild(a);FLDAvatar.celebrateSide(o.side)}
   d.appendChild(sub);document.body.appendChild(d);setTimeout(()=>d.remove(),kind==='goal'?2400:1800);
   if(kind==='goal'||kind==='f10'){const a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
 }
@@ -2541,6 +2541,7 @@ function viewLive(){
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${E.kind==='sim'?'Practice match':S.watch?'👀 Watching':S.online&&S.online.state&&S.online.state.tour?'🏟 '+RNAMES[S.online.state.tour.r]:S.mode==='online'?'Online duel':'Duel'}${S.preview&&E.kind==='real'?' · preview (fake match)':''}</div></div></div>
     <div id="mstrip"></div>
     <div id="banner"></div>
+    <div id="lv3"></div>
     <div id="board"></div>
     <div id="pbar"></div>
     ${timed?`<div class="controls">
@@ -2553,6 +2554,7 @@ function viewLive(){
     <div class="tl" id="feed"></div>
   </section>`;
   document.getElementById('back').onclick=()=>{stopTimer();closeSheet();if(E.kind==='real'&&!E.replay){E.stop()}go('home')};
+  if(window.FLDAvatar&&!multi())FLDAvatar.liveStrip(document.getElementById('lv3'));
   if(timed){
     document.getElementById('pause').onclick=ev=>{S.paused=!S.paused;ev.target.textContent=S.paused?'Play':'Pause';updateLive()};
     app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;app.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));startTimer()});
@@ -3388,8 +3390,7 @@ function accountHtml(bare){
     ${A.step==='code'?`<p class="small" style="margin:0">We sent a 6-digit code to <b>${esc(A.email)}</b>.${A.dev?` Preview test code: <b>${esc(A.dev)}</b>`:''}</p>
       <div class="addf"><input id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="btn" id="acok" style="padding:10px 14px">Sign in</button></div>
       <button class="linkbtn" id="acback" style="text-align:left;padding:0">Use another email</button>`
-    :`${sso}${sso?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
-    ${cfg&&cfg.google&&!N&&A.step!=='code'?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}
+    :`${sso}${cfg&&cfg.google&&!N?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}${sso||(cfg&&cfg.google&&!N)?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
     <p class="small muted" style="margin:0">By signing in you accept the <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
 }
 // Online play needs an account: a sign-in window opens, then the action goes on by itself

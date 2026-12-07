@@ -58,7 +58,7 @@
     const dots = `<div class="dots">${[0, 1, 2, 3].map(i => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
     if (step === 0) {
       ov.innerHTML = `${dots}<div class="mid"><img class="ball" src="/icon.svg" alt=""><h1>Football Live Duel</h1><p class="sub">${T('Welcome')}</p>
-        <div class="pts">${[['⚽', 'Pick 2 players from a real match'], ['📈', 'They score points live: goals, passes, tackles…'], ['⚡', 'Use power-ups and beat your friend'], ['🪙', 'Your points become coins for your avatar']]
+        <div class="pts">${[['⚽', 'Pick 2 players from a real match'], ['📈', 'They score points live: goals, passes, tackles…'], ['🪙', 'Every point you score = 1 coin']]
           .map(([i, t], k) => `<div class="pt" style="animation-delay:${k * 110}ms"><i>${i}</i><span>${T(t)}</span></div>`).join('')}</div></div>
         <button class="go" id="itgo">${T('Next')}</button>`;
     } else if (step === 1) {
