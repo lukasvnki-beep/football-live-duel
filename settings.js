@@ -12,6 +12,31 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Gems|Gemmes|Gemas
+gems|gemmes|gemas
+Add gems|Ajouter des gemmes|Añadir gemas
+Buy gems|Acheter des gemmes|Comprar gemas
+Gems bought|Gemmes achetées|Gemas compradas
+Not enough gems yet.|Pas encore assez de gemmes.|Aún no tienes suficientes gemas.
+Gems never open packs and never buy points or power-ups.|Les gemmes n'ouvrent jamais de packs et n'achètent jamais de points ni de bonus.|Las gemas nunca abren sobres y nunca compran puntos ni poderes.
+Packs open with coins you win by playing. They can never be bought with money or gems.|Les packs s'ouvrent avec les pièces gagnées en jouant. Jamais avec de l'argent ni des gemmes.|Los sobres se abren con monedas ganadas jugando. Nunca con dinero ni gemas.
+Coins are only won by playing, never bought.|Les pièces se gagnent uniquement en jouant, elles ne s'achètent pas.|Las monedas solo se ganan jugando, no se compran.
+Season pass premium|Pass de saison premium|Pase de temporada premium
+All premium rewards this season|Toutes les récompenses premium de cette saison|Todas las recompensas premium de esta temporada
+Tap again to unlock the premium track for this season|Touche encore pour débloquer le premium de cette saison|Toca otra vez para desbloquear el premium de esta temporada
+Premium track unlocked|Premium de la saison débloqué|Premium de la temporada desbloqueado
+Unlock this season|Débloquer la saison|Desbloquear temporada
+Tap again to confirm|Touche encore pour confirmer|Toca otra vez para confirmar
+Bronze|Bronze|Bronce
+See|Voir|Ver
+Code|Code|Código
+Test|Test|Prueba
+Royal|Royal|Real
+Prism|Prisme|Prisma
+Gem|Gemme|Gema
+Jewel|Joyau|Joya
+Starstruck|Ébloui|Deslumbrado
+Mind blown|Choqué|Alucinado
 Lock in|Valider|Confirmar
 One more|Encore un|Uno más
 Kick off!|Coup d'envoi !|¡A jugar!

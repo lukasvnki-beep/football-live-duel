@@ -1,28 +1,31 @@
 // Avatar, coins and cosmetics shop (Dec 5). Needs a signed-in account.
 // POST {action:'get', id, token}            -> { coins, own, look, catalog, daily, log, packs, iap, canTest } (first time: welcome gift)
 // POST {action:'look', id, token, look}     -> saves the avatar look (only free or owned items)
-// POST {action:'buy', id, token, item}      -> buys one cosmetic with coins
+// POST {action:'buy', id, token, item}      -> buys one cosmetic: coin items with coins, 💎 gem exclusives with gems
 // POST {action:'open', id, token, pack}     -> opens a cosmetic pack (bronze/silver/goldpk) -> { got:[{id,rar,dup,back}], ...state }
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
-// POST {action:'redeem', id, token, code}  -> one-time coin code (100,000 coins)
-// POST {action:'test', id, token}           -> +1000 coins, testers only (like premium testing)
-// POST {action:'iap', id, token, product, jws} -> coins bought with Apple in-app purchase. OFF until APPLE_IAP=on in Vercel.
+// POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins) or GEM- (1,000 gems) -> {redeemed:{coins|gems}}
+// POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (like premium testing)
+// POST {action:'iap', id, token, product, jws} -> GEMS bought with Apple in-app purchase. OFF until APPLE_IAP=on in Vercel.
+//                                              Money only ever buys gems: never coins, never packs (see api/_coins.js).
+// POST {action:'passgems', id, token}       -> unlocks this season's premium track for PASS_GEMS gems
 // POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
 // POST {action:'cpuxp', id, token}          -> a finished real-match duel against the computer: a little pass XP (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
-import { passState, claimAll, cpuXp, refState, addXp, XP } from './_season.js';
-import { addCoins, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, COIN_CODES, COIN_CODE_N, coinCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack } from './_coins.js';
+import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems } from './_season.js';
+import { addCoins, addGems, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const PREVIEW = process.env.VERCEL_ENV !== 'production';
 const TESTERS = ['liveduelfootball@gmail.com', ...String(process.env.PREMIUM_TESTERS || '').split(',')].map(e => e.trim().toLowerCase()).filter(Boolean);
 
-// Coin packs sold through Apple (product ids to create in App Store Connect, type Consumable)
-const PACKS = { 'fld.coins.500': 500, 'fld.coins.1200': 1200, 'fld.coins.3000': 3000 };
+// Gem bundles sold through Apple (product ids to create in App Store Connect, type Consumable).
+// Dec 7: money buys GEMS only. There is no way to buy coins, so money can never open a pack.
+const PACKS = { 'fld.gems.100': 100, 'fld.gems.550': 550, 'fld.gems.1200': 1200 };
 const IAP_ON = process.env.APPLE_IAP === 'on';
 const BUNDLE = process.env.APPLE_BUNDLE_ID || 'app.footballliveduel';
 
@@ -53,10 +56,11 @@ async function state(id, me) {
   // Welcome gift once per account
   const [first] = await redis([['SET', 'cw:' + id, '1', 'NX']]);
   if (first) await addCoins(redis, id, PAY.welcome, 'welcome');
-  const [bal, own, av, dly, log] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9']]);
+  const [bal, own, av, dly, log, gems, glog] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9']]);
+  const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
-    log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean), iap: IAP_ON, packs: Object.entries(PACKS).map(([id, n]) => ({ id, coins: n })), canTest, welcome: !!first, fresh: !av };
+    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON, gemPacks: Object.entries(PACKS).map(([id, n]) => ({ id, gems: n })), canTest, welcome: !!first, fresh: !av };
 }
 
 export default async function handler(req, res) {
@@ -77,14 +81,25 @@ export default async function handler(req, res) {
       const out = {};
       if (b.action === 'claim') out.got = await claimAll(redis, id, me);
       if (b.action === 'cpuxp') out.xp = await cpuXp(redis, id);
-      const [pass, ref, bal] = await Promise.all([passState(redis, id, me), refState(redis, id), redis([['GET', 'coins:' + id]])]);
-      return res.status(200).json({ ...out, pass, ref, coins: Number(bal[0]) || 0 });
+      const [pass, ref, bal] = await Promise.all([passState(redis, id, me), refState(redis, id), redis([['GET', 'coins:' + id], ['GET', 'gems:' + id]])]);
+      return res.status(200).json({ ...out, pass, ref, coins: Number(bal[0]) || 0, gems: Number(bal[1]) || 0 });
+    }
+    if (b.action === 'passgems') {
+      const r = await passWithGems(redis, id, me, spendGems);
+      if (r === 'short') return res.status(409).json({ error: 'Not enough gems yet.', short: true });
+      const [pass, ref, bal] = await Promise.all([passState(redis, id, me), refState(redis, id), redis([['GET', 'coins:' + id], ['GET', 'gems:' + id]])]);
+      return res.status(200).json({ pass, ref, coins: Number(bal[0]) || 0, gems: Number(bal[1]) || 0 });
     }
     if (b.action === 'buy') {
       const it = item(String(b.item || ''));
-      if (!it || it.price <= 0) return res.status(400).json({ error: 'This item is not for sale.' });
-      const r = await buy(redis, id, it);
-      if (r === -1) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
+      if (it && it.gems > 0) {
+        const r = await buyGems(redis, id, it);
+        if (r === -1) return res.status(409).json({ error: 'Not enough gems yet.', short: true, gems: true });
+      } else {
+        if (!it || it.price <= 0) return res.status(400).json({ error: 'This item is not for sale.' });
+        const r = await buy(redis, id, it);
+        if (r === -1) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
+      }
     } else if (b.action === 'open') {
       const pk = BOXES.find(x => x.id === b.pack);
       if (!pk) return res.status(400).json({ error: 'This pack does not exist.' });
@@ -100,22 +115,25 @@ export default async function handler(req, res) {
       await addCoins(redis, id, PAY.daily, 'daily');
       await addXp(redis, id, XP.daily);
     } else if (b.action === 'redeem') {
-      const h = coinCodeHash(b.code, t => crypto.createHash('sha256').update(String(t)).digest('hex'));
-      if (!COIN_CODES[h]) return res.status(400).json({ error: 'This code does not exist.' });
-      const [set] = await redis([['SET', 'ccode:' + h, JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
+      const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+      const hc = coinCodeHash(b.code, sha), hg = gemCodeHash(b.code, sha), gem = !COIN_CODES[hc] && !!GEM_CODES[hg];
+      if (!COIN_CODES[hc] && !gem) return res.status(400).json({ error: 'This code does not exist.' });
+      const [set] = await redis([['SET', (gem ? 'gcode:' + hg : 'ccode:' + hc), JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
       if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
-      await addCoins(redis, id, COIN_CODE_N, 'code');
+      if (gem) await addGems(redis, id, GEM_CODE_N, 'code'); else await addCoins(redis, id, COIN_CODE_N, 'code');
+      return res.status(200).json({ ...(await state(id, me)), redeemed: gem ? { gems: GEM_CODE_N } : { coins: COIN_CODE_N } });
     } else if (b.action === 'test') {
       if (!(PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase()))) return res.status(403).json({ error: 'Not allowed.' });
       await addCoins(redis, id, 1000, 'test');
+      await addGems(redis, id, 100, 'test');
     } else if (b.action === 'iap') {
-      // Hook for coins bought with Apple in-app purchase. Off until the paid Apple developer account and the
+      // Hook for gems bought with Apple in-app purchase. Off until the paid Apple developer account and the
       // products exist in App Store Connect; then set APPLE_IAP=on (and APPLE_BUNDLE_ID) in Vercel.
-      if (!IAP_ON) return res.status(503).json({ error: 'Buying coins is coming soon.' });
+      if (!IAP_ON) return res.status(503).json({ error: 'Buying gems is coming soon.' });
       const tx = appleTx(b.jws);
       if (!tx || tx.bundleId !== BUNDLE || !PACKS[tx.productId] || tx.revocationDate) return res.status(400).json({ error: 'This purchase could not be checked.' });
       const [fresh] = await redis([['SET', 'iap:' + tx.transactionId, id, 'NX']]);
-      if (fresh) await addCoins(redis, id, PACKS[tx.productId], 'apple:' + tx.productId);
+      if (fresh) await addGems(redis, id, PACKS[tx.productId], 'apple:' + tx.productId);
     } else if (b.action !== 'get') {
       return res.status(400).json({ error: 'Unknown action.' });
     }

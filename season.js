@@ -53,6 +53,7 @@
 .sp-c.done::after{content:'✓';position:absolute;top:4px;right:7px;color:var(--accent);font-weight:900}
 .sp-c.done{opacity:.65}
 .sp-cta{position:sticky;bottom:0}
+.sp-unlock{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sp-unlock .btn{padding:12px 8px;font-size:.9rem}
 .rf-big{font-family:var(--display);font-size:2.6rem;line-height:1;text-align:center;margin:4px 0 0;color:var(--gold,#ffd54a)}
 .rf-link{display:flex;gap:8px}.rf-link .btn{flex:none}.rf-link input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit;font-size:.85rem}
 .rf-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rf-stats div{background:var(--panel2);border-radius:14px;padding:10px;text-align:center}.rf-stats b{display:block;font-family:var(--display);font-size:1.6rem}
@@ -80,13 +81,15 @@
     lava: ['Lava', 'kit', '🌋'], goat: ['GOAT', 'emote', '🐐'], playmaker: ['Playmaker', 'badge', '🎯'], lightning: ['Lightning', 'cel', '⚡'], spiky: ['Spiky', 'hair', '💇'],
     galaxy: ['Galaxy', 'kit', '🌌'], goldfr: ['Gold frame', 'frame', '🖼️'], crown: ['Crown', 'acc', '👑'] };
   const FIELD = { kit: 'kp', hair: 'hs', hc: 'hc', acc: 'ac', frame: 'fr' };
+  const gemN = r => typeof r === 'string' && r.startsWith('gem:') ? Number(r.slice(4)) || 0 : 0;
   function icon(r) {
     if (typeof r === 'number') return '🪙';
+    if (gemN(r)) return '💎';
     const x = R[r] || [r, '', '🎁'], f = FIELD[x[1]], A = window.FLDAvatar;
     if (f && A && A.svg && A.myLook) { try { return A.svg({ ...A.myLook(), [f]: r }, { size: 40, num: false }); } catch (e) {} }
     return x[2];
   }
-  const label = r => typeof r === 'number' ? '<span data-noi18n>' + num(r) + '</span> ' + T('coins') : E(T((R[r] || [r])[0]));
+  const label = r => typeof r === 'number' ? '<span data-noi18n>' + num(r) + '</span> ' + T('coins') : gemN(r) ? '<span data-noi18n>' + num(gemN(r)) + '</span> ' + T('gems') : E(T((R[r] || [r])[0]));
 
   let pass = null, ref = null, busy = false;
   function daysLeft(t) { return Math.max(1, Math.ceil((t - Date.now()) / 86400e3)); }
@@ -104,7 +107,7 @@
         <div class="sp-row"><b>${T('Tier')} <span data-noi18n>${p.tier}/${p.tiers.length}</span></b><span class="muted small" data-noi18n>${inTier}/${p.tierXp}</span></div>
         <div class="spp-bar"><span class="sp-fill" style="width:${Math.round(inTier / p.tierXp * 100)}%"></span></div>
         <div class="sp-xp"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span><span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span></div></div>
-        ${p.premium ? '' : `<button class="btn ghost" id="sp-prem">⭐ ${T('Unlock the premium track')}</button>`}
+        ${p.premium ? '' : `<div class="sp-unlock"><button class="btn ghost" id="sp-prem">⭐ ${T('Go premium')}</button><button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
         <div class="sp-cols"><span></span><span>${T('Free')}</span><span>⭐ ${T('Premium')}</span></div>
         <div class="sp-list">${p.tiers.map(t => {
           const open = t.n <= p.tier;
@@ -118,13 +121,30 @@
     ov.querySelector('#sp-close').onclick = closePass;
     const pr = ov.querySelector('#sp-prem'); if (pr) pr.onclick = () => { closePass(); if (window.FLDPremium) FLDPremium.open(); };
     const tk = ov.querySelector('#sp-take'); if (tk) tk.onclick = take;
+    const gb = ov.querySelector('#sp-gems'); if (gb) gb.onclick = unlockGems;
+  }
+  // Premium track for this season with gems (Dec 7): first tap asks, second tap pays
+  let gemArm = 0;
+  async function unlockGems() {
+    const gb = document.getElementById('sp-gems'); if (!gb || busy) return;
+    if (Date.now() - gemArm > 4000) { gemArm = Date.now(); gb.innerHTML = T('Tap again to confirm') + ` · <span data-noi18n>💎 ${num(pass.passGems || 300)}</span>`; buzz(8); return; }
+    gemArm = 0; busy = true;
+    try {
+      const b = await shop({ action: 'passgems' }); pass = b.pass; ref = b.ref; remember(pass);
+      toast('⭐ ' + T('Premium track unlocked')); if (APP().sfx) try { APP().sfx('win'); } catch (e) {}
+      if (window.FLDAvatar && FLDAvatar.refresh) FLDAvatar.refresh();
+    } catch (e) {
+      toast(e.message);
+      if (/gems/i.test(e.message) && window.FLDAvatar) { closePass(); FLDAvatar.open('gems'); busy = false; return; }
+    }
+    busy = false; drawPass();
   }
   async function take() {
     if (busy) return; busy = true; drawPass(); buzz(15);
     try {
       const b = await shop({ action: 'claim' }); pass = b.pass; ref = b.ref; remember(pass);
-      const coins = (b.got || []).reduce((s, g) => s + (g.coins || 0), 0), items = (b.got || []).filter(g => g.item).length;
-      toast('🎁 ' + [coins ? '+' + num(coins) + ' 🪙' : '', items ? '+' + items + ' ' + T('new looks') : ''].filter(Boolean).join(' · '));
+      const coins = (b.got || []).reduce((s, g) => s + (g.coins || 0), 0), gems = (b.got || []).reduce((s, g) => s + (g.gems || 0), 0), items = (b.got || []).filter(g => g.item).length;
+      toast('🎁 ' + [coins ? '+' + num(coins) + ' 🪙' : '', gems ? '+' + num(gems) + ' 💎' : '', items ? '+' + items + ' ' + T('new looks') : ''].filter(Boolean).join(' · '));
       if (APP().sfx) try { APP().sfx('win'); } catch (e) {}
       if (window.FLDAvatar && FLDAvatar.refresh) FLDAvatar.refresh();
     } catch (e) { toast(e.message); }
@@ -151,7 +171,7 @@
   function remember(p) {
     if (!p) return;
     const inTier = p.tier >= p.tiers.length ? p.tierXp : p.xp % p.tierXp;
-    LS.set('fld.sp', { season: p.season, tier: p.tier, of: p.tiers.length, inTier, tierXp: p.tierXp, ready: canTake(p), ends: p.ends });
+    LS.set('fld.sp', { season: p.season, tier: p.tier, of: p.tiers.length, inTier, tierXp: p.tierXp, ready: canTake(p), ends: p.ends, prem: !!p.premium });
   }
   function sum() { const s = LS.get('fld.sp', null); return s && s.ends > Date.now() ? s : null; }
   function load(force) {

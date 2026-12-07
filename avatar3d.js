@@ -10,11 +10,11 @@
   const SKIN = ['#f6d7c3', '#eac09f', '#d39b72', '#b07a52', '#8a5a3b', '#5e3b26', '#b9c3cf'];
   const KIT = ['#e63946', '#1d4ed8', '#ffffff', '#111827', '#16a34a', '#facc15', '#7c3aed', '#f97316', '#0ea5e9', '#9f1239', '#64748b', '#ec4899'];
   const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542' };
-  const FRC = { silver: '#cbd5e1', goldfr: '#f5c542', neonfr: '#39ff88', fire: '#ff7a1a', icefr: '#7dd3fc', diamond: '#e0f2fe', emerald: '#34d399', ruby: '#f43f5e', shadow: '#7c3aed', plasma: '#c084fc', rainbow: '#facc15' };
+  const FRC = { silver: '#cbd5e1', goldfr: '#f5c542', neonfr: '#39ff88', fire: '#ff7a1a', icefr: '#7dd3fc', diamond: '#e0f2fe', emerald: '#34d399', ruby: '#f43f5e', shadow: '#7c3aed', plasma: '#c084fc', rainbow: '#facc15', gemfr: '#a78bfa' };
   const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
   const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', cel: 'pump', ob: 'noob' };
   const fix = l => ({ ...DEF, ...(l && typeof l === 'object' ? l : {}) });
-  const DARK_SHORTS = ['gold', 'galaxy', 'neon', 'lava', 'carbon', 'toxic', 'aurora'];
+  const DARK_SHORTS = ['gold', 'galaxy', 'neon', 'lava', 'carbon', 'toxic', 'aurora', 'royal'];
 
   // ---------- small maths: 3x4 matrices [a b c tx; d e f ty; g h i tz] as arrays of 12 ----------
   const I = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
@@ -77,11 +77,14 @@
       case 'holo': fill(lin(['#a5f3fc', '#f0abfc', '#fde68a', '#c4b5fd'], 0, 0, 1, 1)); line([[0, 1], [.5, 0]], 'rgba(255,255,255,.55)', .07); line([[.35, 1], [.85, 0]], 'rgba(255,255,255,.4)', .05); break;
       case 'aurora': fill(lin(['#022c22', '#0b1f3a'], 0, 0, 0, 1)); [[.4, '#34d399'], [.6, '#a78bfa'], [.75, '#22d3ee']].forEach(([y, c]) => { g.strokeStyle = c; g.globalAlpha = .85; g.lineWidth = .06 * w; g.beginPath(); for (let x = 0; x <= 1.01; x += .05) g.lineTo(x * w, (y + Math.sin(x * 6 + y * 9) * .06) * h); g.stroke(); g.globalAlpha = 1; }); break;
       case 'galaxy': fill(lin(['#1e1b4b', '#6d28d9', '#db2777'], 0, 0, 1, 1)); [[.2, .3], [.7, .2], [.55, .6], [.3, .8], [.85, .75], [.1, .55]].forEach(([x, y]) => dot(x, y, .02, '#fff')); break;
+      // Dec 7: 💎 gem exclusives
+      case 'royal': fill('#3b0764'); band(.1, 0, .05, 1, '#6d28d9'); band(.85, 0, .05, 1, '#6d28d9'); band(0, .88, 1, .04, '#f5c542'); if (side === 'f') { g.fillStyle = '#f5c542'; g.beginPath(); g.moveTo(.4 * w, .3 * h); g.lineTo(.45 * w, .2 * h); g.lineTo(.5 * w, .28 * h); g.lineTo(.55 * w, .2 * h); g.lineTo(.6 * w, .3 * h); g.fill(); } break;
+      case 'prism': fill(lin(['#22d3ee', '#818cf8', '#f472b6'], 0, 0, 1, 1)); g.fillStyle = 'rgba(255,255,255,.18)'; g.beginPath(); g.moveTo(0, h); g.lineTo(.25 * w, 0); g.lineTo(.5 * w, h); g.fill(); g.beginPath(); g.moveTo(.5 * w, h); g.lineTo(.75 * w, 0); g.lineTo(w, h); g.fill(); line([[.25, 0], [.5, 1], [.75, 0]], 'rgba(255,255,255,.6)', .025); break;
     }
   }
   const numCol = l => { const k1 = KIT[l.k1] || KIT[4], k2 = KIT[l.k2] || KIT[2];
-    const base = { neon: '#39ff88', lava: '#ffb347', gold: '#3b2500', ice: '#0b4a6b', camo: '#e8e2c9', toxic: '#a3e635', tiger: '#111827', marble: '#334155', zebra: '#e63946', carbon: '#e5e7eb' }[l.kp];
-    if (base) return base; if (['stripes', 'retro', 'fade', 'sunset', 'ocean', 'galaxy', 'checker', 'half', 'aurora', 'holo'].includes(l.kp)) return lum(k1) > .7 ? '#111827' : '#ffffff';
+    const base = { royal: '#f5c542', neon: '#39ff88', lava: '#ffb347', gold: '#3b2500', ice: '#0b4a6b', camo: '#e8e2c9', toxic: '#a3e635', tiger: '#111827', marble: '#334155', zebra: '#e63946', carbon: '#e5e7eb' }[l.kp];
+    if (base) return base; if (['stripes', 'retro', 'fade', 'sunset', 'ocean', 'galaxy', 'checker', 'half', 'aurora', 'holo', 'prism'].includes(l.kp)) return lum(k1) > .7 ? '#111827' : '#ffffff';
     return k2 === k1 ? (lum(k1) > .7 ? '#111827' : '#ffffff') : k2; };
   function shirtTex(l, side) {
     return tex(64, 64, (g, w, h) => {
