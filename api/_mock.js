@@ -106,7 +106,8 @@ export function mock(path, q) {
   // fixtures?id= : events, lineups and player stats so far
   const evs = c.status === 'NS' ? [] : sc.events.filter(e => e.time.elapsed <= c.min);
   const players = sc.teams.map((t, ti) => ({ team: t.team, players: t.players.map(p => {
-    const mins = c.status === 'NS' ? 0 : minutesPlayed(sc, ti, p.id, c.min), rt = sc.rates[p.id], f = v => Math.floor(v * mins);
+    // Like the real API, stats arrive in chunks every few minutes (not every minute)
+    const mins = c.status === 'NS' ? 0 : minutesPlayed(sc, ti, p.id, c.min >= 90 ? c.min : Math.max(0, c.min - ((c.min + p.id % 7) % 7))), rt = sc.rates[p.id], f = v => Math.floor(v * mins);
     const goals = evs.filter(e => e.type === 'Goal' && e.player.id === p.id).length, assists = evs.filter(e => e.type === 'Goal' && e.assist.id === p.id).length;
     const yellow = evs.filter(e => e.type === 'Card' && e.player.id === p.id).length;
     const passes = f(rt.pass), fail = f(rt.fail);
