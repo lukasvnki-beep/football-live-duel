@@ -289,11 +289,21 @@
   let data = null; // last answer from the shop
   const myLook = () => ({ ...((data && data.look) || LS.get('fld.av', null) || fromName((me() || {}).name)), st: data ? data.streak : LS.get('fld.st', 0) });
   const owned = () => new Set([...FREE, ...((data && data.own) || LS.get('fld.own', []))]);
+  // Country hints for the paid-pack rule (Dec 7). They can only ADD a restriction on the server, never lift one:
+  // app country, phone store country (once the store plugin gives it), language region and time zone.
+  const TZC = { 'Europe/Brussels': 'BE', 'Asia/Shanghai': 'CN', 'Asia/Urumqi': 'CN', 'Europe/Amsterdam': 'NL' };
+  function hints() {
+    const out = [LS.get('fld.cc', '')];
+    try { if (window.NATIVE && NATIVE.storeCountry) out.push(NATIVE.storeCountry); } catch (e) {}
+    try { (navigator.languages || [navigator.language]).forEach(l => { const m = /[-_]([A-Za-z]{2})$/.exec(l || ''); if (m) out.push(m[1]); }); } catch (e) {}
+    try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; if (TZC[tz]) out.push(TZC[tz]); else if (/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha|Eirunepe)$/.test(tz)) out.push('BR'); } catch (e) {}
+    return { hints: out.filter(x => /^[A-Za-z]{2}$/.test(x || '')).slice(0, 8) };
+  }
   async function api(body) {
     const m = me() || {};
-    const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...(body || {}) }) });
+    const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...hints(), ...(body || {}) }) });
     const b = await r.json().catch(() => ({}));
-    if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; throw e; }
+    if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; if (b.loot && data) data.loot = b.loot; throw e; }
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
     if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) return api({ action: 'look', look: il }); }
@@ -449,6 +459,10 @@
 .pk-odds{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.75rem;font-weight:700}
 .pk-odds span{color:var(--rc);white-space:nowrap}
 .pk-note{font-size:.78rem;color:var(--muted);text-align:center;margin:0}
+.pk-det{font-size:.72rem;color:var(--muted);margin:2px 0}.pk-det summary{cursor:pointer;font-weight:700}.pk-det div{margin-top:2px}
+.pk-btns{display:flex;gap:6px;flex-wrap:wrap}.pk-btns .btn{flex:1;min-width:0}.btn.gem{background:#3b6fd8;color:#fff}.btn.gem[disabled]{opacity:.45}
+.age-ask{z-index:9999}.age-box{background:var(--card,#141b2d);border-radius:16px;padding:18px;max-width:320px;width:88%;display:flex;flex-direction:column;gap:10px;text-align:center}
+.age-box h3{margin:0}.age-box select{font-size:1.1rem;padding:10px;border-radius:10px;background:#0b1220;color:#fff;border:1px solid rgba(255,255,255,.2)}.age-btns{display:flex;gap:8px;align-items:stretch}.pko .age-btns .btn{flex:1 1 0;min-width:0;width:auto!important;box-sizing:border-box;margin:0;min-height:48px;padding:10px}.age-ck{display:flex;gap:8px;text-align:left;font-size:.8rem;align-items:flex-start}
 .pko{position:fixed;inset:0;z-index:70;background:radial-gradient(70% 60% at 50% 45%,rgba(30,50,80,.96),rgba(4,8,14,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
 .pko .pk-art{width:120px;height:158px;font-size:3.4rem;animation:pkshake .12s linear 7,pkpop .3s .84s ease-in forwards}
 @keyframes pkshake{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
@@ -701,13 +715,20 @@
     if (!data) return '<p class="muted" style="text-align:center">…</p>';
     if (tab === 'packs') {
       const own = owned(), all = data.catalog.filter(x => x.price !== 0 && !x.gems), mine = all.filter(x => own.has(x.id)).length;
+      // Packs with gems (Dec 7): shown where the server says they may exist (flag on); greyed for minors and blocked countries
+      const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off';
+      const pct = v => (Math.round(v * 1000) / 1000).toString().replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',') + '%';
       return `<div class="pk-list">${(data.boxes || []).map(pk => `<div class="pk pk-${pk.id}"><div class="pk-art">?</div><div class="pk-info"><b>${T(PKN[pk.id] || pk.id)}</b>
         <span class="small muted">${pk.n} ${T(pk.n > 1 ? 'items' : 'item')} · ${T('chance per item')}</span>
         <div class="pk-odds">${RAR.filter(r => pk.odds[r] > 0).map(r => `<span style="--rc:${RARC[r]}" data-noi18n>${T(cap(r))} ${String(pk.odds[r]).replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',')}%</span>`).join('')}</div>
-        <button class="btn ${arm === 'pk:' + pk.id ? 'arm' : ''}" data-open="${pk.id}" data-noi18n>${arm === 'pk:' + pk.id ? T('Tap again to open') : T('Open')} · 🪙 ${coinsTxt(pk.price)}</button></div></div>`).join('')}</div>
+        <details class="pk-det"><summary>${T('Chance of each item')}</summary>${RAR.filter(r => pk.odds[r] > 0).map(r => { const n = (data.poolN || {})[r] || 1; return `<div data-noi18n><span style="color:${RARC[r]}">${T(cap(r))}</span> ${pct(pk.odds[r])} · ${n} ${T('items')} · ${pct(pk.odds[r] / n)} ${T('each')}</div>`; }).join('')}<div>${T(pk.n > 1 ? 'Each item is drawn on its own.' : 'One draw.')}</div></details>
+        <div class="pk-btns"><button class="btn ${arm === 'pk:' + pk.id + ':coins' ? 'arm' : ''}" data-open="${pk.id}" data-pay="coins" data-noi18n>${arm === 'pk:' + pk.id + ':coins' ? T('Tap again to open') : T('Open')} · 🪙 ${coinsTxt(pk.price)}</button>
+        ${gemPk ? `<button class="btn gem ${arm === 'pk:' + pk.id + ':gems' ? 'arm' : ''}" data-open="${pk.id}" data-pay="gems" data-noi18n ${L.ok || L.why === 'age?' ? '' : 'disabled'}>${arm === 'pk:' + pk.id + ':gems' ? T('Tap again to open') : T('Open')} · 💎 ${coinsTxt(pk.gems)}</button>` : ''}</div></div></div>`).join('')}</div>
         <p class="pk-note" data-noi18n>${T('Collection')} ${mine}/${all.length}<br>${T('Duplicates give coins back')}: ${RAR.map(r => `${T(cap(r))} +${(data.dupBack || {})[r] || 0}`).join(' · ')}</p>
         <p class="pk-note">${T('Looks only. No advantage in duels.')}</p>
-        <p class="pk-note">${T('Packs open with coins you win by playing. They can never be bought with money or gems.')}</p>`;
+        ${!gemPk ? `<p class="pk-note">${T('Packs open with coins you win by playing. They can never be bought with money or gems.')}</p>`
+          : `<p class="pk-note">${T(L.why === 'minor' ? 'Packs with gems are for players aged 18 and over. Use coins.' : L.why === 'country' ? 'Packs with gems are not available in your country. Use coins.' : 'Packs open with coins won by playing, or with gems (18+).')}</p>`}
+        <p class="pk-note">${T('Nothing from a pack can be sold, traded or turned into money.')}</p>`;
     }
     if (tab === 'gems') {
       // 💎 Gems (Dec 7): bought with money later (Apple / Google), a few from the season pass. Exclusive looks, shown with
@@ -720,7 +741,7 @@
         ${data.iap && window.NATIVE && NATIVE.buyGems ? `<div class="lk-grid">${(data.gemPacks || []).map(x => `<button class="lk-it" data-gpack="${x.id}"><span class="em">💎</span><span data-noi18n>${coinsTxt(x.gems)}</span></button>`).join('')}</div>`
           : `<button class="btn ghost" disabled>💎 ${T('Buy gems')} · ${T('Coming soon')}</button>`}
         <div class="lk-code"><input id="lk-code" placeholder="GEM-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>
-        <p class="gm-note">${T('Gems never open packs and never buy points or power-ups.')}</p>
+        <p class="gm-note">${T(data.loot && data.loot.why !== 'off' ? 'Gems never buy points or power-ups.' : 'Gems never open packs and never buy points or power-ups.')}</p>
         ${(data.gemLog || []).length ? `<h4>${T('History')}</h4><div class="lk-log">${data.gemLog.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} 💎</b></div>`).join('')}</div>` : ''}`;
     }
     if (tab === 'hold') return `<div class="lk-grid">${ids('hold').map(id => tile(id, holdSvg(id, draft, 56), 'ob')).join('')}</div>`;
@@ -791,9 +812,15 @@
     ov.querySelectorAll('[data-num]').forEach(b => b.onclick = () => setLook('n', clampN(clampN(draft.n) + Number(b.dataset.num)), true));
     const nr = ov.querySelector('#lk-nr'); if (nr) nr.oninput = () => setLook('n', clampN(nr.value), true);
     ov.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => {
-      try { const jws = await NATIVE.buyGems(b.dataset.gpack); if (jws) run({ action: 'iap', product: b.dataset.gpack, jws }, '💎'); } catch (e) { msg = e.message || ''; draw(); }
+      const product = b.dataset.gpack;
+      try {
+        if (!(data.loot && data.loot.age) && !(await askAge())) return;
+        await api({ action: 'iapok', product });            // under 18: monthly limit, checked before any money moves
+        if (!(await confirmBuy(product))) return;          // EU: immediate delivery + loss of the 14-day withdrawal right, ticked by the player
+        const jws = await NATIVE.buyGems(product); if (jws) run({ action: 'iap', product, jws }, '💎');
+      } catch (e) { msg = e.message || ''; draw(); }
     });
-    ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open));
+    ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open, b.dataset.pay || 'coins'));
     ov.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
       const f = b.dataset.sw, v = f === 'hc' ? b.dataset.v : Number(b.dataset.v);
       if (f === 'hc' && !owned().has(v) && priceOf(v) < 0) return packOnly();
@@ -854,16 +881,18 @@
 
   // ---------- Packs (Dec 6) ----------
   // First tap: "Tap again to open". Second tap: pay, the pack shakes, then the items flip in one by one.
-  async function openPack(pid) {
+  async function openPack(pid, pay) {
     const pk = data && (data.boxes || []).find(x => x.id === pid); if (!pk) return;
-    if (arm !== 'pk:' + pid) { arm = 'pk:' + pid; msg = ''; draw(); return; }
+    const gem = pay === 'gems';
+    if (gem && data.loot && data.loot.why === 'age?') { if (await askAge()) { arm = 'pk:' + pid + ':gems'; draw(); } return; }
+    if (arm !== 'pk:' + pid + ':' + pay) { arm = 'pk:' + pid + ':' + pay; msg = ''; draw(); return; }
     arm = null;
-    if (data.coins < pk.price) { msg = T('Not enough coins yet.'); draw(); return; }
+    if (gem ? data.gems < pk.gems : data.coins < pk.price) { msg = T(gem ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); return; }
     const ov = document.createElement('div'); ov.className = 'pko pk-' + pid; ov.innerHTML = '<div class="pk-art">?</div>';
     document.body.appendChild(ov);
     try { APP().buzz && APP().buzz([20, 40, 20, 40, 20]); } catch (e) {}
     let b;
-    try { [b] = await Promise.all([api({ action: 'open', pack: pid }), new Promise(r => setTimeout(r, 1100))]); }
+    try { [b] = await Promise.all([api({ action: 'open', pack: pid, ...(gem ? { pay: 'gems' } : {}) }), new Promise(r => setTimeout(r, 1100))]); }
     catch (e) { ov.remove(); msg = e.message; draw(); return; }
     const best = Math.max(...b.got.map(g => RAR.indexOf(g.rar)));
     try { APP().sfx && APP().sfx(best >= 2 ? 'win' : 'power'); APP().buzz && APP().buzz(best >= 2 ? [40, 60, 120] : 30); } catch (e) {}
@@ -888,6 +917,35 @@
     };
     paint(true);
     draw();
+  }
+
+  // Birth year, asked once (Dec 7) before the first pack with gems or the first gem purchase. The server keeps the first answer.
+  function askAge() {
+    return new Promise(done => {
+      const now = new Date().getFullYear(), d = document.createElement('div'); d.className = 'pko age-ask';
+      d.innerHTML = `<div class="age-box"><h3>${T('Your birth year')}</h3><p class="small muted">${T('Asked once to protect younger players. You cannot change it later.')}</p>
+        <select id="age-y"><option value="">—</option>${Array.from({ length: 96 }, (_, k) => now - 5 - k).map(y => `<option>${y}</option>`).join('')}</select>
+        <div class="age-btns"><button class="btn ghost" id="age-no">${T('Cancel')}</button><button class="btn" id="age-ok">${T('Confirm')}</button></div></div>`;
+      document.body.appendChild(d);
+      d.querySelector('#age-no').onclick = () => { d.remove(); done(false); };
+      d.querySelector('#age-ok').onclick = async () => {
+        const y = Number(d.querySelector('#age-y').value); if (!y) return;
+        try { await api({ action: 'age', by: y }); d.remove(); draw(); done(true); } catch (e) { d.remove(); msg = e.message; draw(); done(false); }
+      };
+    });
+  }
+  // Before money moves (Dec 7): what you get, delivered at once, and the player ticks that the withdrawal right ends on delivery
+  function confirmBuy(product) {
+    return new Promise(done => {
+      const n = ((data.gemPacks || []).find(x => x.id === product) || {}).gems || 0, d = document.createElement('div'); d.className = 'pko age-ask';
+      d.innerHTML = `<div class="age-box"><h3 data-noi18n>💎 ${coinsTxt(n)}</h3><p class="small muted">${T('Gems are for looks only, have no money value and cannot be refunded in money, sold or traded.')}</p>
+        <label class="age-ck"><input type="checkbox" id="cb-ok"> <span>${T('I ask for the gems to be delivered now and I accept that I lose my 14-day right of withdrawal once they are delivered.')}</span></label>
+        <div class="age-btns"><button class="btn ghost" id="cb-no">${T('Cancel')}</button><button class="btn" id="cb-go" disabled>${T('Continue')}</button></div></div>`;
+      document.body.appendChild(d);
+      const ck = d.querySelector('#cb-ok'), go = d.querySelector('#cb-go'); ck.onchange = () => { go.disabled = !ck.checked; };
+      d.querySelector('#cb-no').onclick = () => { d.remove(); done(false); };
+      go.onclick = () => { d.remove(); done(true); };
+    });
   }
 
   async function run(body, ok) { try { await api(body); msg = ok; } catch (e) { msg = e.message; } draw(); }

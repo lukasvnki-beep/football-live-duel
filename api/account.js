@@ -245,7 +245,7 @@ export default async function handler(req, res) {
     if (b.action === 'delete') { // really delete: profile, friends links, ranking, email and Google links
       const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
       const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
+      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
       for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);

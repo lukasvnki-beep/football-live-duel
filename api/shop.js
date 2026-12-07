@@ -7,7 +7,10 @@
 // POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins) or GEM- (1,000 gems) -> {redeemed:{coins|gems}}
 // POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (like premium testing)
 // POST {action:'iap', id, token, product, jws} -> GEMS bought with Apple in-app purchase. OFF until APPLE_IAP=on in Vercel.
-//                                              Money only ever buys gems: never coins, never packs (see api/_coins.js).
+//                                              Money only ever buys gems, never coins. Gems open packs only where lootRule allows.
+// POST {action:'open', id, token, pack, pay:'gems', hints} -> opens a pack with gems where allowed (lootRule in _coins.js)
+// POST {action:'age', id, token, by}         -> birth year, once (asked before the first gem pack or gem purchase)
+// POST {action:'iapok', id, token, product}  -> asked BEFORE Apple takes the money: under 18 = monthly gem limit
 // POST {action:'passgems', id, token}       -> unlocks this season's premium track for PASS_GEMS gems
 // POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
@@ -16,7 +19,7 @@
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems } from './_season.js';
-import { addCoins, addGems, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack } from './_coins.js';
+import { addCoins, addGems, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -24,10 +27,13 @@ const PREVIEW = process.env.VERCEL_ENV !== 'production';
 const TESTERS = ['liveduelfootball@gmail.com', ...String(process.env.PREMIUM_TESTERS || '').split(',')].map(e => e.trim().toLowerCase()).filter(Boolean);
 
 // Gem bundles sold through Apple (product ids to create in App Store Connect, type Consumable).
-// Dec 7: money buys GEMS only. There is no way to buy coins, so money can never open a pack.
+// Dec 7: money buys GEMS only, never coins. Gems open packs only for adults outside blocked countries (lootRule, _coins.js).
 const PACKS = { 'fld.gems.100': 100, 'fld.gems.550': 550, 'fld.gems.1200': 1200 };
 const IAP_ON = process.env.APPLE_IAP === 'on';
 const BUNDLE = process.env.APPLE_BUNDLE_ID || 'app.footballliveduel';
+// Packs with gems (Dec 7): off in production until GEM_PACKS=on in Vercel. Always on for testers and preview deploys.
+const GEM_PACKS = process.env.GEM_PACKS === 'on';
+const month = () => new Date().toISOString().slice(0, 7);
 
 async function redis(cmds) {
   const r = await fetch(URL_ + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
@@ -52,7 +58,17 @@ function appleTx(jws) {
   return ok ? JSON.parse(Buffer.from(p64, 'base64url').toString()) : null;
 }
 
-async function state(id, me) {
+// Every country we know for this player: account, phone store / region, app setting, IP. Any blocked one wins.
+const countriesOf = (req, me, b) => [me.country, req.headers['x-vercel-ip-country'], ...(Array.isArray(b.hints) ? b.hints.slice(0, 8) : [])];
+async function loot(req, id, me, b) {
+  const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
+  const [by, bm] = await redis([['GET', 'by:' + id], ['GET', 'gbm:' + id + ':' + month()]]);
+  const r = lootRule({ countries: countriesOf(req, me, b), by, on: GEM_PACKS || canTest });
+  const a = ageOf(by);
+  return { ...r, age: by != null, minor: a != null && a < ADULT, minorLeft: a != null && a < ADULT ? Math.max(0, MINOR_GEMS_MONTH - (Number(bm) || 0)) : null };
+}
+
+async function state(id, me, ctx) {
   // Welcome gift once per account
   const [first] = await redis([['SET', 'cw:' + id, '1', 'NX']]);
   if (first) await addCoins(redis, id, PAY.welcome, 'welcome');
@@ -60,7 +76,8 @@ async function state(id, me) {
   const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
-    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON, gemPacks: Object.entries(PACKS).map(([id, n]) => ({ id, gems: n })), canTest, welcome: !!first, fresh: !av };
+    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON, gemPacks: Object.entries(PACKS).map(([id, n]) => ({ id, gems: n })), canTest, welcome: !!first, fresh: !av,
+    poolN: POOL_N, loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 
 export default async function handler(req, res) {
@@ -103,9 +120,30 @@ export default async function handler(req, res) {
     } else if (b.action === 'open') {
       const pk = BOXES.find(x => x.id === b.pack);
       if (!pk) return res.status(400).json({ error: 'This pack does not exist.' });
+      if (b.pay === 'gems') {
+        // Checked again here on the server, whatever the app shows
+        const L = await loot(req, id, me, b);
+        if (!L.ok) return res.status(403).json({ error: L.why === 'age?' ? 'Tell us your birth year first.' : L.why === 'minor' ? 'Packs with gems are for players aged 18 and over. Use coins.' : L.why === 'country' ? 'Packs with gems are not available in your country. Use coins.' : 'Packs with gems are coming soon.', loot: L });
+        const r = await openPackGems(redis, id, pk, rollPack(pk, n => crypto.randomInt(n)));
+        if (!r) return res.status(409).json({ error: 'Not enough gems yet.', short: true, gems: true });
+        return res.status(200).json({ ...(await state(id, me, { req, b })), got: r.got });
+      }
       const r = await openPack(redis, id, pk, rollPack(pk, n => crypto.randomInt(n)));
       if (!r) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
-      return res.status(200).json({ ...(await state(id, me)), got: r.got });
+      return res.status(200).json({ ...(await state(id, me, { req, b })), got: r.got });
+    } else if (b.action === 'age') {
+      // Birth year, once. The player can't change it afterwards (support can, by email), so a minor can't just retry.
+      const y = Number(b.by), now = new Date().getUTCFullYear();
+      if (!Number.isInteger(y) || y < now - 110 || y > now - 5) return res.status(400).json({ error: 'Check your birth year.' });
+      await redis([['SET', 'by:' + id, String(y), 'NX']]);
+    } else if (b.action === 'iapok') {
+      // Called by the app before Apple / Google takes the money, so a refused purchase is never charged
+      const n = PACKS[b.product];
+      if (!n) return res.status(400).json({ error: 'Unknown product.' });
+      const L = await loot(req, id, me, b);
+      if (!L.age) return res.status(403).json({ error: 'Tell us your birth year first.', loot: L });
+      if (L.minor && n > L.minorLeft) return res.status(403).json({ error: 'Under 18: monthly gem limit reached. Ask a parent, and try again next month.', loot: L });
+      return res.status(200).json({ ok: true, loot: L });
     } else if (b.action === 'look') {
       const own = new Set((await redis([['SMEMBERS', 'own:' + id]]))[0] || []);
       await redis([['SET', 'av:' + id, JSON.stringify(cleanLook(b.look, own))]]);
@@ -121,7 +159,7 @@ export default async function handler(req, res) {
       const [set] = await redis([['SET', (gem ? 'gcode:' + hg : 'ccode:' + hc), JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
       if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
       if (gem) await addGems(redis, id, GEM_CODE_N, 'code'); else await addCoins(redis, id, COIN_CODE_N, 'code');
-      return res.status(200).json({ ...(await state(id, me)), redeemed: gem ? { gems: GEM_CODE_N } : { coins: COIN_CODE_N } });
+      return res.status(200).json({ ...(await state(id, me, { req, b })), redeemed: gem ? { gems: GEM_CODE_N } : { coins: COIN_CODE_N } });
     } else if (b.action === 'test') {
       if (!(PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase()))) return res.status(403).json({ error: 'Not allowed.' });
       await addCoins(redis, id, 1000, 'test');
@@ -133,11 +171,11 @@ export default async function handler(req, res) {
       const tx = appleTx(b.jws);
       if (!tx || tx.bundleId !== BUNDLE || !PACKS[tx.productId] || tx.revocationDate) return res.status(400).json({ error: 'This purchase could not be checked.' });
       const [fresh] = await redis([['SET', 'iap:' + tx.transactionId, id, 'NX']]);
-      if (fresh) await addGems(redis, id, PACKS[tx.productId], 'apple:' + tx.productId);
+      if (fresh) await Promise.all([addGems(redis, id, PACKS[tx.productId], 'apple:' + tx.productId), redis([['INCRBY', 'gbm:' + id + ':' + month(), String(PACKS[tx.productId])], ['EXPIRE', 'gbm:' + id + ':' + month(), String(40 * 86400)]])]);
     } else if (b.action !== 'get') {
       return res.status(400).json({ error: 'Unknown action.' });
     }
-    return res.status(200).json(await state(id, me));
+    return res.status(200).json(await state(id, me, { req, b }));
   } catch (e) {
     return res.status(502).json({ error: 'The shop had a problem. Try again in a moment.' });
   }
