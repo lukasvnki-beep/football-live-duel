@@ -28,7 +28,9 @@ export const COIN_CODES = {
 export const COIN_CODE_N = 100000;
 export const coinCodeHash = (code, sha) => sha(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^COIN(\w{4})(\w{4})$/, 'COIN-$1-$2'));
 
-export const PAY = { finish: 20, win: 30, draw: 10, daily: 10, welcome: 200 };
+export const PAY = { finish: 20, win: 30, draw: 10, daily: 10, welcome: 200, perPoint: 1 };
+// Coins for a finished online duel (Dec 7, Lukas): exactly the points you scored in it. Never negative.
+export const duelCoins = pts => Math.max(0, Math.round(Number(pts) || 0));
 
 // The catalog: id -> [type, price, rarity]. Price 0 = free for everyone. Price -1 = only from packs.
 // Rarity (common, rare, epic, legendary) comes from the price when it isn't written. The look of each item is drawn by avatar.js.
@@ -112,7 +114,7 @@ const int = (v, lo, hi, d) => { const n = Math.floor(Number(v)); return Number.i
 // Clean a look sent by a phone: only known items of the right kind that are free or owned
 export function cleanLook(l, owned) {
   l = l && typeof l === 'object' ? l : {};
-  const out = { sk: int(l.sk, 0, 5, DEFAULT_LOOK.sk), k1: int(l.k1, 0, 11, DEFAULT_LOOK.k1), k2: int(l.k2, 0, 11, DEFAULT_LOOK.k2), n: int(l.n, 0, 99, DEFAULT_LOOK.n) };
+  const out = { bt: int(l.bt, 0, 7, 0), sk: int(l.sk, 0, 5, DEFAULT_LOOK.sk), k1: int(l.k1, 0, 11, DEFAULT_LOOK.k1), k2: int(l.k2, 0, 11, DEFAULT_LOOK.k2), n: int(l.n, 0, 99, DEFAULT_LOOK.n) };
   for (const [f, type] of Object.entries(FIELDS)) {
     const it = item(String(l[f] || ''));
     out[f] = it && it.type === type && (it.price === 0 || owned.has(it.id)) ? it.id : DEFAULT_LOOK[f];

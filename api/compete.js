@@ -113,6 +113,8 @@ export default async function handler(req, res) {
     // ---- Country / city ranking ----
     if (b.action === 'setloc') {
       const cc = String(b.country || '').toUpperCase();
+      // From the first-launch screen (Dec 7): only fills an empty country, never changes one already set
+      if (b.ifEmpty && me.country) return res.status(200).json({ ok: true, country: me.country, city: me.city || '' });
       const nxt = { country: /^[A-Z]{2}$/.test(cc) ? cc : '', city: /^[A-Z]{2}$/.test(cc) ? filterText(clean(b.city, 30)) : '' };
       const old = locKeys(me), now = locKeys(nxt), elo = me.elo || 1000;
       me.country = nxt.country; me.city = nxt.city;

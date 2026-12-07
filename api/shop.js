@@ -56,7 +56,7 @@ async function state(id, me) {
   const [bal, own, av, dly, log] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9']]);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
-    log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean), iap: IAP_ON, packs: Object.entries(PACKS).map(([id, n]) => ({ id, coins: n })), canTest, welcome: !!first };
+    log: (log || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean), iap: IAP_ON, packs: Object.entries(PACKS).map(([id, n]) => ({ id, coins: n })), canTest, welcome: !!first, fresh: !av };
 }
 
 export default async function handler(req, res) {
