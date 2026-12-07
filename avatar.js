@@ -411,6 +411,7 @@
 .lk-num{display:flex;align-items:center;gap:12px}
 .lk-num button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-size:1.3rem;cursor:pointer}
 .lk-num b{font-family:var(--display);font-size:2.2rem;min-width:54px;text-align:center}
+.lk-nr{width:100%;height:36px;margin:0;accent-color:var(--accent);touch-action:pan-x}
 .lk-code{display:flex;gap:8px}.lk-code input{flex:1;min-width:0;text-transform:uppercase;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit}.lk-code .btn{flex:none;width:auto;padding:12px 16px}
 .lk-msg{min-height:1.2em;text-align:center;font-size:.85rem;font-weight:700}
 .lk-log{display:flex;flex-direction:column;gap:2px;font-size:.85rem}
@@ -670,7 +671,20 @@
   }
   function closeLocker() { const o = document.getElementById('lk-ov'); if (o) o.remove(); if (lk3) lk3.stop(); lk3 = lk3el = null; if (saveT) { clearTimeout(saveT); saveT = null; save(); } card(); }
   function save() { if (!data) return; api({ action: 'look', look: draft }).then(() => card()).catch(() => {}); }
-  function setLook(k, v) { draft = { ...draft, [k]: v }; if (saveT) clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 700); draw(); }
+  function setLook(k, v, light) { draft = { ...draft, [k]: v }; if (saveT) clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 700); if (light) lookOnly(); else draw(); }
+  // Small changes (the shirt number): update the avatar and the number in place, no redraw, so the list never jumps
+  let lookRaf = 0;
+  function lookOnly() {
+    if (lookRaf) return;
+    lookRaf = requestAnimationFrame(() => {
+      lookRaf = 0;
+      const ov = document.getElementById('lk-ov'); if (!ov) return;
+      const n = ov.querySelector('#lk-n'), r = ov.querySelector('#lk-nr');
+      if (n) n.textContent = draft.n; if (r && Number(r.value) !== draft.n) r.value = draft.n;
+      if (lk3) lk3.set(draft); else { const a = ov.querySelector('#lk-av'); if (a) a.innerHTML = svg(draft, { size: 128, full: true }); }
+    });
+  }
+  const clampN = v => Math.max(1, Math.min(99, Math.round(Number(v)) || 1));
 
   function tile(id, inner, field) {
     const own = owned(), has = own.has(id), on = field && draft[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
@@ -717,7 +731,8 @@
     if (tab === 'kit') return `<h4>Kit</h4><div class="lk-grid">${ids('kit').map(id => tile(id, svg({ ...draft, kp: id }, { size: 56 }), 'kp')).join('')}</div>
       <h4>Main colour</h4>${sw('k1', KIT, true)}<h4>Second colour</h4>${sw('k2', KIT, true)}
       <h4>${T('Boots')}</h4>${sw('bt', BOOT, true)}
-      <h4>Number</h4><div class="lk-num"><button data-num="-1" aria-label="−">−</button><b data-noi18n>${draft.n}</b><button data-num="1" aria-label="+">+</button></div>`;
+      <h4>Number</h4><div class="lk-num"><button data-num="-1" aria-label="−1">−</button><b id="lk-n" data-noi18n>${clampN(draft.n)}</b><button data-num="1" aria-label="+1">+</button></div>
+      <input type="range" class="lk-nr" id="lk-nr" min="1" max="99" step="1" value="${clampN(draft.n)}" aria-label="Number">`;
     if (tab === 'frame') return `<div class="lk-grid">${ids('frame').map(id => tile(id, mini({ fr: id }), 'fr')).join('')}</div>`;
     if (tab === 'badge') return `<div class="lk-grid">${ids('badge').map(id => tile(id, `<span class="em">${BADGE[id]}</span>`, 'bd')).join('')}</div>`;
     if (tab === 'cel') return `<div class="lk-grid">${ids('cel').map(id => tile(id, `<span class="em">${CEL[id]}</span>`, 'cel')).join('')}</div>`;
@@ -751,13 +766,14 @@
       <div class="lk-msg" id="lk-msg">${E(msg)}</div>
       <div class="lk-tabs">${TABS.map(([k, t]) => `<button aria-pressed="${tab === k}" data-tab="${k}">${T(t)}</button>`).join('')}</div>
       <div class="lk-body">${body()}</div>`;
-    ov.querySelector('.lk-body').scrollTop = sc;
     // Opened straight on a tab further right (Packs, Gems): bring that tab into view
     const tb = ov.querySelector('.lk-tabs [aria-pressed="true"]'), tr = ov.querySelector('.lk-tabs');
     if (tb && tr && (tb.offsetLeft + tb.offsetWidth > tr.scrollLeft + tr.clientWidth || tb.offsetLeft < tr.scrollLeft)) tr.scrollLeft = tb.offsetLeft - 16;
     // The 3D avatar keeps turning between redraws: same canvas, new look
     const ph = ov.querySelector('#lk-3d');
     if (ph) { if (lk3el && lk3 && lk3el.isConnected === false) { ph.replaceWith(lk3el); lk3.set(draft); } else { lk3el = document.createElement('span'); lk3el.className = 'lk-3d'; ph.replaceWith(lk3el); lk3 = window.FLD3D.mount(lk3el, draft, { face: .45, drag: true, room: .18, auto: 9 }); } }
+    // Put the list back where it was, once the avatar is back in place (before that the list is taller and the position gets cut)
+    const lb = ov.querySelector('.lk-body'); lb.scrollTop = sc; if (sc) requestAnimationFrame(() => { if (lb.isConnected && Math.abs(lb.scrollTop - sc) > 2) lb.scrollTop = sc; });
     ov.querySelector('#lk-close').onclick = closeLocker;
     ov.querySelector('#lk-coins').onclick = () => { tab = 'coins'; arm = null; msg = ''; draw(); };
     ov.querySelector('#lk-gems').onclick = () => { tab = 'gems'; arm = null; msg = ''; draw(); };
@@ -772,7 +788,8 @@
     // Tap the avatar: with an object in hand, it takes turns: the object's animation, then the celebration
     ov.querySelector('#lk-av').onclick = () => { if (lk3 && draft.ob && draft.ob !== 'noob' && (tapN++ % 2 === 0)) { lk3.play('ob'); return; } celebratePreview(ov.querySelector('#lk-av'), draft.cel); };
     ov.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; arm = null; msg = ''; draw(); ov.querySelector('.lk-body').scrollTop = 0; });
-    ov.querySelectorAll('[data-num]').forEach(b => b.onclick = () => setLook('n', (draft.n + Number(b.dataset.num) + 100) % 100));
+    ov.querySelectorAll('[data-num]').forEach(b => b.onclick = () => setLook('n', clampN(clampN(draft.n) + Number(b.dataset.num)), true));
+    const nr = ov.querySelector('#lk-nr'); if (nr) nr.oninput = () => setLook('n', clampN(nr.value), true);
     ov.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => {
       try { const jws = await NATIVE.buyGems(b.dataset.gpack); if (jws) run({ action: 'iap', product: b.dataset.gpack, jws }, '💎'); } catch (e) { msg = e.message || ''; draw(); }
     });
