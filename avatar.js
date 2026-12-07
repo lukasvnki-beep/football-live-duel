@@ -353,6 +353,9 @@
 @media (prefers-reduced-motion:reduce){.wc-rays{animation:none}}
 .fx-av{animation:fxin .5s .1s ease-out both;line-height:0}
 .avcard{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.avcard.pfbig{flex-direction:column;align-items:stretch;gap:10px;padding:10px 12px 12px;background:radial-gradient(120% 80% at 50% 30%,rgba(47,212,141,.16),var(--panel) 70%)}
+.pf-stage{position:relative;height:min(52vh,340px)}.pf-3d{position:absolute;inset:0;display:block;cursor:grab}
+.pf-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}.pf-top>*{pointer-events:auto}
 .avcard .avinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .coinpill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:rgba(255,215,124,.13);color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;border:0;font-size:.95rem;cursor:pointer}
 .lk-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
@@ -572,16 +575,39 @@
   const incoming = m => !!(m && m.em && bubble(m.s, m.em));
 
   // ---------- Profile card ----------
+  // Dec 7: Profile opens on the big moving 3D avatar (drag to turn), with the Changing room button under it.
+  let pf3 = null, pf3el = null;
   function card() {
     const el = document.getElementById('avcard'); if (!el) return;
-    if (!isIn()) { el.innerHTML = ''; el.className = ''; return; }
+    if (!isIn()) { el.innerHTML = ''; el.className = ''; if (pf3) pf3.stop(); pf3 = pf3el = null; return; }
     const l = fix(myLook()), c = data ? data.coins : LS.get('fld.coins', null);
-    el.className = 'avcard';
-    el.innerHTML = `<button class="oav" id="avme" aria-label="Locker">${svg(l, { size: 76 })}</button>
+    if (!window.FLD3D) {
+      el.className = 'avcard';
+      el.innerHTML = `<button class="oav" id="avme" aria-label="Locker">${svg(l, { size: 76 })}</button>
       <div class="avinfo"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span>
       <button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button>
-      <button class="btn ghost" id="avopen" style="padding:9px 14px;flex:none">${T('Avatar & shop')}</button></div>`;
-    el.querySelector('#avme').onclick = () => open();
+      <button class="btn ghost" id="avopen" style="padding:9px 14px;flex:none">${T('Changing room')}</button></div>`;
+      el.querySelector('#avme').onclick = () => open();
+    } else {
+      // Keep the same moving avatar when the card is drawn again (only the look changes)
+      const keep = pf3 && pf3el && el.contains(pf3el);
+      if (!keep) {
+        if (pf3) pf3.stop();
+        el.className = 'avcard pfbig';
+        el.innerHTML = `<div class="pf-stage"><span class="pf-3d" id="pf3d"></span>
+          <span class="pf-top"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button></span></div>
+          <button class="btn" id="avopen">👕 ${T('Changing room')}</button>`;
+        pf3el = el.querySelector('#pf3d');
+        pf3 = window.FLD3D.mount(pf3el, l, { face: .35, drag: true });
+        let t0 = 0, x0 = 0;
+        pf3el.addEventListener('pointerdown', e => { t0 = Date.now(); x0 = e.clientX; });
+        pf3el.addEventListener('pointerup', e => { if (Date.now() - t0 < 250 && Math.abs(e.clientX - x0) < 8) { pf3.play(l.cel); try { APP().buzz && APP().buzz(10); } catch (er) {} } });
+      } else {
+        pf3.set(l);
+        el.querySelector('.av-tag').innerHTML = `${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}`;
+        el.querySelector('#avcoins').innerHTML = `🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span>`;
+      }
+    }
     el.querySelector('#avopen').onclick = () => open();
     el.querySelector('#avcoins').onclick = howToEarn;
   }
