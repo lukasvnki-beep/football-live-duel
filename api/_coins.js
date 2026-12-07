@@ -112,11 +112,12 @@ export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', 
 // Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
 export const RARS = ['common', 'rare', 'epic', 'legendary'];
 export const PACKS = [
-  { id: 'bronze', price: 300, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
-  { id: 'silver', price: 800, gems: 80, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
-  { id: 'goldpk', price: 2000, gems: 200, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
+  { id: 'bronze', price: 100, gems: 10, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
+  { id: 'silver', price: 250, gems: 25, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
+  { id: 'goldpk', price: 500, gems: 50, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
-export const DUP_BACK = { common: 30, rare: 80, epic: 200, legendary: 600 };
+// Dec 7 (Lukas): cheaper packs. Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 100, silver 3x80 < 250).
+export const DUP_BACK = { common: 10, rare: 20, epic: 50, legendary: 80 };
 // Gem exclusives are never in packs
 const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
 // How many items each rarity holds, so the app can show the exact chance of every single item (South Korea / China style disclosure)

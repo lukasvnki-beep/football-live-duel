@@ -658,7 +658,7 @@
   function packCard() {
     const el = document.getElementById('pkcard'); if (!el) return;
     if (!isIn()) { el.innerHTML = ''; return; }
-    const boxes = (data && data.boxes) || [{ id: 'bronze', price: 300 }, { id: 'silver', price: 800 }, { id: 'goldpk', price: 2000 }];
+    const boxes = (data && data.boxes) || [{ id: 'bronze', price: 100 }, { id: 'silver', price: 250 }, { id: 'goldpk', price: 500 }];
     const c = data ? data.coins : LS.get('fld.coins', 0) || 0, can = boxes.filter(b => c >= b.price).length;
     el.innerHTML = `<button class="pkcard" id="pkc-open"><span class="pkc-art">${boxes.map(b => `<span class="pk-${b.id}"><span class="pk-art">?</span></span>`).join('')}</span>
       <span class="pkc-m"><span class="eyebrow">${T('Packs')}</span><b>${T('Bronze')} · ${T('Silver')} · ${T('Gold')}</b><span class="small muted" data-noi18n>🪙 ${boxes.map(b => coinsTxt(b.price)).join(' · ')}</span></span>
