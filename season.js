@@ -58,6 +58,18 @@
 .rf-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rf-stats div{background:var(--panel2);border-radius:14px;padding:10px;text-align:center}.rf-stats b{display:block;font-family:var(--display);font-size:1.6rem}
 .lu-bell{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .lu-bell[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+/* Dec 7: season pass entry on Profile (card) and on the home header (pill) */
+.spc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;color:inherit;font:inherit;cursor:pointer}
+.spc .spc-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;background:linear-gradient(135deg,rgba(255,213,74,.25),var(--panel2))}
+.spc .spc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.spc .spc-m .sp-row b{font-size:1.35rem}
+.spc .spc-go{flex:none;font-weight:800;font-size:.8rem;padding:7px 11px;border-radius:999px;background:var(--panel2)}
+.spc.ready{border-color:var(--accent)}.spc.ready .spc-go{background:var(--accent);color:var(--accent-ink);animation:spPulse 1.6s ease-in-out infinite}
+.sppill{flex:none;height:38px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;position:relative}
+.sppill .pp-bar{width:26px;height:5px;border-radius:5px;background:var(--panel2);overflow:hidden}.sppill .pp-bar i{display:block;height:100%;background:var(--accent)}
+.sppill.ready{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:spPulse 1.6s ease-in-out infinite}
+@keyframes spPulse{0%,100%{box-shadow:0 0 0 0 rgba(47,212,141,.5)}50%{box-shadow:0 0 0 6px rgba(47,212,141,0)}}
+@media (prefers-reduced-motion:reduce){.spc.ready .spc-go,.sppill.ready{animation:none}}
 `;
   document.head.appendChild(css);
 
@@ -110,7 +122,7 @@
   async function take() {
     if (busy) return; busy = true; drawPass(); buzz(15);
     try {
-      const b = await shop({ action: 'claim' }); pass = b.pass; ref = b.ref;
+      const b = await shop({ action: 'claim' }); pass = b.pass; ref = b.ref; remember(pass);
       const coins = (b.got || []).reduce((s, g) => s + (g.coins || 0), 0), items = (b.got || []).filter(g => g.item).length;
       toast('🎁 ' + [coins ? '+' + num(coins) + ' 🪙' : '', items ? '+' + items + ' ' + T('new looks') : ''].filter(Boolean).join(' · '));
       if (APP().sfx) try { APP().sfx('win'); } catch (e) {}
@@ -124,13 +136,59 @@
     const ov = document.createElement('div'); ov.className = 'sp-ov'; ov.id = 'sp-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Season pass');
     document.body.appendChild(ov); drawPass();
     shop({ action: 'pass' }).then(b => {
-      pass = b.pass; ref = b.ref; drawPass();
+      pass = b.pass; ref = b.ref; remember(pass); loadedAt = Date.now(); drawPass();
       // Start at the current tier
       const row = ov.querySelectorAll('.sp-t')[Math.max(0, pass.tier - 2)], body = ov.querySelector('.sp-body');
       if (row && body && pass.tier > 6) body.scrollTop = row.offsetTop - body.offsetTop - 8;
     }).catch(e => { toast(e.message); });
   }
-  function closePass() { const o = document.getElementById('sp-ov'); if (o) o.remove(); }
+  function closePass() { const o = document.getElementById('sp-ov'); if (o) o.remove(); paint(true); }
+
+
+  // ---------- Entry points: Profile card + home pill (Dec 7) ----------
+  // A small summary is kept on the phone so both draw at once; the server is asked again at most once a minute.
+  let loadedAt = 0, loading = null;
+  function remember(p) {
+    if (!p) return;
+    const inTier = p.tier >= p.tiers.length ? p.tierXp : p.xp % p.tierXp;
+    LS.set('fld.sp', { season: p.season, tier: p.tier, of: p.tiers.length, inTier, tierXp: p.tierXp, ready: canTake(p), ends: p.ends });
+  }
+  function sum() { const s = LS.get('fld.sp', null); return s && s.ends > Date.now() ? s : null; }
+  function load(force) {
+    if (!isIn()) return Promise.resolve();
+    if (loading) return loading;
+    if (!force && Date.now() - loadedAt < 60e3) return Promise.resolve();
+    loadedAt = Date.now();
+    loading = shop({ action: 'pass' }).then(b => { pass = b.pass; ref = b.ref; remember(pass); paint(true); }).catch(() => {}).finally(() => { loading = null; });
+    return loading;
+  }
+  function paint(noLoad) {
+    const s = sum(), on = isIn();
+    const c = document.getElementById('spcard');
+    if (c) {
+      if (!on) c.innerHTML = '';
+      else {
+        const pct = s ? Math.round(s.inTier / s.tierXp * 100) : 0;
+        c.innerHTML = `<button class="spc ${s && s.ready ? 'ready' : ''}" id="spc-open"><span class="spc-ic">🎟️</span><span class="spc-m">
+          <span class="sp-row"><span class="eyebrow">${T('Season pass')}</span><span class="muted small" data-noi18n>${s ? s.inTier + '/' + s.tierXp + ' XP' : ''}</span></span>
+          <span class="sp-row"><b>${T('Tier')} <span data-noi18n>${s ? s.tier + '/' + s.of : '…'}</span></b></span>
+          <span class="spp-bar"><span class="sp-fill" style="width:${pct}%"></span></span></span>
+          <span class="spc-go">${s && s.ready ? '🎁 <span data-noi18n>' + s.ready + '</span>' : T('Open')}</span></button>`;
+        c.querySelector('#spc-open').onclick = openPass;
+      }
+    }
+    const h = document.getElementById('sppill');
+    if (h) {
+      if (!on || !s) h.hidden = true;
+      else {
+        h.hidden = false; h.className = 'sppill' + (s.ready ? ' ready' : '');
+        h.setAttribute('aria-label', T(s.ready ? 'Reward ready' : 'Season pass'));
+        h.innerHTML = s.ready ? `🎁 <span data-noi18n>${s.ready}</span>` : `🎟️ <span data-noi18n>${s.tier}</span><span class="pp-bar"><i style="width:${Math.round(s.inTier / s.tierXp * 100)}%"></i></span>`;
+        h.onclick = openPass;
+      }
+    }
+    if (!noLoad && (c || h)) load();
+  }
 
   // ---------- Invite friends ----------
   function inviteUrl() { return location.origin + '/#ref-' + (me() || {}).id; }
@@ -194,9 +252,9 @@
   }
 
   // A finished duel against the computer on a real match: a little season XP (the server allows 2 a day)
-  function cpuDone() { if (isIn()) shop({ action: 'cpuxp' }).catch(() => {}); }
+  function cpuDone() { if (isIn()) shop({ action: 'cpuxp' }).then(() => { loadedAt = 0; }).catch(() => {}); }
   // After a sign-in created a new account through a friend's link
-  function signedIn(b) { LS.del('fld.ref'); if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
+  function signedIn(b) { LS.del('fld.ref'); LS.del('fld.sp'); loadedAt = 0; if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
 
-  window.FLDSeason = { openPass, openRef, bell, bindBell, cpuDone, refId, signedIn };
+  window.FLDSeason = { openPass, openRef, bell, bindBell, cpuDone, refId, signedIn, paint, load };
 })();
