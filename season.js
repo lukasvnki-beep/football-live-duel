@@ -107,7 +107,7 @@
         <div class="sp-row"><b>${T('Tier')} <span data-noi18n>${p.tier}/${p.tiers.length}</span></b><span class="muted small" data-noi18n>${inTier}/${p.tierXp}</span></div>
         <div class="spp-bar"><span class="sp-fill" style="width:${Math.round(inTier / p.tierXp * 100)}%"></span></div>
         <div class="sp-xp"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span><span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span></div></div>
-        ${p.premium ? '' : `<div class="sp-unlock"><button class="btn ghost" id="sp-prem">⭐ ${T('Go premium')}</button><button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
+        ${p.premium ? '' : `<div class="sp-unlock">${!window.FLDPayUI || FLDPayUI() ? `<button class="btn ghost" id="sp-prem">⭐ ${T('Go premium')}</button>` : ''}<button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
         <div class="sp-cols"><span></span><span>${T('Free')}</span><span>⭐ ${T('Premium')}</span></div>
         <div class="sp-list">${p.tiers.map(t => {
           const open = t.n <= p.tier;

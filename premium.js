@@ -43,11 +43,24 @@
   // Premium badge next to the name on the Profile tab: fills <span id="pm-badge"></span>
   function badge(p) { const b = document.getElementById('pm-badge'); if (b) b.innerHTML = p && p.premium ? '<span class="pm-badge" data-noi18n>⭐ PREMIUM</span>' : ''; }
 
+  // In the iPhone / Android app before payments exist (native.js FLD_APP_PAYMENTS): no purchase screen, no codes.
+  // The free limit just says when you can play again.
+  const payUI = () => !window.FLDPayUI || window.FLDPayUI();
   function open(reason) {
     close();
     const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.id = 'pm-ov';
     const draw = () => {
       const p = plan;
+      if (!payUI()) {
+        ov.innerHTML = `<div class="pm-box"><div class="pm-star">⚽</div>
+          <h2>${p && p.premium ? 'Premium' : 'Online duels'}</h2>
+          ${reason ? `<p style="margin:0">${reason.replace(/[<>&]/g, '')}</p>` : ''}
+          ${p ? `<div class="pm-list">${usedHtml(p)}</div>` : ''}
+          <p class="small muted" style="margin:0">Practice and same-phone games stay free and unlimited.</p>
+          <button class="btn ghost" id="pm-close">Close</button></div>`;
+        ov.querySelector('#pm-close').onclick = close;
+        return;
+      }
       ov.innerHTML = `<div class="pm-box">
         <div class="pm-star">⭐</div>
         <h2>Go premium</h2>
@@ -94,8 +107,8 @@
       badge(p);
       el.className = 'lg';
       el.innerHTML = `<h3>Your plan</h3>${p ? usedHtml(p) : '<p class="small muted" style="margin:0">Loading…</p>'}
-        ${p && !p.premium ? '<button class="btn" id="pm-go" style="padding:12px">⭐ Go premium</button>' : ''}
-        ${p && p.premium ? '<button class="linkbtn" id="pm-go" style="text-align:left;padding:0">Manage premium</button>' : ''}
+        ${p && !p.premium && payUI() ? '<button class="btn" id="pm-go" style="padding:12px">⭐ Go premium</button>' : ''}
+        ${p && p.premium && payUI() ? '<button class="linkbtn" id="pm-go" style="text-align:left;padding:0">Manage premium</button>' : ''}
         ${p && !p.premium && !signedIn() ? '<p class="small muted" style="margin:0">Sign in below to keep your plan on every phone.</p>' : ''}`;
       const go = el.querySelector('#pm-go'); if (go) go.onclick = () => open();
     };

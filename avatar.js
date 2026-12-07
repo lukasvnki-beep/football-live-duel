@@ -311,6 +311,8 @@
     return b;
   }
   const refresh = () => isIn() ? api().then(b => { card(); return b; }).catch(() => null) : Promise.resolve(null);
+  // Money screens, codes and test ads are hidden in the iPhone / Android app until payments ship (native.js FLD_APP_PAYMENTS)
+  const payUI = () => !window.FLDPayUI || window.FLDPayUI();
   const coinsTxt = n => Number(n || 0).toLocaleString(document.documentElement.lang || 'fr');
 
   // ---------- Styles ----------
@@ -737,10 +739,10 @@
       const sp = LS.get('fld.sp', null);
       return `<div class="lk-grid">${gl.map(x => tile(x.id, art(x), FIELD[x.type] || '')).join('')}</div>
         <div class="gm-pass"><span style="font-size:1.6rem">🎟️</span><span style="flex:1;min-width:0"><b>${T('Season pass premium')}</b><span class="small muted">${T('All premium rewards this season')}</span></span>${sp && sp.prem ? '<b style="color:var(--accent)">✓</b>' : `<button class="btn ${arm === 'gm:pass' ? 'arm' : ''}" id="gm-pass" data-noi18n>💎 ${coinsTxt(300)}</button>`}</div>
-        <h4>${T('Add gems')}</h4>
+        ${!payUI() ? '' : `<h4>${T('Add gems')}</h4>
         ${data.iap && window.NATIVE && NATIVE.buyGems ? `<div class="lk-grid">${(data.gemPacks || []).map(x => `<button class="lk-it" data-gpack="${x.id}"><span class="em">💎</span><span data-noi18n>${coinsTxt(x.gems)}</span></button>`).join('')}</div>`
           : `<button class="btn ghost" disabled>💎 ${T('Buy gems')} · ${T('Coming soon')}</button>`}
-        <div class="lk-code"><input id="lk-code" placeholder="GEM-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>
+        <div class="lk-code"><input id="lk-code" placeholder="GEM-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
         <p class="gm-note">${T(data.loot && data.loot.why !== 'off' ? 'Gems never buy points or power-ups.' : 'Gems never open packs and never buy points or power-ups.')}</p>
         ${(data.gemLog || []).length ? `<h4>${T('History')}</h4><div class="lk-log">${data.gemLog.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} 💎</b></div>`).join('')}</div>` : ''}`;
     }
@@ -762,8 +764,8 @@
     const p = data.pay;
     return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div></div>
       <p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>
-      <h4>${T('Code')}</h4>
-      <div class="lk-code"><input id="lk-code" placeholder="COIN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>
+      ${!payUI() ? '' : `<h4>${T('Code')}</h4>
+      <div class="lk-code"><input id="lk-code" placeholder="COIN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
       ${data.canTest ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}
       ${data.log.length ? `<h4>${T('History')}</h4><div class="lk-log">${data.log.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))}</b></div>`).join('')}</div>` : ''}`;
   }
@@ -1000,7 +1002,8 @@
   // Optional, after an online duel: watch an ad, get the duel's coins again. In the app with AdMob: a real ad
   // (Google test ads until the ad unit is set). Everywhere else: our own 5-second test ad. Resolves true if watched to the end.
   function watchAd() {
-    if (window.NATIVE && NATIVE.rewardedAd) return NATIVE.rewardedAd().catch(() => testAd());
+    if (window.NATIVE && NATIVE.rewardedAd) return NATIVE.rewardedAd().catch(() => false);
+    if (window.NATIVE) return Promise.resolve(false); // no fake ad inside the store app
     return testAd();
   }
   function testAd() {

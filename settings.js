@@ -32,6 +32,8 @@ One draw.|Un seul tirage.|Un solo sorteo.
 Your birth year|Ton année de naissance|Tu año de nacimiento
 Asked once to protect younger players. You cannot change it later.|Demandée une seule fois pour protéger les plus jeunes. Tu ne pourras plus la modifier.|Se pide una sola vez para proteger a los más jóvenes. No podrás cambiarlo después.
 Confirm|Confirmer|Confirmar
+Online duels|Duels en ligne|Duelos online
+Practice and same-phone games stay free and unlimited.|Les matchs d'entraînement et sur le même téléphone restent gratuits et illimités.|Los partidos de práctica y en el mismo teléfono siguen siendo gratis e ilimitados.
 Tell us your birth year first.|Indique d'abord ton année de naissance.|Indica primero tu año de nacimiento.
 Check your birth year.|Vérifie ton année de naissance.|Revisa tu año de nacimiento.
 Under 18: monthly gem limit reached. Ask a parent, and try again next month.|Moins de 18 ans : limite mensuelle de gemmes atteinte. Demande à un parent, et réessaie le mois prochain.|Menor de 18: límite mensual de gemas alcanzado. Pregunta a un padre o madre y vuelve a intentarlo el mes que viene.
