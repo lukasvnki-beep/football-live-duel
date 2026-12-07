@@ -11,6 +11,36 @@
 // 5. A safety reserve stops non-essential calls when the daily quota is nearly used up.
 
 import { mock } from './_mock.js';
+import { tlUpdate } from './_tl.js';
+
+// Stat timeline shared by every phone (see _tl.js). Kept in Redis; without Redis (preview links), in this function's memory.
+const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const R_TOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const tlMem = new Map();
+async function redis(cmds) {
+  const r = await fetch(R_URL + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + R_TOK, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
+  if (!r.ok) throw new Error('db ' + r.status);
+  return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
+}
+async function addTimeline(id, body) {
+  const x = body && Array.isArray(body.response) && body.response[0];
+  if (!x || !Array.isArray(x.players)) return;
+  try {
+    if (!R_URL || !R_TOK || USE_MOCK) {
+      const tl = tlMem.get(id) || {}; tlUpdate(tl, x); tlMem.set(id, tl);
+      if (tlMem.size > 50) tlMem.delete(tlMem.keys().next().value);
+      x.tl = tl.log || {}; return;
+    }
+    // One writer at a time, so two fresh calls at once can't overwrite each other's minutes
+    const [lock, raw] = await redis([['SET', 'tlk:' + id, '1', 'NX', 'EX', '8'], ['GET', 'tl:' + id]]);
+    const tl = raw ? JSON.parse(raw) : {};
+    if (lock === 'OK') {
+      if (tlUpdate(tl, x)) await redis([['SET', 'tl:' + id, JSON.stringify(tl), 'EX', String(2 * 86400)], ['DEL', 'tlk:' + id]]);
+      else await redis([['DEL', 'tlk:' + id]]);
+    }
+    x.tl = tl.log || {};
+  } catch (e) { /* the app falls back to showing stats when they arrive */ }
+}
 
 // API-Football blocks shared cloud IPs, so production goes through Lukas's own server (relay/ folder),
 // which has a dedicated IP. Empty = call API-Football directly.
@@ -89,7 +119,12 @@ export default async function handler(req, res) {
   if (path === 'standings' && (!picked.league || !picked.season)) return fail(res, 400, 'Missing league or season.');
   if (path === 'fixtures' && !picked.date && !picked.id && !picked.live) return fail(res, 400, 'Missing date or id.');
 
-  if (USE_MOCK) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ errors: [], response: mock(path, picked), requestsLeftToday: 100, preview: true }); }
+  if (USE_MOCK) {
+    res.setHeader('Cache-Control', 'no-store');
+    const body = { errors: [], response: mock(path, picked), requestsLeftToday: 100, preview: true };
+    if (path === 'fixtures' && picked.id) await addTimeline(picked.id, body);
+    return res.status(200).json(body);
+  }
 
   const ttl = cacheSeconds(path, picked);
   const cacheKey = path + '?' + qs.toString();
@@ -139,6 +174,7 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'public, s-maxage=300');
       return res.status(503).json({ errors: { account: UNAVAILABLE }, unavailable: true });
     }
+    if (r.ok && !errs && path === 'fixtures' && picked.id) await addTimeline(picked.id, body);
     if (r.ok && !errs) memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body });
     else res.setHeader('Cache-Control', 'no-store');
     return res.status(r.ok ? 200 : r.status).json(body);

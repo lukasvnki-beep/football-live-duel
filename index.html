@@ -1563,7 +1563,7 @@ function activatePower(owner,type,target){
   const E=S.eng;if(pwBlock(owner,E)||S.powers.some(p=>p.owner===owner&&p.type===type))return;
   const shown=E.shown();const from=liveMin(E)+PW_DELAY;
   const ord=Math.max(from,...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0001;
-  const pw={owner,type,target,from,ord,lbl:E.clock().min,seen:shown.map(e=>e.ord)};
+  const pw={owner,type,target,from,ord,lbl:E.clock().min,seen:shown.filter(e=>!e.tl).map(e=>e.ord)};
   S.powers.push(pw);rebuildPwFeed();fx('power',{type,owner,target:pw.target});
   if(S.mode==='online'){onlinePost({action:'power',type,target:pw.target,from,ord,lbl:pw.lbl,seen:pw.seen}).catch(e=>{S.powers=S.powers.filter(x=>x!==pw);rebuildPwFeed();toast(e.message);updateLive()})}
   else if(E.kind==='real'&&!E.replay)saveActive();
@@ -1708,7 +1708,8 @@ function segsOf(i){
   return segs;
 }
 function current(i){const segs=segsOf(i);return [0,1].map(k=>segs.filter(x=>x.k===k).pop()).filter(Boolean).map(x=>x.id)}
-const segHas=(g,e)=>(!g.startKeys||!g.startKeys.has(evKey(e)))&&(!g.endKeys||g.endKeys.has(evKey(e)));
+// A timeline stat line belongs to whoever held the player at that minute (before or after a trade)
+const segHas=(g,e)=>e.tl&&g.swapAt!=null?(g.startKeys?e.el>=g.swapAt:true)&&(g.endKeys?e.el<g.swapAt:true):(!g.startKeys||!g.startKeys.has(evKey(e)))&&(!g.endKeys||g.endKeys.has(evKey(e)));
 function segPts(g,t){
   const E=S.eng;if(!g.startKeys&&!g.endKeys)return t.pp[g.id]||0;
   let v=0;E.shown().forEach(e=>{if((e.type!=='stats'||E.kind==='sim')&&e.pts[g.id]&&segHas(g,e))v+=e.pts[g.id]});
@@ -2322,6 +2323,45 @@ function pitchFrom(evs,on){const known=on.size>0,exit={};
 // The duel's start = {el, keys (events already shown), base (picked players' stats at that moment)}.
 const evKey=e=>e.type+'|'+(e.player||'')+'|'+e.lbl;
 function statDiff(cur,base){if(!base)return cur;const o={};for(const k in cur)o[k]=Math.max(0,(cur[k]||0)-(base[k]||0));if(cur.red&&base.red)o.red=0;return o}
+// ---- Stat timeline (Lukas, Dec 7): no more big chunks of points ----
+// API-Football sends passes, tackles, saves… as running totals that arrive late and in chunks. The server notes the
+// minute each player's totals changed (api/_tl.js) and sends that list with the match, the same for every phone.
+// Each chunk is spread evenly over the minutes since that player's previous change (or since he came on), so a
+// power-up, the Final 10′ ×2 and the shootout ×2 only multiply the share inside their minutes.
+// Goals, assists, cards and subs keep their exact minute. Key order = TL_KEYS in api/_tl.js.
+const TL_KEYS=['passes','passFail','keyPasses','shotsOn','shotsOff','dribbles','dribbleFail','tackles','interceptions','blocks','duelsWon','dribbledPast','foulsDrawn','fouls','offsides','saves','conceded','penWon','penCommitted','penMissed','penSaved'];
+const tlCmp=(a,b)=>a[0]-b[0]||a[1]-b[1];
+// The minutes after a (exclusive) up to b (inclusive), as [el, extra]; added time is 45+1, 45+2…, 90+1…
+function tlSlots(a,b){if(tlCmp(b,a)<=0)return [b];const out=[];
+  if(b[0]===a[0]){for(let x=a[1]+1;x<=b[1];x++)out.push([b[0],x]);return out.length?out:[b]}
+  for(let m=a[0]+1;m<=b[0];m++)out.push([m,0]);for(let x=1;x<=b[1];x++)out.push([b[0],x]);return out}
+const evAt=e=>[e.el||0,Math.max(0,Math.round(((e.ord||0)-(e.el||0))*100))];
+// Lines for player id from timeline x.tl. base = his totals when the duel started (only what comes after counts).
+function tlPieces(x,id,base,startEl){
+  const num=String(id).startsWith('p')?id.slice(1):null,log=num&&x.tl&&x.tl[num];if(!log||!log.length||!PL[id])return [];
+  const evs=parseEvents(x.events,null);
+  const on=(x.lineups||[]).some(t=>(t.startXI||[]).some(p=>p.player&&'p'+p.player.id===id));
+  const subOn=on?null:evs.find(e=>e.type==='sub'&&(e.player===id||e.assist===id));
+  const exitE=pitchFrom(evs,new Set((x.lineups||[]).flatMap(t=>(t.startXI||[]).map(p=>p.player&&p.player.id?'p'+p.player.id:null)).filter(Boolean))).exit[id];
+  const exitAt=exitE?evAt(exitE):null;
+  let prev=subOn?evAt(subOn):[0,0];if(base&&startEl!=null&&tlCmp([startEl,0],prev)>0)prev=[startEl,0];
+  const cum=TL_KEYS.map(()=>0),line=TL_KEYS.map(k=>base?base[k]||0:0),fromLog=TL_KEYS.map(()=>!base),out=[];
+  log.forEach(r=>{
+    for(let j=2;j+1<r.length;j+=2)cum[r[j]]+=r[j+1];
+    let at=[r[0],r[1]];const late=exitAt&&tlCmp(at,exitAt)>0;if(late)at=exitAt;
+    const up={},down={};let any=false;
+    TL_KEYS.forEach((k,j)=>{const v=cum[j]-line[j];if(v>0){up[k]=v;line[j]=cum[j];fromLog[j]=true;any=true}
+      else if(v<0&&fromLog[j]){down[k]=v;line[j]=cum[j];any=true}});
+    if(!any)return;
+    const sl=tlSlots(prev,at),n=sl.length;prev=tlCmp(at,prev)>0?at:prev;
+    const parts=sl.map(()=>({}));
+    for(const k in up){const v=up[k];sl.forEach((_,i)=>{const q=Math.floor(v*(i+1)/n)-Math.floor(v*i/n);if(q)parts[i][k]=q})}
+    for(const k in down)parts[n-1][k]=(parts[n-1][k]||0)+down[k];
+    sl.forEach(([el,ex],i)=>{const d=parts[i];if(!Object.keys(d).length)return;
+      const atExit=exitAt&&tlCmp([el,ex],exitAt)===0;
+      out.push({ord:atExit?exitE.ord-0.00001:el+ex/100+0.009,el,lbl:el+(ex?'+'+ex:'')+'′',type:'stats',tl:1,team:PL[id].team,player:id,text:statText(d),d,pts:{[id]:statPoints(d)}})})});
+  return out}
+
 function realEngine(f,replay,start){
   const picked=()=>new Set([...S.picks[0],...S.picks[1]]);
   const plKey='fld.pl.'+f.apiId,plSaved=replay?null:store.get(plKey,null);
@@ -2379,7 +2419,13 @@ function realEngine(f,replay,start){
           // Player stats come in batches, often a minute or two late. A batch that arrives after the player went off
           // (sub or red card) is put just before that moment, never after it (Lukas, Dec 5: foul shown after Barcola's red).
           const {exit}=pitchState(x);let ch=false;
-          if(back){ // the delay just got longer: forget the lines that are now in the future for this phone
+          if(x.tl){ // Stat timeline from the server: one line per minute, the same on every phone
+            const held=new Set(picked());(S.swaps||[]).forEach(w=>{held.add(w.in);held.add(w.out)});
+            parseEvents(x.events,null).forEach(e=>{if(e.type==='sub'&&e.player&&e.assist){if(held.has(e.player))held.add(e.assist);else if(held.has(e.assist))held.add(e.player)}});
+            const kb=E.kick&&E.kick.base||{};
+            E.statFeed=[...held].flatMap(id=>tlPieces(x,id,kb[id]||null,E.kick&&kb[id]?E.kick.el:null));
+            E.tlX=x;ch=false;picked().forEach(id=>{if(st[id])E.prevStat[id]={pts:statPoints(st[id]),st:st[id]}});
+          }else if(back){ // the delay just got longer: forget the lines that are now in the future for this phone
             const lim=(E.elapsed||0)+((E.extra||0)+0.95)/100;E.statFeed=E.statFeed.filter(e=>e.ord<=lim);
             picked().forEach(id=>{if(st[id])E.prevStat[id]={pts:statPoints(st[id]),st:st[id]}});ch=true;
           }else picked().forEach(id=>{if(!st[id])return;const before=E.prevStat[id];const cur=statPoints(st[id]);
@@ -2601,7 +2647,8 @@ function plTimeline(id){
   const dPts=d=>STATDEF.reduce((x,[k,,,p])=>x+(d[k]||0)*p,0);
   if(E.kind==='real'&&E.replay)return null;
   E.shown().filter(e=>e.type!=='stats'&&e.pts&&e.pts[id]).forEach(e=>out.push({o:e.ord,m:e.lbl,t:evWord(e,id),v:e.pts[id]}));
-  if(E.kind==='real'){(E.plLog[id]||[]).filter(x=>!lagged(E)||x.el<=(E.elapsed||0)).forEach((x,n)=>out.push({o:x.el+((x.ex||0)+0.5)/100+n/100000,m:(x.first?'≤':'')+x.el+(x.ex?'+'+x.ex:'')+'′',t:dTxt(x.d),v:dPts(x.d)}))}
+  if(E.kind==='real'&&E.tlX&&E.tlX.tl&&E.tlX.tl[String(id).slice(1)])tlPieces(E.tlX,id,null,null).forEach((x,n)=>out.push({o:x.ord+n/1e7,m:x.lbl,t:dTxt(x.d),v:dPts(x.d)}));
+  else if(E.kind==='real'){(E.plLog[id]||[]).filter(x=>!lagged(E)||x.el<=(E.elapsed||0)).forEach((x,n)=>out.push({o:x.el+((x.ex||0)+0.5)/100+n/100000,m:(x.first?'≤':'')+x.el+(x.ex?'+'+x.ex:'')+'′',t:dTxt(x.d),v:dPts(x.d)}))}
   else E.shown().filter(e=>e.type==='stats'&&e.player===id&&e.d).forEach(e=>out.push({o:e.ord,m:e.lbl,t:dTxt(e.d),v:dPts(e.d)}));
   return out.sort((a,b)=>a.o-b.o);
 }
