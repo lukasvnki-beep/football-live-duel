@@ -6,6 +6,12 @@
 // - Native vibrations (Haptics), the iPhone share sheet, the native splash screen hand-off.
 // - Sign in with Apple and Google in a secure system window (Google's web button can't work inside an app).
 // - Push notifications: ask permission after sign-in, send this phone's token to /api/push, open the duel on tap.
+// PAYMENTS (Dec 7): the ONE switch for everything about money in the iPhone / Android app. While false, the app shows
+// no purchase screen at all: no Go premium, no Buy gems, no "coming soon" button, no FLD-/COIN-/GEM- code fields, no test ad
+// (Apple 3.1.1 + 2.1, Google Play billing). Earned coins, packs with coins and the free season pass keep working.
+// Set it to true in the build that ships Apple / Google in-app purchases. The website is not affected (codes stay there).
+var FLD_APP_PAYMENTS = false;
+window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payments; };
 (function () {
   var C = window.Capacitor;
   window.NATIVE = null;
@@ -158,5 +164,6 @@
   var hasAdMob = !!(C.isPluginAvailable && C.isPluginAvailable('AdMob'));
 
   window.NATIVE = { platform: plat, buzz: buzz, share: share, hideSplash: hideSplash, google: google, apple: apple,
-    pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null };
+    pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null,
+    payments: FLD_APP_PAYMENTS };
 })();

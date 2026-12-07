@@ -107,17 +107,21 @@ export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, ty
 export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯' };
 
 // ---------- Packs (Dec 6) ----------
-// Opened with COINS ONLY (never gems, never money), cosmetic only. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
+// Opened with coins won by playing, or (Dec 7, behind GEM_PACKS) with 💎 gems where the law allows it: see lootRule() below.
+// Cosmetic only, nothing can be sold, traded or cashed out. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
 // Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
 export const RARS = ['common', 'rare', 'epic', 'legendary'];
 export const PACKS = [
-  { id: 'bronze', price: 300, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
-  { id: 'silver', price: 800, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
-  { id: 'goldpk', price: 2000, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
+  { id: 'bronze', price: 100, gems: 10, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
+  { id: 'silver', price: 250, gems: 25, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
+  { id: 'goldpk', price: 500, gems: 50, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
-export const DUP_BACK = { common: 30, rare: 80, epic: 200, legendary: 600 };
+// Dec 7 (Lukas): cheaper packs. Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 100, silver 3x80 < 250).
+export const DUP_BACK = { common: 10, rare: 20, epic: 50, legendary: 80 };
 // Gem exclusives are never in packs
 const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
+// How many items each rarity holds, so the app can show the exact chance of every single item (South Korea / China style disclosure)
+export const POOL_N = Object.fromEntries(RARS.map(r => [r, POOL[r].length]));
 // rnd(n) -> whole number 0..n-1 (crypto.randomInt on the server)
 export function rollPack(pk, rnd) {
   const out = [];
@@ -131,6 +135,43 @@ export function rollPack(pk, rnd) {
 // Pay for the pack and add what it gave, in one step. Duplicates (owned before, or twice in this pack) are paid back.
 // ARGV: price, logJSON, then id1, back1, id2, back2 ... Returns {bal, -1 (not enough coins), dup flags...}
 const OPEN = "local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[1]) if b<p then return {-1} end local back=0 local res={} for i=3,#ARGV,2 do if redis.call('SADD',KEYS[2],ARGV[i])==1 then res[#res+1]=0 else res[#res+1]=1 back=back+tonumber(ARGV[i+1]) end end local nb=redis.call('INCRBY',KEYS[1],back-p) redis.call('LPUSH',KEYS[3],ARGV[2]) if back>0 then redis.call('LPUSH',KEYS[3],'{\"n\":'..back..',\"why\":\"dup\",\"at\":0}') end redis.call('LTRIM',KEYS[3],0,49) table.insert(res,1,nb) return res";
+// Same with gems (Dec 7): gems pay, duplicates still come back as coins
+const OPENG = "local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[1]) if b<p then return {-1} end local back=0 local res={} for i=4,#ARGV,2 do if redis.call('SADD',KEYS[2],ARGV[i])==1 then res[#res+1]=0 else res[#res+1]=1 back=back+tonumber(ARGV[i+1]) end end local nb=redis.call('INCRBY',KEYS[1],-p) redis.call('LPUSH',KEYS[3],ARGV[2]) redis.call('LTRIM',KEYS[3],0,49) if back>0 then redis.call('INCRBY',KEYS[4],back) redis.call('LPUSH',KEYS[5],'{\"n\":'..back..',\"why\":\"dup\",\"at\":0}') redis.call('LTRIM',KEYS[5],0,49) end table.insert(res,1,nb) return res";
+export async function openPackGems(redis, pid, pk, ids) {
+  const args = [String(pk.gems), JSON.stringify({ n: -pk.gems, why: 'pack:' + pk.id, at: Date.now() }), ''];
+  ids.forEach(id => args.push(id, String(DUP_BACK[item(id).rar] || 0)));
+  const [r] = await redis([['EVAL', OPENG, '5', 'gems:' + pid, 'own:' + pid, 'gemlog:' + pid, 'coins:' + pid, 'coinlog:' + pid, ...args]]);
+  if (!Array.isArray(r) || Number(r[0]) === -1 && r.length === 1) return null;
+  return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
+}
+
+// ---------- Paid packs: who may open a pack with gems (Dec 7) ----------
+// Gems can be bought with money, so a pack opened with gems is a "paid loot box". Rules we follow, the safest reading:
+//  - Countries where paid loot boxes are banned or treated as gambling: never with gems (coins still work).
+//    BE: Gaming Commission treats them as gambling (2018). BR: Lei 15.211/2025 (ECA Digital), in force March 2026,
+//    bans loot boxes in games minors are likely to use. CN: needs a local game licence anyway.
+//    Change the list without code: Vercel env LOOTBOX_BLOCK=BE,BR,CN,NL (ISO codes).
+//  - We check every country we know: the account country, the phone's store/region and the IP country. If ANY is blocked: no.
+//  - Under 18 (birth year asked once, can't be changed by the player): never with gems, anywhere
+//    (Brazil, Spain's minors bill, the EU Digital Fairness Act direction, US FTC HoYoverse case).
+//  - Odds shown before opening, per rarity and per item (Apple 3.1.1, Google Play, China, South Korea).
+//  - Nothing from a pack can be sold, traded or turned into money (France ANJ/JONUM, UK, NL court 2022).
+export const LOOT_BLOCK = String(process.env.LOOTBOX_BLOCK || 'BE,BR,CN').toUpperCase().split(',').map(x => x.trim()).filter(x => /^[A-Z]{2}$/.test(x));
+export const ADULT = 18;
+// Age from a birth year, counted low (as if the birthday hasn't come yet this year)
+export const ageOf = by => { const y = Number(by); return y > 1900 ? new Date().getUTCFullYear() - y - 1 : null; };
+export function lootRule({ countries, by, on }) {
+  if (!on) return { ok: false, why: 'off' };
+  const cc = [...new Set((countries || []).map(c => String(c || '').toUpperCase()).filter(c => /^[A-Z]{2}$/.test(c)))];
+  if (cc.some(c => LOOT_BLOCK.includes(c))) return { ok: false, why: 'country' };
+  const a = ageOf(by);
+  if (a == null) return { ok: false, why: 'age?' };
+  if (a < ADULT) return { ok: false, why: 'minor' };
+  return { ok: true };
+}
+// Players under 18 (parents' permission, see terms): at most this many gems bought with money per calendar month
+export const MINOR_GEMS_MONTH = 1200;
+
 export async function openPack(redis, pid, pk, ids) {
   const args = [String(pk.price), JSON.stringify({ n: -pk.price, why: 'pack:' + pk.id, at: Date.now() })];
   ids.forEach(id => args.push(id, String(DUP_BACK[item(id).rar] || 0)));

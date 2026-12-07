@@ -20,6 +20,25 @@ Gems bought|Gemmes achetées|Gemas compradas
 Not enough gems yet.|Pas encore assez de gemmes.|Aún no tienes suficientes gemas.
 Gems never open packs and never buy points or power-ups.|Les gemmes n'ouvrent jamais de packs et n'achètent jamais de points ni de bonus.|Las gemas nunca abren sobres y nunca compran puntos ni poderes.
 Packs open with coins you win by playing. They can never be bought with money or gems.|Les packs s'ouvrent avec les pièces gagnées en jouant. Jamais avec de l'argent ni des gemmes.|Los sobres se abren con monedas ganadas jugando. Nunca con dinero ni gemas.
+Gems never buy points or power-ups.|Les gemmes n'achètent jamais de points ni de bonus.|Las gemas nunca compran puntos ni poderes.
+Packs open with coins won by playing, or with gems (18+).|Les packs s'ouvrent avec les pièces gagnées en jouant, ou avec des gemmes (18 ans et plus).|Los sobres se abren con monedas ganadas jugando, o con gemas (mayores de 18).
+Packs with gems are for players aged 18 and over. Use coins.|Les packs avec gemmes sont réservés aux 18 ans et plus. Utilise tes pièces.|Los sobres con gemas son solo para mayores de 18. Usa tus monedas.
+Packs with gems are not available in your country. Use coins.|Les packs avec gemmes ne sont pas disponibles dans ton pays. Utilise tes pièces.|Los sobres con gemas no están disponibles en tu país. Usa tus monedas.
+Packs with gems are coming soon.|Les packs avec gemmes arrivent bientôt.|Los sobres con gemas llegarán pronto.
+Nothing from a pack can be sold, traded or turned into money.|Rien de ce qui sort d'un pack ne peut être vendu, échangé ou transformé en argent.|Nada de un sobre se puede vender, intercambiar ni convertir en dinero.
+Chance of each item|Chance de chaque objet|Probabilidad de cada objeto
+Each item is drawn on its own.|Chaque objet est tiré séparément.|Cada objeto se sortea por separado.
+One draw.|Un seul tirage.|Un solo sorteo.
+Your birth year|Ton année de naissance|Tu año de nacimiento
+Asked once to protect younger players. You cannot change it later.|Demandée une seule fois pour protéger les plus jeunes. Tu ne pourras plus la modifier.|Se pide una sola vez para proteger a los más jóvenes. No podrás cambiarlo después.
+Confirm|Confirmer|Confirmar
+Online duels|Duels en ligne|Duelos online
+Practice and same-phone games stay free and unlimited.|Les matchs d'entraînement et sur le même téléphone restent gratuits et illimités.|Los partidos de práctica y en el mismo teléfono siguen siendo gratis e ilimitados.
+Tell us your birth year first.|Indique d'abord ton année de naissance.|Indica primero tu año de nacimiento.
+Check your birth year.|Vérifie ton année de naissance.|Revisa tu año de nacimiento.
+Under 18: monthly gem limit reached. Ask a parent, and try again next month.|Moins de 18 ans : limite mensuelle de gemmes atteinte. Demande à un parent, et réessaie le mois prochain.|Menor de 18: límite mensual de gemas alcanzado. Pregunta a un padre o madre y vuelve a intentarlo el mes que viene.
+Gems are for looks only, have no money value and cannot be refunded in money, sold or traded.|Les gemmes servent uniquement au look, n'ont aucune valeur en argent et ne peuvent être ni remboursées en argent, ni vendues, ni échangées.|Las gemas son solo para el aspecto, no tienen valor en dinero y no se pueden reembolsar en dinero, vender ni intercambiar.
+I ask for the gems to be delivered now and I accept that I lose my 14-day right of withdrawal once they are delivered.|Je demande la livraison immédiate des gemmes et je reconnais perdre mon droit de rétractation de 14 jours une fois qu'elles sont livrées.|Solicito la entrega inmediata de las gemas y acepto que pierdo mi derecho de desistimiento de 14 días una vez entregadas.
 Coins are only won by playing, never bought.|Les pièces se gagnent uniquement en jouant, elles ne s'achètent pas.|Las monedas solo se ganan jugando, no se compran.
 Season pass premium|Pass de saison premium|Pase de temporada premium
 All premium rewards this season|Toutes les récompenses premium de cette saison|Todas las recompensas premium de esta temporada
