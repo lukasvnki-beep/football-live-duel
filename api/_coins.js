@@ -7,7 +7,22 @@
 //   av:<pid>       JSON avatar look {sk, hs, hc, kp, k1, k2, n, ac, fr, bd, cel}
 //   cw:<pid>       '1' once the welcome gift was given
 //   cd:<pid>:<YYYY-MM-DD>  daily bonus taken (Paris day), 2 days
+//   gems:<pid>     integer 💎 gem balance (Dec 7)
+//   gemlog:<pid>   last 50 gem moves, newest first: JSON {n, why, at}
 // Other files (tournaments, duel of the day) give prizes with addCoins(redis, pid, n, why).
+//
+// Two currencies (Dec 7, Lukas): one version of the app for every country.
+//   🪙 Coins are EARNED only (duel points, daily bonus, season pass, codes, prizes). They are the ONLY way to open packs.
+//   💎 Gems are the currency you can BUY with real money (Apple / Google, later), plus a few from the season pass.
+//      Gems buy exclusive looks (not random) and the season pass premium track. Gems can NEVER open a pack,
+//      and never become coins: money can never pay for something random (Belgium and others treat that as gambling).
+//   Neither currency ever buys points, power-ups or any advantage in a duel.
+
+export async function addGems(redis, pid, n, why) {
+  if (!pid || !Number.isFinite(n) || !n) return null;
+  const [bal] = await redis([['INCRBY', 'gems:' + pid, String(Math.round(n))], ['LPUSH', 'gemlog:' + pid, JSON.stringify({ n: Math.round(n), why: String(why || '').slice(0, 40), at: Date.now() })], ['LTRIM', 'gemlog:' + pid, '0', '49']]);
+  return Number(bal) || 0;
+}
 
 export async function addCoins(redis, pid, n, why) {
   if (!pid || !Number.isFinite(n) || !n) return null;
@@ -28,11 +43,24 @@ export const COIN_CODES = {
 export const COIN_CODE_N = 100000;
 export const coinCodeHash = (code, sha) => sha(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^COIN(\w{4})(\w{4})$/, 'COIN-$1-$2'));
 
+// Gem codes (Dec 7, for testing): 5 one-time codes "GEM-XXXX-XXXX", each gives 1,000 gems. Only SHA-256 hashes here.
+// Used = Redis gcode:<hash> (SET NX). Listed on /admin.html.
+export const GEM_CODES = {
+  '56272e9f06a46c7c01d387fe626162f9ff0644c042de1cce3451878ad76909fd': 'Gems 1',
+  'b64e9c4dcbb939a37866afd2e7199ac9362240b1fdc88b9ce6420d541b4b3b57': 'Gems 2',
+  '1b93fc1a5929003e09f947ddbb4859de48ac04b8cfb949f894f83d862d782166': 'Gems 3',
+  '491db4d6a068c6eaaf09cea883da0e6e03fded3a5e9bb32865f1a1d8831b2947': 'Gems 4',
+  'dbd43fbc264dad661730315da0e2aff28d5859a009b51d7fe4c041da8bc9ff13': 'Gems 5',
+};
+export const GEM_CODE_N = 1000;
+export const gemCodeHash = (code, sha) => sha(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^GEM(\w{4})(\w{4})$/, 'GEM-$1-$2'));
+
 export const PAY = { finish: 20, win: 30, draw: 10, daily: 10, welcome: 200, perPoint: 1 };
 // Coins for a finished online duel (Dec 7, Lukas): exactly the points you scored in it. Never negative.
 export const duelCoins = pts => Math.max(0, Math.round(Number(pts) || 0));
 
 // The catalog: id -> [type, price, rarity]. Price 0 = free for everyone. Price -1 = only from packs.
+// Gem items (Dec 7): id -> [type, -2, rarity, gems]. Bought with 💎 only, never in packs.
 // Rarity (common, rare, epic, legendary) comes from the price when it isn't written. The look of each item is drawn by avatar.js.
 const C = {
   // Kits (shirt pattern; the last ones are full special kits)
@@ -68,15 +96,18 @@ const C = {
   hi: ['emote', 0], gg: ['emote', 0], lol: ['emote', 0], hot: ['emote', 0],
   cool: ['emote', 100], cold: ['emote', 150], shh: ['emote', 150], sleep: ['emote', 150], cry: ['emote', 150], called: ['emote', 200], brick: ['emote', 200], popcorn: ['emote', 200], clown: ['emote', 250], king: ['emote', 300], goat: ['emote', 500],
   ghost: ['emote', -1, 'common'], skull: ['emote', -1, 'rare'], rocket: ['emote', -1, 'rare'], alien: ['emote', -1, 'epic'], crystal: ['emote', -1, 'legendary'],
+  // 💎 Gem exclusives (Dec 7): only with gems, shown with their price, nothing random
+  royal: ['kit', -2, 'legendary', 300], prism: ['kit', -2, 'legendary', 300], gemfr: ['frame', -2, 'epic', 200],
+  jewel: ['badge', -2, 'epic', 150], starry: ['emote', -2, 'rare', 80], mind: ['emote', -2, 'rare', 80],
 };
 const rarOf = (price, r) => r || (price <= 200 ? 'common' : price <= 600 ? 'rare' : price <= 1200 ? 'epic' : 'legendary');
-export const CATALOG = Object.entries(C).map(([id, [type, price, r]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r) }));
-export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]) } : null;
+export const CATALOG = Object.entries(C).map(([id, [type, price, r, gems]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r), ...(gems ? { gems } : {}) }));
+export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0 } : null;
 // Text shown in chat for an emote (older app versions show this)
-export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮' };
+export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯' };
 
 // ---------- Packs (Dec 6) ----------
-// Opened with coins, cosmetic only. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
+// Opened with COINS ONLY (never gems, never money), cosmetic only. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
 // Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
 export const RARS = ['common', 'rare', 'epic', 'legendary'];
 export const PACKS = [
@@ -85,7 +116,8 @@ export const PACKS = [
   { id: 'goldpk', price: 2000, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
 export const DUP_BACK = { common: 30, rare: 80, epic: 200, legendary: 600 };
-const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r).map(x => x.id);
+// Gem exclusives are never in packs
+const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
 // rnd(n) -> whole number 0..n-1 (crypto.randomInt on the server)
 export function rollPack(pk, rnd) {
   const out = [];
@@ -151,5 +183,19 @@ export async function canEmote(redis, pid, id) {
 const BUY = "if redis.call('SISMEMBER',KEYS[2],ARGV[1])==1 then return -2 end local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[2]) if b<p then return -1 end redis.call('DECRBY',KEYS[1],p) redis.call('SADD',KEYS[2],ARGV[1]) redis.call('LPUSH',KEYS[3],ARGV[3]) redis.call('LTRIM',KEYS[3],0,49) return b-p";
 export async function buy(redis, pid, it) {
   const [r] = await redis([['EVAL', BUY, '3', 'coins:' + pid, 'own:' + pid, 'coinlog:' + pid, it.id, String(it.price), JSON.stringify({ n: -it.price, why: 'shop:' + it.id, at: Date.now() })]]);
+  return Number(r);
+}
+
+// Buy a gem exclusive in one step: enough gems and not owned yet. Returns the new gem balance, or -1 (not enough) / -2 (owned).
+const BUYG = "if redis.call('SISMEMBER',KEYS[2],ARGV[1])==1 then return -2 end local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[2]) if b<p then return -1 end redis.call('DECRBY',KEYS[1],p) redis.call('SADD',KEYS[2],ARGV[1]) redis.call('LPUSH',KEYS[3],ARGV[3]) redis.call('LTRIM',KEYS[3],0,49) return b-p";
+export async function buyGems(redis, pid, it) {
+  if (!it || !(it.gems > 0)) return -3;
+  const [r] = await redis([['EVAL', BUYG, '3', 'gems:' + pid, 'own:' + pid, 'gemlog:' + pid, it.id, String(it.gems), JSON.stringify({ n: -it.gems, why: 'shop:' + it.id, at: Date.now() })]]);
+  return Number(r);
+}
+// Spend gems on something that is not an item (the season pass premium track). Returns the new balance or -1.
+const SPENDG = "local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[1]) if b<p then return -1 end redis.call('DECRBY',KEYS[1],p) redis.call('LPUSH',KEYS[2],ARGV[2]) redis.call('LTRIM',KEYS[2],0,49) return b-p";
+export async function spendGems(redis, pid, n, why) {
+  const [r] = await redis([['EVAL', SPENDG, '2', 'gems:' + pid, 'gemlog:' + pid, String(n), JSON.stringify({ n: -n, why, at: Date.now() })]]);
   return Number(r);
 }

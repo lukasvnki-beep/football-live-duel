@@ -10,7 +10,7 @@
 //   refs:<pid>    accounts this player invited
 //   refpaid:<pid> '1' once this invited account's reward was paid
 //   refn:<pid>    rewards paid to this inviter (max REF_MAX)
-import { addCoins, item } from './_coins.js';
+import { addCoins, addGems, item } from './_coins.js';
 import { isPremium } from './_plan.js';
 import { notify } from './_push.js';
 
@@ -18,13 +18,17 @@ export const TIER_XP = 120;
 export const XP = { finish: 60, win: 40, draw: 20, daily: 20, cpu: 25, cpuMax: 2 };
 export const REF_N = 500, REF_MAX = 50;
 
-// Tier n (1..20): [free reward, premium reward]. A number = coins, a string = a cosmetic id from the shop catalog.
+// Tier n (1..20): [free reward, premium reward]. A number = coins, a string = a cosmetic id from the shop catalog,
+// 'gem:N' = N gems (Dec 7: a few gems each season, so everyone can try the gem shop without paying).
 export const TIERS = [
-  [50, 100], ['headband', 'popcorn'], [75, 150], ['hoops', 'camo'], [100, 'shades'],
+  [50, 100], ['headband', 'popcorn'], [75, 150], ['hoops', 'camo'], ['gem:10', 'shades'],
   ['shush', 200], [100, 'robot'], ['platinum', 'neon'], [150, 250], ['silver', 'fire'],
-  [150, 'clown'], ['cool', 300], [200, 'chain'], ['sash', 'lava'], [200, 'goat'],
-  ['playmaker', 400], [250, 'lightning'], ['spiky', 'galaxy'], [300, 500], ['goldfr', 'crown'],
+  ['gem:15', 'clown'], ['cool', 300], [200, 'chain'], ['sash', 'lava'], ['gem:20', 'goat'],
+  ['playmaker', 400], [250, 'lightning'], ['spiky', 'galaxy'], [300, 'gem:50'], ['goldfr', 'crown'],
 ];
+// The premium track of the current season can also be unlocked with gems (Dec 7), for this season only (hash field gp)
+export const PASS_GEMS = 300;
+export const gemsOf = r => typeof r === 'string' && r.startsWith('gem:') ? Number(r.slice(4)) || 0 : 0;
 
 const parisMonth = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
 const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -54,19 +58,31 @@ export async function passState(redis, pid, me) {
   const m = {};
   if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) m[h[i]] = h[i + 1]; else Object.assign(m, h || {});
   const xp = Number(m.xp) || 0;
-  return { season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(TIERS.length, Math.floor(xp / TIER_XP)), premium: isPremium(me), xpRules: XP,
+  const gp = !!m.gp;
+  return { season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(TIERS.length, Math.floor(xp / TIER_XP)), premium: isPremium(me) || gp, gp, passGems: PASS_GEMS, xpRules: XP,
     tiers: TIERS.map((t, i) => ({ n: i + 1, f: t[0], p: t[1], cf: !!m['c:f' + (i + 1)], cp: !!m['c:p' + (i + 1)] })) };
 }
 
 // Give one reward: coins, or the cosmetic (or its price in coins if already owned)
 async function give(redis, pid, r, why) {
   if (typeof r === 'number') { await addCoins(redis, pid, r, why); return { coins: r }; }
+  if (gemsOf(r)) { await addGems(redis, pid, gemsOf(r), why); return { gems: gemsOf(r) }; }
   const it = item(r);
   if (!it) return null;
   const [added] = await redis([['SADD', 'own:' + pid, it.id]]);
   if (added) return { item: it.id };
   await addCoins(redis, pid, it.price || 100, why);
   return { coins: it.price || 100, dup: it.id };
+}
+// Unlock this season's premium track with gems. Returns 'ok', 'has' (already premium) or 'short' (not enough gems).
+export async function passWithGems(redis, pid, me, spendGems) {
+  const k = seasonKey(pid);
+  if (isPremium(me)) return 'has';
+  const [first] = await redis([['HSETNX', k, 'gp', '1'], ['EXPIRE', k, String(70 * 86400)]]);
+  if (!first) return 'has';
+  const r = await spendGems(redis, pid, PASS_GEMS, 'pass:' + parisMonth());
+  if (r < 0) { await redis([['HDEL', k, 'gp']]); return 'short'; }
+  return 'ok';
 }
 // Take every reward that is open and not taken yet (premium track only with premium). Returns what was given.
 export async function claimAll(redis, pid, me) {

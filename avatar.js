@@ -46,10 +46,12 @@
     star: 'Rising star', rocketb: 'Rocket', ghostb: 'Ghost', beast: 'Beast', goatb: 'G.O.A.T.',
     heart: 'Heart hands', spin: 'Tornado', rocketc: 'Lift-off', dragon: 'Dragon',
     ghost: 'Ghost', skull: 'Dead', rocket: 'Rocket', alien: 'Alien', crystal: 'Prophecy',
+    // Dec 7: 💎 gem exclusives
+    royal: 'Royal', prism: 'Prism', gemfr: 'Gem', jewel: 'Jewel', starry: 'Starstruck', mind: 'Mind blown',
   };
-  const EMO = { hi: '👋', gg: '🤝', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮' };
+  const EMO = { hi: '👋', gg: '🤝', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯' };
   const EMO_TXT = { gg: 'GG', called: 'Called it' };
-  const BADGE = { rookie: '🌱', playmaker: '🎯', wallb: '🧱', sniper: '💥', clutch: '⏱', tactician: '🧠', maestro: '🎼', legend: '🏆', star: '⭐', rocketb: '🚀', ghostb: '👻', beast: '🦁', goatb: '🐐' };
+  const BADGE = { rookie: '🌱', playmaker: '🎯', wallb: '🧱', sniper: '💥', clutch: '⏱', tactician: '🧠', maestro: '🎼', legend: '🏆', star: '⭐', rocketb: '🚀', ghostb: '👻', beast: '🦁', goatb: '🐐', jewel: '💎' };
   const CEL = { pump: '✊', shush: '🤫', slide: '💨', robot: '🤖', flip: '🤸', fireworks: '🎆', lightning: '⚡', heart: '💖', spin: '🌀', rocketc: '🚀', dragon: '🐉' };
   const FREE = new Set(['plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob']);
   const RAR = ['common', 'rare', 'epic', 'legendary'];
@@ -164,6 +166,9 @@
       case 'tiger': fill = '#f97316'; pat = '<path d="M6 80l18 4-16 4zM94 80l-18 4 16 4zM8 96l20 2-18 5zM92 96l-20 2 18 5zM40 72l6 10-2-10zM60 72l-6 10 2-10z" fill="#111827"/>'; num = '#111827'; break;
       case 'marble': fill = '#f1f5f9'; pat = '<path d="M4 76q16 6 22 18t28 10M40 70q6 14 30 16t26 18M60 72q-10 8-6 20" stroke="#94a3b8" stroke-width="1.2" fill="none"/><path d="M20 100q14-4 20-14" stroke="#d4a017" stroke-width="1" fill="none"/>'; num = '#334155'; break;
       case 'holo': defs += `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a5f3fc"/><stop offset=".35" stop-color="#f0abfc"/><stop offset=".65" stop-color="#fde68a"/><stop offset="1" stop-color="#c4b5fd"/></linearGradient>`; fill = `url(#${id}f)`; pat = '<path d="M10 110L44 66M24 110L58 66M70 110L96 76" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>'; num = '#1e1b4b'; break;
+      // Dec 7: 💎 gem exclusives
+      case 'royal': fill = '#3b0764'; pat = '<path d="M37 72L50 80L63 72L63 76L50 84L37 76Z" fill="#f5c542"/><path d="M6 100H94" stroke="#f5c542" stroke-width="2"/><path d="M44 90l3-5 3 4 3-4 3 5z" fill="#f5c542"/><rect x="14" y="66" width="3" height="40" fill="#6d28d9"/><rect x="83" y="66" width="3" height="40" fill="#6d28d9"/>'; num = '#f5c542'; break;
+      case 'prism': defs += `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#818cf8"/><stop offset="1" stop-color="#f472b6"/></linearGradient>`; fill = `url(#${id}f)`; pat = '<path d="M6 104L30 70L50 104ZM50 104L70 70L94 104Z" fill="#fff" opacity=".18"/><path d="M30 70L50 104L70 70" stroke="#fff" stroke-opacity=".6" stroke-width="1.4" fill="none"/><path d="M50 80l3 6-3 6-3-6z" fill="#fff"/>'; num = '#ffffff'; break;
       case 'aurora': defs += `<linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#022c22"/><stop offset="1" stop-color="#0b1f3a"/></linearGradient>`; fill = `url(#${id}f)`; pat = '<path d="M0 84q25-14 50 0t50 0" stroke="#34d399" stroke-width="3.5" fill="none" opacity=".85"/><path d="M0 94q25-12 50 0t50 0" stroke="#a78bfa" stroke-width="3" fill="none" opacity=".8"/><circle cx="22" cy="76" r="1" fill="#fff"/><circle cx="76" cy="102" r="1" fill="#fff"/>'; num = '#d1fae5'; break;
       case 'galaxy': defs += `<linearGradient id="${id}f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e1b4b"/><stop offset=".6" stop-color="#6d28d9"/><stop offset="1" stop-color="#db2777"/></linearGradient>`; fill = `url(#${id}f)`; pat = '<circle cx="26" cy="90" r="1.2" fill="#fff"/><circle cx="70" cy="84" r="1" fill="#fff"/><circle cx="58" cy="100" r="1.4" fill="#fff"/><circle cx="36" cy="80" r=".9" fill="#fff"/><circle cx="80" cy="96" r="1" fill="#fff"/>'; num = '#ffffff'; break;
     }
@@ -223,11 +228,13 @@
       ruby: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fda4af"/><stop offset="1" stop-color="#be123c"/></linearGradient>`,
       shadow: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".5" stop-color="#1e1b4b"/><stop offset="1" stop-color="#020617"/></linearGradient>`,
       plasma: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient>`,
+      gemfr: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>`,
       rainbow: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".2" stop-color="#f97316"/><stop offset=".4" stop-color="#facc15"/><stop offset=".6" stop-color="#22c55e"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#a855f7"/></linearGradient>`,
     }[l.fr];
     if (FR) defs += FR;
-    const ring = FR ? `<circle cx="50" cy="50" r="47" fill="none" stroke="url(#${id}r)" stroke-width="${['diamond', 'fire', 'rainbow', 'plasma'].includes(l.fr) ? 5 : 4}"/>`
+    const ring = FR ? `<circle cx="50" cy="50" r="47" fill="none" stroke="url(#${id}r)" stroke-width="${['diamond', 'fire', 'rainbow', 'plasma', 'gemfr'].includes(l.fr) ? 5 : 4}"/>`
       + (l.fr === 'diamond' ? '<path d="M84 14l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#fff"/>' : '')
+      + (l.fr === 'gemfr' ? '<path d="M50 -1l6 5-6 6-6-6z" fill="#a5f3fc" stroke="#7c3aed" stroke-width="1"/>' : '')
       + (l.fr === 'fire' ? '<path d="M18 86q-6-8 0-14q1 6 5 6q-4 4-5 8zM82 86q6-8 0-14q-1 6-5 6q4 4 5 8z" fill="#ff7a1a"/>' : '')
       : '';
     const flip = dir < 0 ? ' transform="translate(100 0) scale(-1 1)"' : '';
@@ -235,7 +242,7 @@
     function full() {
       const W = s, Hh = Math.round(s * 1.6);
       const torso = 'M28 93Q50 85 72 93L74 124L26 124Z';
-      const shorts = l.kp === 'gold' || l.kp === 'galaxy' || l.kp === 'neon' || l.kp === 'lava' ? '#111827' : (k2 === k1 ? '#ffffff' : k2);
+      const shorts = l.kp === 'gold' || l.kp === 'galaxy' || l.kp === 'neon' || l.kp === 'lava' || l.kp === 'royal' ? '#111827' : (k2 === k1 ? '#ffffff' : k2);
       const sock = ['gold', 'galaxy', 'neon', 'lava', 'camo', 'ice'].includes(l.kp) ? (l.kp === 'ice' ? '#e0f6ff' : l.kp === 'camo' ? '#4d5b37' : '#111827') : k1;
       const fr = FR ? `url(#${id}r)` : 'rgba(100,239,176,.35)';
       // Kit pattern from the bust drawing, moved onto the body's shirt
@@ -287,9 +294,10 @@
     const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...(body || {}) }) });
     const b = await r.json().catch(() => ({}));
     if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; throw e; }
+    if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
     if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) return api({ action: 'look', look: il }); }
-    data = b; LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.st', b.streak || 0);
+    data = b; LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0);
     return b;
   }
   const refresh = () => isIn() ? api().then(b => { card(); return b; }).catch(() => null) : Promise.resolve(null);
@@ -357,6 +365,21 @@
 .pf-stage{position:relative;height:min(52vh,340px)}.pf-3d{position:absolute;inset:0;display:block;cursor:grab}
 .pf-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}.pf-top>*{pointer-events:auto}
 .avcard .avinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.gempill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:rgba(167,139,250,.16);color:#c4b5fd;font-weight:800;font-variant-numeric:tabular-nums;border:0;font-size:.95rem;cursor:pointer}
+.pf-pills{display:flex;gap:6px}
+.lk-prev{position:relative}.lk-wallet{position:absolute;top:2px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:2;line-height:normal}
+.lk-prev .lk-wallet button{line-height:normal;padding:4px 11px}.lk-prev .lk-wallet .coinpill{background:rgba(255,215,124,.13)}.lk-prev .lk-wallet .gempill{background:rgba(167,139,250,.16)}
+.lk-it .pr.g{color:#c4b5fd}
+.gm-note{font-size:.8rem;color:var(--muted);text-align:center;margin:0}
+.gm-pass{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(167,139,250,.18),var(--panel));border:1px solid var(--line);border-radius:16px;padding:12px}
+.gm-pass b{display:block}.gm-pass .btn{flex:none;width:auto;padding:10px 14px}
+/* Dec 7: Packs card on Profile, under the season pass */
+.pkcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;color:inherit;font:inherit;cursor:pointer}
+.pkcard .pkc-art{flex:none;display:flex;gap:4px}
+.pkcard .pk-art{width:24px;height:32px;border-radius:6px;font-size:.85rem;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 3px 8px rgba(0,0,0,.3)}
+.pkcard .pkc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pkcard .pkc-m b{font-family:var(--display);font-size:1.35rem;line-height:1}
+.pkcard .pkc-go{flex:none;font-weight:800;font-size:.8rem;padding:7px 11px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
 .coinpill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:rgba(255,215,124,.13);color:var(--gold);font-weight:800;font-variant-numeric:tabular-nums;border:0;font-size:.95rem;cursor:pointer}
 .lk-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
 .lk-hd{display:flex;align-items:center;gap:6px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
@@ -580,12 +603,12 @@
   function card() {
     const el = document.getElementById('avcard'); if (!el) return;
     if (!isIn()) { el.innerHTML = ''; el.className = ''; if (pf3) pf3.stop(); pf3 = pf3el = null; return; }
-    const l = fix(myLook()), c = data ? data.coins : LS.get('fld.coins', null);
+    const l = fix(myLook()), c = data ? data.coins : LS.get('fld.coins', null), gm = data ? data.gems || 0 : LS.get('fld.gems', null);
     if (!window.FLD3D) {
       el.className = 'avcard';
       el.innerHTML = `<button class="oav" id="avme" aria-label="Locker">${svg(l, { size: 76 })}</button>
       <div class="avinfo"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span>
-      <button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button>
+      <span class="pf-pills"><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button><button class="gempill" id="avgems">💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span></button></span>
       <button class="btn ghost" id="avopen" style="padding:9px 14px;flex:none">${T('Changing room')}</button></div>`;
       el.querySelector('#avme').onclick = () => open();
     } else {
@@ -595,7 +618,7 @@
         if (pf3) pf3.stop();
         el.className = 'avcard pfbig';
         el.innerHTML = `<div class="pf-stage"><span class="pf-3d" id="pf3d"></span>
-          <span class="pf-top"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button></span></div>
+          <span class="pf-top"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span><span class="pf-pills"><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button><button class="gempill" id="avgems">💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span></button></span></span></div>
           <button class="btn" id="avopen">👕 ${T('Changing room')}</button>`;
         pf3el = el.querySelector('#pf3d');
         pf3 = window.FLD3D.mount(pf3el, l, { face: .35, drag: true });
@@ -606,19 +629,35 @@
         pf3.set(l);
         el.querySelector('.av-tag').innerHTML = `${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}`;
         el.querySelector('#avcoins').innerHTML = `🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span>`;
+        el.querySelector('#avgems').innerHTML = `💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span>`;
       }
     }
     el.querySelector('#avopen').onclick = () => open();
     el.querySelector('#avcoins').onclick = howToEarn;
+    el.querySelector('#avgems').onclick = () => open('gems');
+    packCard();
+  }
+  // Packs card on Profile (Dec 7), right under the season pass card: the 3 packs, one tap to the packs
+  function packCard() {
+    const el = document.getElementById('pkcard'); if (!el) return;
+    if (!isIn()) { el.innerHTML = ''; return; }
+    const boxes = (data && data.boxes) || [{ id: 'bronze', price: 300 }, { id: 'silver', price: 800 }, { id: 'goldpk', price: 2000 }];
+    const c = data ? data.coins : LS.get('fld.coins', 0) || 0, can = boxes.filter(b => c >= b.price).length;
+    el.innerHTML = `<button class="pkcard" id="pkc-open"><span class="pkc-art">${boxes.map(b => `<span class="pk-${b.id}"><span class="pk-art">?</span></span>`).join('')}</span>
+      <span class="pkc-m"><span class="eyebrow">${T('Packs')}</span><b>${T('Bronze')} · ${T('Silver')} · ${T('Gold')}</b><span class="small muted" data-noi18n>🪙 ${boxes.map(b => coinsTxt(b.price)).join(' · ')}</span></span>
+      <span class="pkc-go">${can ? T('Open') : T('See')}</span></button>`;
+    el.querySelector('#pkc-open').onclick = () => { try { APP().buzz && APP().buzz(8); } catch (e) {} open('packs'); };
   }
   function howToEarn() { const p = (data && data.pay) || { daily: 10 }; APP().toast && APP().toast(`🪙 ${T('1 point = 1 coin in online duels')} · +${p.daily} ${T('daily bonus')}`); }
 
   // ---------- Locker / shop ----------
-  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['chars', 'Characters'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['coins', 'Coins']];
+  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['chars', 'Characters'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['gems', 'Gems'], ['coins', 'Coins']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
   let tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
+  // 💎 price of a gem exclusive (0 = not a gem item)
+  function gemsOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && it.gems || 0; }
   function rarOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && RARC[it.rar] ? it.rar : ''; }
   function open(t) {
     if (!isIn()) { if (APP().needAccount) APP().needAccount(() => open(t)); return; }
@@ -633,8 +672,8 @@
   function setLook(k, v) { draft = { ...draft, [k]: v }; if (saveT) clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 700); draw(); }
 
   function tile(id, inner, field) {
-    const own = owned(), has = own.has(id), on = field && draft[field] === id, pr = priceOf(id), r = rarOf(id);
-    const tag = has ? '' : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
+    const own = owned(), has = own.has(id), on = field && draft[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
+    const tag = has ? '' : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
     return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}" data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
   }
   const ids = type => data ? data.catalog.filter(x => x.type === type).map(x => x.id) : [];
@@ -646,13 +685,28 @@
   function body() {
     if (!data) return '<p class="muted" style="text-align:center">…</p>';
     if (tab === 'packs') {
-      const own = owned(), all = data.catalog.filter(x => x.price !== 0), mine = all.filter(x => own.has(x.id)).length;
+      const own = owned(), all = data.catalog.filter(x => x.price !== 0 && !x.gems), mine = all.filter(x => own.has(x.id)).length;
       return `<div class="pk-list">${(data.boxes || []).map(pk => `<div class="pk pk-${pk.id}"><div class="pk-art">?</div><div class="pk-info"><b>${T(PKN[pk.id] || pk.id)}</b>
         <span class="small muted">${pk.n} ${T(pk.n > 1 ? 'items' : 'item')} · ${T('chance per item')}</span>
         <div class="pk-odds">${RAR.filter(r => pk.odds[r] > 0).map(r => `<span style="--rc:${RARC[r]}" data-noi18n>${T(cap(r))} ${String(pk.odds[r]).replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',')}%</span>`).join('')}</div>
         <button class="btn ${arm === 'pk:' + pk.id ? 'arm' : ''}" data-open="${pk.id}" data-noi18n>${arm === 'pk:' + pk.id ? T('Tap again to open') : T('Open')} · 🪙 ${coinsTxt(pk.price)}</button></div></div>`).join('')}</div>
         <p class="pk-note" data-noi18n>${T('Collection')} ${mine}/${all.length}<br>${T('Duplicates give coins back')}: ${RAR.map(r => `${T(cap(r))} +${(data.dupBack || {})[r] || 0}`).join(' · ')}</p>
-        <p class="pk-note">${T('Looks only. No advantage in duels.')}</p>`;
+        <p class="pk-note">${T('Looks only. No advantage in duels.')}</p>
+        <p class="pk-note">${T('Packs open with coins you win by playing. They can never be bought with money or gems.')}</p>`;
+    }
+    if (tab === 'gems') {
+      // 💎 Gems (Dec 7): bought with money later (Apple / Google), a few from the season pass. Exclusive looks, shown with
+      // their price, nothing random, and the season pass premium track. Never packs, never points or power-ups.
+      const gl = data.catalog.filter(x => x.gems), art = x => x.type === 'kit' ? svg({ ...draft, kp: x.id }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : `<span class="em">${(x.type === 'badge' ? BADGE : EMO)[x.id] || '💎'}</span>`;
+      const sp = LS.get('fld.sp', null);
+      return `<div class="lk-grid">${gl.map(x => tile(x.id, art(x), FIELD[x.type] || '')).join('')}</div>
+        <div class="gm-pass"><span style="font-size:1.6rem">🎟️</span><span style="flex:1;min-width:0"><b>${T('Season pass premium')}</b><span class="small muted">${T('All premium rewards this season')}</span></span>${sp && sp.prem ? '<b style="color:var(--accent)">✓</b>' : `<button class="btn ${arm === 'gm:pass' ? 'arm' : ''}" id="gm-pass" data-noi18n>💎 ${coinsTxt(300)}</button>`}</div>
+        <h4>${T('Add gems')}</h4>
+        ${data.iap && window.NATIVE && NATIVE.buyGems ? `<div class="lk-grid">${(data.gemPacks || []).map(x => `<button class="lk-it" data-gpack="${x.id}"><span class="em">💎</span><span data-noi18n>${coinsTxt(x.gems)}</span></button>`).join('')}</div>`
+          : `<button class="btn ghost" disabled>💎 ${T('Buy gems')} · ${T('Coming soon')}</button>`}
+        <div class="lk-code"><input id="lk-code" placeholder="GEM-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>
+        <p class="gm-note">${T('Gems never open packs and never buy points or power-ups.')}</p>
+        ${(data.gemLog || []).length ? `<h4>${T('History')}</h4><div class="lk-log">${data.gemLog.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} 💎</b></div>`).join('')}</div>` : ''}`;
     }
     if (tab === 'chars') return `<p class="pk-note">${T('Start from a character, then change anything you like.')}</p><div class="lk-grid">${STARTERS.map(c => `<button class="lk-it" data-char="${c.id}">${svg({ ...draft, ...c.look, ac: draft.ac, fr: draft.fr, ob: 'noob', st: 0 }, { size: 64, full: true })}<span>${E(T(c.name))}</span></button>`).join('')}</div>`;
     if (tab === 'hold') return `<div class="lk-grid">${ids('hold').map(id => tile(id, holdSvg(id, draft, 56), 'ob')).join('')}</div>`;
@@ -671,9 +725,8 @@
     // Coins: earn, buy (only once Apple purchases are on), history
     const p = data.pay;
     return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div></div>
-      <h4>${T('Add coins')}</h4>
-      ${data.iap && window.NATIVE && NATIVE.buyCoins ? `<div class="lk-grid">${data.packs.map(x => `<button class="lk-it" data-pack="${x.id}"><span class="em">🪙</span><span data-noi18n>${coinsTxt(x.coins)}</span></button>`).join('')}</div>`
-        : `<button class="btn ghost" disabled>🪙 ${T('Buy coins')} · ${T('Coming soon')}</button>`}
+      <p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>
+      <h4>${T('Code')}</h4>
       <div class="lk-code"><input id="lk-code" placeholder="COIN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>
       ${data.canTest ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}
       ${data.log.length ? `<h4>${T('History')}</h4><div class="lk-log">${data.log.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))}</b></div>`).join('')}</div>` : ''}`;
@@ -682,34 +735,45 @@
     w = String(w || '');
     if (w.startsWith('shop:')) return T(NAMES[w.slice(5)] || 'Shop');
     if (w.startsWith('duel:')) return T('Online duel');
-    if (w.startsWith('apple:')) return T('Coins bought');
+    if (w.startsWith('apple:')) return T('Gems bought');
+    if (w.startsWith('pass:')) return T('Season pass premium');
+    if (w === 'Season pass') return T('Season pass');
     if (w.startsWith('pack:')) return T(PKN[w.slice(5)] || 'Pack');
     if (w.startsWith('ad:')) return T('Ad watched');
     if (w === 'dup') return T('Duplicates');
-    return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test coins', code: 'Coin code' }[w] || w.replace(/^\w+:/, '') || 'Coins');
+    return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test', code: 'Code' }[w] || w.replace(/^\w+:/, '') || 'Coins');
   }
   function draw() {
     const ov = document.getElementById('lk-ov'); if (!ov) return;
     const sc = ov.querySelector('.lk-body') ? ov.querySelector('.lk-body').scrollTop : 0;
-    ov.innerHTML = `<div class="lk-hd"><h2>${T('Changing room')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="coinpill" id="lk-coins" aria-label="${E(T('Add coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span> ＋</button><button class="lk-x" id="lk-close">${T('Close')}</button></div>
-      <div class="lk-prev"><button id="lk-av" aria-label="${E(T('Celebrate'))}">${window.FLD3D ? '<span id="lk-3d"></span>' : svg(draft, { size: 128, full: true })}</button><span class="av-tag">${BADGE[draft.bd] || ''} ${E(T(NAMES[draft.bd] || ''))}</span>${fireTier(draft) ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
+    ov.innerHTML = `<div class="lk-hd"><h2>${T('Changing room')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="lk-x" id="lk-close">${T('Close')}</button></div>
+      <div class="lk-prev"><span class="lk-wallet"><button class="coinpill" id="lk-coins" aria-label="${E(T('Coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="gempill" id="lk-gems" aria-label="${E(T('Gems'))}">💎 <span data-noi18n>${data ? coinsTxt(data.gems || 0) : '…'}</span></button></span><button id="lk-av" aria-label="${E(T('Celebrate'))}">${window.FLD3D ? '<span id="lk-3d"></span>' : svg(draft, { size: 128, full: true })}</button><span class="av-tag">${BADGE[draft.bd] || ''} ${E(T(NAMES[draft.bd] || ''))}</span>${fireTier(draft) ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
       <div class="lk-msg" id="lk-msg">${E(msg)}</div>
       <div class="lk-tabs">${TABS.map(([k, t]) => `<button aria-pressed="${tab === k}" data-tab="${k}">${T(t)}</button>`).join('')}</div>
       <div class="lk-body">${body()}</div>`;
     ov.querySelector('.lk-body').scrollTop = sc;
+    // Opened straight on a tab further right (Packs, Gems): bring that tab into view
+    const tb = ov.querySelector('.lk-tabs [aria-pressed="true"]'), tr = ov.querySelector('.lk-tabs');
+    if (tb && tr && (tb.offsetLeft + tb.offsetWidth > tr.scrollLeft + tr.clientWidth || tb.offsetLeft < tr.scrollLeft)) tr.scrollLeft = tb.offsetLeft - 16;
     // The 3D avatar keeps turning between redraws: same canvas, new look
     const ph = ov.querySelector('#lk-3d');
     if (ph) { if (lk3el && lk3 && lk3el.isConnected === false) { ph.replaceWith(lk3el); lk3.set(draft); } else { lk3el = document.createElement('span'); lk3el.className = 'lk-3d'; ph.replaceWith(lk3el); lk3 = window.FLD3D.mount(lk3el, draft, { face: .45, drag: true }); } }
     ov.querySelector('#lk-close').onclick = closeLocker;
-    ov.querySelector('#lk-coins').onclick = () => { tab = 'coins'; draw(); };
+    ov.querySelector('#lk-coins').onclick = () => { tab = 'coins'; arm = null; msg = ''; draw(); };
+    ov.querySelector('#lk-gems').onclick = () => { tab = 'gems'; arm = null; msg = ''; draw(); };
+    const gpb = ov.querySelector('#gm-pass'); if (gpb) gpb.onclick = passWithGems;
     const g = ov.querySelector('#lk-gift'); if (g) g.onclick = () => run({ action: 'daily' }, '🎁 +' + data.dailyN);
-    const u = ov.querySelector('#lk-use'); if (u) u.onclick = () => { const c = ov.querySelector('#lk-code').value.trim(); if (c) run({ action: 'redeem', code: c }, '🎉 +' + coinsTxt(100000)); };
-    const t = ov.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000');
+    const u = ov.querySelector('#lk-use'); if (u) u.onclick = async () => {
+      const c = ov.querySelector('#lk-code').value.trim(); if (!c) return;
+      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; msg = '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { msg = e.message; }
+      draw(); card();
+    };
+    const t = ov.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000 🪙 · +100 💎');
     ov.querySelector('#lk-av').onclick = () => celebratePreview(ov.querySelector('#lk-av'), draft.cel);
     ov.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; arm = null; msg = ''; draw(); ov.querySelector('.lk-body').scrollTop = 0; });
     ov.querySelectorAll('[data-num]').forEach(b => b.onclick = () => setLook('n', (draft.n + Number(b.dataset.num) + 100) % 100));
-    ov.querySelectorAll('[data-pack]').forEach(b => b.onclick = async () => {
-      try { const jws = await NATIVE.buyCoins(b.dataset.pack); if (jws) run({ action: 'iap', product: b.dataset.pack, jws }, '🪙'); } catch (e) { msg = e.message || ''; draw(); }
+    ov.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => {
+      try { const jws = await NATIVE.buyGems(b.dataset.gpack); if (jws) run({ action: 'iap', product: b.dataset.gpack, jws }, '💎'); } catch (e) { msg = e.message || ''; draw(); }
     });
     ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open));
     ov.querySelectorAll('[data-char]').forEach(b => b.onclick = () => { const c = STARTERS.find(x => x.id === b.dataset.char); if (!c) return; const { cel, ...lk } = c.look; draft = { ...draft, ...lk }; setLook('n', draft.n); });
@@ -721,6 +785,7 @@
     });
     ov.querySelectorAll('[data-it]').forEach(b => b.onclick = () => {
       const id = b.dataset.it, f = b.dataset.f;
+      if (!owned().has(id) && gemsOf(id)) return buyOrArm(id, f, b);
       if (!owned().has(id) && priceOf(id) < 0) return packOnly();
       if (!owned().has(id)) return buyOrArm(id, f, b);
       arm = null;
@@ -740,7 +805,8 @@
   async function buyOrArm(id, field, el) {
     if (arm !== id) { arm = id; msg = ''; draw(); if (!field) previewEmote(id); return; }
     arm = null;
-    if (data && data.coins < priceOf(id)) { msg = T('Not enough coins yet.'); draw(); const t = document.querySelector(`[data-it="${id}"]`); if (t) t.classList.add('no'); return; }
+    const gp = gemsOf(id);
+    if (data && (gp ? (data.gems || 0) < gp : data.coins < priceOf(id))) { msg = T(gp ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); const t = document.querySelector(`[data-it="${id}"]`); if (t) t.classList.add('no'); return; }
     try {
       await api({ action: 'buy', item: id }); msg = '✓ ' + T(NAMES[id] || id);
       try { APP().buzz && APP().buzz([30, 40, 60]); APP().sfx && APP().sfx('power'); } catch (e) {}
@@ -748,6 +814,19 @@
     } catch (e) { msg = e.message; draw(); }
   }
   function packOnly() { arm = null; msg = '📦 ' + T('Only in packs'); draw(); }
+  // Season pass premium track for this season, paid with gems (first tap arms, second tap buys)
+  async function passWithGems() {
+    if (arm !== 'gm:pass') { arm = 'gm:pass'; msg = T('Tap again to unlock the premium track for this season'); draw(); return; }
+    arm = null;
+    try {
+      const b = await api({ action: 'passgems' });
+      msg = b.pass && b.pass.premium ? '⭐ ' + T('Premium track unlocked') : '';
+      try { localStorage.removeItem('fld.sp'); } catch (e) {}
+      if (window.FLDSeason) { FLDSeason.load(true); }
+      try { APP().sfx && APP().sfx('win'); } catch (e) {}
+    } catch (e) { msg = e.message; }
+    draw(); card();
+  }
 
   // ---------- Packs (Dec 6) ----------
   // First tap: "Tap again to open". Second tap: pay, the pack shakes, then the items flip in one by one.

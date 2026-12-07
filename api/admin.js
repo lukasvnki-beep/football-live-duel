@@ -56,18 +56,18 @@ export default async function handler(req, res) {
       const all = [...ids], players = [];
       for (let i = 0; i < all.length; i += 250) {
         const part = all.slice(i, i + 250);
-        const [ps, cs] = await redis([['MGET', ...part.map(id => 'pl:' + id)], ['MGET', ...part.map(id => 'coins:' + id)]]);
+        const [ps, cs, gs] = await redis([['MGET', ...part.map(id => 'pl:' + id)], ['MGET', ...part.map(id => 'coins:' + id)], ['MGET', ...part.map(id => 'gems:' + id)]]);
         part.forEach((id, j) => {
           const p = json(ps[j]); if (!p) return;
           players.push({ id, name: p.name || '', email: p.email || '', via: p.apple ? 'apple' : p.google ? 'google' : p.email ? 'email' : 'guest',
-            coins: Number(cs[j]) || 0, elo: p.elo || 1000, games: p.games || 0, w: p.w || 0, d: p.d || 0, l: p.l || 0,
+            coins: Number(cs[j]) || 0, gems: Number(gs[j]) || 0, elo: p.elo || 1000, games: p.games || 0, w: p.w || 0, d: p.d || 0, l: p.l || 0,
             premium: isPremium(p), premiumUntil: p.premiumUntil || null, at: p.at || 0, country: p.country || '', city: p.city || '' });
         });
       }
       players.sort((a, b) => b.at - a.at);
       const acc = players.filter(p => p.via !== 'guest');
       return res.status(200).json({ total: players.length, accounts: acc.length, premium: players.filter(p => p.premium).length,
-        coins: players.reduce((s, p) => s + p.coins, 0), players: players.slice(0, 1000), partial: cur !== '0' });
+        coins: players.reduce((s, p) => s + p.coins, 0), gems: players.reduce((s, p) => s + p.gems, 0), players: players.slice(0, 1000), partial: cur !== '0' });
     }
     return res.status(400).json({ error: 'Unknown action.' });
   } catch (e) {

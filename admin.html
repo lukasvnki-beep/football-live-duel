@@ -104,12 +104,12 @@ const draw={
   },
   async players(){
     const b=cache.players||(cache.players=await api('/api/admin',{action:'players'}));
-    sum.textContent=`${fmt(b.total)} profils, dont ${fmt(b.accounts)} comptes connectés et ${fmt(b.premium)} premium. ${fmt(b.coins)} 🪙 en tout.${b.partial?' (liste partielle)':''}`;
+    sum.textContent=`${fmt(b.total)} profils, dont ${fmt(b.accounts)} comptes connectés et ${fmt(b.premium)} premium. ${fmt(b.coins)} 🪙 et ${fmt(b.gems||0)} 💎 en tout.${b.partial?' (liste partielle)':''}`;
     out.innerHTML=`<input id="q" placeholder="Chercher un nom, un email, un code ami…" style="width:100%;margin:6px 0">
       <div class="card tw"><table id="pt"></table></div>`;
     const via={apple:'Apple',google:'Google',email:'Email',guest:'Invité'};
     const rows=q=>{q=q.trim().toLowerCase();const ps=b.players.filter(p=>!q||[p.name,p.email,p.id,p.city].some(x=>String(x||'').toLowerCase().includes(q)));
-      document.getElementById('pt').innerHTML=`<tr><th>Joueur</th><th class="n">🪙</th><th class="n">Elo</th><th class="n">V-N-D</th><th>Depuis</th></tr>`+ps.slice(0,300).map(p=>`<tr><td><b>${esc(p.name)}</b>${p.premium?' ⭐':''}<br><span class="small muted">${esc(p.email||via[p.via])} · ${esc(p.id)}${p.country?' · '+esc(p.country)+(p.city?' '+esc(p.city):''):''}</span></td><td class="n">${fmt(p.coins)}</td><td class="n">${p.elo}</td><td class="n">${p.w}-${p.d}-${p.l}</td><td class="small muted">${p.at?new Date(p.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</td></tr>`).join('')+(ps.length>300?`<tr><td colspan="5" class="muted">+ ${ps.length-300} autres, cherche pour affiner.</td></tr>`:'')};
+      document.getElementById('pt').innerHTML=`<tr><th>Joueur</th><th class="n">🪙</th><th class="n">💎</th><th class="n">Elo</th><th class="n">V-N-D</th><th>Depuis</th></tr>`+ps.slice(0,300).map(p=>`<tr><td><b>${esc(p.name)}</b>${p.premium?' ⭐':''}<br><span class="small muted">${esc(p.email||via[p.via])} · ${esc(p.id)}${p.country?' · '+esc(p.country)+(p.city?' '+esc(p.city):''):''}</span></td><td class="n">${fmt(p.coins)}</td><td class="n">${fmt(p.gems||0)}</td><td class="n">${p.elo}</td><td class="n">${p.w}-${p.d}-${p.l}</td><td class="small muted">${p.at?new Date(p.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</td></tr>`).join('')+(ps.length>300?`<tr><td colspan="6" class="muted">+ ${ps.length-300} autres, cherche pour affiner.</td></tr>`:'')};
     const q=document.getElementById('q');q.oninput=()=>rows(q.value);rows('');
   },
   async codes(){
@@ -118,7 +118,7 @@ const draw={
     sum.textContent=n+' code(s) premium utilisé(s) sur '+b.codes.length+'. Chaque code donne 1 mois de premium.';
     const card=c=>`<div class="card row"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
       <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${when(c.used.at)}`:''}</div></div>`;
-    out.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2>Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'');
+    out.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2>Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'')+(b.gemCodes&&b.gemCodes.length?'<h2>Codes gemmes (1 000 💎 chacun)</h2>'+b.gemCodes.map(card).join(''):'');
   }
 };
 async function go(){
