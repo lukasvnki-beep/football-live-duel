@@ -3112,7 +3112,8 @@ function dotdHtml(){
 }
 function drawDotd(){
   const el=document.getElementById('dotd');if(!el||S.view!=='home')return;el.innerHTML=dotdHtml();
-  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const f=(S.fixtures||[]).find(x=>x.id===b.dataset.f);if(f)openModeSheet(f)});
+  // The duel of the day is picked by Paris date, so near midnight in other time zones it may not be in the loaded day's list: fall back to its own copy
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const D=S.dotd&&S.dotd.dotd,f=(S.fixtures||[]).find(x=>x.id===b.dataset.f)||(D&&D.fx&&D.fx.id===b.dataset.f?{goals:{},...D.fx}:null);if(f)openModeSheet(f)});
   const lb=document.getElementById('dotdlb');if(lb)lb.onclick=openDotdBoard;
 }
 function openDotdBoard(){
