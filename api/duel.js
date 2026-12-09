@@ -607,6 +607,6 @@ export default async function handler(req, res) {
     const d3 = await load(code);
     return res.status(200).json({ state: view(d3, slot) });
   } catch (e) {
-    return res.status(502).json({ error: 'The duel server had a problem. Try again in a moment.' });
+    return res.status(502).json({ error: 'The duel server had a problem. Try again in a moment.', detail: String((e && e.message) || e).slice(0, 120) });
   }
 }
