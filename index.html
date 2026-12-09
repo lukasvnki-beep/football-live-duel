@@ -816,10 +816,13 @@ async function loadTop6(day){
   else if(c&&c.ids.length)return new Set(c.ids);   // standings unavailable: use the last known top 6
   return ids.length?new Set(ids):null;
 }
+// Extra matches always shown (both team names must match), e.g. for testing with real data
+const EXTRA_MATCHES=[['Betis','Como']];
 function isBig(f,top6){
   if(f.kind!=='real')return true;
   if(S.preview)return true;   // preview links only have fake matches
   if(DOMESTIC_CUPS.has(f.leagueId))return true;
+  if(EXTRA_MATCHES.some(([a,b])=>[f.homeTeam,f.awayTeam].some(t=>t&&String(t.name).includes(a))&&[f.homeTeam,f.awayTeam].some(t=>t&&String(t.name).includes(b))))return true;
   if(!BIG5.includes(f.leagueId)&&!EURO_CUPS.has(f.leagueId))return false;
   if(top6)return top6.has(f.homeTeam.id)||top6.has(f.awayTeam.id);
   return [f.home,f.away].some(t=>BIG_CLUBS.has(clubLook(t).ab));   // no standings at all: fall back to the big clubs list
