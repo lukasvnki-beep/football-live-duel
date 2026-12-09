@@ -1854,8 +1854,9 @@ function dropSeat(code){const m=seatsAll();delete m[code];store.set('fld.duels',
 const stTitle=st=>{const f=st.fx||{},t=st.teams||{};return `${(t[f.home]||TEAMS[f.home]||{}).name||''} vs ${(t[f.away]||TEAMS[f.away]||{}).name||''}`};
 // Seats belong to accounts: signed in with the same account, you get your own seat back on any phone or browser
 async function rejoinSeat(code){
-  const me=store.get('fld.me',null);if(!me||!signedIn())return false;
-  S.rejoinWhy=null;S.rejoinErr='';
+  const me=store.get('fld.me',null);S.rejoinErr='';
+  if(!me||!signedIn()){S.rejoinErr='not signed in here (me '+(me?'ok':'none')+', acct '+(store.get('fld.acct',null)?'ok':'none')+')';return false}
+  S.rejoinWhy=null;
   try{const b=await onlineFetch({body:{action:'rejoin',code,pid:me.id,ptok:me.token}});saveSeat(code,b.token,b.state.slot,stTitle(b.state));return true}
   catch(e){S.rejoinWhy=e.notMine?(e.old?'old':'other'):e.status?null:'net';S.rejoinSeats=e.seats||[];S.rejoinErr=(e.status||'')+' '+e.message+(e.detail?' ('+e.detail+')':'');return false}
 }
@@ -2092,7 +2093,10 @@ function viewJoin(){
   </section>
   ${st&&!st.players.every(Boolean)&&!S.joinErr?'<div class="actionbar"><div><button class="btn ghost" id="jno">Not now</button><button class="btn" id="jgo">Accept the duel</button></div></div>':'<div class="actionbar"><div><button class="btn" id="jno">Go to the app</button></div></div>'}`;
   const js=document.getElementById('jsign');if(js)js.onclick=()=>needAccount(()=>openOnline(S.joinCode));
-  const jr=document.getElementById('jretry');if(jr)jr.onclick=()=>openOnline(S.joinCode);
+  // Try again (Dec 9): ask the server for the seat with the account right now and say what happened
+  const jr=document.getElementById('jretry');if(jr)jr.onclick=async()=>{jr.disabled=true;jr.textContent='…';S.opening=null;
+    const code=S.joinCode;if(await rejoinSeat(code)){toast('Welcome back: this is your seat');openOnline(code,1);return}
+    if(S.view==='join')viewJoin()};
   const jw=document.getElementById('jswitch');if(jw)jw.onclick=()=>{signOutHere();needAccount(()=>openOnline(S.joinCode))};
   document.getElementById('jno').onclick=()=>{store.del('fld.pjoin');history.replaceState(null,'',location.pathname);S.mode=store.get('fld.mode','friend')==='online'?'online':S.mode;go('home')};
   const jg=document.getElementById('jgo');
