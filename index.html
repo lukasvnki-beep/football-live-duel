@@ -1429,8 +1429,8 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
     return `<div class="obig ${o?'off':''} ${x.fz?'frz':''}">${shirt(x.id)}<b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
       <div class="opts num">${n(x.v)} <small>PTS</small></div>${x.tags?`<div class="tags">${x.tags}</div>`:''}
       ${x.w&&x.w.pend?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.in].name)}</b> <span>comes in at</span> <b class="num" data-noi18n>${x.w.from}′</b></div>`
-        :x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`
-        :me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${ok&&!swapUsed(L)?'':'disabled'}>${swapUsed(L)?'Trade used':'Trade'}</button>`:''}</div>`};
+        :(x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`:'')
+        +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${ok&&!swapUsed(L)?'':'disabled'}>${!tradesLeft(L)?'No trades left':'Trade'+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
   const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
@@ -1462,7 +1462,7 @@ function swapSheet(owner,k){
   const E=S.eng,pp=E?E.tally().pp:{},n=v=>v<0?'−'+(-v):v;
   const list=pool.slice().sort((a,b)=>(pp[b]||0)-(pp[a]||0));
   const tb=E?tradeBlock(E):'';if(tb)return `<p class="note" style="margin:0">${tb}</p>`;
-  return `<p class="small muted" style="margin:0">Take <b>${esc(PL[out].name)}</b> out. Points already earned stay. The trade starts in ${TR_DELAY} match minutes (the data arrives late), and the new player only scores after that. One trade per match, and you keep seeing what <b>${esc(PL[out].name)}</b> scores after.</p>
+  return `<p class="small muted" style="margin:0">Take <b>${esc(PL[out].name)}</b> out. Points already earned stay. The trade starts in ${TR_DELAY} match minutes (the data arrives late), and the new player only scores after that. 3 trades per match, one at a time, and you keep seeing what <b>${esc(PL[out].name)}</b> scores after.</p>
     <div class="trlist">${list.map(id=>{const v=pp[id]||0;return `<div class="trow"><span class="tp ${v>0?'p':v<0?'n':''}"><i>${v>0?'↗':v<0?'↘':'→'}</i><b class="num">${n(v)}</b><small>pts</small></span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}</small></span><button class="selbtn" data-swin="${id}">Select</button></div>`}).join('')||'<p class="muted small">No players available.</p>'}</div>`;
 }
 function openSheet(kind,arg){S.sheet={kind,...(arg||{})};const E=S.eng;if(E&&(E.kind==='sim'||E.replay)&&!S.paused){S.paused=true;S.pwPaused=true}drawSheet()}
@@ -1742,7 +1742,10 @@ const sideHas=(i,e)=>e.type==='stats'&&!!e.player&&segsOf(i).some(g=>g.id===e.pl
 function sideEvPts(i,e){if(!e.pts)return 0;return segsOf(i).reduce((x,g)=>x+(e.pts[g.id]&&segHas(g,e)?e.pts[g.id]:0),0)}
 // Points the player you traded away has scored since the trade (shown live, they don't count for you)
 function ghostPts(w,t){const E=S.eng;if(!E||!w)return 0;return segPts({id:w.out,startKeys:new Set(w.keys),startSnap:w.snapOut,swapAt:w.from},t||E.tally())}
-function swapUsed(i){return (S.swaps||[]).some(w=>w.owner===i)}
+// Trades (Dec 9, Lukas): 3 per player per match, one at a time (the next once the last one has started)
+const MAX_TRADES=3;
+const tradesLeft=i=>Math.max(0,MAX_TRADES-(S.swaps||[]).filter(w=>w.owner===i).length);
+function swapUsed(i){return !tradesLeft(i)||(S.swaps||[]).some(w=>w.owner===i&&w.pend)}
 function doSwap(owner,k,inId){
   const E=S.eng;if(tradeBlock(E)||swapUsed(owner))return;
   const out=current(owner)[k];if(!out||out===inId)return;
@@ -1764,7 +1767,7 @@ function activateSwaps(){
     if(S.mode==='online'&&w.postedAt&&Date.now()-w.postedAt<20000)return;
     const cp=o=>o?{...o}:{};const keys=E.shown().filter(e=>e.type!=='stats'||E.kind==='sim').map(evKey);
     const snap={keys,snapOut:cp(E.stats&&E.stats[w.out]),snapIn:cp(E.stats&&E.stats[w.in]),lbl2:E.clock().min};
-    if(S.mode==='online'){w.postedAt=Date.now();onlinePost({action:'swapsnap',owner:w.owner,...snap}).then(()=>{if(S.view==='live')updateLive()}).catch(()=>{});return}
+    if(S.mode==='online'){w.postedAt=Date.now();onlinePost({action:'swapsnap',owner:w.owner,ord:w.ord,...snap}).then(()=>{if(S.view==='live')updateLive()}).catch(()=>{});return}
     Object.assign(w,snap,{pend:false});ch=true});
   if(ch){rebuildPwFeed();if(E.kind==='real'&&!E.replay)saveActive()}
 }
@@ -2069,7 +2072,7 @@ function viewJoin(){
   else{
     Object.entries(st.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
     const f=st.fx,host=st.players[0];
-    body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
+    body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${(st.max||2)===2?'<div class="note"><b>Can\'t get back in?</b> Ask your opponent to tap 💬 then 🔗 Re-invite in the duel, and open the link they send you.</div>':''}${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
       :S.rejoinWhy==='net'?'<div class="note"><b>No connection.</b> We could not check your seat.<br><button class="btn" id="jretry" style="margin-top:10px">Try again</button></div>'
       :`<div class="note"><b>Already in this duel?</b> ${S.rejoinWhy==='old'?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc((store.get('fld.acct',null)||{}).email||'')}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((S.rejoinSeats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(S.rejoinSeats.join(', '))}</b>`:'')}${S.rejoinWhy==='old'?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}`:`
     <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
@@ -2153,13 +2156,14 @@ function openChat(){
   S.chatOpen=true;S.online.unread=0;
   let sh=document.getElementById('chatsheet');
   if(!sh){sh=document.createElement('div');sh.id='chatsheet';sh.className='chatsheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Chat');
-    sh.innerHTML=`<header><b></b><button id="cfriend" hidden>+ Friend</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="chatlist" id="clist"></div>
+    sh.innerHTML=`<header><b></b><button id="cfriend" hidden>+ Friend</button><button id="cback" aria-label="Send your opponent a link to get back into the duel">🔗 Re-invite</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="chatlist" id="clist"></div>
       <div class="emorow">${EMOJIS.map(e=>`<button data-emo="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div>
       <form class="chatin" id="cform"><input id="ctext" maxlength="200" placeholder="Say something…" autocomplete="off"><button>Send</button></form>`;
     document.body.appendChild(sh);
     sh.querySelector('#cclose').onclick=closeChat;
     sh.querySelector('#cblock').onclick=blockChat;
     sh.querySelector('#creport').onclick=reportChat;
+    sh.querySelector('#cback').onclick=reinvite;
     sh.querySelector('#cfriend').onclick=()=>addFriendFromDuel(1-S.online.slot);
     sh.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>say(b.dataset.emo,true));
     sh.querySelector('#cform').onsubmit=e=>{e.preventDefault();const i=document.getElementById('ctext');const t=i.value.trim();if(!t)return;i.value='';say(t,false)};
@@ -2167,6 +2171,23 @@ function openChat(){
   drawChat(true);
   if(S.chatT)clearInterval(S.chatT);S.chatT=setInterval(syncOnce,3000);
   const f=document.getElementById('chatfab');if(f)f.innerHTML='💬';
+}
+// Seat-back link (Dec 9): if your opponent can't get back into the duel (refresh, other account, lost data),
+// send them this one-time link. Opening it, signed in, gives them their seat back.
+async function reinvite(){
+  try{const b=await onlinePost({action:'reseat'});const url=location.origin+location.pathname+'#back-'+S.online.code+'-'+b.rs;
+    const msg=(window.FLDSettings?FLDSettings.t('Tap to get back into our duel:'):'Tap to get back into our duel:')+' '+url;
+    if(window.NATIVE){try{await NATIVE.share({text:msg})}catch(e){}return}
+    try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(url);toast('Link copied: send it to your opponent')}catch(e){prompt('Send this link to your opponent',url)}
+  }catch(e){toast(e.message)}
+}
+async function claimBack(code,rs){
+  if(!signedIn()){needAccount(()=>claimBack(code,rs));return}
+  const me=store.get('fld.me',null);
+  try{const b=await onlineFetch({body:{action:'join',code,rs,pid:me.id,ptok:me.token}});
+    saveSeat(code,b.token,b.state.slot,stTitle(b.state));store.del('fld.back');toast('Welcome back: this is your seat');openOnline(code,true)}
+  catch(e){store.del('fld.back');if(e.signin){needAccount(()=>claimBack(code,rs));return}toast(e.message);openOnline(code)}
 }
 function closeChat(){S.chatOpen=false;if(S.chatT){clearInterval(S.chatT);S.chatT=null}const sh=document.getElementById('chatsheet');if(sh)sh.remove()}
 function drawChat(scroll){
@@ -3613,11 +3634,13 @@ function viewDuels(){
   if(cl)cl.onclick=()=>{if(cl.dataset.sure){S.history=[];store.set('fld.history',[]);const me=store.get('fld.me',null);if(me&&store.get('fld.acct',null))accFetch({action:'sync',id:me.id,token:me.token,data:{...localData(),clear:1}}).catch(()=>{});render()}else{cl.dataset.sure=1;cl.textContent='Tap again to clear all duels'}};
 }
 
+const hb=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(hb){store.set('fld.back',{code:hb[1],rs:hb[2],at:Date.now()});history.replaceState(null,'',location.pathname)}
+const bk=store.get('fld.back',null),bkOk=bk&&Date.now()-(bk.at||0)<2*3600e3;if(bk&&!bkOk)store.del('fld.back');
 const hm=location.hash.match(/^#duel-([a-z0-9]{8})$/),hf=location.hash.match(/^#friend-([a-z0-9]{8})$/),ht=location.hash.match(/^#tour-([a-z0-9]{8})$/);
-addEventListener('hashchange',()=>{const m=location.hash.match(/^#duel-([a-z0-9]{8})$/);if(m&&S.joinCode!==m[1])openOnline(m[1]);const t=location.hash.match(/^#tour-([a-z0-9]{8})$/);if(t){history.replaceState(null,'',location.pathname);openTour(t[1])}});
+addEventListener('hashchange',()=>{const b2=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(b2){history.replaceState(null,'',location.pathname);store.set('fld.back',{code:b2[1],rs:b2[2],at:Date.now()});claimBack(b2[1],b2[2]);return}const m=location.hash.match(/^#duel-([a-z0-9]{8})$/);if(m&&S.joinCode!==m[1])openOnline(m[1]);const t=location.hash.match(/^#tour-([a-z0-9]{8})$/);if(t){history.replaceState(null,'',location.pathname);openTour(t[1])}});
 const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!seatFor(pj.code);if(pj&&!pjOk)store.del('fld.pjoin');
 fetchMine();
-if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
+if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
 setTimeout(hideSplash,900);
 // No connection: a small red pill at the top until the internet is back
 (()=>{let el=null;const up=()=>{if(navigator.onLine){if(el){el.remove();el=null}}else if(!el){el=document.createElement('div');el.className='offline';el.setAttribute('role','status');el.textContent='No connection';document.body.appendChild(el)}};

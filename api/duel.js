@@ -122,6 +122,7 @@ async function player(pid, ptok, ip) {
   const [v] = await redis([['GET', 'pl:' + id]]);
   return { id, who: id, p: v ? JSON.parse(v) : null };
 }
+const MAX_TRADES = 3; // trades per player per match (Dec 9)
 const LIMIT = 402; // free plan limit reached: the app shows the Go premium screen
 
 function slotOf(d, token) {
@@ -137,12 +138,12 @@ const idKeys = p => p ? [p.email && 'em:' + hashTok(String(p.email).trim().toLow
 const mask = e => { const m = String(e || '').match(/^(.)[^@]*?(.)?@(.+)$/); return m ? m[1] + '•••' + (m[2] || '') + '@' + m[3] : ''; };
 // The seat already held by this account, if any
 const seatOf = (d, pid) => pid ? d.p.findIndex(p => p && p.pid === pid) : -1;
-// Give the account a new key for its own seat (kept with up to 5 others, one per phone/browser)
+// Give the account a new key for its own seat (kept with up to 20 others, one per phone/browser/refresh)
 // Remember the duel in the account's own list (works even when this phone/browser lost its local data)
 const remember = (pid, code) => pid ? [['SADD', 'my:' + pid, code], ['EXPIRE', 'my:' + pid, String(TTL)]] : [];
 async function newSeatKey(k, d, slot) {
   const token = crypto.randomBytes(18).toString('hex'), p = d.p[slot];
-  const upd = { ...p, toks: [...(p.toks || []), hashTok(token)].slice(-5) };
+  const upd = { ...p, toks: [...(p.toks || []), hashTok(token)].slice(-20) };
   if (p.pid) { const av = await lookOf(redis, p.pid).catch(() => null); if (av) upd.av = av; }
   await redis([['SET', k + ':p' + slot, JSON.stringify(upd), 'KEEPTTL']]);
   return token;
@@ -312,6 +313,27 @@ export default async function handler(req, res) {
     const d = await load(code);
     if (!d) return res.status(404).json({ error: 'This duel does not exist or has expired.' });
 
+    if ((b.action === 'join' || b.action === 'rejoin') && b.rs) {
+      // Seat-back link (Dec 9): the opponent made it from inside the duel. Whoever opens it, signed in, gets that seat,
+      // whatever went wrong with their sign-in or keys (lost data, other account, other phone).
+      if (d.max !== 2) return res.status(409).json({ error: 'Only in 2-player duels.' });
+      const pl = await player(b.pid, b.ptok, ip), pid = pl.id;
+      if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
+      const rk = [0, 1].map(i => k + ':rs:' + i);
+      const [r0, r1] = (await redis([['MGET', ...rk]]))[0];
+      const h = hashTok(String(b.rs)), s = r0 === h ? 0 : r1 === h ? 1 : -1;
+      if (s < 0 || !d.p[s]) return res.status(410).json({ error: 'This link was already used or has expired. Ask your opponent for a new one.' });
+      const other = d.p[1 - s];
+      if (other && other.pid === pid) return res.status(409).json({ error: 'You are already the other player in this duel. Open it with the account you joined with.' });
+      const [got] = await redis([['DEL', rk[s]]]);
+      if (!got) return res.status(410).json({ error: 'This link was already used or has expired. Ask your opponent for a new one.' });
+      const old = d.p[s];
+      d.p[s] = { ...old, pid, ak: [...new Set([...(old.ak || []), ...idKeys(pl.p)])].slice(0, 6) };
+      await redis(remember(pid, code));
+      const token = await newSeatKey(k, d, s);
+      return res.status(200).json({ token, back: true, state: view(await load(code), s) });
+    }
+
     if (b.action === 'join' || b.action === 'rejoin') {
       const s0 = slotOf(d, b.token);
       if (s0 >= 0) return res.status(200).json({ token: b.token, state: view(d, s0) });
@@ -367,6 +389,14 @@ export default async function handler(req, res) {
     const slot = slotOf(d, b.token);
     if (slot < 0) return res.status(403).json({ error: 'You are not a player in this duel.' });
     const me = d.p[slot];
+
+    if (b.action === 'reseat') {
+      // Make a one-time link that gives the OTHER seat back to whoever opens it (2 hours)
+      if (d.max !== 2 || !d.p[1 - slot]) return res.status(409).json({ error: 'Your opponent has not joined yet.' });
+      const rs = crypto.randomBytes(12).toString('hex');
+      await redis([['SET', k + ':rs:' + (1 - slot), hashTok(rs), 'EX', '7200']]);
+      return res.status(200).json({ rs, state: view(d, slot) });
+    }
 
     if (b.action === 'picks') {
       if (me.ready) return res.status(409).json({ error: 'Your picks are already locked.' });
@@ -522,7 +552,12 @@ export default async function handler(req, res) {
       // Power-ups (double, freeze, passer, wall, shot) and the one player swap per game share this list
       const type = ['double', 'freeze', 'passer', 'wall', 'shot', 'swap'].includes(b.type) ? b.type : null;
       if (!type) return res.status(400).json({ error: 'Unknown power-up.' });
-      if (d.powers.some(p => p.owner === slot && p.type === type)) return res.status(409).json({ error: 'Already used.' });
+      // Trades (Dec 9, Lukas): 3 per player per match, one at a time (a new one only once the last one has started)
+      if (type === 'swap') {
+        const mine = d.powers.filter(p => p.owner === slot && p.type === 'swap');
+        if (mine.length >= MAX_TRADES) return res.status(409).json({ error: 'No trades left.' });
+        if (mine.some(p => p.pend)) return res.status(409).json({ error: 'Wait until your last trade has started.' });
+      } else if (d.powers.some(p => p.owner === slot && p.type === type)) return res.status(409).json({ error: 'Already used.' });
       // 2 power-ups per match (the swap doesn't count)
       if (type !== 'swap' && d.powers.filter(p => p.owner === slot && p.type !== 'swap').length >= 2) return res.status(409).json({ error: 'You already used your 2 power-ups.' });
       // Final 10': no new power-ups from the 80th minute (the swap stays allowed)
@@ -543,7 +578,9 @@ export default async function handler(req, res) {
       // A trade starts 3 match minutes after it is made (stats arrive late). The first phone that reaches
       // that minute sends the starting stats; later sends are ignored so both phones use the same numbers.
       const owner = Number(b.owner);
-      const idx = d.powers.findIndex(p => p.type === 'swap' && p.owner === owner && p.pend);
+      const ord = Number(b.ord);
+      let idx = d.powers.findIndex(p => p.type === 'swap' && p.owner === owner && p.pend && (!Number.isFinite(ord) || !b.ord || p.ord === ord));
+      if (idx < 0) idx = d.powers.findIndex(p => p.type === 'swap' && p.owner === owner && p.pend);
       if (idx >= 0) {
         const num = v => Math.max(0, Math.min(999, Math.floor(Number(v) || 0)));
         const snap = o => { const r = {}; if (o && typeof o === 'object') for (const [k2, v] of Object.entries(o).slice(0, 40)) if (/^[a-zA-Z]{1,16}$/.test(k2)) r[k2] = num(v); return r; };
