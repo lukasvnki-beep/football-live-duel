@@ -141,9 +141,15 @@ const seatOf = (d, pid) => pid ? d.p.findIndex(p => p && p.pid === pid) : -1;
 // Give the account a new key for its own seat (kept with up to 20 others, one per phone/browser/refresh)
 // Remember the duel in the account's own list (works even when this phone/browser lost its local data)
 const remember = (pid, code) => pid ? [['SADD', 'my:' + pid, code], ['EXPIRE', 'my:' + pid, String(TTL)]] : [];
+// Dec 9: the key is the same every time for one account in one seat (made from a server secret), so two
+// rejoins at the same moment (app opening twice, two phones) can't wipe each other's key out.
+const SEAT_SECRET = process.env.SEAT_SECRET || TOKEN || 'seat';
 async function newSeatKey(k, d, slot) {
-  const token = crypto.randomBytes(18).toString('hex'), p = d.p[slot];
-  const upd = { ...p, toks: [...(p.toks || []), hashTok(token)].slice(-20) };
+  const p = d.p[slot];
+  const token = crypto.createHmac('sha256', SEAT_SECRET).update(k + '|' + slot + '|' + (p.pid || crypto.randomBytes(9).toString('hex'))).digest('hex').slice(0, 36);
+  const h = hashTok(token);
+  if (p.tok === h || (p.toks || []).includes(h)) return token;
+  const upd = { ...p, toks: [...(p.toks || []).filter(x => x !== h), h].slice(-20) };
   if (p.pid) { const av = await lookOf(redis, p.pid).catch(() => null); if (av) upd.av = av; }
   await redis([['SET', k + ':p' + slot, JSON.stringify(upd), 'KEEPTTL']]);
   return token;

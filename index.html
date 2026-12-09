@@ -2034,7 +2034,12 @@ function viewWait(){
   const cp=document.getElementById('icopy');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){const i=document.getElementById('ilink');i.select()}};
 }
+// Dec 9: one opening at a time per duel (two taps or two triggers at once made two rejoins race and lose the seat key)
 async function openOnline(code,again){
+  if(!again){if(S.opening===code&&Date.now()-(S.openingAt||0)<15000)return;S.opening=code;S.openingAt=Date.now()}
+  try{return await openOnline0(code,again||0)}finally{if(!again&&S.opening===code)S.opening=null}
+}
+async function openOnline0(code,again){
   const saved=seatFor(code);
   S.mode='online';S.joinCode=code;S.joinErr=null;S.joinState=null;
   if(saved){
@@ -2056,9 +2061,10 @@ async function openOnline(code,again){
       if(e.status===404){dropSeat(code);toast(e.message);go('home');return}
       if(e.status!==403){toast(e.message);go('home');return} // no connection: keep the key and try again later
       dropSeat(code);
-      if(!again&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline(code,true)}
+      // Get the seat back with the account; one more try if the fresh key didn't open it either
+      if(again<2&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline0(code,again+1)}
     }
-  }else if(!again&&signedIn()&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline(code,true)}
+  }else if(again<2&&signedIn()&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline0(code,again+1)}
   store.set('fld.pjoin',{code,at:Date.now()}); // invite not accepted yet: reopen it if the app restarts (e.g. after getting the sign-in code)
   go('join');
   try{S.joinState=await onlineFetch({get:{code}})}catch(e){S.joinErr=e.message}
@@ -2073,7 +2079,7 @@ function viewJoin(){
     Object.entries(st.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
     const f=st.fx,host=st.players[0];
     body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${(st.max||2)===2?'<div class="note"><b>Can\'t get back in?</b> Ask your opponent to tap 💬 then 🔗 Re-invite in the duel, and open the link they send you.</div>':''}${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
-      :S.rejoinWhy==='net'?'<div class="note"><b>No connection.</b> We could not check your seat.<br><button class="btn" id="jretry" style="margin-top:10px">Try again</button></div>'
+      :(S.rejoinWhy==='net'||S.rejoinWhy==null)?'<div class="note"><b>No connection.</b> We could not check your seat.<br><button class="btn" id="jretry" style="margin-top:10px">Try again</button></div>'
       :`<div class="note"><b>Already in this duel?</b> ${S.rejoinWhy==='old'?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc((store.get('fld.acct',null)||{}).email||'')}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((S.rejoinSeats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(S.rejoinSeats.join(', '))}</b>`:'')}${S.rejoinWhy==='old'?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}`:`
     <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
       <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
@@ -2186,7 +2192,7 @@ async function claimBack(code,rs){
   if(!signedIn()){needAccount(()=>claimBack(code,rs));return}
   const me=store.get('fld.me',null);
   try{const b=await onlineFetch({body:{action:'join',code,rs,pid:me.id,ptok:me.token}});
-    saveSeat(code,b.token,b.state.slot,stTitle(b.state));store.del('fld.back');toast('Welcome back: this is your seat');openOnline(code,true)}
+    saveSeat(code,b.token,b.state.slot,stTitle(b.state));store.del('fld.back');toast('Welcome back: this is your seat');openOnline(code,1)}
   catch(e){store.del('fld.back');if(e.signin){needAccount(()=>claimBack(code,rs));return}toast(e.message);openOnline(code)}
 }
 function closeChat(){S.chatOpen=false;if(S.chatT){clearInterval(S.chatT);S.chatT=null}const sh=document.getElementById('chatsheet');if(sh)sh.remove()}
