@@ -12,6 +12,25 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Duel code|Code du duel|Código del duelo
+Lost the duel? Type this code in My duels on any phone, signed in with your account.|Perdu le duel ? Tape ce code dans Mes duels sur n'importe quel téléphone, connecté avec ton compte.|¿Perdiste el duelo? Escribe este código en Mis duelos en cualquier teléfono, con tu cuenta.
+Duel code (6 characters)|Code du duel (6 caractères)|Código del duelo (6 caracteres)
+Guest. Sign in to play online, open packs and dress your player, and keep your stats on every phone.|Invité. Connecte-toi pour jouer en ligne, ouvrir des packs, habiller ton joueur et garder tes stats sur tous tes téléphones.|Invitado. Inicia sesión para jugar online, abrir sobres, vestir a tu jugador y guardar tus estadísticas en todos tus teléfonos.
+Choose your username|Choisis ton pseudo|Elige tu nombre de usuario
+Change your username|Change ton pseudo|Cambia tu nombre de usuario
+Change username|Changer de pseudo|Cambiar nombre de usuario
+It's your name in every duel and in the rankings, and how friends find you. Nobody else can have it.|C'est ton nom dans chaque duel et dans les classements, et c'est comme ça que tes amis te trouvent. Personne d'autre ne peut l'avoir.|Es tu nombre en cada duelo y en las clasificaciones, y así te encuentran tus amigos. Nadie más puede tenerlo.
+Username|Pseudo|Nombre de usuario
+4 to 14 letters, numbers or _ (no spaces).|4 à 14 lettres, chiffres ou _ (sans espace).|De 4 a 14 letras, números o _ (sin espacios).
+Available|Disponible|Disponible
+This username is already taken. Pick another one.|Ce pseudo est déjà pris. Choisis-en un autre.|Este nombre ya está en uso. Elige otro.
+This username is not allowed. Pick another one.|Ce pseudo n'est pas autorisé. Choisis-en un autre.|Este nombre no está permitido. Elige otro.
+Your username needs 4 to 14 letters, numbers or _ (no spaces).|Ton pseudo doit faire 4 à 14 lettres, chiffres ou _ (sans espace).|Tu nombre debe tener de 4 a 14 letras, números o _ (sin espacios).
+Username saved|Pseudo enregistré|Nombre guardado
+A duel code has 6 characters.|Un code de duel fait 6 caractères.|Un código de duelo tiene 6 caracteres.
+No duel with this code. Check it and try again.|Aucun duel avec ce code. Vérifie-le et réessaie.|No hay ningún duelo con este código. Revísalo e inténtalo de nuevo.
+Too many tries. Try again later.|Trop d'essais. Réessaie plus tard.|Demasiados intentos. Inténtalo más tarde.
+Sign in first.|Connecte-toi d'abord.|Inicia sesión primero.
 Gems|Gemmes|Gemas
 gems|gemmes|gemas
 Add gems|Ajouter des gemmes|Añadir gemas
