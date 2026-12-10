@@ -14,9 +14,11 @@
 // POST {action:'passgems', id, token}       -> unlocks this season's premium track for PASS_GEMS gems
 // POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
+// POST {action:'jstart'|'jend'|'jtop', id, token} -> keep-ups mini-game (api/_juggle.js): start a run, end it (coins), records
 // POST {action:'cpuxp', id, token}          -> a finished real-match duel against the computer: a little pass XP (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
+import { jStart, jEnd, jTop } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems } from './_season.js';
 import { addCoins, addGems, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH } from './_coins.js';
@@ -94,6 +96,9 @@ export default async function handler(req, res) {
     const me = v ? JSON.parse(v) : null;
     if (!me || !(await tokValid(redis, id, me, b.token)) || !isAccount(me)) return res.status(401).json({ error: 'Sign in to use the shop.', signin: true });
 
+    if (b.action === 'jstart') return res.status(200).json(await jStart(redis, id));
+    if (b.action === 'jend') { const r = await jEnd(redis, id, b); return res.status(r.error ? 400 : 200).json(r); }
+    if (b.action === 'jtop') return res.status(200).json(await jTop(redis, id));
     if (b.action === 'pass' || b.action === 'claim' || b.action === 'cpuxp') {
       const out = {};
       if (b.action === 'claim') out.got = await claimAll(redis, id, me);
