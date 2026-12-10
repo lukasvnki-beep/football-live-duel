@@ -47,10 +47,13 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
     SP.setItem = function (k, v) { set0.call(this, k, v); if (this === LS && KEEP.test(k)) safe(Prefs.set({ key: k, value: String(v) })); };
     SP.removeItem = function (k) { rm0.call(this, k); if (this === LS && KEEP.test(k)) safe(Prefs.remove({ key: k })); };
     Prefs.keys().then(function (r) {
-      var keys = (r.keys || []).filter(function (k) { return KEEP.test(k); }), lost = false;
+      var keys = (r.keys || []).filter(function (k) { return KEEP.test(k); }), lost = false, acct0 = LS.getItem('fld.acct');
       return Promise.all(keys.map(function (k) {
         return Prefs.get({ key: k }).then(function (v) {
           if (v && v.value != null && LS.getItem(k) == null) { set0.call(LS, k, v.value); if (k === 'fld.me' || k === 'fld.acct') lost = true; }
+          // Dec 10: the page may have started signed out and written something else before this backup was read.
+          // A saved account sign-in always wins over a page that is not signed in.
+          else if (k === 'fld.me' && v && v.value != null && LS.getItem(k) !== v.value && acct0 == null && keys.indexOf('fld.acct') >= 0) { set0.call(LS, k, v.value); lost = true; }
         });
       })).then(function () {
         // Back up what this phone already has (first launch of this version)

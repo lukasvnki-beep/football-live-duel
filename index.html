@@ -371,6 +371,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .pst b{display:block;font-size:1.5rem}
 .pst span{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .addf{display:flex;gap:6px}
+.jc{font-family:var(--display);letter-spacing:3px;font-size:1.15em}.jcnote{text-align:center}
 .addf input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font:inherit;font-size:16px}
 .ltable{display:flex;flex-direction:column;gap:4px}
 .lrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--panel2)}
@@ -925,8 +926,8 @@ function openMore(){
   const nReq=(S.inbox&&S.inbox.reqs||[]).length;
   const it=(k,svg,t)=>`<button data-go="${k}">${k==='friends'&&nReq?'<i class="rdot"></i>':''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${svg}</svg>${t}</button>`;
   sh.innerHTML=`<div class="hd"><h3 style="font-size:1.6rem">More</h3><button class="x" data-close="1">Close</button></div>
-    <div class="morecard">${on?`<div><b data-noi18n>${esc(nm||acc.email||'')}</b><small data-noi18n>${esc(acc.email||'')}</small><small>Signed in</small></div><button class="btn ghost" data-go="profile">Profile</button>`
-      :`<div><b>Profile</b><small>Sign in to keep your stats, friends, ranking and badges, on every phone.</small></div><button class="btn" id="moresign">Sign in</button>`}</div>
+    <div class="morecard">${on?`<div><b data-noi18n>${esc(acc.uname?'@'+acc.uname:nm||acc.email||'')}</b><small data-noi18n>${esc(acc.email||'')}</small><small>Signed in</small></div><button class="btn ghost" data-go="profile">Profile</button>`
+      :`<div><b data-noi18n>${esc(guestName())}</b><small>Guest. Sign in to play online, open packs and dress your player, and keep your stats on every phone.</small></div><button class="btn" id="moresign">Sign in</button>`}</div>
     <div class="moregrid">
       <button id="morelock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg>Avatar & shop</button>
       <button id="morepass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/></svg>Season pass</button>
@@ -1840,9 +1841,12 @@ function resumeDuel(){
 const shareUrl=code=>location.origin+location.pathname+'#duel-'+code;
 async function onlineFetch(opts){
   let r,b;
-  try{r=await fetch('/api/duel'+(opts.get?'?'+new URLSearchParams(opts.get):''),opts.body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(opts.body)}:{});b=await r.json()}
+  // Dec 10: every call carries this phone's sign-in, so the server always finds the account's own seat (no lost keys)
+  const me=signedIn()?store.get('fld.me',null):null,hd=me?{'X-FLD-Auth':me.id+':'+me.token}:{};
+  try{r=await fetch('/api/duel'+(opts.get?'?'+new URLSearchParams(opts.get):''),opts.body?{method:'POST',headers:{'Content-Type':'application/json',...hd},body:JSON.stringify(opts.body)}:{headers:hd});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
-  if(!r.ok||b.error){if(b&&b.signin)store.del('fld.acct');throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),notMine:!!(b&&b.notMine),old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
+  if(b&&b.signin&&me)store.del('fld.acct');
+  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),notMine:!!(b&&b.notMine),old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
   return b;
 }
 // Duel keys on this phone: one per duel (last 10), so opening an old link or another duel never loses a seat
@@ -1855,14 +1859,6 @@ function saveSeat(code,token,slot,title){
 }
 function dropSeat(code){const m=seatsAll();delete m[code];store.set('fld.duels',m);const o=store.get('fld.online',null);if(o&&o.code===code)store.del('fld.online')}
 const stTitle=st=>{const f=st.fx||{},t=st.teams||{};return `${(t[f.home]||TEAMS[f.home]||{}).name||''} vs ${(t[f.away]||TEAMS[f.away]||{}).name||''}`};
-// Seats belong to accounts: signed in with the same account, you get your own seat back on any phone or browser
-async function rejoinSeat(code){
-  const me=store.get('fld.me',null);S.rejoinErr='';
-  if(!me||!signedIn()){S.rejoinErr='not signed in here (me '+(me?'ok':'none')+', acct '+(store.get('fld.acct',null)?'ok':'none')+')';return false}
-  S.rejoinWhy=null;
-  try{const b=await onlineFetch({body:{action:'rejoin',code,pid:me.id,ptok:me.token}});saveSeat(code,b.token,b.state.slot,stTitle(b.state));return true}
-  catch(e){S.rejoinWhy=e.notMine?(e.old?'old':'other'):e.status?null:'net';S.rejoinSeats=e.seats||[];S.rejoinErr=(e.status||'')+' '+e.message+(e.detail?' ('+e.detail+')':'');return false}
-}
 // The account's own list of online duels (kept on the server): found again on any phone or browser,
 // even when this one lost its local data (app closed by the phone, other browser, link opened inside another app)
 async function fetchMine(){
@@ -1874,7 +1870,8 @@ async function onlinePost(body){
   applyOnline(b.state);return b;
 }
 function applyOnline(st){
-  if(!st)return;if(st.chatSame)st.chat=S.online.chat||[];S.online.state=st;S.online.penAt=Date.now();gotChat(st.chat||[]);
+  if(!st)return;
+  if(st.seatTok&&S.online&&st.slot>=0&&st.code===S.online.code){S.online.token=st.seatTok;S.online.slot=st.slot;saveSeat(st.code,st.seatTok,st.slot,stTitle(st))}if(st.chatSame)st.chat=S.online.chat||[];S.online.state=st;S.online.penAt=Date.now();gotChat(st.chat||[]);
   Object.entries(st.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
   S.names=st.players.map((p,i)=>(p&&p.name)||(i===0?'Player 1':i===1?'':'Player '+(i+1)));
   st.players.forEach(p=>p&&(p.players||[]).forEach(x=>{if(!PL[x.id])PL[x.id]=x}));
@@ -2029,6 +2026,7 @@ function viewWait(){
       ${mx>2?'<span class="small muted">When everyone has joined, the draft order is drawn at random. Then you pick in a snake: 1-2-3-4, then 4-3-2-1.</span>':''}<span class="small muted" ${mx>2?'hidden':''}>When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.</span>
     </div>`:''}
     <div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0">${mx>2&&!full?`<span>Waiting for players</span> ${joined}/${mx}`:other?`<b>${esc(other.name)}</b> joined and is picking players…`:'Waiting for your friend to join…'}</p></div>
+    ${jcHtml()}
   </section>`;
   document.getElementById('back').onclick=()=>go('home');
   const sh=document.getElementById('ishare');
@@ -2038,41 +2036,44 @@ function viewWait(){
   const cp=document.getElementById('icopy');
   if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);toast('Link copied')}catch(e){const i=document.getElementById('ilink');i.select()}};
 }
-// Dec 9: one opening at a time per duel (two taps or two triggers at once made two rejoins race and lose the seat key)
-async function openOnline(code,again){
-  if(!again){if(S.opening===code&&Date.now()-(S.openingAt||0)<15000)return;S.opening=code;S.openingAt=Date.now()}
-  try{return await openOnline0(code,again||0)}finally{if(!again&&S.opening===code)S.opening=null}
+// One opening at a time per duel (two taps or two triggers at once)
+async function openOnline(code){
+  if(S.opening===code&&Date.now()-(S.openingAt||0)<15000)return;S.opening=code;S.openingAt=Date.now();
+  try{return await openOnline0(code)}finally{if(S.opening===code)S.opening=null}
 }
-async function openOnline0(code,again){
+// Dec 10: the server finds your seat from your account on every call (any phone, browser or app),
+// so opening a duel is one call: your seat comes back with it, or the invite screen if you're not in it yet.
+async function openOnline0(code){
   const saved=seatFor(code);
-  S.mode='online';S.joinCode=code;S.joinErr=null;S.joinState=null;
-  if(saved){
-    S.online={code,token:saved.token,slot:saved.slot};
-    try{let st;try{st=await onlineFetch({get:{code,token:saved.token}})}catch(e){if(e.status)throw e;await new Promise(r=>setTimeout(r,1500));st=await onlineFetch({get:{code,token:saved.token}})}
-      // This phone's key no longer opens the seat: get it back with the account
-      if(st.slot!==saved.slot){S.rejoinErr='key '+st.slot+'/'+saved.slot+' try '+again;throw Object.assign(new Error('lost'),{status:403})}
-      applyOnline(st);
-      S.fixture=st.fx;
-      const me=st.players[saved.slot];
-      if(!st.both&&!st.draft&&(saved.slot===0||st.max>2)&&!(me&&me.ready)){S.dares=['',''];S.dareOk=[false,false];go('wait');startSync(4000);return}
-      if(st.draft&&!st.both){S.dares=['',''];S.dareOk=[false,false];S.turn=saved.slot;S.filter='all';S.eng=null;S.flipDone=true;go('draft');startSync(4000);loadPlayers(S.fixture);return}
-      if(!me||!me.ready){S.picks=[[],[]];S.dares=['',''];S.dareOk=[false,false];S.turn=saved.slot;S.filter='all';S.eng=null;go('draft');loadPlayers(S.fixture);return}
-      if(!st.both){go('wait');startSync(4000);return}
-      const started=LIVE.has(st.fx.status)||Date.now()>Date.parse(st.fx.kickoff);
-      if(started){S.speed=1;S.paused=false;S.eng=realEngine(S.fixture,false,st.start);go('live');S.eng.start();startSync(15000)}else{go('reveal');startSync(5000)}
-    }catch(e){
-      S.online=null;
-      if(e.status===404){dropSeat(code);toast(e.message);go('home');return}
-      if(e.status!==403){toast(e.message);go('home');return} // no connection: keep the key and try again later
-      dropSeat(code);
-      // Get the seat back with the account; one more try if the fresh key didn't open it either
-      if(again<2&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline0(code,again+1)}
-    }
-  }else if(again<2&&signedIn()&&await rejoinSeat(code)){toast('Welcome back: this is your seat');return openOnline0(code,again+1)}
+  S.mode='online';S.joinCode=code;S.joinErr=null;S.joinState=null;S.online=null;
+  const q={code};if(saved)q.token=saved.token;
+  let st;
+  try{try{st=await onlineFetch({get:q})}catch(e){if(e.status)throw e;await new Promise(r=>setTimeout(r,1500));st=await onlineFetch({get:q})}}
+  catch(e){if(e.status===404)dropSeat(code);toast(e.message);go('home');return}
+  if(st.slot>=0){
+    const tok=st.seatTok||(saved&&saved.token);
+    if(!saved||saved.slot!==st.slot)toast('Welcome back: this is your seat');
+    saveSeat(code,tok,st.slot,stTitle(st));store.del('fld.pjoin');
+    S.online={code,token:tok,slot:st.slot};
+    applyOnline(st);
+    S.fixture=st.fx;
+    const sl=st.slot,me=st.players[sl];
+    if(!st.both&&!st.draft&&(sl===0||st.max>2)&&!(me&&me.ready)){S.dares=['',''];S.dareOk=[false,false];go('wait');startSync(4000);return}
+    if(st.draft&&!st.both){S.dares=['',''];S.dareOk=[false,false];S.turn=sl;S.filter='all';S.eng=null;S.flipDone=true;go('draft');startSync(4000);loadPlayers(S.fixture);return}
+    if(!me||!me.ready){S.picks=[[],[]];S.dares=['',''];S.dareOk=[false,false];S.turn=sl;S.filter='all';S.eng=null;go('draft');loadPlayers(S.fixture);return}
+    if(!st.both){go('wait');startSync(4000);return}
+    const started=LIVE.has(st.fx.status)||Date.now()>Date.parse(st.fx.kickoff);
+    if(started){S.speed=1;S.paused=false;S.eng=realEngine(S.fixture,false,st.start);go('live');S.eng.start();startSync(15000)}else{go('reveal');startSync(5000)}
+    return;
+  }
+  if(saved)dropSeat(code);
   store.set('fld.pjoin',{code,at:Date.now()}); // invite not accepted yet: reopen it if the app restarts (e.g. after getting the sign-in code)
-  go('join');
-  try{S.joinState=await onlineFetch({get:{code}})}catch(e){S.joinErr=e.message}
+  S.joinState=st;go('join');
   if(S.view==='join')viewJoin();
+}
+// Type the 6-character duel code (shown in the duel) to open it on any phone
+async function openByJc(v){
+  try{const b=await onlineFetch({body:{action:'jc',jc:v}});openOnline(b.code)}catch(e){toast(e.message)}
 }
 function viewJoin(){
   const st=S.joinState;
@@ -2082,9 +2083,9 @@ function viewJoin(){
   else{
     Object.entries(st.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
     const f=st.fx,host=st.players[0];
-    body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${(st.max||2)===2?'<div class="note"><b>Can\'t get back in?</b> Ask your opponent to tap 💬 then 🔗 Re-invite in the duel, and open the link they send you.</div>':''}${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
-      :(S.rejoinWhy==='net'||S.rejoinWhy==null)?'<div class="note"><b>No connection.</b> We could not check your seat.'+(S.rejoinErr?`<br><span class="small muted" data-noi18n>${esc(S.rejoinErr)}</span>`:'')+'<br><button class="btn" id="jretry" style="margin-top:10px">Try again</button></div>'
-      :`<div class="note"><b>Already in this duel?</b> ${S.rejoinWhy==='old'?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc((store.get('fld.acct',null)||{}).email||'')}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((S.rejoinSeats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(S.rejoinSeats.join(', '))}</b>`:'')}${S.rejoinWhy==='old'?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}`:`
+    const acc=store.get('fld.acct',null)||{},who=acc.uname?'@'+acc.uname:acc.email||'';
+    body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
+      :`<div class="note"><b>Already in this duel?</b> ${st.old?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc(who)}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((st.seats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(st.seats.join(', '))}</b>`:'')}${st.old?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}${(st.max||2)===2?'<div class="note"><b>Can\'t get back in?</b> Ask your opponent to tap 💬 then 🔗 Re-invite in the duel, and open the link they send you.</div>':''}`:`
     <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
       <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
     <p style="margin:0;text-align:center"><b>${esc(host?host.name:'Your friend')}</b> challenged you to a duel on this match.${(st.max||2)>2?` <span>${st.max} players</span>`:''}</p>
@@ -2097,9 +2098,7 @@ function viewJoin(){
   ${st&&!st.players.every(Boolean)&&!S.joinErr?'<div class="actionbar"><div><button class="btn ghost" id="jno">Not now</button><button class="btn" id="jgo">Accept the duel</button></div></div>':'<div class="actionbar"><div><button class="btn" id="jno">Go to the app</button></div></div>'}`;
   const js=document.getElementById('jsign');if(js)js.onclick=()=>needAccount(()=>openOnline(S.joinCode));
   // Try again (Dec 9): ask the server for the seat with the account right now and say what happened
-  const jr=document.getElementById('jretry');if(jr)jr.onclick=async()=>{jr.disabled=true;jr.textContent='…';S.opening=null;
-    const code=S.joinCode;if(await rejoinSeat(code)){toast('Welcome back: this is your seat');openOnline(code,1);return}
-    if(S.view==='join')viewJoin()};
+  const jr=document.getElementById('jretry');if(jr)jr.onclick=()=>{jr.disabled=true;jr.textContent='…';S.opening=null;openOnline(S.joinCode)};
   const jw=document.getElementById('jswitch');if(jw)jw.onclick=()=>{signOutHere();needAccount(()=>openOnline(S.joinCode))};
   document.getElementById('jno').onclick=()=>{store.del('fld.pjoin');history.replaceState(null,'',location.pathname);S.mode=store.get('fld.mode','friend')==='online'?'online':S.mode;go('home')};
   const jg=document.getElementById('jgo');
@@ -2112,7 +2111,7 @@ function viewJoin(){
       const sl=b.state.slot>=0?b.state.slot:1;S.online={code:S.joinCode,token:b.token,slot:sl};applyOnline(b.state);
       saveSeat(S.joinCode,b.token,sl,stTitle(b.state));store.del('fld.pjoin');
       history.replaceState(null,'',location.pathname);
-      if(b.back){toast('Welcome back: this is your seat');openOnline(S.joinCode);return}
+      if(b.back){openOnline(S.joinCode);return}
       S.fixture=b.state.fx;S.dares=['',''];S.dareOk=[false,false];S.eng=null;S.filter='all';S.turn=sl;
       if(b.state.draft){go('flip');startSync(4000);loadPlayers(S.fixture)}else if((b.state.max||2)>2){S.picks=b.state.players.map(()=>[]);go('wait');startSync(4000);loadPlayers(S.fixture)}else{S.joining=true;startDuel(b.state.fx)}
     }catch(e){toast(e.message);jg.disabled=false;jg.textContent='Accept the duel'}
@@ -2165,11 +2164,13 @@ function chatUI(){
   const n=S.online.unread||0;fab.innerHTML='💬'+(n?`<span class="dot">${n>9?'9+':n}</span>`:'');
   if(S.chatOpen)drawChat();
 }
+// The duel's 6-character code: typed in My duels on any phone, it opens this duel (your seat comes back with your account)
+function jcHtml(){const c=S.online&&S.online.state&&S.online.state.jc;return c?`<div class="note jcnote"><span>Duel code</span> <b class="jc" data-noi18n>${esc(c)}</b><br><span class="small muted">Lost the duel? Type this code in My duels on any phone, signed in with your account.</span></div>`:''}
 function openChat(){
   S.chatOpen=true;S.online.unread=0;
   let sh=document.getElementById('chatsheet');
   if(!sh){sh=document.createElement('div');sh.id='chatsheet';sh.className='chatsheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Chat');
-    sh.innerHTML=`<header><b></b><button id="cfriend" hidden>+ Friend</button><button id="cback" aria-label="Send your opponent a link to get back into the duel">🔗 Re-invite</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="chatlist" id="clist"></div>
+    sh.innerHTML=`<header><b></b><button id="cfriend" hidden>+ Friend</button><button id="cback" aria-label="Send your opponent a link to get back into the duel">🔗 Re-invite</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="small muted" id="cjc" style="padding:4px 14px 0"></div><div class="chatlist" id="clist"></div>
       <div class="emorow">${EMOJIS.map(e=>`<button data-emo="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div>
       <form class="chatin" id="cform"><input id="ctext" maxlength="200" placeholder="Say something…" autocomplete="off"><button>Send</button></form>`;
     document.body.appendChild(sh);
@@ -2199,7 +2200,7 @@ async function claimBack(code,rs){
   if(!signedIn()){needAccount(()=>claimBack(code,rs));return}
   const me=store.get('fld.me',null);
   try{const b=await onlineFetch({body:{action:'join',code,rs,pid:me.id,ptok:me.token}});
-    saveSeat(code,b.token,b.state.slot,stTitle(b.state));store.del('fld.back');toast('Welcome back: this is your seat');openOnline(code,1)}
+    saveSeat(code,b.token,b.state.slot,stTitle(b.state));store.del('fld.back');openOnline(code)}
   catch(e){store.del('fld.back');if(e.signin){needAccount(()=>claimBack(code,rs));return}toast(e.message);openOnline(code)}
 }
 function closeChat(){S.chatOpen=false;if(S.chatT){clearInterval(S.chatT);S.chatT=null}const sh=document.getElementById('chatsheet');if(sh)sh.remove()}
@@ -2207,6 +2208,7 @@ function drawChat(scroll){
   const sh=document.getElementById('chatsheet');if(!sh||!S.online)return;
   const os=1-S.online.slot,muted=hiddenFrom(os),other=pname(os);
   sh.querySelector('header b').textContent='Chat with '+other;
+  const jc=S.online.state&&S.online.state.jc,cj=sh.querySelector('#cjc');if(cj)cj.innerHTML=jc?`<span>Duel code</span> <b class="jc" data-noi18n>${esc(jc)}</b>`:'';
   const cf=sh.querySelector('#cfriend');cf.hidden=!canAddFr(os);cf.textContent=(S.frSent||{})[S.online.code+':'+os]?'✓ Friend':'+ Friend';
   const bb=sh.querySelector('#cblock');if(!bb.dataset.arm){bb.textContent=muted?'Unblock':'Block';bb.setAttribute('aria-label',muted?'Unblock this player':'Block this player')}
   const list=(S.online.chat||[]).filter(m=>!hiddenFrom(m.s));
@@ -2935,15 +2937,16 @@ async function leagueFetch(opts){
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(!r.ok||b.error)throw new Error(b.error||'Something went wrong.');return b;
 }
+// Dec 10: no more guest profiles on the server. Online play, friends and rankings use the signed-in account only
+// (a guest profile written here could replace the account's sign-in on this phone and lose the seat).
 async function ensureProfile(name){
-  const me=store.get('fld.me',null);if(me&&me.id)return me;
-  try{const b=await leagueFetch({body:{action:'register',name:name||S.names[0]||'Player'}});const m={id:b.id,token:b.token};store.set('fld.me',m);return m}catch(e){return null}
+  const me=store.get('fld.me',null);return me&&me.id&&signedIn()?me:null;
 }
 async function loadLeague(){
   const me=store.get('fld.me',null);if(!me){S.league=null;return}
   S.leagueLoading=true;
   try{S.league=await leagueFetch({get:{id:me.id,token:me.token}});S.leagueAt=Date.now();S.leagueErr=null;if(S.league.reqs&&signedIn()){S.inboxAt=Date.now();setInbox(S.league)}
-    if(S.league.email||S.league.google||S.league.apple){store.set('fld.acct',{email:S.league.email,google:S.league.google,apple:!!S.league.apple});const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
+    if(S.league.email||S.league.google||S.league.apple){store.set('fld.acct',{email:S.league.email,google:S.league.google,apple:!!S.league.apple,uname:S.league.uname||''});if(S.league.uname)setMyName(S.league.uname);else openUname();const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
       if(m.length!==S.history.length){S.history=m;store.set('fld.history',m)}if(m.length!==sv.length)syncAccount()}}
   catch(e){S.leagueErr=e.message;if(/not found/i.test(e.message)){store.del('fld.me');store.del('fld.acct');S.league=null;S.leagueErr=null;rerenderAccount()}}
   S.leagueLoading=false;
@@ -2977,7 +2980,7 @@ function bindLeague(){
   const mk=document.getElementById('lgmake');
   if(mk)mk.onclick=async()=>{const n=document.getElementById('lgname').value.trim();if(!n){toast('Pick a name first');return}mk.disabled=true;
     const nm=store.get('fld.names',['You','Friend']);nm[0]=n;store.set('fld.names',nm);S.names[0]=n;
-    const me=await ensureProfile(n);if(!me){toast('Could not create your card. Try again.');mk.disabled=false;return}loadLeague()};
+    mk.disabled=false;needAccount(()=>{S.league=null;loadLeague()})};
   const ad=document.getElementById('lgadd');
   if(ad)ad.onclick=async()=>{const me=store.get('fld.me',null),code=document.getElementById('lgcode').value.trim().toLowerCase();if(!code)return;
     try{const b=await leagueFetch({body:{action:'request',id:me.id,token:me.token,to:code}});toast(frToast(b));document.getElementById('lgcode').value='';loadLeague()}catch(e){toast(e.message)}};
@@ -3056,8 +3059,8 @@ function bindFriendInvite(){
 }
 async function openFriendLink(code){
   history.replaceState(null,'',location.pathname);
-  let me=store.get('fld.me',null);
-  if(!me)me=await ensureProfile(S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player');
+  if(!signedIn()){needAccount(()=>openFriendLink(code));return}
+  const me=store.get('fld.me',null);
   if(me&&me.id!==code){try{await leagueFetch({body:{action:'addfriend',id:me.id,token:me.token,code}});toast('Friend added to your league')}catch(e){toast(e.message)}}
   S.league=null;go('friends');
 }
@@ -3462,9 +3465,9 @@ const localData=()=>({name:S.names[0]&&S.names[0]!=='You'?S.names[0]:'',history:
 function mergeHist(a,b){const seen=new Set(),out=[];[...(a||[]),...(b||[])].sort((x,y)=>(y.at||0)-(x.at||0)).forEach(x=>{if(x&&x.at&&!seen.has(x.at)){seen.add(x.at);out.push(x)}});return out.slice(0,30)}
 function applyAccount(b){
   if(window.FLDStats)FLDStats.step('signin');
-  store.set('fld.me',{id:b.id,token:b.token});store.set('fld.acct',{email:b.email||'',google:!!b.google,apple:!!b.apple});
+  store.set('fld.me',{id:b.id,token:b.token});store.set('fld.acct',{email:b.email||'',google:!!b.google,apple:!!b.apple,uname:b.uname||''});
   if(b.data){S.history=mergeHist(b.data.history,[]);store.set('fld.history',S.history)}
-  const nm=store.get('fld.names',['You','Friend']);nm[0]=(b.me&&b.me.name)||nm[0];store.set('fld.names',nm);S.names[0]=nm[0];
+  const nm=store.get('fld.names',['You','Friend']);nm[0]=b.uname||(b.me&&b.me.name)||nm[0];store.set('fld.names',nm);S.names[0]=nm[0];
   store.set('fld.onboarded',1);S.acct={};S.league=null;
   if(window.FLDSeason)FLDSeason.signedIn(b);
   // Country picked on the first-launch screen (Dec 7): only fills an account that has none
@@ -3474,8 +3477,8 @@ function applyAccount(b){
 function syncAccount(){const me=store.get('fld.me',null);if(!me||!store.get('fld.acct',null))return;accFetch({action:'sync',id:me.id,token:me.token,data:localData()}).catch(()=>{})}
 function accountHtml(bare){
   const acc=store.get('fld.acct',null),A=S.acct||(S.acct={});
-  if(acc)return `<div class="lg" id="acct"><h3>Account</h3><div class="acme"><span class="acbadge on" style="align-self:flex-start"><span class="dot"></span><span>Signed in</span></span><b data-noi18n style="font-size:1.15rem">${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player')}</b><span class="small muted" data-noi18n>${acc.email?esc(acc.email):acc.apple?'Apple':'Google'}</span></div><p class="small muted" style="margin:0">Your stats, friends and badges are saved on every phone where you sign in.</p>
-    <div class="addf"><button class="btn ghost" id="acout" style="padding:10px 14px">Sign out</button></div>
+  if(acc)return `<div class="lg" id="acct"><h3>Account</h3><div class="acme"><span class="acbadge on" style="align-self:flex-start"><span class="dot"></span><span>Signed in</span></span><b data-noi18n style="font-size:1.15rem">${esc(acc.uname?'@'+acc.uname:S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player')}</b><span class="small muted" data-noi18n>${acc.email?esc(acc.email):acc.apple?'Apple':'Google'}</span></div><p class="small muted" style="margin:0">Your stats, friends and badges are saved on every phone where you sign in.</p>
+    <div class="addf"><button class="btn ghost" id="acuname" style="padding:10px 14px">${acc.uname?'Change username':'Choose your username'}</button><button class="btn ghost" id="acout" style="padding:10px 14px">Sign out</button></div>
     <button class="linkbtn" id="acdel" style="color:var(--red)">Delete my account</button></div>`;
   const cfg=S.acctCfg;
   const N=window.NATIVE,sso=N&&A.step!=='code'&&cfg?`${cfg.apple&&N.platform==='ios'?`<button class="ssobtn" id="acapple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span>Continue with Apple</span></button>`:''}${cfg.googleIos?`<button class="ssobtn" id="acgoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7.1l3.7 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>`:''}`:'';
@@ -3485,6 +3488,41 @@ function accountHtml(bare){
       <button class="linkbtn" id="acback" style="text-align:left;padding:0">Use another email</button>`
     :`${sso}${cfg&&cfg.google&&!N?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}${sso||(cfg&&cfg.google&&!N)?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
     <p class="small muted" style="margin:0">By signing in you accept our <a href="/terms.html" style="color:inherit">terms of use</a> and our <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
+}
+// Not signed in: shown as a guest, e.g. guest433562 (same-phone and vs computer only)
+function guestName(){let g=store.get('fld.guest','');if(!/^guest\d{6}$/.test(g)){g='guest'+String(Math.floor(100000+Math.random()*900000));store.set('fld.guest',g)}return g}
+function setMyName(u){const nm=store.get('fld.names',['You','Friend']);if(nm[0]!==u){nm[0]=u;store.set('fld.names',nm)}S.names[0]=u}
+// Unique username (Dec 10): every account picks one (4 to 14 letters, numbers or _). Accounts from before are asked once.
+function openUname(then){
+  if(!signedIn()||document.getElementById('unsheet'))return;
+  const acc=store.get('fld.acct',null)||{},cur=acc.uname||'',sug=cur||String(S.names[0]&&S.names[0]!=='You'?S.names[0]:'').replace(/[^A-Za-z0-9_]/g,'').slice(0,14);
+  const w=document.createElement('div');w.id='unsheet';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','untitle');
+  w.innerHTML=`<div class="delbox"><h3 id="untitle" style="margin:0">${cur?'Change your username':'Choose your username'}</h3>
+    <p class="small muted" style="margin:0">It's your name in every duel and in the rankings, and how friends find you. Nobody else can have it.</p>
+    <div class="addf"><input id="unin" maxlength="14" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Username" value="${esc(sug)}"></div>
+    <p class="small muted" id="unhint" style="margin:0">4 to 14 letters, numbers or _ (no spaces).</p>
+    <button class="btn" id="unok">Save</button>
+    ${cur?'<button class="btn ghost" id="unno">Cancel</button>':'<button class="linkbtn" id="unout">Use another account</button>'}</div>`;
+  document.body.appendChild(w);
+  const i=w.querySelector('#unin'),h=w.querySelector('#unhint'),ok=w.querySelector('#unok'),me=store.get('fld.me',null);
+  const T=x=>window.FLDSettings?FLDSettings.t(x):x,RE=/^[A-Za-z0-9_]{4,14}$/;let tm=null,seq=0;
+  i.oninput=()=>{i.value=i.value.replace(/[^A-Za-z0-9_]/g,'');clearTimeout(tm);const v=i.value,n=++seq;
+    if(!RE.test(v)){h.textContent=T('4 to 14 letters, numbers or _ (no spaces).');h.style.color='';return}
+    tm=setTimeout(async()=>{try{const b=await accFetch({action:'uname',check:1,id:me.id,token:me.token,uname:v});if(n!==seq)return;h.textContent=T(b.free?'Available':'This username is already taken. Pick another one.');h.style.color=b.free?'var(--accent)':'var(--red)'}catch(e){}},400)};
+  ok.onclick=async()=>{const v=i.value.trim();if(!RE.test(v)){h.textContent=T('4 to 14 letters, numbers or _ (no spaces).');h.style.color='var(--red)';return}
+    ok.disabled=true;
+    try{const b=await accFetch({action:'uname',id:me.id,token:me.token,uname:v});store.set('fld.acct',{...(store.get('fld.acct',null)||{}),uname:b.uname});setMyName(b.uname);S.league=null;
+      w.remove();buzz(20);toast('Username saved');if(then)then();else render()}
+    catch(e){h.textContent=e.message;h.style.color='var(--red)';ok.disabled=false}};
+  const no=w.querySelector('#unno');if(no)no.onclick=()=>w.remove();
+  const out=w.querySelector('#unout');if(out)out.onclick=()=>{w.remove();signOutHere();render();needAccount(()=>render())};
+  setTimeout(()=>i.focus(),50);
+}
+// Signed in on this phone but no username saved here yet: ask the server, then ask the player once
+async function checkUname(){
+  if(!signedIn())return;const a=store.get('fld.acct',null)||{};if(a.uname){setMyName(a.uname);return}
+  const me=store.get('fld.me',null);
+  try{const b=await accFetch({action:'sync',id:me.id,token:me.token,data:localData()});store.set('fld.acct',{...(store.get('fld.acct',null)||{}),uname:b.uname||''});if(b.uname)setMyName(b.uname);else openUname()}catch(e){}
 }
 // Online play needs an account: a sign-in window opens, then the action goes on by itself
 const signedIn=()=>!!(store.get('fld.acct',null)&&store.get('fld.me',null));
@@ -3509,6 +3547,8 @@ async function finishSignIn(p){
   const me=store.get('fld.me',null);
   const b=await accFetch({...p,id:me&&me.id,token:me&&me.token,data:localData()});
   applyAccount(b);S.mineAt=0;fetchMine();if(window.NATIVE)NATIVE.pushSetup(true);toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
+  // First sign-in (or an account from before usernames): pick a unique username, then carry on
+  if(!b.uname){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();openUname(()=>{if(then)then();else render()});return}
   if(document.getElementById('signsheet')){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();if(then)then();return}
   render();
 }
@@ -3528,6 +3568,7 @@ function bindAccount(){
   if($('acapple'))$('acapple').onclick=e=>sso(e.currentTarget,()=>NATIVE.apple());
   if($('acgoogle'))$('acgoogle').onclick=e=>sso(e.currentTarget,()=>NATIVE.google(S.acctCfg.googleIos));
   if($('acout'))$('acout').onclick=()=>{signOutHere();toast('Signed out');render()};
+  if($('acuname'))$('acuname').onclick=()=>openUname();
   if($('acdel'))$('acdel').onclick=confirmDelete;
 }
 // Delete my account: a confirmation window first, then the server erases the profile, friends, ranking,
@@ -3633,6 +3674,7 @@ function viewDuels(){
     <button class="resume" id="gotours"><span><span class="eyebrow">Weekend cups</span><b>🏟 <span>Tournaments</span></b></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
     <div class="section-title"><h2 style="font-size:1.2rem">Ongoing</h2></div>
     ${ongoing||'<div class="empty">No duel in progress. Pick a match on the Play tab.</div>'}
+    <form class="addf" id="jcform"><input id="jcin" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Duel code (6 characters)" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" style="padding:10px 14px;flex:none;width:auto">Open</button></form>
     <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2><span class="small muted">${store.get('fld.acct',null)?'Saved in your account':'Saved on this phone'}</span></div>
     <div class="hist">${h.length?h.map(x=>{const tm=x.teams||['',''];return `<div class="hrow"><span class="res ${x.out}">${x.out}</span>
       <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score[0]}–${x.score[1]} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
@@ -3643,6 +3685,7 @@ function viewDuels(){
   const dr=document.getElementById('dresume');if(dr)dr.onclick=resumeDuel;bindInbox();
   document.getElementById('gotours').onclick=()=>{buzz(8);S.tours=null;go('tours')};
   app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openOnline(b.dataset.code));
+  document.getElementById('jcform').onsubmit=e=>{e.preventDefault();const v=document.getElementById('jcin').value.trim();if(!v)return;buzz(8);openByJc(v)};
   const cl=document.getElementById('clear');
   if(cl)cl.onclick=()=>{if(cl.dataset.sure){S.history=[];store.set('fld.history',[]);const me=store.get('fld.me',null);if(me&&store.get('fld.acct',null))accFetch({action:'sync',id:me.id,token:me.token,data:{...localData(),clear:1}}).catch(()=>{});render()}else{cl.dataset.sure=1;cl.textContent='Tap again to clear all duels'}};
 }
@@ -3655,6 +3698,14 @@ const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!s
 fetchMine();
 if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
 setTimeout(hideSplash,900);
+setTimeout(checkUname,1500);
+// New version of the site (Dec 10): the iPhone app or a tab left open keeps running old code until it reloads.
+// Check when the app comes back on screen; reload when a new version is live and nothing is being typed or played live.
+(()=>{let v0=null,at=0;const chk=async()=>{if(Date.now()-at<60000)return;at=Date.now();
+  try{const r=await fetch('/api/ping',{cache:'no-store'});const b=await r.json();if(!b.v)return;if(v0==null){v0=b.v;return}
+    if(b.v!==v0){const busy=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)||document.getElementById('signsheet')||document.getElementById('unsheet')||['live','draft','flip','pen'].includes(S.view);
+      if(!busy){sessionStorage.setItem('fld.updated','1');location.reload()}}}catch(e){}};
+  chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(!document.hidden)chk()},10*60000)})();
 // No connection: a small red pill at the top until the internet is back
 (()=>{let el=null;const up=()=>{if(navigator.onLine){if(el){el.remove();el=null}}else if(!el){el=document.createElement('div');el.className='offline';el.setAttribute('role','status');el.textContent='No connection';document.body.appendChild(el)}};
   addEventListener('online',()=>{up();if(S.view==='live'&&S.online)syncOnce()});addEventListener('offline',up);up()})();
