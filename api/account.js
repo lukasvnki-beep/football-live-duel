@@ -14,6 +14,7 @@
 // in Google Cloud, bundle id app.footballliveduel). Until email is set up, preview deployments show the code on screen.
 import { locKeys } from './_compete.js';
 import { tokValid } from './_tok.js';
+import { setUname, unameFree } from './_uname.js';
 import { bindRef, seasonKeysToDelete } from './_season.js';
 import crypto from 'node:crypto';
 
@@ -151,7 +152,7 @@ async function signIn({ email, gsub, asub, name }, b) {
   await redis(cmds);
   // Invited with a friend's link (#ref-<id>): remember who, so both get coins after this account's first online duel
   const refBy = isNew && b.ref ? await bindRef(redis, id, String(b.ref)).catch(() => null) : null;
-  return { id, token, email: p.email || '', google: !!p.google, apple: !!p.apple, merged, me: pub(id, p), data: p.data, ...(refBy != null ? { refBy } : {}) };
+  return { id, token, email: p.email || '', google: !!p.google, apple: !!p.apple, uname: p.uname || '', merged, me: pub(id, p), data: p.data, ...(refBy != null ? { refBy } : {}) };
 }
 
 export default async function handler(req, res) {
@@ -232,7 +233,15 @@ export default async function handler(req, res) {
       const local = cleanData(b.data);
       me.data = { name: local.name || (me.data && me.data.name) || me.name, history: b.data && b.data.clear ? [] : mergeHistory(me.data && me.data.history, local.history) };
       await redis([['SET', 'pl:' + id, JSON.stringify(me)]]);
-      return res.status(200).json({ data: me.data, email: me.email || '', google: !!me.google, apple: !!me.apple });
+      return res.status(200).json({ data: me.data, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '' });
+    }
+
+    if (b.action === 'uname') { // pick or change the unique username (min 4 characters)
+      if (!me.email && !me.google && !me.apple) return res.status(401).json({ error: 'Sign in first.' });
+      if (b.check) return res.status(200).json({ free: await unameFree(redis, id, b.uname) });
+      const r = await setUname(redis, id, me, b.uname);
+      if (r.error) return res.status(409).json(r);
+      return res.status(200).json({ uname: r.uname, me: pub(id, me) });
     }
 
     if (b.action === 'signout') {
@@ -247,6 +256,7 @@ export default async function handler(req, res) {
       const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
       cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
       for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
+      if (me.uname) cmds.push(['DEL', 'un:' + String(me.uname).toLowerCase()]);
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
       if (me.apple) cmds.push(['DEL', 'acct:ap:' + me.apple]);

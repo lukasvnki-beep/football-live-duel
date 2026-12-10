@@ -76,7 +76,7 @@ export default async function handler(req, res) {
       const friends = await getMany([id, ...(fr || []).slice(0, 100)]);
       const topList = await getMany(top || []);
       const box = await inbox(id);
-      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1, trophies: (me.trophies || []).slice(0, 20), country: me.country || '', city: me.city || '' }, friends, top: topList, email: me.email || '', google: !!me.google, apple: !!me.apple, data: me.data || null, ...box });
+      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1, trophies: (me.trophies || []).slice(0, 20), country: me.country || '', city: me.city || '' }, friends, top: topList, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '', data: me.data || null, ...box });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -91,6 +91,8 @@ export default async function handler(req, res) {
     const me = await auth(b.id, b.token);
     if (!me) return res.status(403).json({ error: 'Profile not found.' });
     if (b.action === 'rename') {
+      // Accounts with a username keep it as their name (change it with the username screen)
+      if (me.uname) return res.status(200).json({ me: pub(b.id, me) });
       me.name = clean(b.name, 14) || me.name;
       if (me.data) me.data.name = me.name;
       await redis([['SET', 'pl:' + b.id, JSON.stringify(me)]]);

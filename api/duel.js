@@ -69,9 +69,10 @@ async function mailReport(r) {
 
 async function load(code) {
   const k = 'duel:' + code;
-  const [meta, p0, p1, start, coin, d0, d1, d2, d3, pen0, pen1, p2, p3, d4, d5, d6, d7, powers, chat] = await redis([['MGET', k + ':meta', k + ':p0', k + ':p1', k + ':start', k + ':coin', k + ':dp:0', k + ':dp:1', k + ':dp:2', k + ':dp:3', k + ':pen:0', k + ':pen:1', k + ':p2', k + ':p3', k + ':dp:4', k + ':dp:5', k + ':dp:6', k + ':dp:7'], ['LRANGE', k + ':powers', '0', '-1'], ['LRANGE', k + ':chat', '-60', '-1']]).then(([m, pw, ch]) => [...m, pw, ch]);
+  const [meta, p0, p1, start, coin, d0, d1, d2, d3, pen0, pen1, p2, p3, d4, d5, d6, d7, powers, chat, jc] = await redis([['MGET', k + ':meta', k + ':p0', k + ':p1', k + ':start', k + ':coin', k + ':dp:0', k + ':dp:1', k + ':dp:2', k + ':dp:3', k + ':pen:0', k + ':pen:1', k + ':p2', k + ':p3', k + ':dp:4', k + ':dp:5', k + ':dp:6', k + ':dp:7', k + ':jc'], ['LRANGE', k + ':powers', '0', '-1'], ['LRANGE', k + ':chat', '-60', '-1']]).then(([m, pw, ch]) => [...m.slice(0, 17), pw, ch, m[17]]);
   if (!meta) return null;
   const M = JSON.parse(meta), max = Math.min(4, Math.max(2, M.max || 2));
+  M.jc = jc || null;
   if (max > 2) return { meta: M, max, p: [p0, p1, p2, p3].slice(0, max).map(x => x ? JSON.parse(x) : null), powers: (powers || []).map(x => JSON.parse(x)), start: start ? JSON.parse(start) : null, coin: coin ? JSON.parse(coin) : null, dp: [d0, d1, d2, d3, d4, d5, d6, d7].filter(Boolean).map(x => JSON.parse(x)), pen: [null, null], chat: (chat || []).map(x => JSON.parse(x)) };
   return { meta: M, max: 2, p: [p0 ? JSON.parse(p0) : null, p1 ? JSON.parse(p1) : null], powers: (powers || []).map(x => JSON.parse(x)), start: start ? JSON.parse(start) : null, coin: coin ? JSON.parse(coin) : null, dp: [d0, d1, d2, d3].filter(Boolean).map(x => JSON.parse(x)), pen: [pen0, pen1].map(x => x ? JSON.parse(x) : null), chat: (chat || []).map(x => JSON.parse(x)) };
 }
@@ -104,7 +105,7 @@ function view(d, slot) {
     dareOk: !!p.dareOk,
     capt: (both || i === slot) ? (p.capt === 1 ? 1 : 0) : 0,
   });
-  return { code: d.meta.code, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], pen: both && d.max === 2 ? penView(d, slot) : null };
+  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], pen: both && d.max === 2 ? penView(d, slot) : null };
 }
 
 // Link a duel player to their profile (api/league.js) so the result counts in the rankings
@@ -125,10 +126,16 @@ async function player(pid, ptok, ip) {
 const MAX_TRADES = 3; // trades per player per match (Dec 9)
 const LIMIT = 402; // free plan limit reached: the app shows the Go premium screen
 
+// Dec 10: a seat key is made from the account and the seat with a server secret (nothing stored), so it can't
+// be lost or overwritten. Old stored keys (tok/toks) still work.
+const SEAT_SECRET = process.env.SEAT_SECRET || TOKEN || 'seat';
+const seatTok = (code, slot, pid) => crypto.createHmac('sha256', SEAT_SECRET).update('duel:' + code + '|' + slot + '|' + pid).digest('hex').slice(0, 36);
 function slotOf(d, token) {
   if (!token) return -1;
   const h = hashTok(token);
-  return d.p.findIndex(p => p && (p.tok === h || (p.toks || []).includes(h)));
+  const s = d.p.findIndex(p => p && (p.tok === h || (p.toks || []).includes(h)));
+  if (s >= 0) return s;
+  return d.p.findIndex((p, i) => p && p.pid && seatTok(d.meta.code, i, p.pid) === String(token));
 }
 // A real account (signed in with email or Google; Apple later) — guest profiles can't play online
 const isAccount = p => !!(p && (p.email || p.google || p.apple));
@@ -141,19 +148,72 @@ const seatOf = (d, pid) => pid ? d.p.findIndex(p => p && p.pid === pid) : -1;
 // Give the account a new key for its own seat (kept with up to 20 others, one per phone/browser/refresh)
 // Remember the duel in the account's own list (works even when this phone/browser lost its local data)
 const remember = (pid, code) => pid ? [['SADD', 'my:' + pid, code], ['EXPIRE', 'my:' + pid, String(TTL)]] : [];
-// Dec 9: the key is the same every time for one account in one seat (made from a server secret), so two
-// rejoins at the same moment (app opening twice, two phones) can't wipe each other's key out.
-const SEAT_SECRET = process.env.SEAT_SECRET || TOKEN || 'seat';
-async function newSeatKey(k, d, slot) {
-  const p = d.p[slot];
-  const token = crypto.createHmac('sha256', SEAT_SECRET).update(k + '|' + slot + '|' + (p.pid || crypto.randomBytes(9).toString('hex'))).digest('hex').slice(0, 36);
-  const h = hashTok(token);
-  if (p.tok === h || (p.toks || []).includes(h)) return token;
-  const upd = { ...p, toks: [...(p.toks || []).filter(x => x !== h), h].slice(-20) };
-  if (p.pid) { const av = await lookOf(redis, p.pid).catch(() => null); if (av) upd.av = av; }
-  await redis([['SET', k + ':p' + slot, JSON.stringify(upd), 'KEEPTTL']]);
-  return token;
+// The seat held by this account in a duel (Dec 10): same profile id, a phone profile merged into it (alias),
+// or the same email / Google / Apple account under another profile id. When found under another id, the seat is
+// moved to this id so its key works from now on. -1 if this account has no seat here.
+async function findSeat(d, pid, p) {
+  if (!pid) return -1;
+  let mine = seatOf(d, pid);
+  if (mine >= 0) return mine;
+  const pids = d.p.map(x => x && x.pid).filter(Boolean);
+  if (!pids.length) return -1;
+  const [al, vals] = await redis([['MGET', ...pids.map(x => 'alias:' + x)], ['MGET', ...pids.map(x => 'pl:' + x)]]);
+  const profs = {};
+  pids.forEach((x, n) => { try { profs[x] = vals[n] ? JSON.parse(vals[n]) : null; } catch (e) { profs[x] = null; } });
+  const i = pids.findIndex((x, n) => al[n] === pid);
+  if (i >= 0) mine = seatOf(d, pids[i]);
+  if (mine < 0) {
+    const mk = idKeys(p);
+    if (mk.length) mine = d.p.findIndex(x => x && ((x.ak || []).some(y => mk.includes(y)) || idKeys(profs[x.pid]).some(y => mk.includes(y))));
+  }
+  if (mine >= 0) await moveSeat(d, mine, pid, p);
+  return mine;
 }
+// Give a seat to an account (re-read just before writing, so picks saved a moment ago are kept)
+async function moveSeat(d, slot, pid, p) {
+  const k = 'duel:' + d.meta.code;
+  const [v] = await redis([['GET', k + ':p' + slot]]);
+  const cur = v ? JSON.parse(v) : d.p[slot];
+  const upd = { ...cur, pid, ak: [...new Set([...(cur.ak || []), ...idKeys(p)])].slice(0, 6) };
+  await redis([['SET', k + ':p' + slot, JSON.stringify(upd), 'KEEPTTL'], ...remember(pid, d.meta.code)]);
+  d.p[slot] = upd;
+}
+// Who is asking: the account sent with the request (body pid/ptok, or the X-FLD-Auth header "pid:key" on every call)
+async function asker(req, b, ip) {
+  let pid = b && b.pid, ptok = b && b.ptok;
+  if (!pid || !ptok) { const h = String(req.headers['x-fld-auth'] || ''), i = h.indexOf(':'); if (i > 0) { pid = h.slice(0, i); ptok = h.slice(i + 1); } }
+  if (!pid || !ptok) return null;
+  return player(pid, ptok, ip);
+}
+// This request's seat: the seat key if it still works, otherwise the signed-in account's own seat (any phone or browser)
+async function mySeat(req, b, d, token, ip) {
+  const s = slotOf(d, token);
+  if (s >= 0) return { slot: s };
+  const pl = await asker(req, b, ip);
+  if (!pl) return { slot: -1, anon: true };
+  if (!isAccount(pl.p)) return { slot: -1, badAuth: true };
+  const m = await findSeat(d, pl.id, pl.p);
+  if (m < 0) { if (d.p.every(Boolean)) console.log('seat-miss', d.meta.code, pl.id, d.p.map(x => x && x.pid).join(',')); return { slot: -1, pl }; }
+  return { slot: m, seatTok: seatTok(d.meta.code, m, pl.id), pl };
+}
+// 6-character code to get back into a duel (Dec 10), e.g. K7M2QX. Works like the invite link.
+const JC_AB = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+async function ensureJc(d) {
+  if (d.meta.jc) return d.meta.jc;
+  const k = 'duel:' + d.meta.code;
+  for (let t = 0; t < 5; t++) {
+    let c = ''; for (const x of crypto.randomBytes(6)) c += JC_AB[x % JC_AB.length];
+    const [ok] = await redis([['SET', 'jc:' + c, d.meta.code, 'EX', String(TTL), 'NX']]);
+    if (!ok) continue;
+    const [mine] = await redis([['SET', k + ':jc', c, 'EX', String(TTL), 'NX']]);
+    if (mine) { d.meta.jc = c; return c; }
+    await redis([['DEL', 'jc:' + c]]);
+    const [cur] = await redis([['GET', k + ':jc']]); d.meta.jc = cur; return cur;
+  }
+  return null;
+}
+const unameOf = p => (p && p.uname) || '';
+const jcTries = new Map();
 
 // ---- Find an opponent (matchmaking with strangers) ----
 // Each searching phone asks every 3 s. The first one waits in the match's queue; the next one takes the
@@ -189,8 +249,19 @@ export default async function handler(req, res) {
       if (!okCode(code)) return res.status(400).json({ error: 'Invalid duel link.' });
       const d = await load(code);
       if (!d) return res.status(404).json({ error: 'This duel does not exist or has expired.' });
-      const slot = req.query.token ? slotOf(d, req.query.token) : -1;
+      const ip0 = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
+      const me = await mySeat(req, null, d, req.query.token, ip0), slot = me.slot;
+      if (slot >= 0 && !d.meta.jc) await ensureJc(d).catch(() => {});
       const out = view(d, slot);
+      if (me.seatTok) out.seatTok = me.seatTok;     // the phone saves this key for next time
+      if (me.badAuth) out.signin = true;            // this phone's sign-in no longer works: sign in again
+      // Full duel and the account asking isn't in it: say which accounts are (usernames, or hidden emails)
+      if (slot < 0 && me.pl && d.p.every(Boolean)) {
+        const pids = d.p.map(x => x.pid).filter(Boolean);
+        const [vals] = pids.length ? await redis([['MGET', ...pids.map(x => 'pl:' + x)]]) : [[]];
+        out.seats = vals.map(v => { try { const p = JSON.parse(v); return p.uname ? '@' + p.uname : mask(p.email) || p.name || ''; } catch (e) { return ''; } }).filter(Boolean);
+        out.old = d.p.some(x => !x.pid);
+      }
       // Chat unchanged since the phone's last look: don't send it again (smaller answer every poll)
       const since = Number(req.query.since) || 0, last = d.chat.length ? d.chat[d.chat.length - 1].at : 0;
       if (since && slot >= 0 && last <= since) { delete out.chat; out.chatSame = true; }
@@ -210,17 +281,18 @@ export default async function handler(req, res) {
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
       const meta = buildMeta(b);
-      const token = crypto.randomBytes(18).toString('hex');
+      const token = seatTok(meta.code, 0, pl.id);
       const k = 'duel:' + meta.code;
       await redis([
         ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
-        ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 1', tok: hashTok(token), pid: pl.id, ak: idKeys(pl.p), av: await lookOf(redis, pl.id) }), 'EX', String(TTL)],
+        ['SET', k + ':p0', JSON.stringify({ name: unameOf(pl.p) || filterText(clean(b.name, 14)) || 'Player 1', pid: pl.id, ak: idKeys(pl.p), av: await lookOf(redis, pl.id) }), 'EX', String(TTL)],
         ...remember(pl.id, meta.code),
         // For push notifications: "kick-off in 15 min" and goals of your players (api/push.js)
         ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
       ]);
       await addGame(redis, pl.who, pl.p);
       const d = await load(meta.code);
+      await ensureJc(d).catch(() => {});
       return res.status(200).json({ token, state: view(d, 0) });
     }
 
@@ -272,12 +344,12 @@ export default async function handler(req, res) {
         const [ov] = await redis([['GET', 'pl:' + c.pid]]);
         const op = ov ? JSON.parse(ov) : null;
         const meta = { ...buildMeta({ fx, teams: b.teams, max: 2 }), mm: true };
-        const k = 'duel:' + meta.code, t0 = crypto.randomBytes(18).toString('hex'), t1 = crypto.randomBytes(18).toString('hex');
+        const k = 'duel:' + meta.code, t0 = seatTok(meta.code, 0, c.pid), t1 = seatTok(meta.code, 1, me);
         const avs = await looksOf(redis, [c.pid, me]);
         await redis([
           ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
-          ['SET', k + ':p0', JSON.stringify({ name: filterText(clean(c.e.name, 14)) || 'Player 1', tok: hashTok(t0), pid: c.pid, ak: idKeys(op), av: avs[0] }), 'EX', String(TTL)],
-          ['SET', k + ':p1', JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player 2', tok: hashTok(t1), pid: me, ak: idKeys(pl.p), av: avs[1] }), 'EX', String(TTL)],
+          ['SET', k + ':p0', JSON.stringify({ name: unameOf(op) || filterText(clean(c.e.name, 14)) || 'Player 1', pid: c.pid, ak: idKeys(op), av: avs[0] }), 'EX', String(TTL)],
+          ['SET', k + ':p1', JSON.stringify({ name: unameOf(pl.p) || filterText(clean(b.name, 14)) || 'Player 2', pid: me, ak: idKeys(pl.p), av: avs[1] }), 'EX', String(TTL)],
           ['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: now }), 'EX', String(TTL)],
           ['SET', 'mm:r:' + c.pid, JSON.stringify({ code: meta.code, token: t0, slot: 0 }), 'EX', '600'],
           ...remember(c.pid, meta.code), ...remember(me, meta.code),
@@ -313,6 +385,19 @@ export default async function handler(req, res) {
       return res.status(200).json({ duels: duels.sort((a, b2) => b2.at - a.at) });
     }
 
+    if (b.action === 'jc') {
+      // 6-character duel code typed in the app -> the duel (then the app opens it like an invite link)
+      const now = Date.now(), t = jcTries.get(ip) || { n: 0, at: now };
+      if (now - t.at > 3600e3) { t.n = 0; t.at = now; }
+      t.n++; jcTries.set(ip, t); if (jcTries.size > 5000) jcTries.clear();
+      if (t.n > 40) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+      const jc = String(b.jc || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+      if (jc.length !== 6) return res.status(400).json({ error: 'A duel code has 6 characters.' });
+      const [c] = await redis([['GET', 'jc:' + jc]]);
+      if (!c) return res.status(404).json({ error: 'No duel with this code. Check it and try again.' });
+      return res.status(200).json({ code: c });
+    }
+
     const code = String(b.code || '');
     if (!okCode(code)) return res.status(400).json({ error: 'Invalid duel link.' });
     const k = 'duel:' + code;
@@ -333,11 +418,8 @@ export default async function handler(req, res) {
       if (other && other.pid === pid) return res.status(409).json({ error: 'You are already the other player in this duel. Open it with the account you joined with.' });
       const [got] = await redis([['DEL', rk[s]]]);
       if (!got) return res.status(410).json({ error: 'This link was already used or has expired. Ask your opponent for a new one.' });
-      const old = d.p[s];
-      d.p[s] = { ...old, pid, ak: [...new Set([...(old.ak || []), ...idKeys(pl.p)])].slice(0, 6) };
-      await redis(remember(pid, code));
-      const token = await newSeatKey(k, d, s);
-      return res.status(200).json({ token, back: true, state: view(await load(code), s) });
+      await moveSeat(d, s, pid, pl.p);
+      return res.status(200).json({ token: seatTok(code, s, pid), back: true, state: view(await load(code), s) });
     }
 
     if (b.action === 'join' || b.action === 'rejoin') {
@@ -345,39 +427,25 @@ export default async function handler(req, res) {
       if (s0 >= 0) return res.status(200).json({ token: b.token, state: view(d, s0) });
       const pl = await player(b.pid, b.ptok, ip), pid = pl.id;
       if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
-      // Already a player in this duel with this account: back to your own seat.
-      // Also when the seat was taken with a phone profile that was later merged into this account.
-      let mine = seatOf(d, pid);
-      const pids = d.p.map(p => p && p.pid).filter(Boolean);
-      if (mine < 0 && pids.length) {
-        const [al] = await redis([['MGET', ...pids.map(x => 'alias:' + x)]]);
-        const i = pids.findIndex((x, n) => al[n] === pid);
-        if (i >= 0) { mine = seatOf(d, pids[i]); if (mine >= 0) { d.p[mine] = { ...d.p[mine], pid }; } }
-      }
-      // Same person, other profile id (Dec 5): a seat taken by a profile with the same email or Google account
-      // is this person's seat too (e.g. a second profile made for the same email, or the old one replaced).
+      // Already a player in this duel with this account (any phone, browser or profile id): back to your own seat
+      const mine = await findSeat(d, pid, pl.p);
+      if (mine >= 0) return res.status(200).json({ token: seatTok(code, mine, pid), back: true, state: view(await load(code), mine) });
       const profs = {};
-      if (mine < 0 && pids.length) {
-        const [vals] = await redis([['MGET', ...pids.map(x => 'pl:' + x)]]);
-        pids.forEach((x, n) => { try { profs[x] = vals[n] ? JSON.parse(vals[n]) : null; } catch (e) { profs[x] = null; } });
-        const mk = idKeys(pl.p);
-        mine = d.p.findIndex(p => p && ((p.ak || []).some(x => mk.includes(x)) || idKeys(profs[p.pid]).some(x => mk.includes(x))));
-        if (mine >= 0) d.p[mine] = { ...d.p[mine], pid };
-      }
-      if (mine >= 0) { await redis(remember(pid, code)); const token = await newSeatKey(k, d, mine); return res.status(200).json({ token, back: true, state: view(await load(code), mine) }); }
+      { const pids = d.p.map(p => p && p.pid).filter(Boolean);
+        if (pids.length) { const [vals] = await redis([['MGET', ...pids.map(x => 'pl:' + x)]]); pids.forEach((x, n) => { try { profs[x] = vals[n] ? JSON.parse(vals[n]) : null; } catch (e) { profs[x] = null; } }); } }
       if (b.action === 'rejoin') {
         // Say if a seat has no account behind it (duel made before accounts): it can't be given back
         const old = d.p.some(p => p && (!p.pid || !isAccount(profs[p.pid])));
         // Which accounts are in this duel (hidden emails), so the player sees which one to sign in with
-        const seats = d.p.map(p => p && profs[p.pid] && mask(profs[p.pid].email)).filter(Boolean);
+        const seats = d.p.map(p => p && profs[p.pid] && (profs[p.pid].uname ? '@' + profs[p.pid].uname : mask(profs[p.pid].email))).filter(Boolean);
         return res.status(404).json({ error: 'You are not a player in this duel.', notMine: true, old, seats });
       }
       const free = d.p.findIndex(p => !p);
       if (free < 0) return res.status(409).json({ error: d.max > 2 ? 'This game is full.' : 'Two players are already in this duel.' });
-      const token = crypto.randomBytes(18).toString('hex');
+      const token = seatTok(code, free, pid);
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
-      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: filterText(clean(b.name, 14)) || 'Player ' + (free + 1), tok: hashTok(token), pid, ak: idKeys(pl.p), av: await lookOf(redis, pid) }), 'EX', String(TTL), 'NX']]);
+      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: unameOf(pl.p) || filterText(clean(b.name, 14)) || 'Player ' + (free + 1), pid, ak: idKeys(pl.p), av: await lookOf(redis, pid) }), 'EX', String(TTL), 'NX']]);
       if (!ok[0]) return res.status(409).json({ error: 'Someone just took that place. Try again.' });
       await redis(remember(pid, code));
       await addGame(redis, pl.who, pl.p);
@@ -392,8 +460,8 @@ export default async function handler(req, res) {
       return res.status(200).json({ token, state: view(d2, free) });
     }
 
-    const slot = slotOf(d, b.token);
-    if (slot < 0) return res.status(403).json({ error: 'You are not a player in this duel.' });
+    const seat = await mySeat(req, b, d, b.token, ip), slot = seat.slot;
+    if (slot < 0) return res.status(seat.badAuth ? 401 : 403).json(seat.badAuth ? SIGNIN : { error: 'You are not a player in this duel.' });
     const me = d.p[slot];
 
     if (b.action === 'reseat') {
@@ -605,7 +673,8 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Unknown action.' });
     }
     const d3 = await load(code);
-    return res.status(200).json({ state: view(d3, slot) });
+    const st3 = view(d3, slot); if (seat.seatTok) st3.seatTok = seat.seatTok;
+    return res.status(200).json({ state: st3 });
   } catch (e) {
     return res.status(502).json({ error: 'The duel server had a problem. Try again in a moment.', detail: String((e && e.message) || e).slice(0, 120) });
   }
