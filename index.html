@@ -671,6 +671,7 @@ html.native input,html.native textarea{font-size:16px}
 <script src="/avatar3d.js"></script>
 <script src="/avatar.js"></script>
 <script src="/season.js"></script>
+<script src="/juggle.js"></script>
 <script src="/tutorial.js"></script>
 <script src="/intro.js"></script>
 <script>
@@ -930,6 +931,7 @@ function openMore(){
     <div class="moregrid">
       <button id="morelock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg>Avatar & shop</button>
       <button id="morepass"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 7v12" stroke-dasharray="2 2"/></svg>Season pass</button>
+      <button id="morejug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M12 5.5l2.2 1.6-.8 2.6h-2.8l-.8-2.6zM6 22c1-3 3-5 6-5M14 21l4-4"/></svg>Keep-ups</button>
       <button id="moreref"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11h16v10H4zM2 7h20v4H2zM12 7v14M12 7c-2-4-6-4-6-1.5S10 7 12 7c2 0 6 1 6-1.5S14 3 12 7"/></svg>Invite friends</button>
       ${it('friends','<circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.5"/><path d="M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5M15 14.5c2.5 0 4.5 1.5 5.5 4.5"/>','Friends')}
       ${it('ranking','<path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5v8M2 21h20"/>','Ranking')}
@@ -946,6 +948,7 @@ function openMore(){
   const si=document.getElementById('moresign');if(si)si.onclick=()=>{closeMore();needAccount(()=>render())};
   document.getElementById('morelock').onclick=()=>{closeMore();if(window.FLDAvatar)FLDAvatar.open()};
   document.getElementById('morepass').onclick=()=>{closeMore();if(window.FLDSeason)FLDSeason.openPass()};
+  document.getElementById('morejug').onclick=()=>{closeMore();if(window.FLDJuggle)FLDJuggle.open()};
   document.getElementById('moreref').onclick=()=>{closeMore();if(window.FLDSeason)FLDSeason.openRef()};
 }
 document.getElementById('menubtn').onclick=openMore;
@@ -1006,7 +1009,7 @@ function viewHome(){
   }
   app.innerHTML=`<section class="screen">
     <div class="homehd2"><div class="hdlogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="hbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="hba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="hbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="hbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#hbbg)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#hbc)"><rect width="256" height="512" fill="url(#hba)"/><rect x="256" width="256" height="512" fill="url(#hbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><h1>Live <span>Duel</span></h1>
-      ${signedIn()?'<button class="sppill" id="sppill" aria-label="Season pass" hidden></button>':''}<label class="calbtn" aria-label="Pick a day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="pickday" value="${day}"></label><button class="menubtn" id="homemenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+      ${signedIn()?'<button class="sppill" id="sppill" aria-label="Season pass" hidden></button>':''}${window.FLDJuggle?FLDJuggle.button():''}<label class="calbtn" aria-label="Pick a day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="pickday" value="${day}"></label><button class="menubtn" id="homemenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div class="daytabs" id="daytabs" role="group" aria-label="Day">${days.some(d=>d.iso===day)?'':`<button data-day="${day}" aria-pressed="true">${new Date(day+'T12:00:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})}</button>`}${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}">${d.label}</button>`).join('')}</div>
     ${active?`<button class="resume" id="resume"><span><span class="eyebrow">Duel in progress</span><b>${esc(active.title)}</b><span class="small muted">${esc(active.names[0])} vs ${esc(active.names[1])}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     ${online?`<button class="resume" id="oresume"><span><span class="eyebrow">Online duel</span><b>${esc(online.title||'Your duel')}</b><span class="small muted">Tap to open</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
@@ -1024,7 +1027,7 @@ function viewHome(){
   if(cur){dt.style.scrollBehavior='auto';dt.scrollLeft=cur.offsetLeft-(dt.clientWidth-cur.offsetWidth)/2;dt.style.scrollBehavior=''}
   const setDay=d=>{buzz(8);S.day=d===today?null:d;viewHome()};
   const orr=document.getElementById('oresume');if(orr)orr.onclick=()=>openOnline(online.code);
-  document.getElementById('homemenu').onclick=openMore;bindInbox();if(window.FLDSeason)FLDSeason.paint();
+  document.getElementById('homemenu').onclick=openMore;if(window.FLDJuggle)FLDJuggle.bind();bindInbox();if(window.FLDSeason)FLDSeason.paint();
   app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>setDay(b.dataset.day));
   const tf=document.getElementById('todayfab');if(tf)tf.onclick=()=>setDay(today);
   const pd=document.getElementById('pickday');if(pd)pd.onchange=()=>{if(pd.value)setDay(pd.value)};

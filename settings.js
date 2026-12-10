@@ -12,6 +12,19 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Keep-ups|Jongles|Toques
+Tap the ball|Touche le ballon|Toca el balón
+Level|Niveau|Nivel
+Wind|Vent|Viento
+Best score|Record|Récord
+Next step|Prochain palier|Siguiente nivel
+New record!|Nouveau record !|¡Nuevo récord!
+Sign in to win coins|Connecte-toi pour gagner des pièces|Inicia sesión para ganar monedas
+Coins left today|Pièces restantes aujourd'hui|Monedas restantes hoy
+Daily coin limit reached. Come back tomorrow.|Limite de pièces du jour atteinte. Reviens demain.|Límite diario de monedas alcanzado. Vuelve mañana.
+This run could not be checked.|Cette partie n'a pas pu être vérifiée.|No se pudo comprobar esta partida.
+No records yet.|Pas encore de records.|Aún no hay récords.
+Add friends to compare your records.|Ajoute des amis pour comparer vos records.|Añade amigos para comparar vuestros récords.
 Duel code|Code du duel|Código del duelo
 Lost the duel? Type this code in My duels on any phone, signed in with your account.|Perdu le duel ? Tape ce code dans Mes duels sur n'importe quel téléphone, connecté avec ton compte.|¿Perdiste el duelo? Escribe este código en Mis duelos en cualquier teléfono, con tu cuenta.
 Duel code (6 characters)|Code du duel (6 caractères)|Código del duelo (6 caracteres)
@@ -1401,6 +1414,7 @@ Notifications are off in your iPhone settings. Turn them on in Settings > Live D
     lose(t) { tone(sfxBus, hz(67), t, 0.35, { vol: 0.14 }); tone(sfxBus, hz(63), t + 0.3, 0.35, { vol: 0.14 }); tone(sfxBus, hz(60), t + 0.6, 0.9, { vol: 0.13, f2: hz(58) }); duck(2); },
     draw(t) { tone(sfxBus, hz(67), t, 0.3, { vol: 0.14 }); tone(sfxBus, hz(67), t + 0.28, 0.5, { vol: 0.14 }); duck(1.5); },
     msg(t) { tone(sfxBus, 880, t, 0.09, { type: 'sine', vol: 0.12 }); tone(sfxBus, 1320, t + 0.06, 0.12, { type: 'sine', vol: 0.1 }); },
+    kick(t) { tone(sfxBus, 150, t, 0.12, { type: 'sine', vol: 0.22, a: 0.002, f2: 60 }); noise(sfxBus, t, 0.05, { vol: 0.06, freq: 2500, q: 0.8 }); },
     bad(t) { tone(sfxBus, 300, t, 0.35, { type: 'sawtooth', vol: 0.08, f2: 120, q: 1200 }); }
   };
   function sfx(name) {
