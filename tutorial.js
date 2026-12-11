@@ -1,5 +1,5 @@
 // Guided first duel (Dec 5). On the very first launch the app goes straight into a short practice duel
-// against the computer (Bayern vs PSG). Nothing to read: a glowing ring and a bouncing finger show what to tap,
+// against the computer (the practice match). Nothing to read: a glowing ring and a bouncing finger show what to tap,
 // with 2–3 words at most. Pick 2 players → lock in → kick off → play a power-up → the match runs fast to full time
 // → "Play for real". Then the normal account + name step, then the match list.
 // The computer plays no power-ups and there's no half-time shootout here, so it stays short (about a minute).

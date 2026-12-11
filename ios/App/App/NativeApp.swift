@@ -63,7 +63,9 @@ public class NativeAuthPlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationContr
             return
         }
         let name = [cred.fullName?.givenName, cred.fullName?.familyName].compactMap { $0 }.joined(separator: " ")
-        call.resolve(["identityToken": token, "user": cred.user, "email": cred.email ?? "", "name": name])
+        // The one-time authorization code lets the server get a refresh token, so it can revoke it when the account is deleted
+        let code = cred.authorizationCode.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        call.resolve(["identityToken": token, "authorizationCode": code, "user": cred.user, "email": cred.email ?? "", "name": name])
     }
 
     public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {

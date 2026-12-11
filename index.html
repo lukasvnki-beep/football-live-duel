@@ -732,7 +732,8 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v)
 
 // ================= Simulated (practice) data =================
 const SIM_TEAMS={nor:['Northport FC','NOR','#5fb6ff'],val:['Valecrest United','VAL','#ff8a5c'],riv:['Riverside Athletic','RIV','#c39bff'],kin:['Kingsmoor City','KIN','#ffd77c'],har:['Harbor Town','HAR','#4fe0d2'],ash:['Ashford Rovers','ASH','#ff6f91'],eas:['Eastfield','EAS','#a8e05f'],wes:['Westbrook Albion','WES','#f2f2f2']};
-// Lukas (Nov 27): one practice match only, Bayern Munich vs Paris Saint-Germain with real player names.
+// One practice match only (Lukas, Nov 27). Dec 11: invented clubs and players (App Review 5.2.1: no real clubs in a simulated match).
+// Keys stay bay/psg so practice games saved before still open.
 // No logos: coloured shields with initials. The old fictional teams stay registered so saved practice games still open.
 const SIM_FIXTURES=[{id:'f5',kind:'sim',home:'bay',away:'psg',comp:'Practice match',when:'Practice'}];
 const FIRST=['Leo','Mateo','Jonas','Rafa','Kai','Theo','Nico','Luca','Elias','Sami','Dario','Owen','Felix','Iker','Malik','Tomas','Ezra','Bruno','Ilan','Remy','Aaron','Yusuf','Milo','Viktor','Hugo','Joel','Emil','Ruben','Caio','Arlo'];
@@ -746,10 +747,10 @@ Object.entries(SIM_TEAMS).forEach(([tid,[name,short,color]])=>{
 });
 // [name, position, shirt number, form 1-3]
 const REAL_SIM={
-  bay:['Bayern Munich','FCB','#e2344b',[['Manuel Neuer','GK',1,2],['Joshua Kimmich','DEF',6,3],['Dayot Upamecano','DEF',2,2],['Jonathan Tah','DEF',4,2],['Alphonso Davies','DEF',19,2],
-    ['Aleksandar Pavlović','MID',45,2],['Leon Goretzka','MID',8,2],['Jamal Musiala','MID',42,3],['Michael Olise','FWD',17,3],['Harry Kane','FWD',9,3],['Luis Díaz','FWD',14,2]]],
-  psg:['Paris Saint-Germain','PSG','#4f7fd6',[['Lucas Chevalier','GK',30,2],['Achraf Hakimi','DEF',2,3],['Marquinhos','DEF',5,2],['Willian Pacho','DEF',51,2],['Nuno Mendes','DEF',25,3],
-    ['Vitinha','MID',17,3],['João Neves','MID',87,3],['Warren Zaïre-Emery','MID',33,2],['Ousmane Dembélé','FWD',10,3],['Khvicha Kvaratskhelia','FWD',7,3],['Désiré Doué','FWD',14,2]]]};
+  bay:['Redhill Royals','RED','#e2344b',[['Tobias Ward','GK',1,2],['Malo Fontaine','DEF',6,3],['Idris Kanté','DEF',2,2],['Jonah Pryce','DEF',4,2],['Elio Marchetti','DEF',19,2],
+    ['Sven Aaltonen','MID',45,2],['Rui Calado','MID',8,2],['Nils Baptiste','MID',42,3],['Kofi Asante','FWD',17,3],['Liam Whitcombe','FWD',9,3],['Mateus Lobo','FWD',14,2]]],
+  psg:['Bluewater FC','BLU','#4f7fd6',[['Anton Weiss','GK',30,2],['Yassine Amrani','DEF',2,3],['Caio Andrade','DEF',5,2],['Pavel Hruby','DEF',51,2],['Tiago Ramos','DEF',25,3],
+    ['Lucien Mercier','MID',17,3],['Dani Ortega','MID',87,3],['Noé Lambert','MID',33,2],['Sami Diallo','FWD',10,3],['Giorgi Beridze','FWD',7,3],['Enzo Ferraro','FWD',14,2]]]};
 Object.entries(REAL_SIM).forEach(([tid,[name,short,color,pl]])=>{TEAMS[tid]={name,short,color};
   SQUAD[tid]=pl.map(([n,pos,num,form],i)=>{const id=tid+i;PL[id]={id,team:tid,name:n,pos,num,form};return id})});
 
@@ -1021,7 +1022,6 @@ function viewHome(){
     </div>
     ${ALL_MATCHES?'':'<p class="small muted" style="margin:0;text-align:center">Games of the top 6 teams in England, Spain, Italy, Germany and France, plus their national cups. A duel opens 45 min before kickoff.</p>'}
     ${S.preview?'<div class="prevbanner">🧪 Preview version: these are fake matches, so no API requests are used.</div>':''}
-    ${S.left!=null?`<p class="small muted" style="margin:0;text-align:center">${S.left} data requests left today on your API plan</p>`:''}
   </section>${day!==today?'<button class="todayfab" id="todayfab">Today</button>':''}`;
   const dt=document.getElementById('daytabs'),cur=dt&&dt.querySelector('[aria-pressed="true"]');
   if(cur){dt.style.scrollBehavior='auto';dt.scrollLeft=cur.offsetLeft-(dt.clientWidth-cur.offsetWidth)/2;dt.style.scrollBehavior=''}
@@ -2796,7 +2796,7 @@ function updateLive(before){
     const fr=()=>{const el=document.getElementById('fresh');if(!el||S.eng!==E){clearInterval(freshT);return}
       const ago=E.lastFetch?Math.round((Date.now()-E.lastFetch)/1000):null;const nx=E.nextAt?Math.max(0,Math.round((E.nextAt-Date.now())/1000)):null;
       const lt=document.getElementById('lagtxt');if(lt){const lg=lagOf(S.fixture);lt.textContent=lg?fmtLag(lg):''}
-      el.textContent=(ago==null?'Not updated yet':`Updated ${ago<60?ago+'s':Math.round(ago/60)+' min'} ago`)+(nx!=null&&!E.done?` · next in ${nx<60?nx+'s':Math.round(nx/60)+' min'}`:'')+(S.left!=null?` · ${S.left} requests left`:'')};
+      el.textContent=(ago==null?'Not updated yet':`Updated ${ago<60?ago+'s':Math.round(ago/60)+' min'} ago`)+(nx!=null&&!E.done?` · next in ${nx<60?nx+'s':Math.round(nx/60)+' min'}`:'')};
     clearInterval(freshT);fr();freshT=setInterval(fr,1000);
   }
 }
