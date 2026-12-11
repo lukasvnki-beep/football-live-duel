@@ -5,6 +5,7 @@
 //   acct:em:<h>    profile id for an email (h = sha256 of the lowercase email)
 //   acct:g:<sub>   profile id for a Google account
 //   acct:ap:<sub>  profile id for a Sign in with Apple account (iPhone app, needs APPLE_SIGNIN=1 in Vercel)
+//   aprt:<id>      Apple refresh token of that account, kept only to revoke it when the account is deleted (Apple 5.1.1(v))
 //   code:<h>       pending sign-in code (hashed), expires after 10 minutes
 //   rl:em:<h>      codes sent to that email in the last hour
 //
@@ -26,6 +27,14 @@ const GOOGLE_IOS = (process.env.GOOGLE_IOS_CLIENT_ID || '').trim();
 const APPLE_ON = process.env.APPLE_SIGNIN === '1';
 const APPLE_AUD = (process.env.APNS_BUNDLE_ID || 'app.footballliveduel').trim();
 const PREVIEW = process.env.VERCEL_ENV !== 'production';
+// Apple key (.p8) used to sign the client secret for Apple's token/revoke calls. One key can do APNs and Sign in with Apple:
+// tick both in developer.apple.com > Keys. Falls back to the APNs key if no separate Sign in with Apple key is set.
+const SIWA_KEY = (process.env.APPLE_SIGNIN_KEY || process.env.APNS_KEY || '').replace(/\\n/g, '\n').trim();
+const SIWA_KID = (process.env.APPLE_SIGNIN_KEY_ID || process.env.APNS_KEY_ID || '').trim();
+const SIWA_TEAM = (process.env.APPLE_TEAM_ID || process.env.APNS_TEAM_ID || '').trim();
+// App Review demo accounts: REVIEW_ACCOUNTS="review1@x.com:123456,review2@x.com:654321" in Vercel. No email is sent to
+// them: the fixed code signs in, and the account is premium (no daily limit) so a reviewer never gets blocked.
+const REVIEW = new Map(String(process.env.REVIEW_ACCOUNTS || '').split(',').map(x => x.trim().split(':')).filter(x => x.length === 2 && /^\d{6}$/.test(x[1].trim())).map(([e, c]) => [e.trim().toLowerCase(), c.trim()]));
 const MAIL_ON = !!(GMAIL_USER && GMAIL_PASS);
 
 async function redis(cmds) {
@@ -109,6 +118,32 @@ async function appleUser(idToken) {
   return { sub: String(body.sub), email: verified && body.email ? normEmail(body.email) : '' };
 }
 
+// Client secret for Apple's REST API: a short JWT signed (ES256) with the Apple key
+function appleSecret() {
+  if (!SIWA_KEY || !SIWA_KID || !SIWA_TEAM) return null;
+  const now = Math.floor(Date.now() / 1000), enc = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const data = enc({ alg: 'ES256', kid: SIWA_KID }) + '.' + enc({ iss: SIWA_TEAM, iat: now, exp: now + 600, aud: 'https://appleid.apple.com', sub: APPLE_AUD });
+  const sig = crypto.sign('sha256', Buffer.from(data), { key: SIWA_KEY, dsaEncoding: 'ieee-p1363' });
+  return data + '.' + sig.toString('base64url');
+}
+// After a Sign in with Apple: swap the one-time authorization code for a refresh token, so it can be revoked later
+async function appleRefresh(code) {
+  const secret = code && appleSecret();
+  if (!secret) return null;
+  const r = await fetch('https://appleid.apple.com/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: APPLE_AUD, client_secret: secret, code: String(code).slice(0, 1024), grant_type: 'authorization_code' }) });
+  if (!r.ok) return null;
+  return (await r.json()).refresh_token || null;
+}
+// Account deleted: tell Apple to revoke this app's access to the Apple ID (required by App Review 5.1.1(v))
+async function appleRevoke(token) {
+  const secret = token && appleSecret();
+  if (!secret) return false;
+  const r = await fetch('https://appleid.apple.com/auth/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: APPLE_AUD, client_secret: secret, token, token_type_hint: 'refresh_token' }) });
+  return r.ok;
+}
+
 // Fold a guest profile from this phone into an existing account, then delete the guest profile
 async function mergeInto(aid, a, gid, g) {
   for (const k of ['w', 'd', 'l', 'pts', 'games']) a[k] = (a[k] || 0) + (g[k] || 0);
@@ -124,7 +159,7 @@ async function mergeInto(aid, a, gid, g) {
 }
 
 // Finish a sign-in: find the account for this email/Google id, or turn this phone's profile into one
-async function signIn({ email, gsub, asub, name }, b) {
+async function signIn({ email, gsub, asub, name, premium }, b) {
   const keys = [asub && 'acct:ap:' + asub, gsub && 'acct:g:' + gsub, email && 'acct:em:' + sha(email)].filter(Boolean);
   const found = (await redis([['MGET', ...keys]]))[0].find(Boolean);
   const gid = okId(b.id) ? String(b.id) : null, guest = gid ? await auth(gid, b.token) : null;
@@ -141,6 +176,7 @@ async function signIn({ email, gsub, asub, name }, b) {
   if (email && !p.email) p.email = email;
   if (gsub) p.google = gsub;
   if (asub) p.apple = asub;
+  if (premium) p.premium = true; // App Review demo account
   if (!p.data) p.data = { name: '', history: [] };
   p.data.history = mergeHistory(p.data.history, local.history);
   if (!p.data.name) p.data.name = local.name || p.name;
@@ -169,6 +205,7 @@ export default async function handler(req, res) {
     if (b.action === 'sendcode') {
       const email = normEmail(b.email);
       if (!okEmail(email)) return res.status(400).json({ error: 'That email address does not look right.' });
+      if (REVIEW.has(email)) return res.status(200).json({ ok: true }); // demo account: its code is fixed, no email
       if (!MAIL_ON && !PREVIEW) return res.status(503).json({ error: 'Email sign-in is not set up yet.' });
       if (limited('ip:' + ip, 15)) return res.status(429).json({ error: 'Too many codes asked. Try again in an hour.' });
       const h = sha(email);
@@ -192,6 +229,11 @@ export default async function handler(req, res) {
     if (b.action === 'verify') {
       const email = normEmail(b.email), h = sha(email), code = String(b.code || '').replace(/\D/g, '');
       if (!okEmail(email) || code.length !== 6) return res.status(400).json({ error: 'Enter the 6-digit code from the email.' });
+      if (REVIEW.has(email)) {
+        if (limited('rv:' + ip, 20)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+        if (!crypto.timingSafeEqual(Buffer.from(code), Buffer.from(REVIEW.get(email)))) return res.status(400).json({ error: 'Wrong code. Check the email and try again.' });
+        return res.status(200).json(await signIn({ email, premium: true }, b));
+      }
       const [v] = await redis([['GET', 'code:' + h]]);
       if (!v) return res.status(400).json({ error: 'This code has expired. Ask for a new one.' });
       const c = JSON.parse(v);
@@ -222,7 +264,10 @@ export default async function handler(req, res) {
       if (limited('a:' + ip, 30)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
       const a = await appleUser(b.identityToken).catch(() => null);
       if (!a) return res.status(400).json({ error: 'Apple sign-in did not work. Try again.' });
-      return res.status(200).json(await signIn({ email: a.email, asub: a.sub, name: b.name }, b));
+      const out = await signIn({ email: a.email, asub: a.sub, name: b.name }, b);
+      const rt = await appleRefresh(b.authorizationCode).catch(() => null);
+      if (rt) await redis([['SET', 'aprt:' + out.id, rt]]);
+      return res.status(200).json(out);
     }
 
     const me = await auth(b.id, b.token);
@@ -259,7 +304,11 @@ export default async function handler(req, res) {
       if (me.uname) cmds.push(['DEL', 'un:' + String(me.uname).toLowerCase()]);
       if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
       if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
-      if (me.apple) cmds.push(['DEL', 'acct:ap:' + me.apple]);
+      if (me.apple) {
+        cmds.push(['DEL', 'acct:ap:' + me.apple, 'aprt:' + id]);
+        const [rt] = await redis([['GET', 'aprt:' + id]]);
+        if (rt) await appleRevoke(rt).catch(e => console.error('apple revoke failed', e && e.message));
+      }
       cmds.push(['DEL', 'pt:' + id, 'pp:' + id], ['SREM', 'pall', id]);
       cmds.push(['DEL', ...seasonKeysToDelete(id)]);
       await redis(cmds);

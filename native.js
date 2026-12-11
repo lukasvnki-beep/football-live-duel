@@ -105,7 +105,7 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
     }).catch(function (e) { if (cancelled(e)) return null; throw e; });
   }
   function apple() {
-    return Auth.apple().then(function (r) { return { action: 'apple', identityToken: r.identityToken, name: r.name || '' }; })
+    return Auth.apple().then(function (r) { return { action: 'apple', identityToken: r.identityToken, authorizationCode: r.authorizationCode || '', name: r.name || '' }; })
       .catch(function (e) { if (cancelled(e) || /1001/.test(String(e.message))) return null; throw new Error('Apple sign-in did not work. Try again.'); });
   }
 

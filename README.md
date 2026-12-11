@@ -38,13 +38,17 @@ Google's web button can't work inside an app, so the app opens Google's page in 
 
 ### When the paid Apple Developer account is active (99 €/year)
 1. Xcode > App target > Signing & Capabilities: pick the paid team, then **+ Capability** > **Push Notifications**, and **+ Capability** > **Sign in with Apple**.
-2. developer.apple.com > Certificates, IDs & Profiles > **Keys** > + > tick **Apple Push Notifications service (APNs)** > Continue > Register > Download the `.p8` file (only once!). Note the **Key ID** and your **Team ID** (top right).
+2. developer.apple.com > Certificates, IDs & Profiles > **Keys** > + > tick **Apple Push Notifications service (APNs)** and **Sign in with Apple** (Configure > pick the app ID) > Continue > Register > Download the `.p8` file (only once!). Note the **Key ID** and your **Team ID** (top right).
 3. Vercel > Settings > Environment Variables (Production):
    - `APNS_KEY` = the whole text of the .p8 file (open it with TextEdit, copy everything)
    - `APNS_KEY_ID` = the Key ID, `APNS_TEAM_ID` = the Team ID
    - `APPLE_SIGNIN` = `1` (shows the "Continue with Apple" button)
    - `PUSH_CRON_KEY` = a long random password you make up
-   Then redeploy.
+   - `REVIEW_ACCOUNTS` = the two App Review demo accounts and their fixed 6-digit codes, like
+     `review1@example.com:123456,review2@example.com:654321` (no email is sent to them, they are premium). Give them to Apple
+     only in App Store Connect > App Review Information.
+   Then redeploy. The same key also lets the server revoke Sign in with Apple when someone deletes their account
+   (Apple rule 5.1.1(v)). A separate Sign in with Apple key can be set instead as `APPLE_SIGNIN_KEY` + `APPLE_SIGNIN_KEY_ID`.
 4. Free timer for live notifications: on cron-job.org (free account) create a job that opens
    `https://football-live-duel.vercel.app/api/push?job=tick&key=<PUSH_CRON_KEY>` **every minute**.
 
