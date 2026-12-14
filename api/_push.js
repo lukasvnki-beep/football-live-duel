@@ -57,13 +57,13 @@ function authToken() {
 
 // Phones run from Xcode use Apple's test server (sandbox), App Store / TestFlight phones the real one.
 // We try the real one first and the test one when Apple says the token is not for it.
-function sendTo(host, dev, payload) {
+function sendTo(host, dev, payload, hdr) {
   return new Promise(resolve => {
     let client;
     try { client = http2.connect('https://' + host); } catch (e) { return resolve({ status: 0 }); }
     client.on('error', () => resolve({ status: 0 }));
     const req = client.request({ ':method': 'POST', ':path': '/3/device/' + dev, authorization: 'bearer ' + authToken(),
-      'apns-topic': TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' });
+      'apns-topic': TOPIC, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json', ...(hdr || {}) });
     let status = 0, body = '';
     req.setTimeout(8000, () => { req.close(); });
     req.on('response', h => { status = h[':status']; });
@@ -73,14 +73,15 @@ function sendTo(host, dev, payload) {
     req.end(JSON.stringify(payload));
   });
 }
-async function sendOne(dev, payload) {
-  let r = await sendTo('api.push.apple.com', dev, payload);
-  if (r.status === 400 && r.reason === 'BadDeviceToken') r = await sendTo('api.sandbox.push.apple.com', dev, payload);
+async function sendOne(dev, payload, hdr) {
+  let r = await sendTo('api.push.apple.com', dev, payload, hdr);
+  if (r.status === 400 && r.reason === 'BadDeviceToken') r = await sendTo('api.sandbox.push.apple.com', dev, payload, hdr);
   return r;
 }
 
 // Send one kind of message to some profiles. vars can be a function (lang) => vars, for texts that differ per profile.
 // data.h is the page to open when the notification is tapped (e.g. '#duel-abc12345').
+// opts.badge = the number to show on the app icon (friend requests + duel challenges waiting), opts.daily = daily message
 export async function notify(redis, pids, kind, vars, data = {}, opts = {}) {
   if (!pushOn()) return 0;
   pids = [...new Set((pids || []).filter(Boolean))];
@@ -97,12 +98,59 @@ export async function notify(redis, pids, kind, vars, data = {}, opts = {}) {
       if (!/^[0-9a-f]{32,200}$/i.test(dev || '')) continue;
       const v = typeof vars === 'function' ? vars(pid, lang) : vars;
       const t = text(kind, lang, v);
-      jobs.push(sendOne(dev, { aps: { alert: t, sound: 'default', 'thread-id': data.h || kind }, ...data }).then(r => {
+      const aps = { alert: t, sound: 'default', 'thread-id': data.h || kind };
+      if (Number.isInteger(opts.badge) && opts.badge >= 0) aps.badge = opts.badge;
+      jobs.push(sendOne(dev, { aps, ...data }).then(r => {
         if (r.status === 200) sent++;
         else if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) return redis([['SREM', 'pt:' + pid, m]]).catch(() => {});
       }));
     }
   });
   await Promise.all(jobs);
+  return sent;
+}
+
+// ---------- Live Activity of an online duel (Dec 14) ----------
+// Each phone that shows a duel's Live Activity gives its push address (api/push.js 'latoken'):
+//   la:<code>       hash  seat (0/1) -> "<lang>|<activity push token>"
+//   la:<code>:st    the last scores a phone reported {tot:[a,b], min, score, live, at, sent}
+// The scores are worked out on the phones (power-ups, trades...), so the server only passes on the last ones a phone reported.
+const NOTE = {
+  lead: { en: 'You lead · +{n}', fr: 'Tu mènes · +{n}', es: 'Vas ganando · +{n}' },
+  behind: { en: 'Behind · −{n}', fr: 'Derrière · −{n}', es: 'Vas perdiendo · −{n}' },
+  level: { en: 'All square', fr: 'À égalité', es: 'Empatados' },
+  won: { en: 'You won!', fr: 'Tu as gagné !', es: '¡Has ganado!' },
+  lost: { en: 'You lost', fr: 'Tu as perdu', es: 'Has perdido' },
+  draw: { en: 'Draw', fr: 'Match nul', es: 'Empate' },
+};
+const note = (k, lang, n) => ((NOTE[k] || {})[lang] || NOTE[k].en).replace('{n}', String(n));
+// st = {tot:[a,b], min, score, live}; end = true at full time. skip = a seat not to send to (its app is open).
+export async function laPush(redis, code, st, { end = false, skip = -1 } = {}) {
+  if (!pushOn() || !st || !Array.isArray(st.tot)) return 0;
+  const [h] = await redis([['HGETALL', 'la:' + code]]);
+  // Upstash returns the hash as a flat list [field, value, field, value...]
+  const list = Array.isArray(h) ? h : Object.entries(h || {}).flat();
+  let sent = 0;
+  const now = Math.floor(Date.now() / 1000);
+  const jobs = [];
+  for (let i = 0; i + 1 < list.length; i += 2) {
+    const seat = Number(list[i]);
+    if (!(seat === 0 || seat === 1) || seat === skip) continue;
+    const [lang, tok] = String(list[i + 1]).split('|');
+    if (!/^[0-9a-f]{32,400}$/i.test(tok || '')) continue;
+    const me = Math.round(Number(st.tot[seat]) || 0), opp = Math.round(Number(st.tot[1 - seat]) || 0), d = me - opp;
+    const fin = end ? (d > 0 ? 1 : d < 0 ? 2 : 3) : 0;
+    const cs = { me, opp, min: end ? 'FT' : String(st.min || '').slice(0, 10), score: String(st.score || '').slice(0, 12),
+      note: fin ? note(['', 'won', 'lost', 'draw'][fin], lang) : d > 0 ? note('lead', lang, d) : d < 0 ? note('behind', lang, -d) : note('level', lang),
+      live: !end && !!st.live, end: fin };
+    const aps = { timestamp: now, event: end ? 'end' : 'update', 'content-state': cs };
+    if (end) aps['dismissal-date'] = now + 3600;
+    jobs.push(sendOne(tok, { aps }, { 'apns-push-type': 'liveactivity', 'apns-topic': TOPIC + '.push-type.liveactivity', 'apns-priority': st.urgent || end ? '10' : '5' }).then(r => {
+      if (r.status === 200) sent++;
+      else if (r.status === 410 || (r.status === 400 && /BadDeviceToken|DeviceTokenNotForTopic/.test(r.reason))) return redis([['HDEL', 'la:' + code, String(seat)]]).catch(() => {});
+    }));
+  }
+  await Promise.all(jobs);
+  if (end) await redis([['DEL', 'la:' + code]]).catch(() => {});
   return sent;
 }

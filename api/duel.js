@@ -23,7 +23,7 @@ import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
-import { notify } from './_push.js';
+import { notify, laPush } from './_push.js';
 import { afterDuel } from './_compete.js';
 import { addXp, XP, payRef } from './_season.js';
 import { addCoins, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
@@ -553,6 +553,12 @@ export default async function handler(req, res) {
       // Full-time notification to both players (the one whose app is closed finds out this way)
       if (first) await Promise.all([0, 1].map(s => notify(redis, [pids[s]], tot[s] > tot[1 - s] ? 'won' : tot[s] < tot[1 - s] ? 'lost' : 'draw',
         { a: tot[s], b: tot[1 - s], c: d.p[1 - s].name || '' }, { h: '#duel-' + code }))).catch(() => {});
+      // Full time on the iPhone Live Activities of the other phone (this one ends its own)
+      if (first) {
+        const [sv] = await redis([['GET', 'la:' + code + ':st']]).catch(() => [null]);
+        let st = {}; try { st = sv ? JSON.parse(sv) : {}; } catch (e) {}
+        await laPush(redis, code, { ...st, tot }, { end: true, skip: slot }).catch(() => {});
+      }
       if (first && pids[0] && pids[1] && pids[0] !== pids[1]) {
         const [a, c] = await redis([['MGET', 'pl:' + pids[0], 'pl:' + pids[1]]]).then(([v]) => v);
         const profs = [a, c].map(x => x && JSON.parse(x));
@@ -594,6 +600,27 @@ export default async function handler(req, res) {
       if (!ok) return res.status(409).json({ error: 'Already doubled.', done: true });
       const coins = await addCoins(redis, me.pid, n, 'ad:' + code);
       return res.status(200).json({ ok: true, n, coins });
+    } else if (b.action === 'la') {
+      // iPhone Live Activity (Dec 14): a phone with the duel open reports its live duel scores (at most every 20 s).
+      // We pass them on by push to the Live Activities of the other phone, and of this one once its app is closed.
+      // want:false = nobody else has a Live Activity push address for this duel, so the phone can report less often.
+      if (d.max > 2 || !d.p.every(p => p && p.ready)) return res.status(200).json({ ok: true, want: false });
+      const tot = (Array.isArray(b.tot) ? b.tot : []).slice(0, 2).map(v => Math.max(-9999, Math.min(9999, Math.round(Number(v) || 0))));
+      if (tot.length !== 2) return res.status(400).json({ error: 'Invalid scores.' });
+      const [seats, sv, fin] = await redis([['HKEYS', 'la:' + code], ['GET', 'la:' + code + ':st'], ['GET', k + ':final']]);
+      const others = (seats || []).filter(x => Number(x) !== slot);
+      if (fin) return res.status(200).json({ ok: true, want: false });
+      let old = null; try { old = sv ? JSON.parse(sv) : null; } catch (e) {}
+      const now = Date.now();
+      const st = { tot, min: clean(b.min, 10), score: clean(b.score, 12), live: !!b.live, at: now, sent: (old && old.sent) || 0 };
+      const pts = !old || !Array.isArray(old.tot) || old.tot[0] !== tot[0] || old.tot[1] !== tot[1] || old.score !== st.score;
+      // Points or goals changed: at most every 30 s. Only the minute: at most every 60 s.
+      if (others.length && now - st.sent > (pts ? 30e3 : 60e3)) {
+        st.sent = now;
+        await laPush(redis, code, { ...st, urgent: pts }, { skip: slot }).catch(() => {});
+      }
+      await redis([['SET', 'la:' + code + ':st', JSON.stringify(st), 'EX', String(6 * 3600)]]);
+      return res.status(200).json({ ok: true, want: others.length > 0 });
     } else if (b.action === 'lead') {
       // A phone saw the leader change in a 2-player duel: tell the new leader (push), at most every 8 minutes per duel.
       // Small leads (under 5 pts) don't count, so passes early in the match don't send a flood.
