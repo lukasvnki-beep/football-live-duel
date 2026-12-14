@@ -1,0 +1,26 @@
+# Duel simulator (local only, costs nothing)
+
+Plays thousands of online duels between bots on this computer to find bugs. Nothing here touches the live site,
+Vercel, Upstash or API-Football: it starts its own Redis, runs the real `api/*.js` code and the real `index.html`.
+
+Matches are **real finished matches** (World Cup 2022, Euro 2024, Bundesliga 2023/24) from
+[StatsBomb open data](https://github.com/statsbomb/open-data) (free, non-commercial, credit StatsBomb). They are
+replayed minute by minute like API-Football sends them: running totals that arrive late and in chunks, events a
+minute or two late, subs sometimes listed the other way round, 45+x / 90+x, extra time, full time back at 90′.
+
+Needs: Node 20+, `redis-server`, and Playwright with Chromium for the browser run.
+
+```
+node tools/sim/fetch-real.mjs            # once: downloads the 149 matches into tools/sim/data (not committed)
+node tools/sim/sim-server.mjs 2000 40    # 2000 duels against the server code (about 4 min)
+node tools/sim/sim-browser.mjs 12 4      # 12 duels with the real app on 2 headless phones each (about 1 min per match minute… ~2-3 min per duel)
+```
+
+Each run ends with `BUGS FOUND:` and the rules that broke, with examples.
+
+What the bots do: create / accept / double-tap Accept while a stranger opens the link, coin flip and draft (out of
+turn, already taken, double taps), start, power-ups (double taps, a 3rd one at the same time, final 10′), trades
+(3 max, one at a time, both phones sending the start stats), half-time penalties (both play, one never plays,
+late kick), chat, refreshes and a second phone on the same account (no duel key), the same email on two profiles,
+full time sent by both phones with different scores, Elo / wins / coins paid once, "My duels", and "Find an
+opponent" with 3-10 players searching the same match at once.

@@ -1,0 +1,263 @@
+// Fast simulator: thousands of online 1v1 duels between bots, straight against the real api/*.js code
+// (local Redis, real matches replayed), with a fake clock (1 match minute = 60 s of server time, instant).
+// Bots behave like phones, plus the bad luck of real life: double taps, two phones of the same account at once,
+// refreshes without the duel key, a stranger trying to take a seat, both phones sending the same thing.
+// After every duel it checks rules that must always hold, and prints every broken one.
+//
+// Usage: node tools/sim/sim-server.mjs [duels=2000] [parallel=40] [seed=1]
+import crypto from 'node:crypto';
+import { startRedis, startServer, callApi, addFixture, replayIds, redisPipeline, FX } from './server.mjs';
+import { rng } from './replay.mjs';
+
+const N = Number(process.argv[2]) || 2000, PAR = Number(process.argv[3]) || 40, SEED = Number(process.argv[4]) || 1;
+const REDIS = 6391, PORT = 8791;
+const rd = await startRedis(REDIS);
+const srv = await startServer({ port: PORT, redisPort: REDIS });
+const R = cmds => redisPipeline(REDIS, cmds);
+const rand = rng(SEED);
+const pick = a => a[Math.floor(rand() * a.length)];
+const chance = p => rand() < p;
+
+// ---------- fake clock ----------
+// Each duel has its own clock (so 40 duels at once don't push each other's time)
+import { AsyncLocalStorage } from 'node:async_hooks';
+const realNow = Date.now, als = new AsyncLocalStorage(), base = { T: realNow() };
+const clk = () => als.getStore() || base;
+Date.now = () => clk().T;
+
+// ---------- results ----------
+const bugs = new Map(); // kind -> {n, ex}
+function bug(kind, detail) { const b = bugs.get(kind) || { n: 0, ex: [] }; b.n++; if (b.ex.length < 3) b.ex.push(detail); bugs.set(kind, b); }
+const stats = { duels: 0, finished: 0, calls: 0, errors5xx: 0, mm: 0, mmPaired: 0 };
+
+// ---------- accounts ----------
+let acctN = 0;
+async function account(opts = {}) {
+  const id = crypto.randomBytes(4).toString('hex').replace(/[^a-z0-9]/g, 'a').slice(0, 8).padEnd(8, 'x');
+  const token = crypto.randomBytes(16).toString('hex'), n = ++acctN;
+  const p = { id, name: 'Bot' + n, email: opts.email || `bot${n}@sim.local`, uname: 'bot' + n, premium: true, elo: 1000 + Math.round((rand() - 0.5) * 600), created: Date.now() };
+  await R([['SET', 'pl:' + id, JSON.stringify(p)], ['SADD', 'tk:' + id, crypto.createHash('sha256').update(token).digest('hex')]]);
+  return { id, token, name: p.name, email: p.email };
+}
+const auth = a => ({ 'x-fld-auth': a.id + ':' + a.token });
+async function duel(a, body, ip) { stats.calls++; const r = await callApi('duel', { method: 'POST', body: { ...body, pid: a && a.id, ptok: a && a.token }, headers: { ...(a ? auth(a) : {}), 'x-forwarded-for': ip || '10.1.' + (acctN % 250) + '.' + (Math.floor(rand() * 250)) } }); if (r.status >= 500) { stats.errors5xx++; bug('server error 5xx on ' + body.action, JSON.stringify(r.body).slice(0, 300)); } return r; }
+async function look(a, code, token) { stats.calls++; const r = await callApi('duel', { method: 'GET', query: { code, ...(token ? { token } : {}) }, headers: a ? auth(a) : {} }); if (r.status >= 500) { stats.errors5xx++; bug('server error 5xx on GET', JSON.stringify(r.body).slice(0, 300)); } return r; }
+
+let fxN = 0;
+function newFixture() {
+  const ids = replayIds(), apiId = 5000000 + (++fxN);
+  return addFixture(apiId, pick(ids), Math.floor(rand() * 1e6), Date.now() + 20 * 60e3);
+}
+function fxBody(f) {
+  const R0 = f.P.R; const st = f.P.frames[f.k];
+  return { fx: { apiId: f.apiId, home: 't' + R0.home.id, away: 't' + R0.away.id, comp: R0.comp, leagueId: R0.leagueId, kickoff: f.kickoff, status: st.status, elapsed: st.el, homeTeam: R0.home, awayTeam: R0.away },
+    teams: { ['t' + R0.home.id]: { name: R0.home.name, short: R0.home.name.slice(0, 3).toUpperCase(), color: '#fff' }, ['t' + R0.away.id]: { name: R0.away.name, short: R0.away.name.slice(0, 3).toUpperCase(), color: '#000' } } };
+}
+const starters = f => Object.entries(f.P.R.players).filter(([, p]) => p.start).map(([id, p]) => ({ id: 'p' + id, team: 't' + (p.team === 'h' ? f.P.R.home.id : f.P.R.away.id), name: p.name, pos: p.pos, num: String(p.num ?? '') }));
+
+// Elo/coins/games before, to check what the full-time result changed
+async function snap(a) { const [p, c] = await R([['GET', 'pl:' + a.id], ['GET', 'coins:' + a.id]]); const x = JSON.parse(p); return { elo: x.elo || 1000, games: x.games || 0, w: x.w || 0, l: x.l || 0, d: x.d || 0, coins: Number(c) || 0 }; }
+
+// ---------- one duel ----------
+async function oneDuel(n) {
+  stats.duels++;
+  const f = newFixture();
+  const A = await account(), B = await account(), C = await account();
+  // A second profile of A with the same email (e.g. an old phone profile before the accounts were merged)
+  const A2 = chance(0.15) ? await account({ email: A.email }) : null;
+  const tag = `duel#${n} ${f.P.R.home.name}-${f.P.R.away.name}`;
+  // Duels open 45 min before kickoff: too early must be refused
+  if (chance(0.05)) { const fb = fxBody(f); fb.fx.kickoff = new Date(Date.now() + 3 * 3600e3).toISOString(); const r = await duel(A, { action: 'create', ...fb }); if (r.status === 200) bug('duel created 3 h before kickoff', tag); }
+  const cr = await duel(A, { action: 'create', name: A.name, ...fxBody(f) });
+  if (cr.status !== 200) { bug('create failed', cr.status + ' ' + JSON.stringify(cr.body)); return; }
+  const code = cr.body.state.code; const tok = { A: cr.body.token };
+  // Join: B taps "Accept" twice at once, while a stranger C opens the same link
+  const joins = await Promise.all([duel(B, { action: 'join', code, name: B.name, draft: true }), chance(0.5) ? duel(B, { action: 'join', code, name: B.name, draft: true }) : null, chance(0.4) ? duel(C, { action: 'join', code, name: C.name, draft: true }) : null]);
+  const bOk = joins.slice(0, 2).filter(r => r && r.status === 200);
+  if (!bOk.length && joins[2] && joins[2].status === 200) { stats.strangerFirst = (stats.strangerFirst || 0) + 1; return; } // the stranger was faster: fair
+  if (!bOk.length) { bug('friend could not join (double tap + stranger)', tag + ' ' + joins.filter(Boolean).map(r => r.status + ':' + r.body.error).join(' | ')); return; }
+  tok.B = bOk[0].body.token; const sB = bOk[0].body.state.slot;
+  if (bOk.some(r => r.body.state.slot !== sB)) bug('double tap on Accept gave two different seats', tag);
+  if (joins[2] && joins[2].status === 200) { const sc = joins[2].body.state.slot; if (sc === sB || sc === 0) bug('a stranger took a seat that was already taken', tag); else bug('stranger got in a full duel?', tag); }
+  const who = { 0: { a: A, t: () => tok.A }, [sB]: { a: B, t: () => tok.B } };
+  if (sB !== 1) bug('friend not in seat 1', tag + ' slot ' + sB);
+  // Draft (coin flip first)
+  let st = (await look(A, code, tok.A)).body;
+  if (!st.draft) { bug('no coin flip after join', tag); return; }
+  const pool = starters(f).sort(() => rand() - 0.5);
+  for (let i = 0; i < 4; i++) {
+    const turn = i % 2 === 0 ? st.draft.first : 1 - st.draft.first, other = 1 - turn;
+    // The other player taps out of turn sometimes
+    if (chance(0.1)) { const r = await duel(who[other].a, { action: 'pick', code, token: who[other].t(), id: pool[10].id, pl: pool[10] }); if (r.status === 200) bug('pick accepted out of turn', tag); }
+    const taken = new Set(st.draft.picks.map(x => x.id));
+    // Sometimes try a player already taken (two phones looking at an old list)
+    if (i > 0 && chance(0.1)) { const t0 = st.draft.picks[0]; const r = await duel(who[turn].a, { action: 'pick', code, token: who[turn].t(), id: t0.id, pl: t0.pl }); if (r.status === 200) bug('same footballer picked twice', tag); }
+    const p = pool.find(x => !taken.has(x.id));
+    const reqs = [duel(who[turn].a, { action: 'pick', code, token: who[turn].t(), id: p.id, pl: p })];
+    if (chance(0.3)) reqs.push(duel(who[turn].a, { action: 'pick', code, token: who[turn].t(), id: p.id, pl: p })); // double tap
+    if (chance(0.15)) { const q = pool.find(x => !taken.has(x.id) && x.id !== p.id); reqs.push(duel(who[turn].a, { action: 'pick', code, token: who[turn].t(), id: q.id, pl: q })); } // two different taps at once
+    const rs = await Promise.all(reqs);
+    if (!rs.some(r => r.status === 200)) { bug('draft pick failed', tag + ' ' + rs.map(r => r.body.error).join('|')); return; }
+    st = (await look(A, code, tok.A)).body;
+    if (st.draft.picks.length !== i + 1 && !(st.both && i === 3)) bug('draft got more or fewer picks than taps', tag + ` after pick ${i + 1}: ${st.draft.picks.length} picks`);
+    if (st.draft.picks.length > i + 1) i = st.draft.picks.length - 1;
+  }
+  st = (await look(A, code, tok.A)).body;
+  if (!st.both) { bug('draft done but duel not ready', tag); return; }
+  const picks = st.players.map(p => p.picks);
+  if (new Set(picks.flat()).size !== 4 || picks.some(p => p.length !== 2)) bug('draft result wrong (not 2 different players each)', tag + JSON.stringify(picks));
+
+  // Start: both phones open the live match at the same time with different starting stats -> one is kept
+  await Promise.all([duel(A, { action: 'start', code, token: tok.A, start: { el: 0, keys: [], base: {} } }), duel(B, { action: 'start', code, token: tok.B, start: { el: 1, keys: ['x'], base: {} } })]);
+  st = (await look(B, code, tok.B)).body;
+  if (!st.start) bug('no start saved', tag);
+
+  const powersUsed = { 0: new Set(), 1: new Set() }; let swapsMade = { 0: 0, 1: 0 };
+  const PW = ['double', 'freeze', 'passer', 'wall', 'shot'];
+  const before = { A: await snap(A), B: await snap(B) };
+  let penDone = false;
+  for (let k = 1; k <= f.P.FINAL; k++) {
+    f.k = k; clk().T += 60e3;
+    const fr = f.P.frames[k], el = fr.el || 0;
+    // Rejoin storms: same account, 2-3 phones/refreshes at once, without (or with an old) duel key
+    if (chance(0.03)) {
+      const s = chance(0.5) ? 0 : sB, a = who[s].a;
+      const rs = await Promise.all([look(a, code, null), look(a, code, 'oldkey' + k), duel(a, { action: 'rejoin', code }), duel(a, { action: 'join', code, name: a.name })]);
+      rs.forEach((r, i) => { const sl = r.body.state ? r.body.state.slot : r.body.slot; if (r.status !== 200 || sl !== s) bug('own seat not found on rejoin ("duel is full")', tag + ` way ${i} status ${r.status} slot ${sl} err ${r.body.error || ''}`); });
+      const nt = rs[0].body.seatTok || rs[2].body.token; if (nt) { if (s === 0) tok.A = nt; else tok.B = nt; }
+    }
+    // The second profile of A (same email) opens the duel on another phone, at the same time as A
+    if (A2 && chance(0.03)) {
+      const rs = await Promise.all([look(A2, code, null), look(A, code, tok.A)]);
+      rs.forEach((r, i) => { if (r.body.slot !== 0) bug('same email on two profiles: seat lost', tag + ` ${i ? 'main' : 'second'} profile slot ${r.body.slot}`); });
+    }
+    // Power-ups: from minute + 3, with double taps and a 3rd one at the same time
+    if (['1H', '2H'].includes(fr.status) && chance(0.06)) {
+      for (const s of [0, 1]) {
+        if (!chance(0.5)) continue;
+        const free = PW.filter(t => !powersUsed[s].has(t)); if (!free.length) continue;
+        const t = pick(free), target = pick(picks[chance(0.5) ? s : 1 - s]), from = el + 3;
+        const send = typ => duel(who[s].a, { action: 'power', code, token: who[s].t(), type: typ, target, from, ord: from + 0.0001, lbl: el + '′', seen: [] });
+        const rs = await Promise.all([send(t), chance(0.3) ? send(t) : null, chance(0.2) ? send(pick(PW.filter(x => x !== t))) : null]);
+        const now = (await look(who[s].a, code, who[s].t())).body.powers || [];
+        now.filter(p => p.owner === s && p.type !== 'swap').forEach(p => powersUsed[s].add(p.type));
+        if (now.filter(p => p.owner === s && p.type !== 'swap').length >= 2) PW.forEach(x => powersUsed[s].add(x));
+      }
+    }
+    // Trades: one at a time, 3 max; both phones send the starting stats when it starts
+    if (['1H', '2H', 'ET'].includes(fr.status) && chance(0.04)) {
+      for (const s of [0, 1]) {
+        if (!chance(0.5)) continue;
+        const cur = (await look(who[s].a, code, who[s].t())).body;
+        const mine = cur.powers.filter(p => p.type === 'swap' && p.owner === s);
+        const held = new Set([...picks[0], ...picks[1], ...cur.powers.filter(p => p.type === 'swap').map(p => p.in)]);
+        const inn = starters(f).find(x => !held.has(x.id)); if (!inn) continue;
+        const out = picks[s][0];
+        const send = () => duel(who[s].a, { action: 'power', code, token: who[s].t(), type: 'swap', k: 0, out, in: inn.id, from: el + 3, ord: el + 3 + 0.0002 + rand() / 1000, lbl: el + '′', pend: true, pl: inn });
+        const rs = await Promise.all([send(), chance(0.3) ? send() : null]);
+        if (rs.filter(r => r && r.status === 200).length > 1) bug('double tap made two trades at once', tag);
+        if (mine.length >= 3 && rs.some(r => r && r.status === 200)) bug('more than 3 trades accepted', tag);
+      }
+    }
+    // Pending trades start 3 min later: both phones send swapsnap (often at the same time)
+    {
+      const cur = (await look(A, code, tok.A)).body;
+      for (const p of cur.powers.filter(p => p.type === 'swap' && p.pend && el >= p.from)) {
+        await Promise.all([0, 1].map(s => duel(who[s].a, { action: 'swapsnap', code, token: who[s].t(), owner: p.owner, ord: p.ord, keys: ['k' + s], snapOut: { passes: s }, snapIn: { passes: 10 + s } })));
+      }
+    }
+    // Half-time shootout: both play, or one never plays (2 min no-show), sometimes a late kick
+    if (fr.status === 'HT' && !penDone) {
+      penDone = true; const mode = rand();
+      if (mode < 0.6) {
+        const g = [Math.floor(rand() * 6), Math.floor(rand() * 6)];
+        await Promise.all([0, 1].map(s => duel(who[s].a, { action: 'pen', code, token: who[s].t(), goals: g[s] })));
+        const p = (await look(A, code, tok.A)).body.pen;
+        if (!p || !p.done) bug('shootout not finished after both played', tag);
+        else if (p.winner !== (g[0] > g[1] ? 0 : g[1] > g[0] ? 1 : null)) bug('wrong shootout winner', tag + JSON.stringify({ g, p }));
+        // double tap after the result
+        const r = await duel(A, { action: 'pen', code, token: tok.A, goals: 5 }); if (r.status === 200) bug('second shootout result accepted', tag);
+      } else if (mode < 0.9) {
+        const s = chance(0.5) ? 0 : 1;
+        await duel(who[s].a, { action: 'pen', code, token: who[s].t(), goals: Math.floor(rand() * 6) });
+        clk().T += 121e3; // the other player never plays
+        const p = (await look(who[1 - s].a, code, who[1 - s].t())).body.pen;
+        if (!p || !p.done || p.winner !== s) bug('2-min no-show: the player who played did not win', tag + JSON.stringify(p));
+        const r = await duel(who[1 - s].a, { action: 'pen', code, token: who[1 - s].t(), goals: 5 }); if (r.status === 200) bug('late shootout (after 2 min) accepted', tag);
+        clk().T -= 121e3;
+      }
+    }
+    // Chat now and then
+    if (chance(0.02)) await duel(B, { action: 'say', code, token: tok.B, text: 'allez ' + k });
+  }
+  // Server-side rules after the match
+  st = (await look(A, code, tok.A)).body;
+  for (const s of [0, 1]) {
+    const mine = st.powers.filter(p => p.owner === s), pw = mine.filter(p => p.type !== 'swap'), sw = mine.filter(p => p.type === 'swap');
+    if (pw.length > 2) bug('more than 2 power-ups saved for one player', tag + ' ' + pw.map(p => p.type).join(','));
+    if (new Set(pw.map(p => p.type)).size !== pw.length) bug('same power-up saved twice for one player', tag + ' ' + pw.map(p => p.type).join(','));
+    if (pw.some(p => p.from >= 80)) bug('power-up accepted in the final 10 minutes', tag);
+    if (sw.length > 3) bug('more than 3 trades saved for one player', tag + ' ' + sw.length);
+    if (sw.filter(p => p.pend).length > 1) bug('two trades pending at once', tag);
+  }
+  // Full time: both phones send their result at the same time, and their scores differ a little (computed on each phone)
+  const tA = Math.round(rand() * 120 - 10), tB = Math.round(rand() * 120 - 10);
+  const tot = sB === 1 ? [tA, tB] : [tB, tA];
+  const tot2 = chance(0.3) ? [tot[0] + 3, tot[1]] : tot;
+  await Promise.all([duel(A, { action: 'final', code, token: tok.A, tot }), duel(B, { action: 'final', code, token: tok.B, tot: tot2 }), chance(0.3) ? duel(A, { action: 'final', code, token: tok.A, tot }) : null]);
+  const [fv] = await R([['GET', 'duel:' + code + ':final']]); const fin = JSON.parse(fv);
+  const after = { A: await snap(A), B: await snap(B) };
+  const dA = after.A.elo - before.A.elo, dB = after.B.elo - before.B.elo;
+  if (dA + dB !== 0) bug('Elo not balanced (points created or lost)', tag + ` ${dA} / ${dB}`);
+  if (after.A.games - before.A.games !== 1 || after.B.games - before.B.games !== 1) bug('result counted more or less than once', tag + ` games +${after.A.games - before.A.games}/+${after.B.games - before.B.games}`);
+  const t = fin.tot, exp = [Math.max(0, t[0]), Math.max(0, t[1])];
+  const gotA = after.A.coins - before.A.coins, gotB = after.B.coins - before.B.coins;
+  if (gotA !== exp[0] || gotB !== exp[sB]) bug('coins paid ≠ duel points (once)', tag + ` paid ${gotA}/${gotB} expected ${exp[0]}/${exp[sB]}`);
+  const w0 = t[0] > t[1], w1 = t[1] > t[0];
+  if ((after.A.w - before.A.w) !== (w0 ? 1 : 0) || (after.B.w - before.B.w) !== (w1 ? 1 : 0)) bug('win counted for the wrong player', tag);
+  // Finished duels leave "My duels"
+  const mine = await duel(A, { action: 'mine' }); if ((mine.body.duels || []).some(d => d.code === code)) bug('finished duel still listed in My duels', tag);
+  stats.finished++;
+}
+
+// ---------- matchmaking ----------
+async function mmRound(n) {
+  const f = newFixture(); f.k = 0;
+  const bots = await Promise.all(Array.from({ length: 3 + Math.floor(rand() * 8) }, () => account()));
+  const state = new Map(bots.map(b => [b.id, { since: Date.now(), found: null, gone: false }]));
+  stats.mm += bots.length;
+  const got = new Map(); // pid -> codes received
+  for (let tick = 0; tick < 50; tick++) {
+    clk().T += 1000;
+    const turn = bots.filter((b, i) => !state.get(b.id).found && !state.get(b.id).gone && (tick + i) % 3 === 0);
+    await Promise.all(turn.map(async b => {
+      const s = state.get(b.id);
+      if (Date.now() - s.since > 120e3 || chance(0.01)) { s.gone = true; const r = await duel(b, { action: 'unseek', ...fxBody(f) }); if (r.body.token) { s.found = r.body.state.code; (got.get(b.id) || got.set(b.id, []).get(b.id)).push(s.found); } return; }
+      const r = await duel(b, { action: 'seek', name: b.name, since: s.since, ...fxBody(f) });
+      if (r.body.token) { s.found = r.body.state.code; (got.get(b.id) || got.set(b.id, []).get(b.id)).push(s.found); }
+    }));
+  }
+  // Everyone still searching asks one last time (a pairing in the very last second is picked up then)
+  await Promise.all(bots.filter(b => !state.get(b.id).found && !state.get(b.id).gone).map(async b => { clk().T += 3000; const r = await duel(b, { action: 'unseek', ...fxBody(f) }); if (r.body.token) { state.get(b.id).found = r.body.state.code; (got.get(b.id) || got.set(b.id, []).get(b.id)).push(r.body.state.code); } }));
+  // Who was put in which duel (server side)
+  for (const b of bots) {
+    const [codes] = await R([['SMEMBERS', 'my:' + b.id]]);
+    const s = state.get(b.id);
+    if (codes.length > 1) bug('matchmaking put one player in 2 duels at once', `round ${n}: ${codes.length} duels, phone saw ${(got.get(b.id) || []).length}`);
+    for (const c of codes) if (!(got.get(b.id) || []).includes(c)) bug('matchmaking: opponent waits in a duel this player never got', `round ${n} player ${b.id} ${s.gone ? '(had left)' : '(still searching)'}`);
+    if (codes.length) stats.mmPaired++;
+  }
+}
+
+// ---------- run ----------
+const t0 = realNow();
+let next = 0;
+async function worker() { while (next < N) { const n = ++next; try { await als.run({ T: realNow() }, () => oneDuel(n)); } catch (e) { bug('simulator crash', String(e && e.stack || e).slice(0, 300)); } if (n % 100 === 0) process.stderr.write(`${n} duels, ${((realNow() - t0) / 1000).toFixed(0)} s\n`); } }
+await Promise.all(Array.from({ length: PAR }, worker));
+const MM = Math.max(20, Math.round(N / 20));
+for (let i = 0; i < MM; i++) await als.run({ T: realNow() }, () => mmRound(i));
+console.log(JSON.stringify({ ...stats, mmRounds: MM, seconds: Math.round((realNow() - t0) / 1000) }));
+console.log('\nBUGS FOUND:' + (bugs.size ? '' : ' none'));
+for (const [k, v] of [...bugs].sort((a, b) => b[1].n - a[1].n)) console.log(`- ${k}: ${v.n}×\n    e.g. ${v.ex.join('\n         ')}`);
+srv.close(); rd.kill();
+process.exit(0);

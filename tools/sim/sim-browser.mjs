@@ -1,0 +1,147 @@
+// Browser simulator: the REAL app (index.html) on two headless phones per duel, against the local server.
+// Each duel replays a real match minute by minute (about 1 s per minute). The bots use the app like players:
+// accept the invite, draft, follow live, power-ups, trades, half-time penalties, and sometimes refresh the app
+// or open the duel on a second phone signed in with the same account.
+// At full time, both phones must show exactly the same score, and the server must have saved that score.
+//
+// Usage: node tools/sim/sim-browser.mjs [duels=12] [parallel=4] [seed=1] [ms per minute=900]
+import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright'); // Playwright installed globally, or: npm i -D playwright
+import { startRedis, startServer, addFixture, replayIds, redisPipeline, FX } from './server.mjs';
+import { rng } from './replay.mjs';
+
+const N = Number(process.argv[2]) || 12, PAR = Number(process.argv[3]) || 4, SEED = Number(process.argv[4]) || 1, MS = Number(process.argv[5]) || 900;
+const REDIS = 6392, PORT = 8792, BASE = `http://127.0.0.1:${PORT}`;
+const rd = await startRedis(REDIS);
+const srv = await startServer({ port: PORT, redisPort: REDIS });
+const R = c => redisPipeline(REDIS, c);
+const rand = rng(SEED), chance = p => rand() < p, pick = a => a[Math.floor(rand() * a.length)];
+const browser = await chromium.launch();
+const bugs = new Map(); const bug = (k, d) => { const b = bugs.get(k) || { n: 0, ex: [] }; b.n++; if (b.ex.length < 4) b.ex.push(d); bugs.set(k, b); };
+const stats = { duels: 0, finished: 0, reloads: 0, secondPhone: 0, powers: 0, trades: 0, pens: 0 };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+let acctN = 0;
+async function account() {
+  const id = crypto.randomBytes(4).toString('hex'), token = crypto.randomBytes(16).toString('hex'), n = ++acctN;
+  const p = { id, name: 'Bot' + n, email: `bot${n}@sim.local`, uname: 'bot' + n, premium: true, elo: 1000, created: Date.now() };
+  await R([['SET', 'pl:' + id, JSON.stringify(p)], ['SADD', 'tk:' + id, crypto.createHash('sha256').update(token).digest('hex')], ['SET', 'un:bot' + n, id]]);
+  return { id, token, n, email: p.email, uname: p.uname };
+}
+// A phone signed in with this account
+async function phone(a, tag) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, extraHTTPHeaders: { 'x-forwarded-for': '10.9.' + (a.n % 250) + '.' + Math.floor(rand() * 250) } });
+  await ctx.addInitScript(([a]) => {
+    if (sessionStorage.getItem('simInit')) return; sessionStorage.setItem('simInit', '1');
+    if (localStorage.getItem('fld.me')) return;
+    const s = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+    s('fld.me', { id: a.id, token: a.token }); s('fld.acct', { email: a.email, uname: a.uname }); s('fld.onboarded', 1); s('fld.tutDone', 1); s('fld.names', ['Bot' + a.n, 'Friend']);
+    s('fld.sound', false); s('fld.music', false); s('fld.lang', 'en');
+  }, [a]);
+  const page = await ctx.newPage();
+  page.errs = [];
+  page.on('pageerror', e => { page.errs.push(String(e.message)); bug('JavaScript error in the app', tag + ': ' + String(e.message).slice(0, 160)); });
+  page.on('dialog', d => d.dismiss().catch(() => {}));
+  return { ctx, page, a };
+}
+const ev = (p, fn, arg) => p.page.evaluate(fn, arg);
+const view = p => ev(p, () => window.__sim && window.__sim.S.view).catch(() => null);
+async function waitFor(p, fn, arg, ms = 20000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await ev(p, fn, arg)) return true; } catch (e) {} await sleep(250); } return false; }
+
+async function oneDuel(n) {
+  stats.duels++;
+  const apiId = 7000000 + n, rid = pick(replayIds());
+  const f = addFixture(apiId, rid, Math.floor(rand() * 1e6), Date.now() + 3000);
+  const tag = `duel#${n} ${f.P.R.home.name}-${f.P.R.away.name}`;
+  const A = await account(), B = await account();
+  const pa = await phone(A, tag + ' A'), pb = await phone(B, tag + ' B');
+  const phones = [pa, pb], extra = [];
+  try {
+    await pa.page.goto(BASE + '/'); await waitFor(pa, () => !!window.__sim);
+    // A creates the duel on this match
+    const code = await ev(pa, async id => { const r = await fetch('/api/football?path=fixtures&id=' + id).then(r => r.json()); const s = window.__sim; s.S.mode = 'online'; await s.startOnline(s.fxFromApi(r.response[0])); return s.S.online && s.S.online.code; }, apiId);
+    if (!code) { bug('could not create a duel', tag); return; }
+    // B opens the invite link and accepts
+    await pb.page.goto(BASE + '/#duel-' + code);
+    if (!await waitFor(pb, () => !!document.getElementById('jgo'))) { bug('invite link did not show Accept', tag); return; }
+    await pb.page.click('#jgo');
+    // Draft: tap a free player when it's my turn
+    const t0 = Date.now();
+    while (Date.now() - t0 < 60000) {
+      const vs = await Promise.all(phones.map(view));
+      if (vs.every(v => v === 'reveal' || v === 'live')) break;
+      for (const p of phones) {
+        const btns = await p.page.$$('.prow:not([disabled])');
+        if (btns.length && await view(p) === 'draft') { await pick(btns.slice(0, 12)).click().catch(() => {}); await sleep(300); }
+      }
+      await sleep(400);
+    }
+    if (!(await Promise.all(phones.map(view))).every(v => v === 'reveal')) { if (process.env.SIMDEBUG) for (const p of phones) { console.log(await ev(p, () => JSON.stringify({ v: window.__sim.S.view, err: window.__sim.S.draftErr, load: window.__sim.S.draftLoading, st: window.__sim.S.online && window.__sim.S.online.state && window.__sim.S.online.state.draft, n: document.querySelectorAll('.prow').length, txt: document.body.innerText.slice(0, 300) }))); }
+      bug('draft did not finish on both phones', tag + ' views ' + (await Promise.all(phones.map(view))).join(',')); return; }
+    for (const p of phones) await p.page.click('#ko');
+    let reloaded = false;
+    // Match: one minute per step
+    for (let k = 1; k <= f.P.FINAL; k++) {
+      f.k = k; const fr = f.P.frames[k];
+      await Promise.all(phones.map(p => ev(p, () => { const s = window.__sim; if (s.S.eng && s.S.eng.refresh && !s.S.eng.done) s.S.eng.refresh(); s.syncOnce(); }).catch(() => {})));
+      await sleep(MS);
+      // Bots: power-ups and trades, the way a player would tap them
+      for (const p of phones) {
+        if (await view(p) !== 'live') continue;
+        const r = await ev(p, ([pw, tr, rs]) => {
+          const s = window.__sim, S = s.S, E = S.eng, me = S.online.slot; if (!E) return null; const out = {};
+          if (pw && !s.pwBlock(me, E)) {
+            const types = ['double', 'freeze', 'passer', 'wall', 'shot'].filter(t => !S.powers.some(p => p.owner === me && p.type === t));
+            const t = types[Math.floor(rs[0] * types.length)];
+            const mine = s.current(me), theirs = s.current(1 - me), target = t === 'freeze' ? theirs[Math.floor(rs[1] * theirs.length)] : mine[Math.floor(rs[1] * mine.length)];
+            if (t && target) { s.activatePower(me, t, target); out.pw = t; }
+          }
+          if (tr && !s.tradeBlock(E) && !s.swapUsed(me)) { const pool = s.swapPool(me); if (pool.length) { s.doSwap(me, Math.floor(rs[2] * 2), pool[Math.floor(rs[3] * Math.min(8, pool.length))]); out.tr = 1; } }
+          return out;
+        }, [chance(0.05), chance(0.03), [rand(), rand(), rand(), rand()]]).catch(() => null);
+        if (r && r.pw) stats.powers++; if (r && r.tr) stats.trades++;
+      }
+      // Half-time shootout: each phone plays, or one never does (the other must win after 2 min)
+      if (fr.status === 'HT' && f.P.frames[k - 1].status !== 'HT') {
+        const skip = chance(0.25) ? (chance(0.5) ? 0 : 1) : -1;
+        for (const [i, p] of phones.entries()) if (i !== skip) { stats.pens++; await ev(p, g => window.postMessage({ src: 'fld-pen', type: 'result', goals: [g] }, location.origin), Math.floor(rand() * 6)).catch(() => {}); }
+        if (skip >= 0) await sleep(122000);
+        await sleep(1500);
+      }
+      // Real life: refresh the app, or open the duel on a second phone with the same account (no duel key there)
+      if (!reloaded && k > 5 && chance(0.04)) {
+        reloaded = true; const i = chance(0.5) ? 0 : 1;
+        if (chance(0.5)) { stats.reloads++; await phones[i].page.reload(); await waitFor(phones[i], () => !!window.__sim); await ev(phones[i], c => window.__sim.openOnline(c), code).catch(() => {}); }
+        else {
+          stats.secondPhone++; const p2 = await phone(phones[i].a, tag + ' 2nd'); extra.push(p2);
+          await p2.page.goto(BASE + '/#duel-' + code);
+          if (!await waitFor(p2, () => window.__sim && window.__sim.S.view === 'live', null, 20000)) bug('second phone (same account) could not open the live duel', tag + ' view ' + await view(p2));
+          else { await phones[i].ctx.close(); phones[i] = p2; } // the player goes on with the new phone
+        }
+        if (!await waitFor(phones[i], () => window.__sim.S.view === 'live', null, 20000)) bug('back in the duel after refresh failed', tag + ' view ' + await view(phones[i]));
+      }
+    }
+    // Full time
+    const ok = await Promise.all(phones.map(p => waitFor(p, () => window.__sim.S.view === 'result', null, 30000)));
+    if (!ok.every(Boolean)) { bug('result screen not reached at full time', tag + ' views ' + (await Promise.all(phones.map(view))).join(',')); }
+    const tots = await Promise.all(phones.map(p => ev(p, () => { const s = window.__sim; return { slot: s.S.online.slot, tot: s.totals() }; }).catch(e => ({ err: String(e) }))));
+    await sleep(1500);
+    const [fv] = await R([['GET', 'duel:' + code + ':final']]); const fin = fv && JSON.parse(fv);
+    const tA = tots[0].tot, tB = tots[1].tot;
+    if (!tA || !tB) bug('could not read the score', tag);
+    else if (tA[0] !== tB[0] || tA[1] !== tB[1]) bug('the two phones show a different final score', `${tag}: phone A ${tA.join('-')} / phone B ${tB.join('-')} (refresh: ${reloaded})`);
+    if (!fin) bug('final result not saved on the server', tag);
+    else if (tA && (fin.tot[0] !== tA[0] || fin.tot[1] !== tA[1])) bug('server saved a different score than the phones show', `${tag}: saved ${fin.tot.join('-')} vs phone ${tA.join('-')}`);
+    stats.finished++;
+    process.stderr.write(`${tag}: ${tA && tA.join('-')} | ${tB && tB.join('-')} | saved ${fin && fin.tot.join('-')}\n`);
+  } catch (e) { bug('simulator crash', tag + ' ' + String(e && e.message || e).slice(0, 200)); }
+  finally { for (const p of [...phones, ...extra]) await p.ctx.close().catch(() => {}); FX.delete(apiId); }
+}
+
+let next = 0;
+await Promise.all(Array.from({ length: PAR }, async () => { while (next < N) { const n = ++next; await oneDuel(n); } }));
+console.log(JSON.stringify(stats));
+console.log('\nBUGS FOUND:' + (bugs.size ? '' : ' none'));
+for (const [k, v] of [...bugs].sort((a, b) => b[1].n - a[1].n)) console.log(`- ${k}: ${v.n}×\n    e.g. ${v.ex.join('\n         ')}`);
+await browser.close(); srv.close(); rd.kill(); process.exit(0);
