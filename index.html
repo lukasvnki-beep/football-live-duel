@@ -2587,7 +2587,12 @@ function finishDuel(){
   const me=S.online?S.online.slot:0;
   const out=tot[me]>tot[1-me]?'W':tot[me]<tot[1-me]?'L':'D';
   if(S.online){store.del('fld.online');S.mine=(S.mine||[]).filter(x=>x.code!==S.online.code);if(S.syncT){clearInterval(S.syncT);S.syncT=null}
-    onlineFetch({body:{action:'final',code:S.online.code,token:S.online.token,tot}}).then(()=>{S.league=null}).catch(()=>{})}
+    // Dec 14 (simulator): the other phone may have made a trade or power-up a few seconds ago that this phone hasn't seen yet,
+    // or a last trade may still be starting. Catch up first, so the saved result is the score both phones show.
+    const o=S.online;(async()=>{let t2=tot;try{applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}));
+      for(let n=0;n<6&&(S.swaps||[]).some(w=>w.pend);n++){activateSwaps();await new Promise(r=>setTimeout(r,1000));applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}))}
+      t2=totals()}catch(e){}
+      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2}}).then(()=>{S.league=null;if(S.view==='result'&&(t2[0]!==tot[0]||t2[1]!==tot[1]))render()}).catch(()=>{})})()}
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
   const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
   S.history.unshift({at:Date.now(),names:[pname(me),pname(1-me)],tot:[tot[me],tot[1-me]],score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',

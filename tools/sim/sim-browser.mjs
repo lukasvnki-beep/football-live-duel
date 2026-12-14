@@ -41,7 +41,7 @@ async function phone(a, tag) {
   }, [a]);
   const page = await ctx.newPage();
   page.errs = [];
-  page.on('pageerror', e => { page.errs.push(String(e.message)); bug('JavaScript error in the app', tag + ': ' + String(e.message).slice(0, 160)); });
+  page.on('pageerror', e => { page.errs.push(String(e.message)); bug('JavaScript error in the app', tag + ': ' + String(e.message).slice(0, 160) + (process.env.SIMDEBUG ? '\n' + String(e.stack).split('\n').slice(1, 4).join(' / ') : '')); });
   page.on('dialog', d => d.dismiss().catch(() => {}));
   return { ctx, page, a };
 }
@@ -66,6 +66,7 @@ async function oneDuel(n) {
     await pb.page.goto(BASE + '/#duel-' + code);
     if (!await waitFor(pb, () => !!document.getElementById('jgo'))) { bug('invite link did not show Accept', tag); return; }
     await pb.page.click('#jgo');
+    if (process.env.SIMDEBUG) { await sleep(3000); console.log('after accept:', await view(pb), await pb.page.evaluate(() => document.body.innerText.slice(-300)).catch(() => '')); }
     // Draft: tap a free player when it's my turn
     const t0 = Date.now();
     while (Date.now() - t0 < 60000) {
@@ -99,7 +100,7 @@ async function oneDuel(n) {
           }
           if (tr && !s.tradeBlock(E) && !s.swapUsed(me)) { const pool = s.swapPool(me); if (pool.length) { s.doSwap(me, Math.floor(rs[2] * 2), pool[Math.floor(rs[3] * Math.min(8, pool.length))]); out.tr = 1; } }
           return out;
-        }, [chance(0.05), chance(0.03), [rand(), rand(), rand(), rand()]]).catch(() => null);
+        }, [chance(0.05), process.env.SIM_LATE_TRADE ? k >= f.P.FINAL - 4 : chance(0.03), [rand(), rand(), rand(), rand()]]).catch(() => null);
         if (r && r.pw) stats.powers++; if (r && r.tr) stats.trades++;
       }
       // Half-time shootout: each phone plays, or one never does (the other must win after 2 min)
@@ -110,9 +111,9 @@ async function oneDuel(n) {
         await sleep(1500);
       }
       // Real life: refresh the app, or open the duel on a second phone with the same account (no duel key there)
-      if (!reloaded && k > 5 && chance(0.04)) {
+      if (!reloaded && k > 5 && chance(process.env.SIM_MOVE ? 0.15 : 0.04)) {
         reloaded = true; const i = chance(0.5) ? 0 : 1;
-        if (chance(0.5)) { stats.reloads++; await phones[i].page.reload(); await waitFor(phones[i], () => !!window.__sim); await ev(phones[i], c => window.__sim.openOnline(c), code).catch(() => {}); }
+        if (!process.env.SIM_MOVE && chance(0.5)) { stats.reloads++; await phones[i].page.reload(); await waitFor(phones[i], () => !!window.__sim); await ev(phones[i], c => window.__sim.openOnline(c), code).catch(() => {}); }
         else {
           stats.secondPhone++; const p2 = await phone(phones[i].a, tag + ' 2nd'); extra.push(p2);
           await p2.page.goto(BASE + '/#duel-' + code);
@@ -132,7 +133,10 @@ async function oneDuel(n) {
     if (!tA || !tB) bug('could not read the score', tag);
     else if (tA[0] !== tB[0] || tA[1] !== tB[1]) bug('the two phones show a different final score', `${tag}: phone A ${tA.join('-')} / phone B ${tB.join('-')} (refresh: ${reloaded})`);
     if (!fin) bug('final result not saved on the server', tag);
-    else if (tA && (fin.tot[0] !== tA[0] || fin.tot[1] !== tA[1])) bug('server saved a different score than the phones show', `${tag}: saved ${fin.tot.join('-')} vs phone ${tA.join('-')}`);
+    else if (tA && (fin.tot[0] !== tA[0] || fin.tot[1] !== tA[1])) {
+      bug('server saved a different score than the phones show', `${tag}: saved ${fin.tot.join('-')} vs phone ${tA.join('-')}`);
+      if (process.env.SIMDEBUG) { const [pw] = await R([['LRANGE', 'duel:' + code + ':powers', '0', '-1']]); console.log(tag, 'final by', fin.by, 'at', fin.at, JSON.stringify(pw.map(x => JSON.parse(x)).filter(x => x.type === 'swap').map(x => ({ o: x.owner, from: x.from, lbl: x.lbl, lbl2: x.lbl2, pend: x.pend, at: x.at })))); }
+    }
     stats.finished++;
     process.stderr.write(`${tag}: ${tA && tA.join('-')} | ${tB && tB.join('-')} | saved ${fin && fin.tot.join('-')}\n`);
   } catch (e) { bug('simulator crash', tag + ' ' + String(e && e.message || e).slice(0, 200)); }
