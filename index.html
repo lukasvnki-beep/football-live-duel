@@ -1417,7 +1417,7 @@ function duelPanel(live){
         <b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
         ${live?`<div class="spts num">${v<0?'−'+(-v):v}<small> pts</small></div>`:''}
         ${tags?`<div class="tags">${tags}</div>`:''}${prev?`<span class="prev">${prev}</span>`:''}
-        ${live&&canControl(i)&&!swapUsed(i)&&!E.final?`<button class="swapbtn" data-swap="${i}:${k}" ${ok?'':'disabled'}>⇄ SWAP</button>`:''}
+        ${live&&canControl(i)&&!swapUsed(i)&&!E.final?`<button class="swapbtn" data-swap="${i}:${k}" ${!tradeBlock(E)?'':'disabled'}>⇄ SWAP</button>`:''}
       </div>`}).join('');
     return `<div class="side ${lead===i?'lead':''}"><div class="sh"><div class="who"${multi()?` style="color:${PCOL[i]}"`:''}>${multi()&&live?['🥇','🥈','🥉','4.'][tot.filter(x=>x>tot[i]).length]+' ':''}${esc(pname(i))}${addFrBtn(i)}</div><div class="tot num">${tot[i]<0?'−'+(-tot[i]):tot[i]}<small> pts</small></div></div>${cards}</div>`}).join('')}</div>`;
 }
@@ -1434,7 +1434,7 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
       <div class="opts num">${n(x.v)} <small>PTS</small></div>${x.tags?`<div class="tags">${x.tags}</div>`:''}
       ${x.w&&x.w.pend?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.in].name)}</b> <span>comes in at</span> <b class="num" data-noi18n>${x.w.from}′</b></div>`
         :(x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`:'')
-        +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${ok&&!swapUsed(L)?'':'disabled'}>${!tradesLeft(L)?'No trades left':'Trade'+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
+        +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${!tradeBlock(E)&&!swapUsed(L)?'':'disabled'}>${!tradesLeft(L)?'No trades left':(tradeKind(E)==='sub'?'Supersub':'Trade')+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
   const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
@@ -1466,7 +1466,7 @@ function swapSheet(owner,k){
   const E=S.eng,pp=E?E.tally().pp:{},n=v=>v<0?'−'+(-v):v;
   const list=pool.slice().sort((a,b)=>(pp[b]||0)-(pp[a]||0));
   const tb=E?tradeBlock(E):'';if(tb)return `<p class="note" style="margin:0">${tb}</p>`;
-  return `<p class="small muted" style="margin:0">Take <b>${esc(PL[out].name)}</b> out. Points already earned stay. The trade starts in ${TR_DELAY} match minutes (the data arrives late), and the new player only scores after that. 3 trades per match, one at a time, and you keep seeing what <b>${esc(PL[out].name)}</b> scores after.</p>
+  return `<p class="small muted" style="margin:0">Take <b>${esc(PL[out].name)}</b> out. Points already earned stay. ${tradeKind(E)==='sub'?'Supersub: the new player scores from now.':'Half-time trade: the new player scores from the start of the 2nd half.'} 2 trades per match: 1 at half-time, 1 supersub between 75′ and 80′. You keep seeing what <b>${esc(PL[out].name)}</b> scores after.</p>
     <div class="trlist">${list.map(id=>{const v=pp[id]||0;return `<div class="trow"><span class="tp ${v>0?'p':v<0?'n':''}"><i>${v>0?'↗':v<0?'↘':'→'}</i><b class="num">${n(v)}</b><small>pts</small></span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}</small></span><button class="selbtn" data-swin="${id}">Select</button></div>`}).join('')||'<p class="muted small">No players available.</p>'}</div>`;
 }
 function openSheet(kind,arg){S.sheet={kind,...(arg||{})};const E=S.eng;if(E&&(E.kind==='sim'||E.replay)&&!S.paused){S.paused=true;S.pwPaused=true}drawSheet()}
@@ -1526,7 +1526,12 @@ function quietWhy(E){const e=quietEv(E);if(!e)return '';
 // Lukas (Nov 30): a trade can't be made within 3 min of a card, penalty or VAR, and it starts 3 match minutes after tapping,
 // because the data arrives late (otherwise you could trade for a player who just scored a shot you saw on TV).
 const TR_DELAY=3;
-function tradeBlock(E){if(!inPlay(E))return 'Wait for play';if(quietNow(E))return quietWhy(E);return ''}
+// Dec 15 (Lukas): 2 trades per match. One at half-time, which starts at 46′ (the 1st-half stats have caught up by then),
+// and one supersub between 75′ and 80′, which counts at once (still paused for 3 min after a card, penalty or VAR).
+const TR_HT=46,SUB_FROM=75,SUB_TO=80;
+function tradeKind(E){if(!E||E.done||E.final)return null;if(atHT(E))return 'ht';
+  const m=E.kind==='real'&&!E.replay?liveMin(E):nowMatchMin(E);return inPlay(E)&&m>=SUB_FROM&&m<SUB_TO?'sub':null}
+function tradeBlock(E){const k=tradeKind(E);if(!k)return '⇄ <span>Trades: 1 at half-time, 1 supersub between 75′ and 80′.</span>';if(k==='sub'&&quietNow(E))return quietWhy(E);return ''}
 const pwCount=i=>S.powers.filter(p=>p.owner===i&&POWER[p.type]).length;
 function pwBlock(i,E){if(!E)return 'Wait for play';if(inF10(E)||Math.max(nowMatchMin(E),liveMin(E))+PW_DELAY>=F10)return 'Locked in the final 10′';
   if(pwCount(i)>=PW_MAX)return `You used your ${PW_MAX} power-ups`;if(!inPlay(E))return 'Wait for play';
@@ -1712,19 +1717,29 @@ function segsOf(i){
       const k=cur.findIndex(x=>x.id===out);if(k<0||cur.some(x=>x.id===inn))return;
       const old=cur[k];old.to=e.lbl;old.endHow='sub';const n={id:inn,k,how:'sub',fromLbl:e.lbl,prev:old.id};segs.push(n);cur[k]=n}
     else{const w=c.sw,old=cur[w.k];if(w.pend||!old||old.id!==w.out)return;
-      old.to=w.lbl;old.endHow='swap';old.endKeys=new Set(w.keys);old.endSnap=w.snapOut;old.swapAt=w.from;
-      const n={id:w.in,k:w.k,how:'swap',fromLbl:w.lbl,prev:old.id,startKeys:new Set(w.keys),startSnap:w.snapIn,swapAt:w.from};segs.push(n);cur[w.k]=n}
+      old.to=w.lbl;old.endHow='swap';old.endKeys=new Set(w.keys);old.endSnap=w.snapOut;old.endAt=w.from;if(old.swapAt==null)old.swapAt=w.from;
+      const n={id:w.in,k:w.k,how:'swap',fromLbl:w.lbl,prev:old.id,startKeys:new Set(w.keys),startSnap:w.snapIn,swapAt:w.from,startAt:w.from};segs.push(n);cur[w.k]=n}
   });
   return segs;
 }
 function current(i){const segs=segsOf(i);return [0,1].map(k=>segs.filter(x=>x.k===k).pop()).filter(Boolean).map(x=>x.id)}
 // A timeline stat line belongs to whoever held the player at that minute (before or after a trade)
-const segHas=(g,e)=>e.tl&&g.swapAt!=null?(g.startKeys?e.el>=g.swapAt:true)&&(g.endKeys?e.el<g.swapAt:true):(!g.startKeys||!g.startKeys.has(evKey(e)))&&(!g.endKeys||g.endKeys.has(evKey(e)));
+// Dec 15 (Lukas): a trade splits points by the real minute, not by what had arrived when the trade started.
+// Goals, assists, cards: the exact minute of the event (an assist is at the goal's minute), even when the API sends
+// it late. Passes, tackles, shots…: the minute from the server's stat timeline (an estimate, see api/_tl.js).
+// Match minute of an event or timeline line, counted like nowMin(): added time after 90 goes on (90+3 = 93).
+const evMin=e=>{const el=e.el||0;return el>=90?el+Math.max(0,Math.floor(((e.ord||el)-el)*100+1e-6)):el};
+const byMin=(g,e)=>g.swapAt!=null&&!e.spread&&e.el!=null&&(e.tl||e.type!=='stats')&&S.eng&&S.eng.kind==='real'&&!S.eng.replay;
+// A spell can start with one trade and end with another: its own start and end minutes
+const sAt=g=>g.startAt!=null?g.startAt:g.startKeys?g.swapAt:null,eAt=g=>g.endAt!=null?g.endAt:g.endKeys?g.swapAt:null;
+const segHas=(g,e)=>byMin(g,e)?(g.startKeys?evMin(e)>=sAt(g):true)&&(g.endKeys?evMin(e)<eAt(g):true):(!g.startKeys||!g.startKeys.has(evKey(e)))&&(!g.endKeys||g.endKeys.has(evKey(e)));
 function segPts(g,t){
   const E=S.eng;if(!g.startKeys&&!g.endKeys)return t.pp[g.id]||0;
-  let v=0;E.shown().forEach(e=>{if((e.type!=='stats'||E.kind==='sim')&&e.pts[g.id]&&segHas(g,e))v+=e.pts[g.id]});
+  // With the server timeline, stat lines are counted by minute too; without it (timeline down), the stats snapshot taken when the trade started
+  const tl=E.kind==='real'&&!E.replay&&!!E.tlX&&g.swapAt!=null;
+  let v=0;E.shown().forEach(e=>{if((e.type!=='stats'||E.kind==='sim'||(tl&&e.tl))&&e.pts[g.id]&&segHas(g,e))v+=e.pts[g.id]});
   if(E.kind==='real'){
-    if(!E.replay)v+=statPoints(statDiff(g.endSnap||E.stats[g.id]||{},g.startSnap||null));
+    if(!E.replay&&!tl)v+=statPoints(statDiff(g.endSnap||E.stats[g.id]||{},g.startSnap||null));
     else if(E.final&&E.stats[g.id]){const fr=Math.min(1,(g.swapAt||0)/Math.max(90,E.maxMin));v+=Math.round(statPoints(E.stats[g.id])*(g.endKeys?fr:1-fr))}
   }
   return v;
@@ -1746,19 +1761,19 @@ const sideHas=(i,e)=>e.type==='stats'&&!!e.player&&segsOf(i).some(g=>g.id===e.pl
 function sideEvPts(i,e){if(!e.pts)return 0;return segsOf(i).reduce((x,g)=>x+(e.pts[g.id]&&segHas(g,e)?e.pts[g.id]:0),0)}
 // Points the player you traded away has scored since the trade (shown live, they don't count for you)
 function ghostPts(w,t){const E=S.eng;if(!E||!w)return 0;return segPts({id:w.out,startKeys:new Set(w.keys),startSnap:w.snapOut,swapAt:w.from},t||E.tally())}
-// Trades (Dec 9, Lukas): 3 per player per match, one at a time (the next once the last one has started)
-const MAX_TRADES=3;
+// Trades (Dec 15, Lukas): 1 at half-time + 1 supersub (75′-80′), one at a time
+const MAX_TRADES=2;
 const tradesLeft=i=>Math.max(0,MAX_TRADES-(S.swaps||[]).filter(w=>w.owner===i).length);
-function swapUsed(i){return !tradesLeft(i)||(S.swaps||[]).some(w=>w.owner===i&&w.pend)}
+function swapUsed(i){const k=tradeKind(S.eng);return !tradesLeft(i)||(S.swaps||[]).some(w=>w.owner===i&&(w.pend||(k&&w.tk===k)))}
 function doSwap(owner,k,inId){
   const E=S.eng;if(tradeBlock(E)||swapUsed(owner))return;
   const out=current(owner)[k];if(!out||out===inId)return;
-  const shown=E.shown();const now=liveMin(E),from=now+TR_DELAY;
+  const tk=tradeKind(E),shown=E.shown();const from=tk==='ht'?(E.kind==='sim'?E.htIdx+2:TR_HT):liveMin(E);
   const ord=Math.max(nowOrd(E),...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0002;
   // Pending until 'from': the old player keeps scoring, then both are frozen/started from the stats seen at that moment
-  const w={owner,type:'swap',k,out,in:inId,from,ord,lbl:E.clock().min,pend:true,keys:[],snapOut:{},snapIn:{}};
+  const w={owner,type:'swap',tk,k,out,in:inId,from,ord,lbl:E.clock().min,pend:true,keys:[],snapOut:{},snapIn:{}};
   S.swaps.push(w);rebuildPwFeed();
-  if(S.mode==='online'){const pl=PL[inId];onlinePost({action:'power',type:'swap',k,out,in:inId,from,ord,lbl:w.lbl,pend:true,pl:{team:pl.team,name:pl.name,pos:pl.pos,num:pl.num!=null?String(pl.num):''}})
+  if(S.mode==='online'){const pl=PL[inId];onlinePost({action:'power',type:'swap',tk,k,out,in:inId,from,ord,lbl:w.lbl,pend:true,pl:{team:pl.team,name:pl.name,pos:pl.pos,num:pl.num!=null?String(pl.num):''}})
     .catch(e=>{S.swaps=S.swaps.filter(x=>x!==w);rebuildPwFeed();toast(e.message);updateLive()})}
   else if(E.kind==='real'&&!E.replay)saveActive();
 }
@@ -2390,6 +2405,8 @@ function tlPieces(x,id,base,startEl){
   const exitAt=exitE?evAt(exitE):null;
   let prev=subOn?evAt(subOn):[0,0];if(base&&startEl!=null&&tlCmp([startEl,0],prev)>0)prev=[startEl,0];
   const cum=TL_KEYS.map(()=>0),line=TL_KEYS.map(k=>base?base[k]||0:0),fromLog=TL_KEYS.map(()=>!base),out=[];
+  // Dec 15 (Lukas): a goal is always a shot on target, at the goal's exact minute. Pin it there; only the rest is spread.
+  const goals=evs.filter(e=>e.type==='goal'&&e.player===id&&tlCmp(evAt(e),prev)>0),pinned=new Set();
   log.forEach(r=>{
     for(let j=2;j+1<r.length;j+=2)cum[r[j]]+=r[j+1];
     let at=[r[0],r[1]];const late=exitAt&&tlCmp(at,exitAt)>0;if(late)at=exitAt;
@@ -2397,6 +2414,10 @@ function tlPieces(x,id,base,startEl){
     TL_KEYS.forEach((k,j)=>{const v=cum[j]-line[j];if(v>0){up[k]=v;line[j]=cum[j];fromLog[j]=true;any=true}
       else if(v<0&&fromLog[j]){down[k]=v;line[j]=cum[j];any=true}});
     if(!any)return;
+    if(up.shotsOn)for(const g of goals){if(!up.shotsOn)break;if(pinned.has(g)||tlCmp(evAt(g),at)>0)continue;pinned.add(g);up.shotsOn--;
+      const [gel,gex]=evAt(g),d1={shotsOn:1};out.push({ord:gel+gex/100+0.009,el:gel,lbl:gel+(gex?'+'+gex:'')+'′',type:'stats',tl:1,team:PL[id].team,player:id,text:statText(d1),d:d1,pts:{[id]:statPoints(d1)}})}
+    if(up.shotsOn===0)delete up.shotsOn;
+    if(!Object.keys(up).length&&!Object.keys(down).length){prev=tlCmp(at,prev)>0?at:prev;return}
     const sl=tlSlots(prev,at),n=sl.length;prev=tlCmp(at,prev)>0?at:prev;
     const parts=sl.map(()=>({}));
     for(const k in up){const v=up[k];sl.forEach((_,i)=>{const q=Math.floor(v*(i+1)/n)-Math.floor(v*i/n);if(q)parts[i][k]=q})}
@@ -2596,7 +2617,7 @@ function finishDuel(){
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
   const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
   S.history.unshift({at:Date.now(),names:[pname(me),pname(1-me)],tot:[tot[me],tot[1-me]],score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
-    comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:swapUsed(me)});
+    comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:(S.swaps||[]).some(w=>w.owner===me)});
   S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount();
   if(f.kind==='real')store.del('fld.active');
   if(S.mode==='cpu'&&f.kind==='real'&&window.FLDSeason)FLDSeason.cpuDone();
@@ -2917,7 +2938,7 @@ function viewRules(){
     <div class="note"><b>🔥 Final 10′.</b> From the 80th minute every point counts double, and power-ups can no longer be used. Your swap still works.</div>
     <div class="rules">
       ${ptsTableHtml()}
-      <p class="small muted" style="margin:10px 0 0">Each of you chooses 2 power-ups per match. A power-up starts 3 minutes after you tap it, and you can't tap one within 3 minutes of a card or VAR check, so nobody can use one just before a penalty. You also get one ⇄ Trade: take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Timing is in match minutes.</p>
+      <p class="small muted" style="margin:10px 0 0">Each of you chooses 2 power-ups per match. A power-up starts 3 minutes after you tap it, and you can't tap one within 3 minutes of a card or VAR check, so nobody can use one just before a penalty. You also get 2 ⇄ Trades: one at half-time (the new player scores from the 2nd half) and one supersub between 75′ and 80′ (he scores at once). Take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Timing is in match minutes.</p>
       <p class="small muted" style="margin:10px 0 0">Both of you can pick the same player. Pick before kickoff. Finished real matches are replayed minute by minute.</p>
     </div>
   </section>`;
