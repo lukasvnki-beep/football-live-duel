@@ -8,6 +8,12 @@
 //   aprt:<id>      Apple refresh token of that account, kept only to revoke it when the account is deleted (Apple 5.1.1(v))
 //   code:<h>       pending sign-in code (hashed), expires after 10 minutes
 //   rl:em:<h>      codes sent to that email in the last hour
+//   by:<id>        birth year (asked once at account creation, also used for gem packs; the player can't change it)
+//   news           set of profile ids that ticked "news and offers by email" (consent kept in pl:<id>.news {on, at, lang, src})
+//   rpn:<id>:<about>  this player already reported that username (7 days)
+//
+// Age rules (Dec 15): under 13 no account (deleted at once); 13 and 14 need a parent's agreement (ticked box, date kept);
+// news/offers emails only from 15 (French digital consent age), never pre-ticked. Gem packs stay 18+ (lootRule in _coins.js).
 //
 // Email is sent from a Gmail account with an app password (Vercel env vars GMAIL_USER and GMAIL_APP_PASSWORD).
 // Google sign-in needs GOOGLE_CLIENT_ID (website). In the iPhone app Google's web button can't work, so the app opens
@@ -17,6 +23,7 @@ import { locKeys } from './_compete.js';
 import { tokValid } from './_tok.js';
 import { setUname, unameFree } from './_uname.js';
 import { bindRef, seasonKeysToDelete } from './_season.js';
+import { ageOf } from './_coins.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -36,6 +43,10 @@ const SIWA_TEAM = (process.env.APPLE_TEAM_ID || process.env.APNS_TEAM_ID || '').
 // them: the fixed code signs in, and the account is premium (no daily limit) so a reviewer never gets blocked.
 const REVIEW = new Map(String(process.env.REVIEW_ACCOUNTS || '').split(',').map(x => x.trim().split(':')).filter(x => x.length === 2 && /^\d{6}$/.test(x[1].trim())).map(([e, c]) => [e.trim().toLowerCase(), c.trim()]));
 const MAIL_ON = !!(GMAIL_USER && GMAIL_PASS);
+export const MIN_AGE = 13, CONSENT_AGE = 15;
+// Unsubscribe links in marketing emails: /api/account?unsub=<id>.<sig> (no sign-in needed, can't be guessed)
+const unsubSig = id => crypto.createHmac('sha256', String(process.env.NEWS_SECRET || TOKEN || 'x') + ':news').update(String(id)).digest('base64url').slice(0, 22);
+export const unsubLink = id => 'https://football-live-duel.vercel.app/api/account?unsub=' + id + '.' + unsubSig(id);
 
 async function redis(cmds) {
   const r = await fetch(URL_ + '/pipeline', { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmds) });
@@ -158,6 +169,62 @@ async function mergeInto(aid, a, gid, g) {
   await redis(cmds);
 }
 
+// What the app needs to know about age and consents (never the birth year itself)
+function aboutOf(p, by) {
+  const a = ageOf(by);
+  return { age: a != null && (a >= CONSENT_AGE || !!p.parentOk), teen: a != null && a < CONSENT_AGE, news: !!(p.news && p.news.on) };
+}
+
+// Everything we hold about an account, for "Download my data" (GDPR art. 15 and 20). Secrets (session keys, Apple token) left out.
+async function exportData(id, p) {
+  const [by, coins, coinlog, gems, gemlog, own, av, fr, h2h, pp] = await redis([['GET', 'by:' + id], ['GET', 'coins:' + id], ['LRANGE', 'coinlog:' + id, '0', '-1'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '-1'],
+    ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['SMEMBERS', 'fr:' + id], ['HGETALL', 'h2h:' + id], ['GET', 'pp:' + id]]).catch(() => []);
+  const js = v => { try { return typeof v === 'string' && /^[[{"]/.test(v) ? JSON.parse(v) : v; } catch (e) { return v; } };
+  const ids = (fr || []).filter(okId);
+  const names = ids.length ? (await redis([['MGET', ...ids.map(f => 'pl:' + f)]]))[0].map(v => { try { return JSON.parse(v).name; } catch (e) { return null; } }) : [];
+  const { toks, tok, ...profile } = p;
+  return {
+    exported: new Date().toISOString(), service: 'Football Live Duel', id,
+    account: { email: p.email || null, signIn: [p.email && 'email code', p.google && 'Google', p.apple && 'Apple'].filter(Boolean), birthYear: by ? Number(by) : null },
+    profile, coins: Number(coins) || 0, coinHistory: (coinlog || []).map(js), gems: Number(gems) || 0, gemHistory: (gemlog || []).map(js),
+    items: own || [], avatar: js(av), friends: ids.map((f, i) => ({ id: f, name: names[i] || null })), headToHead: h2h || [], notificationSettings: js(pp),
+    note: 'Online duels and their chat are erased 3 days after each duel. Usage stats are anonymous and are not linked to your account.',
+  };
+}
+async function mailExport(to, data) {
+  const { default: nodemailer } = await import('nodemailer');
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_PASS } });
+  await t.sendMail({ from: `"Football Live Duel" <${GMAIL_USER}>`, to, subject: 'Your Football Live Duel data',
+    text: 'Here is a copy of the data linked to your Football Live Duel account (attached, JSON format).\n\nFootball Live Duel',
+    attachments: [{ filename: 'live-duel-my-data.json', content: JSON.stringify(data, null, 2), contentType: 'application/json' }] });
+}
+async function mailNameReport(r) {
+  if (!MAIL_ON) return;
+  const { default: nodemailer } = await import('nodemailer');
+  const t = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_PASS } });
+  await t.sendMail({ from: `"Football Live Duel" <${GMAIL_USER}>`, to: GMAIL_USER, subject: `Username report: ${r.by} reported ${r.about}`,
+    text: `${r.by} (${r.byPid}) reported the username "${r.about}" (${r.aboutPid}).\nReason: ${r.reason || '(none)'}\n\nTo rename it: https://football-live-duel.vercel.app/admin.html (tab Signalements). Please handle it within 24 hours.\n` });
+}
+
+// Really delete an account: profile, friends links, ranking, email and Google/Apple links, consents
+export async function deleteAccount(id, me) {
+  const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
+  const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
+  cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id], ['SREM', 'news', id]);
+  for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
+  if (me.uname) cmds.push(['DEL', 'un:' + String(me.uname).toLowerCase()]);
+  if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
+  if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
+  if (me.apple) {
+    cmds.push(['DEL', 'acct:ap:' + me.apple, 'aprt:' + id]);
+    const [rt] = await redis([['GET', 'aprt:' + id]]);
+    if (rt) await appleRevoke(rt).catch(e => console.error('apple revoke failed', e && e.message));
+  }
+  cmds.push(['DEL', 'pt:' + id, 'pp:' + id], ['SREM', 'pall', id]);
+  cmds.push(['DEL', ...seasonKeysToDelete(id)]);
+  await redis(cmds);
+}
+
 // Finish a sign-in: find the account for this email/Google id, or turn this phone's profile into one
 async function signIn({ email, gsub, asub, name, premium }, b) {
   const keys = [asub && 'acct:ap:' + asub, gsub && 'acct:g:' + gsub, email && 'acct:em:' + sha(email)].filter(Boolean);
@@ -188,11 +255,23 @@ async function signIn({ email, gsub, asub, name, premium }, b) {
   await redis(cmds);
   // Invited with a friend's link (#ref-<id>): remember who, so both get coins after this account's first online duel
   const refBy = isNew && b.ref ? await bindRef(redis, id, String(b.ref)).catch(() => null) : null;
-  return { id, token, email: p.email || '', google: !!p.google, apple: !!p.apple, uname: p.uname || '', merged, me: pub(id, p), data: p.data, ...(refBy != null ? { refBy } : {}) };
+  const [by] = await redis([['GET', 'by:' + id]]);
+  return { id, token, email: p.email || '', google: !!p.google, apple: !!p.apple, uname: p.uname || '', ...aboutOf(p, by), merged, me: pub(id, p), data: p.data, ...(refBy != null ? { refBy } : {}) };
+}
+
+// One-click unsubscribe from a marketing email: no sign-in, just the signed link
+async function unsubscribe(req, res) {
+  const [id, sig] = String(req.query.unsub).split('.');
+  const page = (t, m) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(200).send(`<!doctype html><meta name="viewport" content="width=device-width"><title>Football Live Duel</title><body style="font-family:system-ui,sans-serif;background:#07111f;color:#eef;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><h2>${t}</h2><p>${m}</p></div>`); };
+  if (!okId(id) || !sig || sig !== unsubSig(id) || !URL_) return page('Link not valid', 'Open Settings in the app to change your emails.');
+  const p = await getProfile(id);
+  if (p) { p.news = { on: false, at: Date.now(), lang: (p.news && p.news.lang) || '', src: 'unsubscribe' }; await redis([['SET', 'pl:' + id, JSON.stringify(p)], ['SREM', 'news', id]]); }
+  return page('Unsubscribed · Désabonné · Baja confirmada', "You won't get news emails any more. · Tu ne recevras plus d'emails de news. · Ya no recibirás más emails de noticias.");
 }
 
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET' && req.query && req.query.unsub) return unsubscribe(req, res);
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
   if (req.method === 'GET') return res.status(200).json({ google: GOOGLE_ID || null, googleIos: GOOGLE_IOS || null, apple: APPLE_ON, email: MAIL_ON || PREVIEW });
@@ -277,8 +356,8 @@ export default async function handler(req, res) {
     if (b.action === 'sync') { // save this phone's name and duel history to the account
       const local = cleanData(b.data);
       me.data = { name: local.name || (me.data && me.data.name) || me.name, history: b.data && b.data.clear ? [] : mergeHistory(me.data && me.data.history, local.history) };
-      await redis([['SET', 'pl:' + id, JSON.stringify(me)]]);
-      return res.status(200).json({ data: me.data, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '' });
+      const [, by] = await redis([['SET', 'pl:' + id, JSON.stringify(me)], ['GET', 'by:' + id]]);
+      return res.status(200).json({ data: me.data, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '', ...aboutOf(me, by) });
     }
 
     if (b.action === 'uname') { // pick or change the unique username (min 4 characters)
@@ -296,22 +375,58 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
 
-    if (b.action === 'delete') { // really delete: profile, friends links, ranking, email and Google links
-      const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
-      const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-      cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id]);
-      for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
-      if (me.uname) cmds.push(['DEL', 'un:' + String(me.uname).toLowerCase()]);
-      if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
-      if (me.google) cmds.push(['DEL', 'acct:g:' + me.google]);
-      if (me.apple) {
-        cmds.push(['DEL', 'acct:ap:' + me.apple, 'aprt:' + id]);
-        const [rt] = await redis([['GET', 'aprt:' + id]]);
-        if (rt) await appleRevoke(rt).catch(e => console.error('apple revoke failed', e && e.message));
+    if (b.action === 'delete') { await deleteAccount(id, me); return res.status(200).json({ ok: true }); }
+
+    if (b.action === 'about') { // birth year (once) + parent's agreement (13-14) + news/offers emails (15+, unticked by default)
+      const [old] = await redis([['GET', 'by:' + id]]);
+      const y = Math.round(Number(old || b.by)), now = new Date().getUTCFullYear();
+      if (!Number.isInteger(y) || y < now - 100 || y > now - 3) return res.status(400).json({ error: 'Check your birth year.' });
+      if (ageOf(y) < MIN_AGE) { await deleteAccount(id, me); return res.status(200).json({ under13: true }); }
+      if (ageOf(y) < CONSENT_AGE && !me.parentOk) {
+        if (!b.parent) return res.status(400).json({ error: 'Under 15, a parent or guardian must agree. Tick the box.' });
+        me.parentOk = { at: Date.now() };
       }
-      cmds.push(['DEL', 'pt:' + id, 'pp:' + id], ['SREM', 'pall', id]);
-      cmds.push(['DEL', ...seasonKeysToDelete(id)]);
+      if (!old) await redis([['SET', 'by:' + id, String(y), 'NX']]);
+      const by = String(y);
+      const cmds = [];
+      if (b.news && ageOf(by) >= CONSENT_AGE && !(me.news && me.news.on)) { me.news = { on: true, at: Date.now(), lang: clean(b.lang, 2), src: 'signup' }; cmds.push(['SADD', 'news', id]); }
+      cmds.push(['SET', 'pl:' + id, JSON.stringify(me)]);
       await redis(cmds);
+      return res.status(200).json(aboutOf(me, by));
+    }
+
+    if (b.action === 'news') { // turn news/offers emails on or off (Settings)
+      const [by] = await redis([['GET', 'by:' + id]]);
+      const on = !!b.on;
+      if (on && !(ageOf(by) >= CONSENT_AGE)) return res.status(403).json({ error: 'News emails are for players aged 15 and over.' });
+      me.news = { on, at: Date.now(), lang: clean(b.lang, 2) || (me.news && me.news.lang) || '', src: 'settings' };
+      await redis([['SET', 'pl:' + id, JSON.stringify(me)], [on ? 'SADD' : 'SREM', 'news', id]]);
+      return res.status(200).json(aboutOf(me, by));
+    }
+
+    if (b.action === 'export') { // Download my data. mail=1: sent to the account's email (iPhone app, where downloads don't work)
+      if (limited('x:' + id, 10)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+      const data = await exportData(id, me);
+      if (b.mail) {
+        if (!MAIL_ON || !me.email) return res.status(400).json({ error: 'No email on this account.' });
+        await mailExport(me.email, data);
+        return res.status(200).json({ mailed: true, email: me.email });
+      }
+      return res.status(200).json({ data });
+    }
+
+    if (b.action === 'reportname') { // report another player's username (Apple 1.2); reviewed in /admin.html
+      const about = String(b.about || '');
+      if (!okId(about) || about === id) return res.status(400).json({ error: 'Unknown player.' });
+      const [first] = await redis([['SET', 'rpn:' + id + ':' + about, '1', 'EX', String(7 * 86400), 'NX']]);
+      if (first) {
+        const o = await getProfile(about);
+        if (o) {
+          const rep = { type: 'name', at: Date.now(), by: me.name, byPid: id, about: o.name, aboutPid: about, reason: clean(b.reason, 200) };
+          await redis([['LPUSH', 'reports', JSON.stringify(rep)], ['LTRIM', 'reports', '0', '499']]);
+          await mailNameReport(rep).catch(() => {});
+        }
+      }
       return res.status(200).json({ ok: true });
     }
     return res.status(400).json({ error: 'Unknown action.' });
