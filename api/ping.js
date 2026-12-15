@@ -68,7 +68,8 @@ export default async function handler(req, res) {
 
     if (b.err && typeof b.err === 'object') {
       if (limited('e:' + ip, 20)) return res.status(204).end();
-      const s = (x, n) => String(x == null ? '' : x).slice(0, n);
+      // Data minimisation: an error text could in rare cases contain an email or a sign-in key; mask them before saving or mailing
+      const s = (x, n) => String(x == null ? '' : x).slice(0, n).replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi, '[email]').replace(/\b[a-f0-9]{32,}\b/gi, '[key]').replace(/([?&#](?:token|code|key|id)=)[^&\s]+/gi, '$1…');
       const e = { m: s(b.err.m, 300), s: s(b.err.s, 120).replace(/^https?:\/\/[^/]+/, ''), l: Number(b.err.l) || 0, c: Number(b.err.c) || 0, k: s(b.err.k, 1200), v: s(b.err.v, 24), p: s(b.err.p, 10),
         ua: ua.replace(/\s*\(KHTML, like Gecko\)/, '').slice(0, 160), at: Date.now() };
       if (!e.m) return res.status(204).end();
