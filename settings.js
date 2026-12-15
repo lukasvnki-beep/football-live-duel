@@ -1023,6 +1023,27 @@ Badges|Badges|Insignias
 with Google|avec Google|con Google
 Tap again to delete your account for good|Touche encore pour supprimer ton compte définitivement|Toca otra vez para borrar tu cuenta para siempre
 Delete my account|Supprimer mon compte|Borrar mi cuenta
+Your birth year|Ton année de naissance|Tu año de nacimiento
+Birth year|Année de naissance|Año de nacimiento
+Asked once. It is never shown to other players.|Demandée une seule fois. Elle n'est jamais montrée aux autres joueurs.|Se pregunta una sola vez. Nunca se muestra a otros jugadores.
+A parent or guardian agrees that I use Live Duel|Un parent ou tuteur est d'accord pour que j'utilise Live Duel|Un padre, madre o tutor está de acuerdo en que use Live Duel
+Send me news and offers by email (optional, you can stop at any time)|M'envoyer les news et offres par email (facultatif, tu peux arrêter à tout moment)|Enviarme novedades y ofertas por email (opcional, puedes parar cuando quieras)
+You need to be 13 or older to have an account. You can still play vs the computer and on one phone without an account.|Il faut avoir 13 ans ou plus pour avoir un compte. Tu peux quand même jouer contre l'ordinateur et à deux sur un téléphone, sans compte.|Necesitas tener 13 años o más para tener una cuenta. Puedes seguir jugando contra el ordenador y en un solo móvil sin cuenta.
+Choose your birth year|Choisis ton année de naissance|Elige tu año de nacimiento
+Under 15, a parent or guardian must agree. Tick the box.|En dessous de 15 ans, un parent ou tuteur doit être d'accord. Coche la case.|Con menos de 15 años, un padre, madre o tutor debe estar de acuerdo. Marca la casilla.
+News and offers by email|News et offres par email|Novedades y ofertas por email
+New features, events and offers. You can stop at any time.|Nouveautés, événements et offres. Tu peux arrêter à tout moment.|Novedades, eventos y ofertas. Puedes parar cuando quieras.
+You will get news by email|Tu recevras les news par email|Recibirás las novedades por email
+No more news emails|Plus d'emails de news|No más emails de novedades
+News emails are for players aged 15 and over.|Les emails de news sont réservés aux 15 ans et plus.|Los emails de novedades son para mayores de 15 años.
+Download my data|Télécharger mes données|Descargar mis datos
+Your data was sent to|Tes données ont été envoyées à|Tus datos se han enviado a
+Your data is downloaded|Tes données sont téléchargées|Tus datos se han descargado
+No email on this account.|Pas d'email sur ce compte.|No hay email en esta cuenta.
+Report this username|Signaler ce pseudo|Denunciar este nombre
+Tap again to report|Touche encore pour signaler|Toca otra vez para denunciar
+Reported. Thanks, we check every report.|Signalé. Merci, nous vérifions chaque signalement.|Denunciado. Gracias, revisamos cada denuncia.
+Unknown player.|Joueur inconnu.|Jugador desconocido.
 Account|Compte|Cuenta
 Signed in|Connecté|Sesión iniciada
 . Your stats, friends and badges are saved on every phone where you sign in.|. Tes stats, amis et badges sont sauvegardés sur chaque téléphone où tu te connectes.|. Tus estadísticas, amigos e insignias se guardan en cada móvil donde inicies sesión.

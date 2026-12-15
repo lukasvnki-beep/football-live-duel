@@ -2,7 +2,12 @@
 // POST {key, action:'overview', days}  usage stats per day (api/ping.js) + recent crashes
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
 // POST {key, action:'players'}         every player profile with coins, Elo, premium (newest first, 1000 max)
+// POST {key, action:'newsletter'}      players who ticked "news and offers by email": email, name, language, date, unsubscribe link
+// POST {key, action:'resetname', pid}  moderation: replace a reported username with a neutral one (the player picks a new one)
 import { adminOk } from './_admin.js';
+import { unsubLink } from './account.js';
+import { setUname } from './_uname.js';
+import crypto from 'node:crypto';
 import { isPremium } from './_plan.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -44,6 +49,31 @@ export default async function handler(req, res) {
     if (b.action === 'reports') {
       const [r] = await redis([['LRANGE', 'reports', '0', '99']]);
       return res.status(200).json({ reports: (r || []).map(json).filter(Boolean) });
+    }
+
+    if (b.action === 'newsletter') {
+      const [ids] = await redis([['SMEMBERS', 'news']]);
+      const list = [];
+      for (let i = 0; i < (ids || []).length; i += 250) {
+        const part = ids.slice(i, i + 250);
+        const [ps] = await redis([['MGET', ...part.map(id => 'pl:' + id)]]);
+        part.forEach((id, j) => { const p = json(ps[j]); if (p && p.email && p.news && p.news.on) list.push({ email: p.email, name: p.name || '', lang: p.news.lang || '', at: p.news.at || 0, unsub: unsubLink(id) }); });
+      }
+      list.sort((a, b) => b.at - a.at);
+      return res.status(200).json({ list });
+    }
+
+    if (b.action === 'resetname') {
+      const pid = String(b.pid || '');
+      if (!/^[a-z0-9]{8}$/.test(pid)) return res.status(400).json({ error: 'Bad id.' });
+      const [v] = await redis([['GET', 'pl:' + pid]]);
+      const p = json(v); if (!p) return res.status(404).json({ error: 'Player not found.' });
+      const old = p.name || '';
+      for (let i = 0; i < 5; i++) {
+        const r = await setUname(redis, pid, p, 'Player' + crypto.randomInt(100000, 1000000));
+        if (r.uname) { p.unameReset = Date.now(); await redis([['SET', 'pl:' + pid, JSON.stringify(p)]]); return res.status(200).json({ old, uname: r.uname }); }
+      }
+      return res.status(500).json({ error: 'Try again.' });
     }
 
     if (b.action === 'players') {

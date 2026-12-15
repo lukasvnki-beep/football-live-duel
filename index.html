@@ -2972,7 +2972,7 @@ async function loadLeague(){
   const me=store.get('fld.me',null);if(!me){S.league=null;return}
   S.leagueLoading=true;
   try{S.league=await leagueFetch({get:{id:me.id,token:me.token}});S.leagueAt=Date.now();S.leagueErr=null;if(S.league.reqs&&signedIn()){S.inboxAt=Date.now();setInbox(S.league)}
-    if(S.league.email||S.league.google||S.league.apple){store.set('fld.acct',{email:S.league.email,google:S.league.google,apple:!!S.league.apple,uname:S.league.uname||''});if(S.league.uname)setMyName(S.league.uname);else openUname();const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
+    if(S.league.email||S.league.google||S.league.apple){store.set('fld.acct',{...(store.get('fld.acct',null)||{}),email:S.league.email,google:S.league.google,apple:!!S.league.apple,uname:S.league.uname||''});if(S.league.uname)setMyName(S.league.uname);if(!S.league.uname||!(store.get('fld.acct',null)||{}).age)checkUname(true);const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
       if(m.length!==S.history.length){S.history=m;store.set('fld.history',m)}if(m.length!==sv.length)syncAccount()}}
   catch(e){S.leagueErr=e.message;if(/not found/i.test(e.message)){store.del('fld.me');store.del('fld.acct');S.league=null;S.leagueErr=null;rerenderAccount()}}
   S.leagueLoading=false;
@@ -2987,7 +2987,8 @@ function leagueHtml(part){
   if(!L)return `<div class="lg"><h3>🏆 Friends league</h3>${S.leagueErr?`<p class="small" style="color:var(--red);margin:0">${esc(S.leagueErr)}</p>`:'<div class="spin"></div>'}</div>`;
   const m=L.me,elo=p=>p.elo||1000,rank=L.friends.slice().sort((a,b)=>elo(b)-elo(a)||b.w-a.w||b.pts-a.pts);
   const fx2=p=>part==='friends'&&p.id!==m.id;
-  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)?' tap':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
+  const ps2=p=>part==='top'&&p.id!==m.id;
+  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)||ps2(p)?' tap':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:ps2(p)?`data-psheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
   const card=`<div class="pcard"><div><span class="eyebrow">Your player card</span><b>${esc(m.name)}</b><small>Friend code <code>${esc(m.id)}</code></small></div>
       <div class="pst"><div><b class="num" style="color:var(--accent)">${elo(m)}</b><span>Elo</span></div><div><b class="num">${m.rank?'#'+m.rank:'–'}</b><span>Rank</span></div><div><b class="num">${m.streak}</b><span>Streak</span></div></div>
       ${m.eloLast?`<small style="flex-basis:100%;color:var(--muted)"><span>Last duel</span> <b data-noi18n style="color:${m.eloLast>0?'var(--accent)':'var(--red)'}">${m.eloLast>0?'+':''}${m.eloLast} Elo</b></small>`:''}</div>${trophiesHtml()}`;
@@ -3205,11 +3206,12 @@ function openFriendSheet(id){
   const L=S.league,p=L&&L.friends.find(x=>x.id===id);if(!p)return;const h=h2hOf(id)||{w:0,d:0,l:0},lv=liveOf(id);
   const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>
     <div class="h2hbig"><span class="eyebrow">Head to head</span><div><span><b class="num" style="color:var(--accent)" data-noi18n>${h.w}</b><small>Won</small></span><span><b class="num" data-noi18n>${h.d}</b><small>Drawn</small></span><span><b class="num" style="color:var(--red)" data-noi18n>${h.l}</b><small>Lost</small></span></div></div>
-    ${lv?`<button class="btn" data-watch="${esc(lv.code)}">🔴 <span>Watch their duel</span> · <span data-noi18n>${esc(lv.title)}</span></button>`:''}`);
-  sh.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>{closeCSheet();openWatch(b.dataset.watch)});
+    ${lv?`<button class="btn" data-watch="${esc(lv.code)}">🔴 <span>Watch their duel</span> · <span data-noi18n>${esc(lv.title)}</span></button>`:''}${reportNameBtn(id)}`);
+  sh.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>{closeCSheet();openWatch(b.dataset.watch)});bindReportName(sh);
 }
 app.addEventListener('click',e=>{const w=e.target.closest('[data-watch]');if(w&&!e.target.closest('#csheet')){e.stopPropagation();openWatch(w.dataset.watch);return}
-  const f=e.target.closest('[data-fsheet]');if(f&&!e.target.closest('button'))openFriendSheet(f.dataset.fsheet)});
+  const f=e.target.closest('[data-fsheet]');if(f&&!e.target.closest('button'))openFriendSheet(f.dataset.fsheet);
+  const ps=e.target.closest('[data-psheet]');if(ps&&!e.target.closest('button'))openPlayerSheet(ps.dataset.psheet)});
 
 // ---- Watch a friend's duel: read-only live screen (no power-ups, trades or chat) ----
 async function openWatch(code){
@@ -3491,7 +3493,7 @@ const localData=()=>({name:S.names[0]&&S.names[0]!=='You'?S.names[0]:'',history:
 function mergeHist(a,b){const seen=new Set(),out=[];[...(a||[]),...(b||[])].sort((x,y)=>(y.at||0)-(x.at||0)).forEach(x=>{if(x&&x.at&&!seen.has(x.at)){seen.add(x.at);out.push(x)}});return out.slice(0,30)}
 function applyAccount(b){
   if(window.FLDStats)FLDStats.step('signin');
-  store.set('fld.me',{id:b.id,token:b.token});store.set('fld.acct',{email:b.email||'',google:!!b.google,apple:!!b.apple,uname:b.uname||''});
+  store.set('fld.me',{id:b.id,token:b.token});store.set('fld.acct',{email:b.email||'',google:!!b.google,apple:!!b.apple,uname:b.uname||'',age:!!b.age,teen:!!b.teen,news:!!b.news});
   if(b.data){S.history=mergeHist(b.data.history,[]);store.set('fld.history',S.history)}
   const nm=store.get('fld.names',['You','Friend']);nm[0]=b.uname||(b.me&&b.me.name)||nm[0];store.set('fld.names',nm);S.names[0]=nm[0];
   store.set('fld.onboarded',1);S.acct={};S.league=null;
@@ -3505,6 +3507,8 @@ function accountHtml(bare){
   const acc=store.get('fld.acct',null),A=S.acct||(S.acct={});
   if(acc)return `<div class="lg" id="acct"><h3>Account</h3><div class="acme"><span class="acbadge on" style="align-self:flex-start"><span class="dot"></span><span>Signed in</span></span><b data-noi18n style="font-size:1.15rem">${esc(acc.uname?'@'+acc.uname:S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player')}</b><span class="small muted" data-noi18n>${acc.email?esc(acc.email):acc.apple?'Apple':'Google'}</span></div><p class="small muted" style="margin:0">Your stats, friends and badges are saved on every phone where you sign in.</p>
     <div class="addf"><button class="btn ghost" id="acuname" style="padding:10px 14px">${acc.uname?'Change username':'Choose your username'}</button><button class="btn ghost" id="acout" style="padding:10px 14px">Sign out</button></div>
+    ${acc.age&&!acc.teen?`<label class="setrow"><span><b>News and offers by email</b><small>New features, events and offers. You can stop at any time.</small></span><input type="checkbox" class="sw" id="acnews" ${acc.news?'checked':''}></label>`:''}
+    <button class="linkbtn" id="acdata" style="text-align:left">Download my data</button>
     <button class="linkbtn" id="acdel" style="color:var(--red)">Delete my account</button></div>`;
   const cfg=S.acctCfg;
   const N=window.NATIVE,sso=N&&A.step!=='code'&&cfg?`${cfg.apple&&N.platform==='ios'?`<button class="ssobtn" id="acapple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span>Continue with Apple</span></button>`:''}${cfg.googleIos?`<button class="ssobtn" id="acgoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7.1l3.7 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>`:''}`:'';
@@ -3519,36 +3523,54 @@ function accountHtml(bare){
 function guestName(){let g=store.get('fld.guest','');if(!/^guest\d{6}$/.test(g)){g='guest'+String(Math.floor(100000+Math.random()*900000));store.set('fld.guest',g)}return g}
 function setMyName(u){const nm=store.get('fld.names',['You','Friend']);if(nm[0]!==u){nm[0]=u;store.set('fld.names',nm)}S.names[0]=u}
 // Unique username (Dec 10): every account picks one (4 to 14 letters, numbers or _). Accounts from before are asked once.
-function openUname(then){
+function openUname(then,change){
   if(!signedIn()||document.getElementById('unsheet'))return;
   const acc=store.get('fld.acct',null)||{},cur=acc.uname||'',sug=cur||String(S.names[0]&&S.names[0]!=='You'?S.names[0]:'').replace(/[^A-Za-z0-9_]/g,'').slice(0,14);
+  // Dec 15: new accounts also give their birth year once (13+ to have an account, a parent's OK at 13 and 14),
+  // and can tick news/offers emails (15+, never ticked for them). Older accounts are asked once, username already filled.
+  const needU=!cur||!!change,needA=!acc.age,yr=new Date().getFullYear();
   const w=document.createElement('div');w.id='unsheet';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','untitle');
-  w.innerHTML=`<div class="delbox"><h3 id="untitle" style="margin:0">${cur?'Change your username':'Choose your username'}</h3>
-    <p class="small muted" style="margin:0">It's your name in every duel and in the rankings, and how friends find you. Nobody else can have it.</p>
+  w.innerHTML=`<div class="delbox"><h3 id="untitle" style="margin:0">${!needU?'Your birth year':cur?'Change your username':'Choose your username'}</h3>
+    ${needU?`<p class="small muted" style="margin:0">It's your name in every duel and in the rankings, and how friends find you. Nobody else can have it.</p>
     <div class="addf"><input id="unin" maxlength="14" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Username" value="${esc(sug)}"></div>
-    <p class="small muted" id="unhint" style="margin:0">4 to 14 letters, numbers or _ (no spaces).</p>
+    <p class="small muted" id="unhint" style="margin:0">4 to 14 letters, numbers or _ (no spaces).</p>`:''}
+    ${needA?`<label class="small" for="unby" style="margin:0">Birth year</label><select id="unby" style="padding:10px;border-radius:12px"><option value="">Choose</option>${Array.from({length:90},(_,k)=>yr-4-k).map(y=>`<option value="${y}" data-noi18n>${y}</option>`).join('')}</select>
+    <p class="small muted" id="unage" style="margin:0">Asked once. It is never shown to other players.</p>
+    <label class="tchk" id="unpar" hidden style="font-weight:400;font-size:.85rem"><input type="checkbox" id="unparc"> <span>A parent or guardian agrees that I use Live Duel</span></label>
+    <label class="tchk" id="unnews" hidden style="font-weight:400;font-size:.85rem"><input type="checkbox" id="unnewsc"> <span>Send me news and offers by email (optional, you can stop at any time)</span></label>`:''}
     <button class="btn" id="unok">Save</button>
-    ${cur?'<button class="btn ghost" id="unno">Cancel</button>':'<button class="linkbtn" id="unout">Use another account</button>'}</div>`;
+    ${cur&&!needA?'<button class="btn ghost" id="unno">Cancel</button>':'<button class="linkbtn" id="unout">Use another account</button>'}</div>`;
   document.body.appendChild(w);
-  const i=w.querySelector('#unin'),h=w.querySelector('#unhint'),ok=w.querySelector('#unok'),me=store.get('fld.me',null);
+  const i=w.querySelector('#unin'),h=w.querySelector('#unhint'),ok=w.querySelector('#unok'),me=store.get('fld.me',null),by=w.querySelector('#unby');
   const T=x=>window.FLDSettings?FLDSettings.t(x):x,RE=/^[A-Za-z0-9_]{4,14}$/;let tm=null,seq=0;
-  i.oninput=()=>{i.value=i.value.replace(/[^A-Za-z0-9_]/g,'');clearTimeout(tm);const v=i.value,n=++seq;
+  const ageNow=()=>by&&by.value?yr-Number(by.value)-1:null; // counted low, like the server
+  if(by)by.onchange=()=>{const a=ageNow(),g=w.querySelector('#unage');w.querySelector('#unpar').hidden=!(a!=null&&a>=13&&a<15);w.querySelector('#unnews').hidden=!(a!=null&&a>=15);
+    g.textContent=T(a!=null&&a<13?'You need to be 13 or older to have an account. You can still play vs the computer and on one phone without an account.':'Asked once. It is never shown to other players.');g.style.color=a!=null&&a<13?'var(--red)':''};
+  if(i)i.oninput=()=>{i.value=i.value.replace(/[^A-Za-z0-9_]/g,'');clearTimeout(tm);const v=i.value,n=++seq;
     if(!RE.test(v)){h.textContent=T('4 to 14 letters, numbers or _ (no spaces).');h.style.color='';return}
     tm=setTimeout(async()=>{try{const b=await accFetch({action:'uname',check:1,id:me.id,token:me.token,uname:v});if(n!==seq)return;h.textContent=T(b.free?'Available':'This username is already taken. Pick another one.');h.style.color=b.free?'var(--accent)':'var(--red)'}catch(e){}},400)};
-  ok.onclick=async()=>{const v=i.value.trim();if(!RE.test(v)){h.textContent=T('4 to 14 letters, numbers or _ (no spaces).');h.style.color='var(--red)';return}
+  const say=m=>{if(h){h.textContent=T(m);h.style.color='var(--red)'}else toast(m)};
+  ok.onclick=async()=>{const v=i?i.value.trim():cur;if(needU&&!RE.test(v)){say('4 to 14 letters, numbers or _ (no spaces).');return}
+    const a=ageNow();if(needA&&a==null){toast('Choose your birth year');return}
+    if(needA&&a>=13&&a<15&&!w.querySelector('#unparc').checked){toast('Under 15, a parent or guardian must agree. Tick the box.');return}
     ok.disabled=true;
-    try{const b=await accFetch({action:'uname',id:me.id,token:me.token,uname:v});store.set('fld.acct',{...(store.get('fld.acct',null)||{}),uname:b.uname});setMyName(b.uname);S.league=null;
-      w.remove();buzz(20);toast('Username saved');if(then)then();else render()}
-    catch(e){h.textContent=e.message;h.style.color='var(--red)';ok.disabled=false}};
+    try{
+      if(needA){const r=await accFetch({action:'about',id:me.id,token:me.token,by:Number(by.value),parent:a<15?w.querySelector('#unparc').checked:false,news:a>=15&&w.querySelector('#unnewsc').checked,lang:LOC()||''});
+        if(r.under13){w.remove();if(window.NATIVE)NATIVE.pushSignOut(null);try{Object.keys(localStorage).filter(k=>k.startsWith('fld.')&&!['fld.lang','fld.onboarded','fld.cc'].includes(k)).forEach(k=>localStorage.removeItem(k))}catch(x){}
+          S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};S.afterSignIn=null;toast('You need to be 13 or older to have an account. You can still play vs the computer and on one phone without an account.');go('home');return}
+        store.set('fld.acct',{...(store.get('fld.acct',null)||{}),age:!!r.age,teen:!!r.teen,news:!!r.news})}
+      if(needU&&v!==cur){const b=await accFetch({action:'uname',id:me.id,token:me.token,uname:v});store.set('fld.acct',{...(store.get('fld.acct',null)||{}),uname:b.uname});setMyName(b.uname);toast('Username saved')}
+      S.league=null;w.remove();buzz(20);if(then)then();else render()}
+    catch(e){say(e.message);ok.disabled=false}};
   const no=w.querySelector('#unno');if(no)no.onclick=()=>w.remove();
   const out=w.querySelector('#unout');if(out)out.onclick=()=>{w.remove();signOutHere();render();needAccount(()=>render())};
-  setTimeout(()=>i.focus(),50);
+  setTimeout(()=>(i||by).focus(),50);
 }
 // Signed in on this phone but no username saved here yet: ask the server, then ask the player once
 async function checkUname(){
-  if(!signedIn())return;const a=store.get('fld.acct',null)||{};if(a.uname){setMyName(a.uname);return}
+  if(!signedIn())return;const a=store.get('fld.acct',null)||{};if(a.uname)setMyName(a.uname);if(a.uname&&a.age)return;
   const me=store.get('fld.me',null);
-  try{const b=await accFetch({action:'sync',id:me.id,token:me.token,data:localData()});store.set('fld.acct',{...(store.get('fld.acct',null)||{}),uname:b.uname||''});if(b.uname)setMyName(b.uname);else openUname()}catch(e){}
+  try{const b=await accFetch({action:'sync',id:me.id,token:me.token,data:localData()});store.set('fld.acct',{...(store.get('fld.acct',null)||{}),uname:b.uname||'',age:!!b.age,teen:!!b.teen,news:!!b.news});if(b.uname)setMyName(b.uname);if(!b.uname||!b.age)openUname()}catch(e){}
 }
 // Online play needs an account: a sign-in window opens, then the action goes on by itself
 const signedIn=()=>!!(store.get('fld.acct',null)&&store.get('fld.me',null));
@@ -3574,7 +3596,7 @@ async function finishSignIn(p){
   const b=await accFetch({...p,id:me&&me.id,token:me&&me.token,data:localData()});
   applyAccount(b);S.mineAt=0;fetchMine();if(window.NATIVE)NATIVE.pushSetup(true);toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
   // First sign-in (or an account from before usernames): pick a unique username, then carry on
-  if(!b.uname){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();openUname(()=>{if(then)then();else render()});return}
+  if(!b.uname||!b.age){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();openUname(()=>{if(then)then();else render()});return}
   if(document.getElementById('signsheet')){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();if(then)then();return}
   render();
 }
@@ -3594,8 +3616,35 @@ function bindAccount(){
   if($('acapple'))$('acapple').onclick=e=>sso(e.currentTarget,()=>NATIVE.apple());
   if($('acgoogle'))$('acgoogle').onclick=e=>sso(e.currentTarget,()=>NATIVE.google(S.acctCfg.googleIos));
   if($('acout'))$('acout').onclick=()=>{signOutHere();toast('Signed out');render()};
-  if($('acuname'))$('acuname').onclick=()=>openUname();
+  if($('acuname'))$('acuname').onclick=()=>openUname(null,true);
   if($('acdel'))$('acdel').onclick=confirmDelete;
+  if($('acnews'))$('acnews').onchange=async e=>{const me=store.get('fld.me',null),on=e.target.checked;
+    try{const r=await accFetch({action:'news',id:me.id,token:me.token,on,lang:LOC()||''});store.set('fld.acct',{...(store.get('fld.acct',null)||{}),news:!!r.news});toast(r.news?'You will get news by email':'No more news emails')}
+    catch(x){e.target.checked=!on;toast(x.message)}};
+  if($('acdata'))$('acdata').onclick=downloadMyData;
+}
+// Download my data (GDPR access and portability): a JSON file on the website; in the iPhone app files can't be
+// downloaded from the page, so the copy is emailed to the account's address instead.
+async function downloadMyData(e){
+  const b=e&&e.currentTarget,me=store.get('fld.me',null),acc=store.get('fld.acct',null)||{};if(!me)return;if(b)b.disabled=true;
+  try{
+    if(window.NATIVE&&acc.email){const r=await accFetch({action:'export',mail:1,id:me.id,token:me.token});toast((window.FLDSettings?FLDSettings.t('Your data was sent to'):'Your data was sent to')+' '+r.email)}
+    else{const r=await accFetch({action:'export',id:me.id,token:me.token});const local={};try{Object.keys(localStorage).filter(k=>k.startsWith('fld.')&&k!=='fld.me').forEach(k=>local[k]=localStorage.getItem(k))}catch(x){}
+      r.data.onThisPhone=local;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(r.data,null,2)],{type:'application/json'}));a.download='live-duel-my-data.json';document.body.appendChild(a);a.click();a.remove();toast('Your data is downloaded')}
+  }catch(x){toast(x.message)}
+  if(b)b.disabled=false;
+}
+// Report another player's username (Apple guideline 1.2). Tap twice; reviewed by hand within 24 h.
+function reportNameBtn(id){return `<button class="linkbtn" data-repname="${esc(id)}" style="color:var(--muted);margin-top:4px">🚩 <span>Report this username</span></button>`}
+function bindReportName(root){root.querySelectorAll('[data-repname]').forEach(b=>b.onclick=async()=>{
+  if(!b.dataset.arm){b.dataset.arm='1';b.lastElementChild.textContent=window.FLDSettings?FLDSettings.t('Tap again to report'):'Tap again to report';return}
+  b.disabled=true;const me=store.get('fld.me',null);
+  try{await accFetch({action:'reportname',id:me.id,token:me.token,about:b.dataset.repname});b.lastElementChild.textContent=window.FLDSettings?FLDSettings.t('Reported. Thanks, we check every report.'):'Reported. Thanks, we check every report.'}
+  catch(x){toast(x.message);b.disabled=false}})}
+function openPlayerSheet(id){
+  const L=S.league,p=L&&(L.top||[]).find(x=>x.id===id);if(!p)return;
+  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>${reportNameBtn(id)}`);
+  bindReportName(sh);
 }
 // Delete my account: a confirmation window first, then the server erases the profile, friends, ranking,
 // email and Google links, and this phone forgets everything
