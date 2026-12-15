@@ -123,13 +123,14 @@ async function player(pid, ptok, ip) {
   const [v] = await redis([['GET', 'pl:' + id]]);
   return { id, who: id, p: v ? JSON.parse(v) : null };
 }
-const MAX_TRADES = 3; // trades per player per match (Dec 9)
+const MAX_TRADES = 2; // Dec 15 (Lukas): 1 trade at half-time (starts at 46′) + 1 supersub between 75′ and 80′
 // Adds a power-up or trade only if the rules still hold at that very moment (entries start {"owner":n,"type":"…")
 const POWER_ADD = "local o='\"owner\":'..ARGV[1]..',\"type\":\"' local nsw,npw,pend,same=0,0,false,false " +
   "for _,v in ipairs(redis.call('LRANGE',KEYS[1],0,-1)) do if string.find(v,o,1,true)==2 then " +
   "if string.find(v,o..'swap\"',1,true)==2 then nsw=nsw+1 if string.find(v,'\"pend\":true',1,true) then pend=true end " +
   "else npw=npw+1 if string.find(v,o..ARGV[2]..'\"',1,true)==2 then same=true end end end end " +
   "if ARGV[2]=='swap' then if nsw>=tonumber(ARGV[4]) then return 'notrades' end if pend then return 'pending' end " +
+  "if ARGV[6]~='' then for _,v in ipairs(redis.call('LRANGE',KEYS[1],0,-1)) do if string.find(v,o..'swap\"',1,true)==2 and string.find(v,'\"tk\":\"'..ARGV[6]..'\"',1,true) then return 'kind' end end end " +
   "else if same then return 'used' end if npw>=2 then return 'max' end end " +
   "redis.call('RPUSH',KEYS[1],ARGV[3]) redis.call('EXPIRE',KEYS[1],ARGV[5]) return 'ok'";
 const LIMIT = 402; // free plan limit reached: the app shows the Go premium screen
@@ -642,6 +643,10 @@ export default async function handler(req, res) {
         const mine = d.powers.filter(p => p.owner === slot && p.type === 'swap');
         if (mine.length >= MAX_TRADES) return res.status(409).json({ error: 'No trades left.' });
         if (mine.some(p => p.pend)) return res.status(409).json({ error: 'Wait until your last trade has started.' });
+        // Half-time trade starts at 46′; the supersub between 75′ and 80′ (the minute the phone saw, a little margin for delay)
+        const fr = Number(b.from);
+        if (!(b.tk === 'ht' ? fr === 46 : b.tk === 'sub' ? fr >= 75 && fr < 81 : false)) return res.status(409).json({ error: 'Trades are only at half-time or between 75′ and 80′.' });
+        if (mine.some(p => p.tk === b.tk)) return res.status(409).json({ error: 'You already used this trade.' });
       } else if (d.powers.some(p => p.owner === slot && p.type === type)) return res.status(409).json({ error: 'Already used.' });
       // 2 power-ups per match (the swap doesn't count)
       if (type !== 'swap' && d.powers.filter(p => p.owner === slot && p.type !== 'swap').length >= 2) return res.status(409).json({ error: 'You already used your 2 power-ups.' });
@@ -655,13 +660,13 @@ export default async function handler(req, res) {
       if (['double', 'freeze', 'passer', 'wall', 'shot'].includes(type)) { if (!okId(b.target)) return res.status(400).json({ error: 'Invalid player.' }); p.target = b.target; }
       if (type === 'swap') {
         if (!okId(b.out) || !okId(b.in) || b.out === b.in) return res.status(400).json({ error: 'Invalid player.' });
-        Object.assign(p, { k: b.k === 1 ? 1 : 0, out: b.out, in: b.in, pend: b.pend === true, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn),
+        Object.assign(p, { tk: b.tk, k: b.k === 1 ? 1 : 0, out: b.out, in: b.in, pend: b.pend === true, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn),
           pl: b.pl && typeof b.pl === 'object' ? { id: b.in, team: clean(b.pl.team, 12), name: clean(b.pl.name, 60), pos: clean(b.pl.pos, 4), num: clean(b.pl.num, 3) } : null });
       }
       // Checked again and saved in one step (Dec 14, simulator): two taps or two phones at the same moment
       // could otherwise both pass the checks above and save the same power-up twice, or a 4th trade.
-      const [ok] = await redis([['EVAL', POWER_ADD, '1', k + ':powers', String(slot), type, JSON.stringify(p), String(MAX_TRADES), String(TTL)]]);
-      if (ok !== 'ok') return res.status(409).json({ error: { used: 'Already used.', max: 'You already used your 2 power-ups.', notrades: 'No trades left.', pending: 'Wait until your last trade has started.' }[ok] || 'Already used.' });
+      const [ok] = await redis([['EVAL', POWER_ADD, '1', k + ':powers', String(slot), type, JSON.stringify(p), String(MAX_TRADES), String(TTL), type === 'swap' ? p.tk : '']]);
+      if (ok !== 'ok') return res.status(409).json({ error: { used: 'Already used.', max: 'You already used your 2 power-ups.', notrades: 'No trades left.', pending: 'Wait until your last trade has started.', kind: 'You already used this trade.' }[ok] || 'Already used.' });
     } else if (b.action === 'swapsnap') {
       // A trade starts 3 match minutes after it is made (stats arrive late). The first phone that reaches
       // that minute sends the starting stats; later sends are ignored so both phones use the same numbers.

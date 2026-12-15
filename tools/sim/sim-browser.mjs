@@ -100,7 +100,7 @@ async function oneDuel(n) {
           }
           if (tr && !s.tradeBlock(E) && !s.swapUsed(me)) { const pool = s.swapPool(me); if (pool.length) { s.doSwap(me, Math.floor(rs[2] * 2), pool[Math.floor(rs[3] * Math.min(8, pool.length))]); out.tr = 1; } }
           return out;
-        }, [chance(0.05), process.env.SIM_LATE_TRADE ? k >= f.P.FINAL - 4 : chance(0.03), [rand(), rand(), rand(), rand()]]).catch(() => null);
+        }, [chance(0.05), (fr.status === 'HT' || (fr.el >= 75 && fr.el < 80 && fr.status === '2H')) ? chance(0.5) : chance(0.02), [rand(), rand(), rand(), rand()]]).catch(() => null);
         if (r && r.pw) stats.powers++; if (r && r.tr) stats.trades++;
       }
       // Half-time shootout: each phone plays, or one never does (the other must win after 2 min)
@@ -127,6 +127,13 @@ async function oneDuel(n) {
     const ok = await Promise.all(phones.map(p => waitFor(p, () => window.__sim.S.view === 'result', null, 30000)));
     if (!ok.every(Boolean)) { bug('result screen not reached at full time', tag + ' views ' + (await Promise.all(phones.map(view))).join(',')); }
     const tots = await Promise.all(phones.map(p => ev(p, () => { const s = window.__sim; return { slot: s.S.online.slot, tot: s.totals() }; }).catch(e => ({ err: String(e) }))));
+    // Each goal of a held player has its shot on target at the goal's minute (stat timeline)
+    const pin = await ev(phones[0], () => { const E = window.__sim.S.eng; if (!E || !E.tlX) return null; let goals = 0, ok = 0; const held = new Set(E.statFeed.map(l => l.player));
+      E.events.filter(e => e.type === 'goal' && held.has(e.player)).forEach(e => { goals++; if (E.statFeed.some(l => l.tl && l.player === e.player && l.el === e.el && Math.floor((l.ord - l.el) * 100) === Math.floor((e.ord - e.el) * 100 + 1e-6) && l.d.shotsOn > 0)) ok++; }); return { goals, ok }; }).catch(() => null);
+    { const [pw] = await R([['LRANGE', 'duel:' + code + ':powers', '0', '-1']]); const sw = pw.map(x => JSON.parse(x)).filter(x => x.type === 'swap');
+      sw.forEach(w => { stats['saved_' + w.tk] = (stats['saved_' + w.tk] || 0) + 1; if (w.pend) bug('trade never started', tag + ' ' + w.tk + ' from ' + w.from); });
+      for (const o of [0, 1]) if (sw.filter(w => w.owner === o).length > 2) bug('more than 2 trades', tag); }
+    if (pin) { stats.goalsHeld = (stats.goalsHeld || 0) + pin.goals; stats.goalShotsPinned = (stats.goalShotsPinned || 0) + pin.ok; }
     await sleep(1500);
     const [fv] = await R([['GET', 'duel:' + code + ':final']]); const fin = fv && JSON.parse(fv);
     const tA = tots[0].tot, tB = tots[1].tot;

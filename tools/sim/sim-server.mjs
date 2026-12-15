@@ -144,8 +144,13 @@ async function oneDuel(n) {
         if (now.filter(p => p.owner === s && p.type !== 'swap').length >= 2) PW.forEach(x => powersUsed[s].add(x));
       }
     }
-    // Trades: one at a time, 3 max; both phones send the starting stats when it starts
-    if (['1H', '2H', 'ET'].includes(fr.status) && chance(0.04)) {
+    // Trades (Dec 15): 1 at half-time (starts 46′) + 1 supersub 75′-80′; sometimes tried at a wrong moment
+    const win = fr.status === 'HT' ? 'ht' : fr.status === '2H' && el >= 75 && el < 80 ? 'sub' : null;
+    if (!win && ['1H', '2H'].includes(fr.status) && chance(0.01)) {
+      const r = await duel(A, { action: 'power', code, token: tok.A, type: 'swap', tk: chance(0.5) ? 'sub' : 'ht', k: 0, out: picks[0][0], in: 'p1', from: el, ord: el, lbl: el + '′', pend: true });
+      if (r.status === 200) bug('trade accepted outside half-time / 75′-80′', tag + ' at ' + el);
+    }
+    if (win && chance(0.5)) {
       for (const s of [0, 1]) {
         if (!chance(0.5)) continue;
         const cur = (await look(who[s].a, code, who[s].t())).body;
@@ -153,10 +158,11 @@ async function oneDuel(n) {
         const held = new Set([...picks[0], ...picks[1], ...cur.powers.filter(p => p.type === 'swap').map(p => p.in)]);
         const inn = starters(f).find(x => !held.has(x.id)); if (!inn) continue;
         const out = picks[s][0];
-        const send = () => duel(who[s].a, { action: 'power', code, token: who[s].t(), type: 'swap', k: 0, out, in: inn.id, from: el + 3, ord: el + 3 + 0.0002 + rand() / 1000, lbl: el + '′', pend: true, pl: inn });
+        const from = win === 'ht' ? 46 : el;
+        const send = () => duel(who[s].a, { action: 'power', code, token: who[s].t(), type: 'swap', tk: win, k: 0, out, in: inn.id, from, ord: from + 0.0002 + rand() / 1000, lbl: el + '′', pend: true, pl: inn });
         const rs = await Promise.all([send(), chance(0.3) ? send() : null]);
         if (rs.filter(r => r && r.status === 200).length > 1) bug('double tap made two trades at once', tag);
-        if (mine.length >= 3 && rs.some(r => r && r.status === 200)) bug('more than 3 trades accepted', tag);
+        if (mine.some(p => p.tk === win) && rs.some(r => r && r.status === 200)) bug('same trade (half-time or supersub) accepted twice', tag);
       }
     }
     // Pending trades start 3 min later: both phones send swapsnap (often at the same time)
@@ -197,7 +203,8 @@ async function oneDuel(n) {
     if (pw.length > 2) bug('more than 2 power-ups saved for one player', tag + ' ' + pw.map(p => p.type).join(','));
     if (new Set(pw.map(p => p.type)).size !== pw.length) bug('same power-up saved twice for one player', tag + ' ' + pw.map(p => p.type).join(','));
     if (pw.some(p => p.from >= 80)) bug('power-up accepted in the final 10 minutes', tag);
-    if (sw.length > 3) bug('more than 3 trades saved for one player', tag + ' ' + sw.length);
+    if (sw.length > 2) bug('more than 2 trades saved for one player', tag + ' ' + sw.length);
+    if (new Set(sw.map(p => p.tk)).size !== sw.length) bug('same kind of trade saved twice', tag);
     if (sw.filter(p => p.pend).length > 1) bug('two trades pending at once', tag);
   }
   // Full time: both phones send their result at the same time, and their scores differ a little (computed on each phone)
