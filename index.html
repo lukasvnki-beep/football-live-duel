@@ -881,7 +881,7 @@ const crest=(tid,cls='')=>{const L=clubLook(tid),id='cs'+hash(tid+L.c1+L.c2+cls)
   return `<span class="crest ${cls}" aria-hidden="true"><svg viewBox="0 0 40 46"><defs><clipPath id="${id}"><path d="M20 1.5 37.5 6v15c0 11-7.4 19.4-17.5 23.5C9.9 40.4 2.5 32 2.5 21V6Z"/></clipPath></defs>
     <g clip-path="url(#${id})"><rect width="40" height="46" fill="${L.c1}"/><path d="M0 33 40 25V46H0Z" fill="${L.c2}"/></g>
     <path d="M20 1.5 37.5 6v15c0 11-7.4 19.4-17.5 23.5C9.9 40.4 2.5 32 2.5 21V6Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/></svg><b style="color:${ink}">${esc(L.ab)}</b></span>`};
-const pname=i=>i>=2?(S.names[i]||'Player '+(i+1)):i===0?(S.names[0]||'You'):(S.mode==='cpu'?'Computer':(S.names[1]||(S.mode==='online'?'your friend':'Friend')));
+const pname=i=>i>=2?(S.names[i]||'Player '+(i+1)):i===0?(S.names[0]||'You'):(S.mode==='cpu'?(window.FLDSettings?FLDSettings.t('Computer'):'Computer'):(S.names[1]||(S.mode==='online'?'your friend':'Friend')));
 // Same phone with 3 or 4 players (online and computer stay 2 players)
 // Lukas (Nov 27): 1v1 only for now. Set to true to bring back 3-4 player games (same phone + online).
 const MULTI_ON=false;
@@ -1508,7 +1508,7 @@ const POWER={double:{dur:5,label:'Double Points',icon:'⚡',desc:'×2 on one pla
   // Freeze: one of your opponent's players scores no plus points for them (minus points still count)
   freeze:{dur:3,label:'Freeze',icon:'🧊',desc:'Block a rival player',long:'one of your opponent\'s players earns them no points (minus points still count)'},
   // Boosts on one group of actions (Nov 27). Only stats API-Football gives live, so no "final third" or "defensive half".
-  passer:{dur:5,label:'Pass Master',icon:'🎯',desc:'×3 on passing',long:'×3 on passes, key passes and assists',m:3,cat:'pass',tag:'×3 🎯'},
+  passer:{dur:5,label:'Metronome',icon:'🎯',desc:'×3 on passing',long:'×3 on passes, key passes and assists',m:3,cat:'pass',tag:'×3 🎯'},
   wall:{dur:5,label:'The Wall',icon:'🧱',desc:'×3 on defending',long:'×3 on tackles, interceptions, blocks, duels won and saves',m:3,cat:'def',tag:'×3 🧱'},
   shot:{dur:3,label:'Sniper',icon:'💥',desc:'×3 on shots and goals',long:'×3 on shots and goals',m:3,cat:'shot',tag:'×3 💥'}};
 // Lukas (Nov 27): 2 power-ups per match. A power-up starts 3 match minutes after you tap it, and can't be tapped
@@ -1910,7 +1910,7 @@ async function syncOnce(){
   try{const q={code:S.online.code,token:S.online.token};if(S.online.chatSeen!=null)q.since=S.online.chatSeen;
     const st=await onlineFetch({get:q});applyOnline(st);
     // During the match: every 15 s, or every 5 s while a half-time shootout is waiting for a result
-    if(S.view==='live'&&S.syncT){const want=st.pen&&!st.pen.done?5000:15000;if(S.syncMs!==want)startSync(want)}
+    if(S.view==='live'&&S.syncT){const want=st.pen&&!st.pen.done?5000:Date.now()<(S.fastUntil||0)?4000:15000;if(S.syncMs!==want)startSync(want)}
     if(st.draft&&!st.both&&S.view==='wait'){go('flip')}
     else if(S.view==='draft'&&st.draft){if(st.both){go('reveal');startSync(5000)}else viewDraft()}
     else if(S.view==='wait'){if(st.both)go('reveal');else viewWait()}
@@ -2151,11 +2151,18 @@ function gotChat(list){
   const fresh=list.filter(m=>m.at>seen&&m.s!==o.slot&&!hiddenFrom(m.s));
   o.chatSeen=Math.max(seen,last);
   if(!fresh.length)return;
+  chatBusy();
+  // Dec 16: every emote from the other player plays on their avatar, one after the other (with its sound), even with the chat open
+  const ems=S.view==='live'&&window.FLDAvatar?fresh.filter(m=>m.em).slice(-3):[];
+  ems.forEach((m,j)=>setTimeout(()=>{if(S.view==='live'&&!FLDAvatar.incoming(m)){sfx('msg');burst(m.t,pname(m.s))}},j*1700));
   if(S.chatOpen)return;
   o.unread=(o.unread||0)+fresh.length;
-  const m=fresh[fresh.length-1],who=pname(m.s);
-  sfx('msg');if(m.em&&window.FLDAvatar&&S.view==='live'&&FLDAvatar.incoming(m)){}else if(m.e)burst(m.t,who);else toast(`💬 ${who}: ${m.t.slice(0,60)}`);
+  const rest=fresh.filter(m=>!ems.includes(m));if(!rest.length)return;
+  const m=rest[rest.length-1],who=pname(m.s);
+  sfx('msg');if(m.e)burst(m.t,who);else toast(`💬 ${who}: ${m.t.slice(0,60)}`);
 }
+// Dec 16: while the two players are chatting or sending emotes, check for new ones every 4 s (for 45 s), then back to every 15 s
+function chatBusy(){S.fastUntil=Date.now()+45000;if(S.view==='live'&&S.syncT&&S.syncMs>4000)startSync(4000)}
 // Full-screen moments: goals, power-ups, Final 10'
 function fx(kind,o){o=o||{};if(S.view!=='live')return;
   const d=document.createElement('div');d.className='fx fx-'+kind+(o.type?' '+o.type:'')+(o.bad?' bad':'');d.setAttribute('aria-hidden','true');
@@ -2247,7 +2254,7 @@ function blockChat(){
   delete b.dataset.arm;setBlocked(os,true);drawChat();toast('You blocked '+pname(os)+'. You won\'t see their messages, in this duel or later ones.');
 }
 async function say(text,emoji){
-  try{await onlinePost({action:'say',text,emoji});if(emoji)burst(text,'You');drawChat(true)}catch(e){toast(e.message);const i=document.getElementById('ctext');if(!emoji&&i&&!i.value)i.value=text}
+  try{await onlinePost({action:'say',text,emoji});chatBusy();if(emoji)burst(text,'You');drawChat(true)}catch(e){toast(e.message);const i=document.getElementById('ctext');if(!emoji&&i&&!i.value)i.value=text}
 }
 
 // ================= Engines =================
@@ -3790,7 +3797,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 function startTut(){S.tut={};S.mode='cpu';S.np=2;S.src='sim';resetPowers();startDuel(SIM_FIXTURES[0]);if(window.FLDTut)FLDTut.begin()}
 function endTut(){S.tut=null;stopTimer();closeSheet();store.set('fld.tutDone',1);
   if(!store.get('fld.onboarded',0)){S.obStep=OB.length;go('onboard')}else go('home')}
-window.FLDApp={S,pname,onlinePost,toast,buzz,sfx,needAccount,startTut,endTut,go,startTimer};
+window.FLDApp={S,pname,onlinePost,toast,buzz,sfx,needAccount,startTut,endTut,go,startTimer,chatBusy};
 })();
 
 </script>

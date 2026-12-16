@@ -48,12 +48,17 @@
     ghost: 'Ghost', skull: 'Dead', rocket: 'Rocket', alien: 'Alien', crystal: 'Prophecy',
     // Dec 7: 💎 gem exclusives
     royal: 'Royal', prism: 'Prism', gemfr: 'Gem', jewel: 'Jewel', starry: 'Starstruck', mind: 'Mind blown',
+    // Dec 16: cheeky emotes
+    easy: 'Too easy', hear: "Can't hear you", chicken: 'Chicken', spit: 'Ptooey', baby: 'Cry baby', loser: 'Loser', splits: 'Splits', shake: 'Shake it',
   };
-  const EMO = { hi: '👋', gg: '🤝', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯' };
-  const EMO_TXT = { gg: 'GG', called: 'Called it' };
+  const EMO = { hi: '👋', gg: '🤝', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯',
+    easy: '🥱', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵', splits: '🤸', shake: '🕺' };
+  const EMO_TXT = { gg: 'GG', called: 'Called it', easy: 'EZ', loser: 'L' };
+  // Dec 16: each emote makes its own little sound (Settings > Sound effects / Mute all turn it off)
+  const emoSound = id => { try { window.FLDSettings && FLDSettings.sfx('em_' + id); } catch (e) {} };
   const BADGE = { rookie: '🌱', playmaker: '🎯', wallb: '🧱', sniper: '💥', clutch: '⏱', tactician: '🧠', maestro: '🎼', legend: '🏆', star: '⭐', rocketb: '🚀', ghostb: '👻', beast: '🦁', goatb: '🐐', jewel: '💎' };
   const CEL = { pump: '✊', shush: '🤫', slide: '💨', robot: '🤖', flip: '🤸', fireworks: '🎆', lightning: '⚡', heart: '💖', spin: '🌀', rocketc: '🚀', dragon: '🐉' };
-  const FREE = new Set(['plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob']);
+  const FREE = new Set(['plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob', 'easy']);
   const RAR = ['common', 'rare', 'epic', 'legendary'];
   const RARC = { common: '#9aa7b8', rare: '#3b82f6', epic: '#a855f7', legendary: '#f5b301' };
   const FIELD = { kit: 'kp', hair: 'hs', hc: 'hc', acc: 'ac', frame: 'fr', badge: 'bd', cel: 'cel', hold: 'ob', emote: '' };
@@ -517,6 +522,7 @@
     b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top - 44) + 'px';
     document.body.appendChild(b); setTimeout(() => b.remove(), 2400);
     if (el._a3) el._a3.play('em:' + emote); else flyCel(el, i, 'pump');
+    emoSound(emote);
     return true;
   }
   // Play a celebration on a copy of the avatar at its place (the live screen redraws often)
@@ -587,6 +593,7 @@
     const S = St(), i = Number(b.dataset.av);
     const mine = S && !S.watch && ((S.mode === 'online' && S.online && S.online.slot === i) || (S.mode === 'cpu' && i === 0));
     if (mine) {
+      if (S.mode === 'online' && APP().chatBusy) APP().chatBusy();
       const own = owned(), list = Object.keys(EMO).filter(x => own.has(x));
       const p = popAt(b, list.map(x => `<button data-emo="${x}" aria-label="${E(T(NAMES[x]))}">${EMO[x]}</button>`).join('') + (isIn() ? '<button class="avshop">More emotes</button>' : ''));
       p.onclick = e2 => {
@@ -605,10 +612,10 @@
     if (Date.now() - lastEmote < 1500) return; lastEmote = Date.now();
     bubble(i, em); try { APP().buzz && APP().buzz(15); } catch (e) {}
     if (S.mode === 'online') {
-      try { await APP().onlinePost({ action: 'say', em }); } catch (e) { APP().toast && APP().toast(e.message); }
+      try { await APP().onlinePost({ action: 'say', em }); APP().chatBusy && APP().chatBusy(); } catch (e) { APP().toast && APP().toast(e.message); }
     } else if (S.mode === 'cpu' && Math.random() < .5) {
       // The computer answers sometimes
-      setTimeout(() => bubble(1, ['gg', 'lol', 'cool', 'sleep', 'king'][Math.floor(Math.random() * 5)]), 1400);
+      { const R = ['gg', 'lol', 'cool', 'sleep', 'king', 'easy', 'hear', 'chicken', 'loser']; setTimeout(() => bubble(1, R[Math.floor(Math.random() * R.length)]), 1400); }
     }
   }
   // An emote from the other player arrived (index.html calls this from the chat). False = not on the duel screen.
@@ -850,6 +857,7 @@
     b.textContent = EMO[id]; if (EMO_TXT[id]) { const s = document.createElement('small'); s.textContent = EMO_TXT[id]; b.appendChild(s); }
     b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = Math.max(8, r.top + r.height * .02) + 'px'; document.body.appendChild(b); setTimeout(() => b.remove(), 2400);
     if (lk3 && lk3el && lk3el.isConnected) lk3.play('em:' + id);
+    emoSound(id);
     try { APP().buzz && APP().buzz(8); } catch (e) {}
   }
   // The held object's own animation (guitar strums, firework flies off...), right after picking it
