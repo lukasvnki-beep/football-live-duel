@@ -19,6 +19,9 @@ Wind|Vent|Viento
 Best score|Record|Récord
 Next step|Prochain palier|Siguiente nivel
 Perfect!|Parfait !|¡Perfecto!
+Step coins left today|Pièces de paliers restantes aujourd'hui|Monedas de niveles restantes hoy
+Plus 1 coin every 5 keep-ups|Et 1 pièce toutes les 5 jongles|Y 1 moneda cada 5 toques
+No coins to double.|Pas de pièces à doubler.|No hay monedas que duplicar.
 Star|Étoile|Estrella
 Best combo|Meilleur combo|Mejor combo
 Tap the middle for combos|Touche le centre pour enchaîner les combos|Toca el centro para hacer combos

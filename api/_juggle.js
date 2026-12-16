@@ -4,7 +4,10 @@
 //   jr:<pid>          JSON {rid, at} the run that is being played (1 h). One run at a time.
 //   jp:<pid>          best score (points, no expiry). Since Dec 16 the score is points with combos and stars, so
 //   lb:jp             sorted set: best score per account (world top). The old keep-up counts (jb:, lb:jug) are no longer used.
-//   jc:<pid>:<day>    coins already won today from keep-ups (Paris day, 2 days)
+//   jc:<pid>:<day>    step coins already won today from keep-ups (Paris day, 2 days)
+//   jt:<pid>:<day>    small coins (1 per 5 keep-ups) won today, only an anti-bot ceiling (Paris day, 2 days)
+//   jad:<pid>         JSON {n} coins the last run paid, which one rewarded ad can pay again (10 min)
+//   ja:<pid>:<day>    coins paid by keep-ups ads today (anti-bot ceiling)
 // Called through api/shop.js (actions jstart, jend, jtop) so it needs no extra server function.
 import crypto from 'node:crypto';
 import { addCoins } from './_coins.js';
@@ -15,7 +18,13 @@ import { addCoins } from './_coins.js';
 export const TIERS = n => { const t = [10, 25, 50, 100, 150]; for (let x = 200; x <= n; x += 50) t.push(x); return t; };
 export const tierCoins = t => t === 10 ? 2 : t === 25 ? 5 : t === 50 ? 10 : t === 100 ? 20 : 25;
 export const runCoins = score => TIERS(score).filter(t => t <= score).reduce((s, t) => s + tierCoins(t), 0);
-export const DAY_CAP = 150;     // most coins one account can win from keep-ups per day
+export const DAY_CAP = 150;     // most step coins one account can win from keep-ups per day
+// Lukas (Dec 16): a run must always pay a little, even once the steps are used up today, so about 1 h of play
+// (with an ad after the runs) is enough for a Gold pack. 1 coin per 5 keep-ups, from 10 keep-ups in a run.
+export const PER = 5, MIN_RUN = 10;
+export const smallCoins = n => n >= MIN_RUN ? Math.floor(n / PER) : 0;
+const SMALL_CAP = 2000;         // nobody juggles more than ~3 h a day: past this it's a bot
+const AD_CAP = 2000;            // same idea for the ad that pays a run again
 const MAX = 5000;               // more keep-ups than this is not a real run
 const MAX_COMBO = 5;
 const STAR = 5;                 // points for a star
@@ -63,18 +72,39 @@ export async function jEnd(redis, id, b) {
   const best = Math.max(Number(old) || 0, score), newBest = score > (Number(old) || 0);
   if (newBest) await redis([['SET', 'jp:' + id, String(score)], ['ZADD', 'lb:jp', String(score), id]]);
   const earned = runCoins(score);
-  let got = 0, used = 0;
-  const dk = 'jc:' + id + ':' + parisDay();
+  let got = 0, used = 0, small = 0;
+  const day = parisDay(), dk = 'jc:' + id + ':' + day, tk = 'jt:' + id + ':' + day;
   if (earned) {
     const [u] = await redis([['INCRBY', dk, String(earned)], ['EXPIRE', dk, String(2 * 86400)]]);
     used = Number(u) || 0;
     got = Math.max(0, earned - Math.max(0, used - DAY_CAP));
-    if (got) await addCoins(redis, id, got, 'keepups');
   } else {
     used = Number((await redis([['GET', dk]]))[0]) || 0;
   }
+  const sm = smallCoins(b.t.length);
+  if (sm) {
+    const [u] = await redis([['INCRBY', tk, String(sm)], ['EXPIRE', tk, String(2 * 86400)]]);
+    small = Math.max(0, sm - Math.max(0, (Number(u) || 0) - SMALL_CAP));
+  }
+  if (got + small) {
+    await addCoins(redis, id, got + small, 'keepups');
+    await redis([['SET', 'jad:' + id, JSON.stringify({ n: got + small }), 'EX', '600']]);
+  }
   const [bal] = await redis([['GET', 'coins:' + id]]);
-  return { score, best, newBest, earned, got, left: Math.max(0, DAY_CAP - used), cap: DAY_CAP, coins: Number(bal) || 0 };
+  return { score, best, newBest, earned, got: got + small, steps: got, small, left: Math.max(0, DAY_CAP - used), cap: DAY_CAP, coins: Number(bal) || 0 };
+}
+
+// Rewarded ad after a run: the coins that run paid, once more. Only the last run, once, within 10 minutes.
+export async function jAd(redis, id) {
+  const [raw] = await redis([['GETDEL', 'jad:' + id]]);
+  let n = 0; try { n = Math.round(Number(JSON.parse(raw).n) || 0); } catch (e) {}
+  if (!n) return { error: 'No coins to double.', done: true };
+  const ak = 'ja:' + id + ':' + parisDay();
+  const [u] = await redis([['INCRBY', ak, String(n)], ['EXPIRE', ak, String(2 * 86400)]]);
+  const got = Math.max(0, n - Math.max(0, (Number(u) || 0) - AD_CAP));
+  if (!got) return { error: 'Daily coin limit reached. Come back tomorrow.', done: true };
+  const coins = await addCoins(redis, id, got, 'keepups-ad');
+  return { ok: true, n: got, coins };
 }
 
 // Your record, your friends' records and the world top 10

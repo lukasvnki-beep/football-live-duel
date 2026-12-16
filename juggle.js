@@ -362,15 +362,15 @@
     if (G) G.cardShown = kind === 'over';
     const steps = [10, 25, 50, 100, 150].map(t => `<span class="${G && G.res && G.res.score >= t ? 'ok' : ''}" data-noi18n>${t}${isIn() ? ' · +' + tierCoins(t) + '🪙' : ''}</span>`).join('');
     const ranking = isIn() ? `<div class="jg-tabs"><button data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">Friends</button><button data-tab="world" class="${tab === 'world' ? 'on' : ''}">World</button></div><div class="jg-list" id="jg-list">${list()}</div>` : '';
-    const left = top && isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Coins left today')} <b data-noi18n>${num(top.left)}/${num(top.cap)} 🪙</b></p>` : '';
+    const left = top && isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Step coins left today')} <b data-noi18n>${num(top.left)}/${num(top.cap)} 🪙</b></p>` : '';
     if (kind === 'start') {
-      el.innerHTML = `<div class="jg-steps">${steps}</div>${left}${ranking}
+      el.innerHTML = `<div class="jg-steps">${steps}</div>${left}${isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Plus 1 coin every 5 keep-ups')}</p>` : ''}${ranking}
         ${isIn() ? '' : `<button class="btn ghost" id="jg-sign">Sign in to win coins</button>`}`;
     } else {
       const r = G.res || {};
       const gain = !isIn() ? '' : r.wait ? `<p class="jg-sub">…</p>`
         : r.err ? `<p class="jg-sub">${E(T(r.err))}</p>`
-        : r.got ? `<p class="jg-gain" data-noi18n>+${num(r.got)} 🪙</p>`
+        : r.got ? `<p class="jg-gain" data-noi18n>+${num(r.got + (r.adGot || 0))} 🪙</p>${r.adGot || r.adBusy || (window.NATIVE && !NATIVE.rewardedAd) ? '' : `<button class="btn ghost" id="jg-ad" style="margin:0 auto;width:auto;padding:9px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`}`
         : r.earned ? `<p class="jg-sub">${T('Daily coin limit reached. Come back tomorrow.')}</p>` : '';
       el.innerHTML = `<p class="jg-big" data-noi18n>${num(r.score)}</p>
         <p class="jg-sub">${r.isBest ? '🏆 ' + T('New record!') : T('Best score') + ' <span data-noi18n>' + num(best()) + '</span>'}</p>
@@ -378,6 +378,15 @@
         ${gain}<div class="jg-steps">${steps}</div>${left}
         <div class="jg-row">${isIn() ? '' : `<button class="btn ghost" id="jg-sign">Sign in to win coins</button>`}<button class="btn" id="jg-again" style="${isIn() ? 'grid-column:1/-1' : ''}">Play again</button></div>${ranking}`;
       el.querySelector('#jg-again').onclick = again;
+      const ad = el.querySelector('#jg-ad');
+      if (ad) ad.onclick = async () => {
+        // Rewarded ad (same flow as after a duel): the coins this run paid, once more
+        const g = G; g.res.adBusy = true; card('over');
+        let ok = false; try { ok = window.FLDAvatar && FLDAvatar.watchAd ? await FLDAvatar.watchAd() : false; } catch (e) {}
+        if (ok) try { const a = await shop({ action: 'jad' }); g.res.adGot = a.n; sfx('win'); buzz(30); if (window.FLDAvatar && FLDAvatar.refresh) try { FLDAvatar.refresh(); } catch (e) {} } catch (e) { g.res.adGot = 0; }
+        if (!ok) g.res.adBusy = false;
+        if (G === g) card('over');
+      };
     }
     el.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { tab = x.dataset.tab; el.querySelectorAll('[data-tab]').forEach(y => y.classList.toggle('on', y === x)); const l = el.querySelector('#jg-list'); if (l) l.innerHTML = list(); });
     const si = el.querySelector('#jg-sign');
