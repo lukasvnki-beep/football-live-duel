@@ -12,6 +12,48 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Lv.|Niv.|Nv.
+Each level up (gems every 5 levels, an item every 10)|Chaque niveau gagné (gemmes tous les 5 niveaux, un objet tous les 10)|Cada subida de nivel (gemas cada 5 niveles, un objeto cada 10)
+Level up!|Niveau supérieur !|¡Subes de nivel!
+to level|avant le niveau|para el nivel
+Free daily pack|Pack gratuit du jour|Sobre gratis del día
+Come back tomorrow|Reviens demain|Vuelve mañana
+Come back tomorrow for your next free pack.|Reviens demain pour ton prochain pack gratuit.|Vuelve mañana para tu próximo sobre gratis.
+Welcome back|Bon retour|Bienvenido de nuevo
+days away|jours d'absence|días fuera
+Promotion|Promotion|Ascenso
+Promotion gift|Cadeau de promotion|Regalo de ascenso
+Promoted|Promu|Ascendido
+Relegated|Rétrogradé|Descendido
+Rewards|Récompenses|Recompensas
+You won|Tu as gagné|Has ganado
+Well played|Bien joué|Bien jugado
+Draw|Match nul|Empate
+next|suivant|siguiente
+per duel|par duel|por duelo
+Points scored|Points marqués|Puntos marcados
+Tier bonus|Bonus de rang|Bonus de rango
+Match of the week|Match de la semaine|Partido de la semana
+Match of the week: Saturday's duel of the day|Match de la semaine : le duel du jour du samedi|Partido de la semana: el duelo del día del sábado
+Gems per online duel (win 2, otherwise 1, max 6 a day)|Gemmes par duel en ligne (victoire 2, sinon 1, max 6 par jour)|Gemas por duelo online (victoria 2, si no 1, máx. 6 al día)
+Mint|Menthe|Menta
+Coral|Corail|Coral
+Lilac|Lilas|Lila
+Navy|Marine|Marino
+Copper|Cuivre|Cobre
+Lime|Citron vert|Lima
+Sky blue|Bleu ciel|Azul cielo
+Peach|Pêche|Melocotón
+Sky|Ciel|Cielo
+Rose|Rose|Rosa
+Bench warmer|Chauffe-banc|Calientabanquillos
+Early bird|Lève-tôt|Madrugador
+Night owl|Oiseau de nuit|Búho nocturno
+Pundit|Consultant|Comentarista
+Ultra|Ultra|Ultra
+Stat nerd|Fou de stats|Friki de las estadísticas
+Lucky|Chanceux|Suertudo
+Grinder|Bosseur|Currante
 Keep-ups|Jongles|Toques
 Tap the ball|Touche le ballon|Toca el balón
 Level|Niveau|Nivel
