@@ -2876,7 +2876,8 @@ function viewResult(){
   const AV=window.FLDAvatar&&(S.mode==='online'||S.mode==='cpu')?FLDAvatar:null,mySide=S.mode==='online'&&S.online?S.online.slot:0;
   const av=i=>{const l=AV&&AV.lookOfSide(i);return l?`<span style="line-height:0">${AV.svg(l,{size:48,face:i===0?1:-1,num:false})}</span>`:''};
   const RW=S.reward&&S.online&&S.reward.code===S.online.code?S.reward.r:null;
-  const coins=AV&&S.mode==='online'&&signedIn()&&E.final?(RW?RW.coins+(RW.promo?RW.promo.coins:0):AV.duelPay(tot[mySide],tot[1-mySide])):0;
+  const RT=RW&&AV.duelTotal?AV.duelTotal(RW):null;
+  const coins=AV&&S.mode==='online'&&signedIn()&&E.final?(RT?RT.coins:AV.duelPay(tot[mySide],tot[1-mySide])):0;
   if(coins&&S.coinsFor!==E){S.coinsFor=E;setTimeout(()=>AV.refresh(),4000)}
   const lines=i=>sc[i].rows.map((g,n)=>{const p=PL[g.id];const first=sc[i].rows.findIndex(r=>r.id===g.id)===n;const adj=first?sc[i].adjOf(g.id):0;
     let why;if(!g.startKeys&&!g.endKeys){why=E.why(g.id);if(adj)why.push(`power-ups ${sign(adj)}`)}else why=[];
@@ -2894,7 +2895,7 @@ function viewResult(){
       <h2>${w===-1?'It\'s a draw':(pname(w)==='You'||(S.online&&S.online.slot===w))?'You win':esc(pname(w))+' wins'}</h2>
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
-      ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span></button>${RW&&RW.gems+(RW.promo?RW.promo.gems:0)?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RW.gems+(RW.promo?RW.promo.gems:0)}</span></button>`:''}</div>`:''}
+      ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span></button>${RT&&RT.gems?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
       ${coins&&!adDone()&&(!window.NATIVE||NATIVE.rewardedAd)?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
     </div>
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
@@ -2999,9 +3000,9 @@ function leagueHtml(part){
   const m=L.me,elo=p=>p.elo||1000,rank=L.friends.slice().sort((a,b)=>elo(b)-elo(a)||b.w-a.w||b.pts-a.pts);
   const fx2=p=>part==='friends'&&p.id!==m.id;
   const ps2=p=>part==='top'&&p.id!==m.id;
-  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)||ps2(p)?' tap':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:ps2(p)?`data-psheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${tierB(elo(p))} ${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
+  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)||ps2(p)?' tap':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:ps2(p)?`data-psheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${lvlB(p.lvl)} ${tierB(elo(p))} ${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
   const card=`<div class="pcard"><div><span class="eyebrow">Your player card</span><b>${esc(m.name)}</b><small>Friend code <code>${esc(m.id)}</code></small></div>
-      <div style="flex-basis:100%">${tierB(elo(m),true)}</div>
+      <div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap">${lvlB(m.lvl,true)}${tierB(elo(m),true)}</div>
       <div class="pst"><div><b class="num" style="color:var(--accent)">${elo(m)}</b><span>Elo</span></div><div><b class="num">${m.rank?'#'+m.rank:'–'}</b><span>Rank</span></div><div><b class="num">${m.streak}</b><span>Streak</span></div></div>
       ${m.eloLast?`<small style="flex-basis:100%;color:var(--muted)"><span>Last duel</span> <b data-noi18n style="color:${m.eloLast>0?'var(--accent)':'var(--red)'}">${m.eloLast>0?'+':''}${m.eloLast} Elo</b></small>`:''}</div>${trophiesHtml()}`;
   if(part==='card')return card;
@@ -3161,6 +3162,7 @@ function openCSheet(title,body){
 }
 // Ranked tier badge (Dec 16, avatar.js): Bronze III at 1000 Elo up to Diamond at 1600
 const tierB=(e,big)=>window.FLDAvatar&&FLDAvatar.tierBadge?FLDAvatar.tierBadge(e||1000,big):'';
+const lvlB=(n,big)=>window.FLDAvatar&&FLDAvatar.lvlBadge?FLDAvatar.lvlBadge(n||1,big):'';
 const nm2=(p,me)=>`<b data-noi18n>${esc(p&&p.name||'Player')}</b>${me?' <span>(you)</span>':''}`;
 const myId=()=>(store.get('fld.me',null)||{}).id;
 
@@ -3219,7 +3221,7 @@ function friendExtra(p){
 }
 function openFriendSheet(id){
   const L=S.league,p=L&&L.friends.find(x=>x.id===id);if(!p)return;const h=h2hOf(id)||{w:0,d:0,l:0},lv=liveOf(id);
-  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div style="text-align:center;margin-bottom:8px">${tierB(p.elo,true)}</div><div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>
+  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">${lvlB(p.lvl,true)}${tierB(p.elo,true)}</div><div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>
     <div class="h2hbig"><span class="eyebrow">Head to head</span><div><span><b class="num" style="color:var(--accent)" data-noi18n>${h.w}</b><small>Won</small></span><span><b class="num" data-noi18n>${h.d}</b><small>Drawn</small></span><span><b class="num" style="color:var(--red)" data-noi18n>${h.l}</b><small>Lost</small></span></div></div>
     ${lv?`<button class="btn" data-watch="${esc(lv.code)}">🔴 <span>Watch their duel</span> · <span data-noi18n>${esc(lv.title)}</span></button>`:''}${reportNameBtn(id)}`);
   sh.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>{closeCSheet();openWatch(b.dataset.watch)});bindReportName(sh);
@@ -3265,7 +3267,7 @@ function rankBody(){
     <button class="btn" id="lsave">Save</button></div>`;
   const me=myId(),place=sc==='city'?loc.city:ccName(loc.country);
   return `<div class="lg"><div class="locline"><span data-noi18n>📍 ${esc(place)}</span><button class="linkbtn" id="ledit" style="padding:0">Change</button></div>
-    <div class="ltable">${(R.top||[]).length?R.top.map((p,n)=>`<div class="lrow ${p.id===me?'me':''}"><span class="rk">${n+1}</span><span class="ln">${nm2(p,p.id===me)}<small>${tierB(p.elo)} ${p.w}W ${p.d}D ${p.l}L</small></span><b class="num lw" data-noi18n>${p.elo}</b></div>`).join(''):'<div class="empty">No ranked players here yet. Play an online duel to be first.</div>'}</div>
+    <div class="ltable">${(R.top||[]).length?R.top.map((p,n)=>`<div class="lrow ${p.id===me?'me':''}"><span class="rk">${n+1}</span><span class="ln">${nm2(p,p.id===me)}<small>${lvlB(p.lvl)} ${tierB(p.elo)} ${p.w}W ${p.d}D ${p.l}L</small></span><b class="num lw" data-noi18n>${p.elo}</b></div>`).join(''):'<div class="empty">No ranked players here yet. Play an online duel to be first.</div>'}</div>
     ${R.rank&&R.rank>20?`<p class="small muted" style="margin:0"><span>You:</span> <span data-noi18n>#${R.rank}</span></p>`:''}</div>`;
 }
 function drawRank(){
@@ -3658,7 +3660,7 @@ function bindReportName(root){root.querySelectorAll('[data-repname]').forEach(b=
   catch(x){toast(x.message);b.disabled=false}})}
 function openPlayerSheet(id){
   const L=S.league,p=L&&(L.top||[]).find(x=>x.id===id);if(!p)return;
-  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div style="text-align:center;margin-bottom:8px">${tierB(p.elo,true)}</div><div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>${reportNameBtn(id)}`);
+  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div style="display:flex;gap:6px;justify-content:center;margin-bottom:8px">${lvlB(p.lvl,true)}${tierB(p.elo,true)}</div><div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>${reportNameBtn(id)}`);
   bindReportName(sh);
 }
 // Delete my account: a confirmation window first, then the server erases the profile, friends, ranking,

@@ -465,6 +465,8 @@
 .pk-silver .pk-art{background:linear-gradient(150deg,#ffffff,#b7c2d0 55%,#6b7a8f)}
 .tierb{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--tc);font-weight:800;font-size:.78rem;white-space:nowrap;line-height:1.5}
 .tierb i{width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff,var(--tc) 55%);box-shadow:0 0 6px var(--tc)}
+.lvlb{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(100,239,176,.14);color:var(--accent);font-weight:800;font-size:.78rem;white-space:nowrap;line-height:1.5;font-variant-numeric:tabular-nums}.lvlb.big{font-size:1.05rem;padding:4px 12px}
+.rw-badges{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .tierb.big{font-size:1.05rem;padding:4px 14px 4px 11px}.tierb.big i{width:13px;height:13px}
 .rwp{position:fixed;inset:0;z-index:72;background:radial-gradient(70% 60% at 50% 45%,rgba(30,50,80,.99),rgba(4,8,14,1));display:flex;align-items:center;justify-content:center;padding:20px;animation:wcin .3s ease-out}
 .rw-box{width:min(92vw,380px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
@@ -662,7 +664,7 @@
         if (pf3) pf3.stop();
         el.className = 'avcard pfbig';
         el.innerHTML = `<div class="pf-stage"><span class="pf-3d" id="pf3d"></span>
-          <span class="pf-top"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span><span class="pf-pills"><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button><button class="gempill" id="avgems">💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span></button></span></span></div>
+          <span class="pf-top"><span style="display:flex;flex-direction:column;align-items:flex-start;gap:4px"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span>${data && data.level ? lvlBadge(data.level.lvl) : ''}</span><span class="pf-pills"><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button><button class="gempill" id="avgems">💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span></button></span></span></div>
           <button class="btn" id="avopen">👕 ${T('Changing room')}</button>`;
         pf3el = el.querySelector('#pf3d');
         pf3 = window.FLD3D.mount(pf3el, l, { face: .35, drag: true, room: .12, auto: 10 });
@@ -793,7 +795,7 @@
     const p = data.pay;
     return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div>
       <div><span>${T('Tier bonus')} (${T('Silver')} → ${T('Diamond')})</span><b data-noi18n>+5% → +20%</b></div><div><span>🔥 ${T("Match of the week: Saturday's duel of the day")}</span><b>×2</b></div>
-      <div><span>💎 ${T('Gems per online duel (win 2, otherwise 1, max 6 a day)')}</span><b data-noi18n>+1/+2</b></div><div><span>🎁 ${T('Free daily pack')}</span><b>1</b></div></div>
+      <div><span>💎 ${T('Gems per online duel (win 2, otherwise 1, max 6 a day)')}</span><b data-noi18n>+1/+2</b></div><div><span>🎁 ${T('Free daily pack')}</span><b>1</b></div><div><span>⭐ ${T('Each level up (gems every 5 levels, an item every 10)')}</span><b>+50</b></div></div>
       <p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>
       ${!payUI() ? '' : `<h4>${T('Code')}</h4>
       <div class="lk-code"><input id="lk-code" placeholder="COIN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
@@ -811,6 +813,7 @@
     if (w.startsWith('ad:')) return T('Ad watched');
     if (w === 'dup') return T('Duplicates');
     if (w === 'back') return T('Welcome back');
+    if (w.startsWith('level:')) return T('Level') + ' ' + w.slice(6);
     if (w.startsWith('tier:')) return T('Promotion') + ' · ' + T(cap(w.slice(5)));
     return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test', code: 'Code' }[w] || w.replace(/^\w+:/, '') || 'Coins');
   }
@@ -1069,11 +1072,14 @@
   const ROMAN = ['', 'I', 'II', 'III'];
   const tierName = t => T(cap(t.id)) + (t.d ? ' ' + ROMAN[t.d] : '');
   // Small badge: a coloured gem + "Silver II". Used on the profile, rankings, player cards and the reward pop-up.
+  // Player level (Dec 16): only goes up, from XP earned by playing (same XP as the season pass)
+  function lvlBadge(n, big) { return `<span class="lvlb${big ? ' big' : ''}" data-noi18n>${E(T('Lv.'))} ${Math.max(1, n | 0)}</span>`; }
   function tierBadge(elo, big) { const t = tierOf(elo); return `<span class="tierb${big ? ' big' : ''}" style="--tc:${t.c}" data-noi18n><i></i>${E(tierName(t))}</span>`; }
 
   // ---------- Reward pop-up (Dec 16): "You won: X coins, X gems", like the end of a match in a football game ----------
   // o = {title, sub, coins, gems, lines:[[label, '+n 🪙']], elo0, elo} . Waits for the winner close-up to close first.
   function rewardPop(o) {
+    const X = o.xp || null, lvUp = X && X.lvl > X.lvl0;
     if (document.getElementById('wcam')) { setTimeout(() => rewardPop(o), 600); return; }
     if (document.getElementById('rwp')) return;
     const ov = document.createElement('div'); ov.className = 'rwp'; ov.id = 'rwp'; ov.setAttribute('role', 'dialog');
@@ -1082,17 +1088,23 @@
     ov.innerHTML = `<div class="rw-box"><span class="eyebrow" style="color:var(--gold)">${E(T(o.sub || 'Rewards'))}</span><h2>${E(T(o.title || 'You won'))}</h2>
       <div class="rw-items"><div class="rw-it"><span class="rw-ic">🪙</span><b class="num" data-n="${o.coins || 0}" data-noi18n>+0</b><small>${T('Coins')}</small></div>${o.gems ? `<div class="rw-it g"><span class="rw-ic">💎</span><b class="num" data-n="${o.gems}" data-noi18n>+0</b><small>${T('Gems')}</small></div>` : ''}</div>
       ${(o.lines || []).length ? `<div class="rw-lines">${o.lines.map(([a, b]) => `<div><span>${a}</span><b data-noi18n>${b}</b></div>`).join('')}</div>` : ''}
+      ${X ? `<div class="rw-tier">${lvUp ? `<span class="rw-up">▲ ${T('Level up!')}</span>` : ''}<div class="rw-badges">${lvlBadge(X.lvl, true)}</div>
+        <div class="rw-bar"><i class="xpbar" style="width:${lvUp ? 0 : Math.max(0, (X.into - X.add) / X.need * 100)}%;background:var(--accent)"></i></div>
+        <small class="muted" data-noi18n>+${X.add} XP · ${X.into}/${X.need} XP ${T('to level')} ${X.lvl + 1}</small></div>` : ''}
       ${hasT ? `<div class="rw-tier">${up ? `<span class="rw-up">▲ ${T('Promoted')}</span>` : dn ? `<span class="rw-dn">▼ ${T('Relegated')}</span>` : ''}${tierBadge(o.elo, true)}
-        <div class="rw-bar"><i style="width:${up || dn ? 0 : t0.pct}%;background:${t1.c}"></i></div>
+        <div class="rw-bar"><i class="tbar" style="width:${up || dn ? 0 : t0.pct}%;background:${t1.c}"></i></div>
         <small class="muted" data-noi18n>${o.elo} Elo${ch ? ` (${ch > 0 ? '+' : ''}${ch})` : ''}${t1.hi ? ` · ${T('next')}: ${t1.hi}` : ''}${t1.bonus ? ` · 🪙 +${t1.bonus}% ${T('per duel')}` : ''}</small></div>` : ''}
       <button class="btn" id="rw-ok">${T('Continue')}</button></div>`;
     document.body.appendChild(ov);
     try { APP().sfx && APP().sfx(up ? 'win' : 'power'); APP().buzz && APP().buzz(up ? [30, 60, 120] : 30); } catch (e) {}
     // Count up, then fill the tier bar
     ov.querySelectorAll('[data-n]').forEach(b => { const n = Number(b.dataset.n) || 0, t0_ = performance.now(); const step = now => { const k = Math.min(1, (now - t0_) / 900); b.textContent = '+' + coinsTxt(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1 && b.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
-    if (hasT) setTimeout(() => { const i = ov.querySelector('.rw-bar i'); if (i) i.style.width = t1.pct + '%'; }, 700);
+    if (hasT) setTimeout(() => { const i = ov.querySelector('.tbar'); if (i) i.style.width = t1.pct + '%'; }, 700);
+    if (X) setTimeout(() => { const i = ov.querySelector('.xpbar'); if (i) i.style.width = (X.into / X.need * 100) + '%'; }, 500);
     ov.querySelector('#rw-ok').onclick = () => { ov.remove(); refresh(); };
   }
+  // Everything one duel paid: duel coins, promotion gift, level-up gift
+  function duelTotal(r) { const G = r.xp && r.xp.gift; return { coins: r.coins + (r.promo ? r.promo.coins : 0) + (G ? G.coins : 0), gems: r.gems + (r.promo ? r.promo.gems : 0) + (G ? G.gems : 0) }; }
   // After an online duel: the reward the server worked out for this seat (api/duel.js 'final', api/_tier.js)
   function duelReward(r) {
     if (!r) return;
@@ -1100,7 +1112,9 @@
     if (r.tierB) lines.push([T('Tier bonus') + ' · ' + tierName(r.t0) + ' +' + Math.round(r.t0.bonus * 100) + '%', '+' + coinsTxt(r.tierB) + ' 🪙']);
     if (r.boostB) lines.push(['🔥 ' + T('Match of the week') + ' ×2', '+' + coinsTxt(r.boostB) + ' 🪙']);
     if (r.promo) lines.push(['🎉 ' + T('Promotion gift') + ' · ' + T(cap(r.promo.tier)), '+' + coinsTxt(r.promo.coins) + ' 🪙 +' + r.promo.gems + ' 💎']);
-    rewardPop({ title: r.res === 'w' ? 'You won' : r.res === 'd' ? 'Draw' : 'Well played', sub: 'Rewards', coins: r.coins + (r.promo ? r.promo.coins : 0), gems: r.gems + (r.promo ? r.promo.gems : 0), lines, elo0: r.elo0, elo: r.elo });
+    const G = r.xp && r.xp.gift;
+    if (G) lines.push(['⭐ ' + T('Level') + ' ' + r.xp.lvl, '+' + coinsTxt(G.coins) + ' 🪙' + (G.gems ? ' +' + G.gems + ' 💎' : '') + (G.items && G.items.length ? ' +' + G.items.length + ' 🎁' : '')]);
+    rewardPop({ title: r.res === 'w' ? 'You won' : r.res === 'd' ? 'Draw' : 'Well played', sub: 'Rewards', coins: duelTotal(r).coins, gems: duelTotal(r).gems, lines, elo0: r.elo0, elo: r.elo, xp: r.xp });
   }
-  window.FLDAvatar = { tierOf, tierBadge, tierName, rewardPop, duelReward, liveStrip, STARTERS, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

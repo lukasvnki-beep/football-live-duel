@@ -219,7 +219,8 @@ async function oneDuel(n) {
   if (after.A.games - before.A.games !== 1 || after.B.games - before.B.games !== 1) bug('result counted more or less than once', tag + ` games +${after.A.games - before.A.games}/+${after.B.games - before.B.games}`);
   // Dec 16: a duel pays its points + tier bonus (+ x2 on the match of the week) + a one-time promotion gift (duel:<code>:rw)
   const t = fin.tot, [rwv] = await R([['GET', 'duel:' + code + ':rw']]), rw = rwv ? JSON.parse(rwv) : [];
-  const exp = [0, 1].map(i => rw[i] ? rw[i].coins + (rw[i].promo ? rw[i].promo.coins : 0) : -1);
+  const exp = [0, 1].map(i => rw[i] ? rw[i].coins + (rw[i].promo ? rw[i].promo.coins : 0) + (rw[i].xp && rw[i].xp.gift ? rw[i].xp.gift.coins - rw[i].xp.gift.items.reduce((a, g) => a - (g.back || 0), 0) : 0) : -1);
+  [0, 1].forEach(i => { if (rw[i] && !rw[i].xp) bug('no XP / level in the reward', tag); });
   [0, 1].forEach(i => { const r = rw[i]; if (!r) return bug('no reward saved for the end-of-game pop-up', tag);
     if (r.base !== Math.max(0, t[i])) bug('coins for points ≠ duel points', tag + ` ${r.base} vs ${t[i]}`);
     if (r.tierB !== Math.round(r.base * r.t0.bonus)) bug('tier bonus wrong', tag);

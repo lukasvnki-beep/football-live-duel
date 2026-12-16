@@ -10,7 +10,8 @@
 //   refs:<pid>    accounts this player invited
 //   refpaid:<pid> '1' once this invited account's reward was paid
 //   refn:<pid>    rewards paid to this inviter (max REF_MAX)
-import { addCoins, addGems, item } from './_coins.js';
+import { addCoins, addGems, item, openPack, rollPack, FREE_PACK } from './_coins.js';
+import crypto from 'node:crypto';
 import { isPremium } from './_plan.js';
 import { notify } from './_push.js';
 
@@ -39,10 +40,30 @@ function seasonEnd() {
   return Date.UTC(m === 12 ? y + 1 : y, m === 12 ? 0 : m, 1) - 3600e3;
 }
 
+// Player level (Dec 16, Lukas): the same XP also goes into a lifetime total xp:<pid> that never goes down.
+// Level L -> L+1 costs 100 + 25*(L-1) XP (level 2 after 1-2 duels, level 10 after about 20, level 50 after about 400).
+// Each level up: +50 coins; every 5th level +10 gems; every 10th level a free common item (like the free daily pack).
+export const LVL = { base: 100, step: 25, coins: 50, gems5: 10 };
+export function levelOf(xp) {
+  xp = Math.max(0, Number(xp) || 0);
+  let L = 1, need = LVL.base, at = 0;
+  while (xp >= at + need) { at += need; L++; need = LVL.base + LVL.step * (L - 1); }
+  return { lvl: L, at, need, into: xp - at };
+}
 export async function addXp(redis, pid, n) {
-  if (!pid || !n) return;
+  if (!pid || !n) return null;
   const k = seasonKey(pid);
-  await redis([['HINCRBY', k, 'xp', String(Math.round(n))], ['EXPIRE', k, String(70 * 86400)]]);
+  const [, , tot] = await redis([['HINCRBY', k, 'xp', String(Math.round(n))], ['EXPIRE', k, String(70 * 86400)], ['INCRBY', 'xp:' + pid, String(Math.round(n))]]);
+  const xp = Number(tot) || 0, a = levelOf(xp - Math.round(n)).lvl, b = levelOf(xp).lvl;
+  const gift = { coins: 0, gems: 0, items: [] };
+  for (let L = a + 1; L <= b; L++) {
+    gift.coins += LVL.coins;
+    if (L % 5 === 0) gift.gems += LVL.gems5;
+    if (L % 10 === 0) { const r = await openPack(redis, pid, FREE_PACK, rollPack(FREE_PACK, m => crypto.randomInt(m))).catch(() => null); if (r) gift.items.push(...r.got); }
+  }
+  if (gift.coins) await addCoins(redis, pid, gift.coins, 'level:' + b);
+  if (gift.gems) await addGems(redis, pid, gift.gems, 'level:' + b);
+  return { add: Math.round(n), xp, lvl0: a, lvl: b, gift: b > a ? gift : null, ...levelOf(xp) };
 }
 // A real-match duel against the computer: a little XP, twice a day at most
 export async function cpuXp(redis, pid) {

@@ -12,6 +12,10 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Lv.|Niv.|Nv.
+Each level up (gems every 5 levels, an item every 10)|Chaque niveau gagné (gemmes tous les 5 niveaux, un objet tous les 10)|Cada subida de nivel (gemas cada 5 niveles, un objeto cada 10)
+Level up!|Niveau supérieur !|¡Subes de nivel!
+to level|avant le niveau|para el nivel
 Free daily pack|Pack gratuit du jour|Sobre gratis del día
 Come back tomorrow|Reviens demain|Vuelve mañana
 Come back tomorrow for your next free pack.|Reviens demain pour ton prochain pack gratuit.|Vuelve mañana para tu próximo sobre gratis.

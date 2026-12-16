@@ -27,7 +27,7 @@ import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
 import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
-import { addXp, XP, payRef } from './_season.js';
+import { addXp, XP, payRef, levelOf } from './_season.js';
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -590,6 +590,11 @@ export default async function handler(req, res) {
           if (t1.i > (pr.tierTop || 0)) { promo = { tier: t1.id, coins: 0, gems: 0 }; for (let k2 = (pr.tierTop || 0) + 1; k2 <= t1.i; k2++) { promo.coins += TIERS[k2].promo.coins; promo.gems += TIERS[k2].promo.gems; } pr.tierTop = t1.i; }
           return { base, tierB, boostB, coins: base + tierB + boostB, gems: 0, res: tot[i] > tot[1 - i] ? 'w' : tot[i] < tot[1 - i] ? 'l' : 'd', elo0: elo[i], elo: pr.elo || elo[i], t0, t1, promo, boost };
         });
+        // XP (season pass + player level, Dec 16): one XP for both, given here so the level is saved with the profile and shown in the pop-up
+        // Players from before levels: start their lifetime XP at about 80 per online duel already played (once)
+        await Promise.all([0, 1].map(i => profs[i] && profs[i].lvl == null && redis([['SET', 'xp:' + pids[i], String((profs[i].games || 0) * 80), 'NX']]))).catch(() => {});
+        const xpRes = await Promise.all([0, 1].map(i => profs[i] ? addXp(redis, pids[i], XP.finish + (tot[i] > tot[1 - i] ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0)).catch(() => null) : null));
+        profs.forEach((pr, i) => { if (pr && xpRes[i]) { pr.lvl = xpRes[i].lvl; if (rw[i]) rw[i].xp = xpRes[i]; } });
         profs.forEach((pr, i) => {
           if (!pr) return;
           const res2 = tot[i] > tot[1 - i] ? 'w' : tot[i] < tot[1 - i] ? 'l' : 'd';
@@ -613,7 +618,7 @@ export default async function handler(req, res) {
         })).catch(() => {});
         await redis([['SET', k + ':rw', JSON.stringify(rw), 'EX', String(TTL)]]).catch(() => {});
         // Season pass XP, and the referral reward when an invited friend finishes a first online duel (api/_season.js)
-        await Promise.all([0, 1].map(async i => { if (!profs[i]) return; await addXp(redis, pids[i], XP.finish + (tot[i] > tot[1 - i] ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0)); await payRef(redis, pids[i], profs[i].name); })).catch(() => {});
+        await Promise.all([0, 1].map(async i => { if (!profs[i]) return; await payRef(redis, pids[i], profs[i].name); })).catch(() => {});
       }
     } else if (b.action === 'adx2') {
       // Rewarded ad (Dec 6): after full time, a player who watched an ad gets the coins this duel paid a second time.
