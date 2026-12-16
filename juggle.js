@@ -1,6 +1,8 @@
-// Keep-ups (jongles) mini-game, Dec 10. Solo game to play while waiting for matches.
+// Keep-ups (jongles) mini-game, Dec 10, reworked Dec 16 to be quicker and more fun (Lukas: "boring", too long).
 // Tap the ball to keep it in the air. Where you touch it decides where it goes (touch the left side, it goes right).
-// It gets harder at 25, 50, 100, 150 keep-ups, then every 50: heavier ball, smaller ball, wind.
+// Score = points: a touch in the middle of the ball builds a combo (x1..x5 points per keep-up), off-centre goes back to x1.
+// Stars pop up in the air: hit one with the ball for +5. The ball speeds up a little every touch; wind from 40 keep-ups.
+// Coin steps at 10, 25, 50, 100, 150 points, then every 50.
 // Each step pays coins once per run, only for signed-in accounts, with a daily limit. The server checks every run:
 // api/shop.js (jstart, jend, jtop) -> api/_juggle.js. Coins only buy looks.
 (function () {
@@ -15,9 +17,9 @@
   const num = n => Number(n || 0).toLocaleString(document.documentElement.lang || 'fr');
 
   // Same steps and coins as the server (api/_juggle.js)
-  const tiersUpTo = n => { const t = [25, 50, 100, 150]; for (let x = 200; x <= n; x += 50) t.push(x); return t; };
-  const nextTier = n => { const t = [25, 50, 100, 150]; for (const x of t) if (n < x) return x; return Math.floor(n / 50) * 50 + 50; };
-  const tierCoins = t => t === 25 ? 5 : t === 50 ? 10 : t === 100 ? 20 : 25;
+  const tiersUpTo = n => { const t = [10, 25, 50, 100, 150]; for (let x = 200; x <= n; x += 50) t.push(x); return t; };
+  const nextTier = n => { const t = [10, 25, 50, 100, 150]; for (const x of t) if (n < x) return x; return Math.floor(n / 50) * 50 + 50; };
+  const tierCoins = t => t === 10 ? 2 : t === 25 ? 5 : t === 50 ? 10 : t === 100 ? 20 : 25;
   const levelOf = n => 1 + tiersUpTo(n).filter(t => t <= n).length;
 
   async function shop(body) {
@@ -86,21 +88,25 @@
   let G = null;       // the game being played
   let tab = 'friends', top = null;
 
+  const MAXC = 5, STAR = 5, STAR_EVERY = 2.5;   // same limits as the server (api/_juggle.js)
   function fresh() {
-    return { st: 'ready', score: 0, x: W / 2, y: 0, vx: 0, vy: 0, ang: 0, spin: 0, wind: 0, t0: 0, taps: [], lastTap: 0, rid: null, start: null, fx: [], flash: null, lvl: 1, shake: 0 };
+    return { st: 'ready', score: 0, n: 0, combo: 0, maxCombo: 0, x: W / 2, y: 0, vx: 0, vy: 0, ang: 0, spin: 0, wind: 0, t0: 0, taps: [], pts: [], lastTap: 0, rid: null, start: null,
+      fx: [], pops: [], rings: [], trail: [], flash: null, lvl: 1, shake: 0, squash: 0, star: null, starT: 1.5, starSince: -9, starTaken: false, stars: 0, glow: 0 };
   }
   const ground = () => H - Math.max(70, H * 0.13);
-  function P(l) {
-    const r = Math.min(W * 0.14, H * Math.max(0.048, 0.072 - 0.004 * (l - 1)));
-    return { r, g: H * (2.0 + 0.32 * (l - 1)), rise: H * 0.42, side: W * (0.85 + 0.12 * (l - 1)), wind: l >= 3 ? 0.22 + 0.08 * (l - 3) : 0 };
+  // Pace comes from the number of keep-ups: quick from the start, a bit quicker every touch, smaller ball later on
+  function P(n) {
+    const r = Math.min(W * 0.14, H * Math.max(0.05, 0.074 - 0.00018 * n));
+    return { r, g: H * Math.min(7.5, 3.4 + 0.035 * n), rise: H * 0.4, side: W * (0.9 + Math.min(0.8, n * 0.006)), rand: n >= 10 ? W * Math.min(0.2, 0.06 + n * 0.0015) : 0, wind: n >= 40 ? Math.min(0.5, 0.15 + (n - 40) * 0.004) : 0 };
   }
+  const comboCol = m => ['#edf5ff', '#edf5ff', '#64efb0', '#4fc3ff', '#ffd77c', '#ff7a59'][Math.min(5, m)];
 
   function size() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
     W = ov.clientWidth; H = ov.clientHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     cx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    if (G && G.st === 'ready') { G.x = W / 2; G.y = ground() - P(1).r; }
+    if (G && G.st === 'ready') { G.x = W / 2; G.y = ground() - P(0).r; }
   }
 
   function open() {
@@ -113,7 +119,7 @@
     document.body.appendChild(ov);
     cv = ov.querySelector('canvas'); cx = cv.getContext('2d');
     ov.querySelector('#jg-x').onclick = close;
-    G = fresh(); size(); G.y = ground() - P(1).r;
+    G = fresh(); size(); G.y = ground() - P(0).r;
     cv.addEventListener('pointerdown', tap, { passive: false });
     window.addEventListener('resize', size);
     document.addEventListener('visibilitychange', vis);
@@ -130,14 +136,24 @@
     ov.remove(); ov = null; G = null;
   }
   function vis() { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (ov && !raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
-  const best = () => Math.max(LS.get('fld.jbest', 0) || 0, top ? top.best || 0 : 0);
+  const best = () => Math.max(LS.get('fld.jbest2', 0) || 0, top ? top.best || 0 : 0);
+
+  function addPoints(k) {
+    const before = G.score; G.score += k;
+    const t = tiersUpTo(G.score).filter(x => x > before && x <= G.score).pop();
+    if (t) {
+      G.lvl = levelOf(G.score);
+      G.flash = { txt: T('Level') + ' ' + G.lvl, sub: isIn() ? '+' + tierCoins(t) + ' 🪙' : '', life: 1.4 };
+      sfx('power'); buzz(30);
+    }
+  }
 
   function tap(e) {
     e.preventDefault();
     if (!G || G.st === 'over') return;
     const b = cv.getBoundingClientRect(), tx = e.clientX - b.left, ty = e.clientY - b.top;
-    const p = P(G.lvl), dx = G.x - tx, dy = G.y - ty;
-    if (dx * dx + dy * dy > (p.r * 1.45) * (p.r * 1.45)) return;
+    const p = P(G.n), dx = G.x - tx, dy = G.y - ty;
+    if (dx * dx + dy * dy > (p.r * 1.5) * (p.r * 1.5)) return;
     const now = performance.now();
     if (now - G.lastTap < 130) return;
     G.lastTap = now;
@@ -145,35 +161,58 @@
       G.st = 'play'; G.t0 = now; card(null);
       if (isIn()) G.start = shop({ action: 'jstart' }).then(r => { if (G) G.rid = r.rid; return r; }).catch(() => null);
     }
-    G.taps.push(Math.round(now - G.t0));
-    G.score++;
-    // Touch the left of the ball and it goes right, like a real foot. The middle sends it straight up.
-    const off = Math.max(-1, Math.min(1, dx / p.r));
-    G.vy = -Math.sqrt(2 * p.g * p.rise) * (0.94 + Math.random() * 0.1);
-    G.vx = off * p.side * 0.6 + (G.lvl >= 2 ? (Math.random() - 0.5) * W * 0.12 : 0);
-    G.spin = G.vx / p.r;
+    // Touch the left of the ball and it goes right, like a real foot. The middle sends it straight up and builds the combo.
+    const off = Math.max(-1, Math.min(1, dx / p.r)), perfect = Math.abs(off) < 0.36;
+    G.combo = perfect ? Math.min(MAXC, G.combo + 1) : 1;
+    G.maxCombo = Math.max(G.maxCombo, G.combo);
+    G.n++; G.starTaken = false;
+    G.taps.push(Math.round(now - G.t0)); G.pts.push(G.combo);
+    addPoints(G.combo);
+    G.vy = -Math.sqrt(2 * p.g * p.rise) * (0.95 + Math.random() * 0.1);
+    G.vx = perfect ? off * p.side * 0.15 + (Math.random() - 0.5) * p.rand * 0.4 : off * p.side * 0.6 + (Math.random() - 0.5) * p.rand;
+    G.spin = G.vx / p.r + (perfect ? 0 : off * 8);
     if (p.wind) G.wind = (Math.random() < 0.5 ? -1 : 1) * p.wind * (0.5 + Math.random() * 0.5) * W;
-    for (let i = 0; i < 8; i++) G.fx.push({ x: G.x, y: G.y + p.r * 0.8, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 200, life: 0.45 });
-    sfx('kick'); buzz(6);
-    const l = levelOf(G.score);
-    if (l > G.lvl) {
-      G.lvl = l;
-      const t = tiersUpTo(G.score).filter(x => x <= G.score).pop();
-      G.flash = { txt: T('Level') + ' ' + l, sub: isIn() ? '+' + tierCoins(t) + ' 🪙' : '', life: 1.6 };
-      sfx('power'); buzz(30);
-    }
+    G.squash = 1;
+    const col = comboCol(G.combo);
+    G.rings.push({ x: G.x, y: G.y, r: p.r, life: 0.35, col });
+    for (let i = 0; i < (perfect ? 14 : 7); i++) G.fx.push({ x: G.x, y: G.y + p.r * 0.7, vx: (Math.random() - 0.5) * 340, vy: -Math.random() * 260, life: 0.45, col });
+    G.pops.push({ x: G.x + (Math.random() - 0.5) * p.r, y: G.y - p.r * 1.2, txt: '+' + G.combo, sub: perfect && G.combo >= 2 ? T('Perfect!') : '', col, life: 0.8 });
+    if (perfect && G.combo >= 3) G.shake = 3 + G.combo;
+    G.glow = Math.min(1, G.glow + (perfect ? 0.25 : 0));
+    if (perfect) { sfx('jhit', G.combo); buzz(G.combo >= 4 ? 18 : 10); } else { sfx('kick'); buzz(6); }
+  }
+
+  function spawnStar(p) {
+    const gy = ground();
+    G.star = { x: W * (0.14 + Math.random() * 0.72), y: Math.max(110, H * 0.16) + Math.random() * (gy - p.r * 3 - Math.max(110, H * 0.16)) * 0.6, r: Math.max(16, p.r * 0.5), life: 4, a: 0 };
   }
 
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
     if (!G) return;
-    const p = P(G.lvl), gy = ground();
+    const p = P(G.n), gy = ground();
     if (G.st === 'play') {
       G.vy += p.g * dt; G.vx += G.wind * dt;
       G.x += G.vx * dt; G.y += G.vy * dt; G.ang += G.spin * dt; G.spin *= 0.995;
       if (G.x < p.r) { G.x = p.r; G.vx = Math.abs(G.vx) * 0.8; G.spin = -G.spin; }
       if (G.x > W - p.r) { G.x = W - p.r; G.vx = -Math.abs(G.vx) * 0.8; G.spin = -G.spin; }
+      if (G.combo >= 3) G.trail.push({ x: G.x, y: G.y, life: 0.25 });
+      // stars: one at a time, never sooner than STAR_EVERY s after the last one (the server checks it)
+      const el = (now - G.t0) / 1000;
+      if (G.star) {
+        G.star.life -= dt; G.star.a += dt * 3;
+        const s = G.star, ddx = s.x - G.x, ddy = s.y - G.y, rr = s.r + p.r;
+        if (!G.starTaken && G.pts.length && ddx * ddx + ddy * ddy < rr * rr) {
+          G.starTaken = true; G.stars++;
+          G.pts[G.pts.length - 1] += STAR; addPoints(STAR);
+          for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; G.fx.push({ x: s.x, y: s.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: 0.5, col: '#ffd77c' }); }
+          G.pops.push({ x: s.x, y: s.y - 10, txt: '+' + STAR, sub: '⭐', col: '#ffd77c', life: 0.9 });
+          G.star = null; sfx('jstar'); buzz(14);
+        } else if (s.life <= 0) G.star = null;
+      } else if (G.n >= 3 && el - G.starSince >= STAR_EVERY && (G.starT -= dt) <= 0) {
+        spawnStar(p); G.starSince = el; G.starT = 0.5 + Math.random() * 1.5;
+      }
       if (G.y + p.r >= gy) { G.y = gy - p.r; end(); }
     } else if (G.st === 'over') {
       // the ball bounces a little on the grass and stops
@@ -183,25 +222,49 @@
     } else {
       G.y = gy - p.r + Math.sin(now / 260) * -3 - 3; G.x = W / 2;
     }
-    G.fx = G.fx.filter(f => (f.life -= dt) > 0); G.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; });
+    const tick = (a, f) => a.filter(o => (o.life -= dt) > 0).map(o => (f && f(o), o));
+    G.fx = tick(G.fx, f => { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 600 * dt; });
+    G.pops = tick(G.pops, o => { o.y -= 70 * dt; });
+    G.rings = tick(G.rings, o => { o.r += 260 * dt; });
+    G.trail = tick(G.trail);
     if (G.flash && (G.flash.life -= dt) <= 0) G.flash = null;
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
+    if (G.squash > 0) G.squash = Math.max(0, G.squash - dt * 7);
+    G.glow = Math.max(G.combo >= 2 && G.st === 'play' ? (G.combo - 1) / 8 : 0, G.glow - dt * 0.8);
     draw(p, gy, now);
+  }
+
+  function star(c, x, y, r, a) {
+    c.save(); c.translate(x, y); c.rotate(a * 0.3);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, r * 2); g.addColorStop(0, 'rgba(255,215,124,.45)'); g.addColorStop(1, 'rgba(255,215,124,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 2, 0, Math.PI * 2); c.fill();
+    const s = 1 + Math.sin(a * 2) * 0.08; c.scale(s, s);
+    c.beginPath(); for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * 0.45 : r, an = -Math.PI / 2 + i * Math.PI / 5; c.lineTo(Math.cos(an) * rr, Math.sin(an) * rr); } c.closePath();
+    c.fillStyle = '#ffd77c'; c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff3c4'; c.stroke();
+    c.restore();
   }
 
   function draw(p, gy, now) {
     const c = cx; c.clearRect(0, 0, W, H);
     c.save(); if (G.shake) c.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
+    // the screen warms up with the combo
+    if (G.glow > 0) { const g = c.createRadialGradient(W / 2, H * 0.4, 0, W / 2, H * 0.4, H * 0.7); g.addColorStop(0, comboCol(Math.max(2, G.combo)) + '33'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = G.glow; c.fillStyle = g; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
     // stadium lights
     [[0.12, 0.08], [0.88, 0.08]].forEach(([lx, ly]) => { const g = c.createRadialGradient(W * lx, H * ly, 0, W * lx, H * ly, W * 0.55); g.addColorStop(0, 'rgba(160,210,255,.12)'); g.addColorStop(1, 'rgba(160,210,255,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); });
-    // score in the middle of the screen
+    // score and combo in the middle of the screen
     if (G.st !== 'ready') {
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.font = `800 ${Math.round(Math.min(W, H) * 0.34)}px "Barlow Condensed","Arial Narrow",sans-serif`;
-      c.fillStyle = 'rgba(237,245,255,.12)'; c.fillText(String(G.score), W / 2, H * 0.36);
+      c.fillStyle = 'rgba(237,245,255,.13)'; c.fillText(String(G.score), W / 2, H * 0.36);
       const nt = nextTier(G.score);
-      c.font = `800 ${15}px Inter,system-ui,sans-serif`; c.fillStyle = 'rgba(169,187,207,.7)';
+      c.font = `800 15px Inter,system-ui,sans-serif`; c.fillStyle = 'rgba(169,187,207,.7)';
       c.fillText(T('Level') + ' ' + G.lvl + '  ·  ' + T('Next step') + ' ' + nt, W / 2, H * 0.36 + Math.min(W, H) * 0.2);
+      if (G.st === 'play' && G.combo >= 2) {
+        const s = 1 + G.squash * 0.25;
+        c.save(); c.translate(W / 2, H * 0.36 + Math.min(W, H) * 0.2 + 46); c.scale(s, s);
+        c.font = `800 ${26 + G.combo * 3}px "Barlow Condensed","Arial Narrow",sans-serif`; c.fillStyle = comboCol(G.combo);
+        c.fillText('COMBO ×' + G.combo, 0, 0); c.restore();
+      }
     }
     // grass
     const gh = H - gy, sw = W / 8;
@@ -214,23 +277,36 @@
       c.font = '800 14px Inter,system-ui,sans-serif'; c.fillStyle = 'rgba(237,245,255,.55)'; c.textAlign = 'center';
       c.fillText((s < 0 ? '‹'.repeat(n) + ' ' : '') + T('Wind') + (s > 0 ? ' ' + '›'.repeat(n) : ''), W / 2, gy + gh * 0.45);
     }
+    if (G.star) { c.globalAlpha = Math.min(1, G.star.life * 2); star(c, G.star.x, G.star.y, G.star.r, G.star.a); c.globalAlpha = 1; }
     // ball shadow
     const hgt = Math.max(0, gy - (G.y + p.r)), k = Math.max(0.25, 1 - hgt / H);
     c.fillStyle = `rgba(0,0,0,${0.35 * k})`; c.beginPath(); c.ellipse(Math.max(0, Math.min(W, G.x)), gy + 4, p.r * k, p.r * 0.22 * k, 0, 0, Math.PI * 2); c.fill();
-    // sparks
-    G.fx.forEach(f => { c.globalAlpha = Math.max(0, f.life / 0.45); c.fillStyle = '#64efb0'; c.beginPath(); c.arc(f.x, f.y, 3, 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1;
-    // ball, or an arrow when it is above the screen
+    // combo trail (fire from x3)
+    G.trail.forEach(t => { c.globalAlpha = t.life / 0.25 * 0.3; c.fillStyle = comboCol(G.combo); c.beginPath(); c.arc(t.x, t.y, p.r * (0.35 + t.life * 1.6), 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1;
+    G.rings.forEach(o => { c.globalAlpha = o.life / 0.35; c.strokeStyle = o.col; c.lineWidth = 4; c.beginPath(); c.arc(o.x, o.y, o.r, 0, Math.PI * 2); c.stroke(); }); c.globalAlpha = 1;
+    G.fx.forEach(f => { c.globalAlpha = Math.max(0, f.life / 0.45); c.fillStyle = f.col || '#64efb0'; c.beginPath(); c.arc(f.x, f.y, 3, 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1;
+    // ball (squashed for a moment after a touch), or an arrow when it is above the screen
     if (G.y + p.r < 0) {
-      c.fillStyle = '#64efb0'; c.beginPath(); const ax = Math.max(14, Math.min(W - 14, G.x)), ay = 70; c.moveTo(ax, ay - 12); c.lineTo(ax - 10, ay + 4); c.lineTo(ax + 10, ay + 4); c.closePath(); c.fill();
-    } else drawBall(c, G.x, G.y, p.r, G.ang);
+      c.fillStyle = comboCol(Math.max(2, G.combo)); c.beginPath(); const ax = Math.max(14, Math.min(W - 14, G.x)), ay = 70; c.moveTo(ax, ay - 12); c.lineTo(ax - 10, ay + 4); c.lineTo(ax + 10, ay + 4); c.closePath(); c.fill();
+    } else {
+      c.save(); c.translate(G.x, G.y); c.scale(1 + G.squash * 0.12, 1 - G.squash * 0.12); drawBall(c, 0, 0, p.r, G.ang); c.restore();
+    }
+    // +points popping out of the ball
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    G.pops.forEach(o => {
+      c.globalAlpha = Math.min(1, o.life / 0.3);
+      c.font = '800 28px "Barlow Condensed","Arial Narrow",sans-serif'; c.fillStyle = o.col; c.fillText(o.txt, o.x, o.y);
+      if (o.sub) { c.font = '800 15px Inter,system-ui,sans-serif'; c.fillText(o.sub, o.x, o.y - 24); }
+    }); c.globalAlpha = 1;
     // hint before the first touch
     if (G.st === 'ready') {
       const a = 0.55 + Math.sin(now / 300) * 0.3; c.globalAlpha = a; c.textAlign = 'center';
-      c.font = '800 16px Inter,system-ui,sans-serif'; c.fillStyle = '#edf5ff'; c.fillText(T('Tap the ball'), W / 2, G.y - p.r - 22); c.globalAlpha = 1;
+      c.font = '800 16px Inter,system-ui,sans-serif'; c.fillStyle = '#edf5ff'; c.fillText(T('Tap the ball'), W / 2, G.y - p.r - 40);
+      c.font = '700 13px Inter,system-ui,sans-serif'; c.fillStyle = '#64efb0'; c.fillText(T('Tap the middle for combos'), W / 2, G.y - p.r - 18); c.globalAlpha = 1;
     }
     // new level
     if (G.flash) {
-      const f = G.flash, a = Math.min(1, f.life / 0.4), s = 1 + (1.6 - f.life) * 0.08;
+      const f = G.flash, a = Math.min(1, f.life / 0.4), s = 1 + (1.4 - f.life) * 0.08;
       c.save(); c.globalAlpha = a; c.translate(W / 2, H * 0.14); c.scale(s, s); c.textAlign = 'center';
       c.font = '800 40px "Barlow Condensed","Arial Narrow",sans-serif'; c.fillStyle = '#64efb0'; c.fillText(f.txt.toUpperCase(), 0, 0);
       if (f.sub) { c.font = '800 24px "Barlow Condensed","Arial Narrow",sans-serif'; c.fillStyle = '#ffd77c'; c.fillText(f.sub, 0, 32); }
@@ -241,18 +317,18 @@
 
   async function end() {
     if (!G || G.st !== 'play') return;
-    G.st = 'over'; G.vy = -Math.abs(G.vy) * 0.3; G.shake = 8;
+    G.st = 'over'; G.vy = -Math.abs(G.vy) * 0.3; G.shake = 8; G.star = null;
     const g = G, score = g.score, oldBest = best();
-    if (score > (LS.get('fld.jbest', 0) || 0)) LS.set('fld.jbest', score);
+    if (score > (LS.get('fld.jbest2', 0) || 0)) LS.set('fld.jbest2', score);
     const isBest = score > oldBest && score > 0;
     sfx(isBest ? 'win' : 'bad'); buzz(isBest ? 60 : 25);
-    g.res = { score, isBest, wait: isIn() && score > 0 };
+    g.res = { score, isBest, wait: isIn() && score > 0, maxCombo: g.maxCombo, stars: g.stars, n: g.n };
     setTimeout(() => { if (G === g) card('over'); }, 650);
     if (!isIn()) return;
     try {
       const st = await g.start;
       if (!st || !g.rid) throw new Error('This run could not be checked.');
-      const r = await shop({ action: 'jend', rid: g.rid, score, t: g.taps });
+      const r = await shop({ action: 'jend', rid: g.rid, score, t: g.taps, p: g.pts });
       g.res = { ...g.res, ...r, wait: false };
       if (top) { top.best = r.best; top.left = r.left; const mine = (top.friends || []).find(f => f.me); if (mine) mine.best = r.best; top.friends && top.friends.sort((a, b) => b.best - a.best); }
       if (r.got && window.FLDAvatar && FLDAvatar.refresh) try { FLDAvatar.refresh(); } catch (e) {}
@@ -261,11 +337,11 @@
     loadTop();
   }
 
-  function again() { buzz(8); G = fresh(); G.y = ground() - P(1).r; card(null); }
+  function again() { buzz(8); G = fresh(); G.y = ground() - P(0).r; card(null); }
 
   async function loadTop() {
     if (!isIn()) return;
-    try { top = await shop({ action: 'jtop' }); if (top.best > (LS.get('fld.jbest', 0) || 0)) LS.set('fld.jbest', top.best); } catch (e) { return; }
+    try { top = await shop({ action: 'jtop' }); if (top.best > (LS.get('fld.jbest2', 0) || 0)) LS.set('fld.jbest2', top.best); } catch (e) { return; }
     if (!ov) return;
     const b = ov.querySelector('#jg-best'); if (b) b.textContent = '🏆 ' + num(best());
     const l = ov.querySelector('#jg-list'); if (l) l.innerHTML = list();
@@ -284,23 +360,33 @@
     if (!kind) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false; el.classList.toggle('top', kind === 'start');
     if (G) G.cardShown = kind === 'over';
-    const steps = [25, 50, 100, 150, 200].map(t => `<span class="${G && G.res && G.res.score >= t ? 'ok' : ''}" data-noi18n>${t}${isIn() ? ' · +' + tierCoins(t) + '🪙' : ''}</span>`).join('');
+    const steps = [10, 25, 50, 100, 150].map(t => `<span class="${G && G.res && G.res.score >= t ? 'ok' : ''}" data-noi18n>${t}${isIn() ? ' · +' + tierCoins(t) + '🪙' : ''}</span>`).join('');
     const ranking = isIn() ? `<div class="jg-tabs"><button data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">Friends</button><button data-tab="world" class="${tab === 'world' ? 'on' : ''}">World</button></div><div class="jg-list" id="jg-list">${list()}</div>` : '';
-    const left = top && isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Coins left today')} <b data-noi18n>${num(top.left)}/${num(top.cap)} 🪙</b></p>` : '';
+    const left = top && isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Step coins left today')} <b data-noi18n>${num(top.left)}/${num(top.cap)} 🪙</b></p>` : '';
     if (kind === 'start') {
-      el.innerHTML = `<div class="jg-steps">${steps}</div>${left}${ranking}
+      el.innerHTML = `<div class="jg-steps">${steps}</div>${left}${isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Plus 1 coin every 5 keep-ups')}</p>` : ''}${ranking}
         ${isIn() ? '' : `<button class="btn ghost" id="jg-sign">Sign in to win coins</button>`}`;
     } else {
       const r = G.res || {};
       const gain = !isIn() ? '' : r.wait ? `<p class="jg-sub">…</p>`
         : r.err ? `<p class="jg-sub">${E(T(r.err))}</p>`
-        : r.got ? `<p class="jg-gain" data-noi18n>+${num(r.got)} 🪙</p>`
+        : r.got ? `<p class="jg-gain" data-noi18n>+${num(r.got + (r.adGot || 0))} 🪙</p>${r.adGot || r.adBusy || (window.NATIVE && !NATIVE.rewardedAd) ? '' : `<button class="btn ghost" id="jg-ad" style="margin:0 auto;width:auto;padding:9px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`}`
         : r.earned ? `<p class="jg-sub">${T('Daily coin limit reached. Come back tomorrow.')}</p>` : '';
       el.innerHTML = `<p class="jg-big" data-noi18n>${num(r.score)}</p>
         <p class="jg-sub">${r.isBest ? '🏆 ' + T('New record!') : T('Best score') + ' <span data-noi18n>' + num(best()) + '</span>'}</p>
+        <p class="jg-sub small">${T('Best combo')} <b data-noi18n>×${r.maxCombo || 1}</b> · ⭐ <b data-noi18n>${r.stars || 0}</b></p>
         ${gain}<div class="jg-steps">${steps}</div>${left}
         <div class="jg-row">${isIn() ? '' : `<button class="btn ghost" id="jg-sign">Sign in to win coins</button>`}<button class="btn" id="jg-again" style="${isIn() ? 'grid-column:1/-1' : ''}">Play again</button></div>${ranking}`;
       el.querySelector('#jg-again').onclick = again;
+      const ad = el.querySelector('#jg-ad');
+      if (ad) ad.onclick = async () => {
+        // Rewarded ad (same flow as after a duel): the coins this run paid, once more
+        const g = G; g.res.adBusy = true; card('over');
+        let ok = false; try { ok = window.FLDAvatar && FLDAvatar.watchAd ? await FLDAvatar.watchAd() : false; } catch (e) {}
+        if (ok) try { const a = await shop({ action: 'jad' }); g.res.adGot = a.n; sfx('win'); buzz(30); if (window.FLDAvatar && FLDAvatar.refresh) try { FLDAvatar.refresh(); } catch (e) {} } catch (e) { g.res.adGot = 0; }
+        if (!ok) g.res.adBusy = false;
+        if (G === g) card('over');
+      };
     }
     el.querySelectorAll('[data-tab]').forEach(x => x.onclick = () => { tab = x.dataset.tab; el.querySelectorAll('[data-tab]').forEach(y => y.classList.toggle('on', y === x)); const l = el.querySelector('#jg-list'); if (l) l.innerHTML = list(); });
     const si = el.querySelector('#jg-sign');
@@ -311,5 +397,5 @@
   const button = () => `<button class="jgbtn" id="jgbtn" aria-label="Keep-ups"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#2a3fd6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="#2fd48d"/><path d="M12 8.6l3.2 2.3-1.2 3.8h-4l-1.2-3.8z" fill="#08111e"/><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg></button>`;
   function bind() { const b = document.getElementById('jgbtn'); if (b) b.onclick = open; }
 
-  window.FLDJuggle = { open, close, button, bind, peek: () => G && { x: G.x, y: G.y, st: G.st, score: G.score, lvl: G.lvl } };
+  window.FLDJuggle = { open, close, button, bind, peek: () => G && { x: G.x, y: G.y, st: G.st, score: G.score, lvl: G.lvl, n: G.n, combo: G.combo, star: G.star && { x: G.star.x, y: G.star.y } } };
 })();
