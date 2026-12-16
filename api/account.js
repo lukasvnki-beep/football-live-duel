@@ -210,7 +210,7 @@ async function mailNameReport(r) {
 export async function deleteAccount(id, me) {
   const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
   const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-  cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id], ['SREM', 'news', id]);
+  cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id, 'jb:' + id, 'jp:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id], ['ZREM', 'lb:jug', id], ['ZREM', 'lb:jp', id], ['SREM', 'news', id]);
   for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
   if (me.uname) cmds.push(['DEL', 'un:' + String(me.uname).toLowerCase()]);
   if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);

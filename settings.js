@@ -18,6 +18,10 @@ Level|Niveau|Nivel
 Wind|Vent|Viento
 Best score|Record|Récord
 Next step|Prochain palier|Siguiente nivel
+Perfect!|Parfait !|¡Perfecto!
+Star|Étoile|Estrella
+Best combo|Meilleur combo|Mejor combo
+Tap the middle for combos|Touche le centre pour enchaîner les combos|Toca el centro para hacer combos
 New record!|Nouveau record !|¡Nuevo récord!
 Sign in to win coins|Connecte-toi pour gagner des pièces|Inicia sesión para ganar monedas
 Coins left today|Pièces restantes aujourd'hui|Monedas restantes hoy
@@ -1441,12 +1445,15 @@ Notifications are off in your iPhone settings. Turn them on in Settings > Live D
     draw(t) { tone(sfxBus, hz(67), t, 0.3, { vol: 0.14 }); tone(sfxBus, hz(67), t + 0.28, 0.5, { vol: 0.14 }); duck(1.5); },
     msg(t) { tone(sfxBus, 880, t, 0.09, { type: 'sine', vol: 0.12 }); tone(sfxBus, 1320, t + 0.06, 0.12, { type: 'sine', vol: 0.1 }); },
     kick(t) { tone(sfxBus, 150, t, 0.12, { type: 'sine', vol: 0.22, a: 0.002, f2: 60 }); noise(sfxBus, t, 0.05, { vol: 0.06, freq: 2500, q: 0.8 }); },
-    bad(t) { tone(sfxBus, 300, t, 0.35, { type: 'sawtooth', vol: 0.08, f2: 120, q: 1200 }); }
+    bad(t) { tone(sfxBus, 300, t, 0.35, { type: 'sawtooth', vol: 0.08, f2: 120, q: 1200 }); },
+    // keep-ups: a perfect touch rings a note that climbs with the combo (n = 1..5), a star is a quick sparkle
+    jhit(t, n) { const m = [72, 74, 76, 79, 81, 84][Math.max(0, Math.min(5, (n || 1) - 1))]; tone(sfxBus, 150, t, 0.1, { type: 'sine', vol: 0.2, a: 0.002, f2: 60 }); tone(sfxBus, hz(m), t, 0.16, { type: 'triangle', vol: 0.12, a: 0.003 }); },
+    jstar(t) { [88, 91, 96].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.05, 0.14, { type: 'sine', vol: 0.09, a: 0.002 })); }
   };
-  function sfx(name) {
+  function sfx(name, v) {
     const o = opt(); if (o.all || !o.sfx || !SFX[name]) return;
     if (!ensure() || ctx.state !== 'running') return;
-    try { SFX[name](ctx.currentTime + 0.01); } catch (e) {}
+    try { SFX[name](ctx.currentTime + 0.01, v); } catch (e) {}
   }
 
   // Phones only allow sound after a tap: unlock on the first one

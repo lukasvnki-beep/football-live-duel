@@ -2,19 +2,24 @@
 // Guests can play, but only signed-in accounts win coins. Coins are checked here, never trusted from the phone.
 // Keys:
 //   jr:<pid>          JSON {rid, at} the run that is being played (1 h). One run at a time.
-//   jb:<pid>          best number of keep-ups (no expiry)
-//   lb:jug            sorted set: best keep-ups per account (world top)
+//   jp:<pid>          best score (points, no expiry). Since Dec 16 the score is points with combos and stars, so
+//   lb:jp             sorted set: best score per account (world top). The old keep-up counts (jb:, lb:jug) are no longer used.
 //   jc:<pid>:<day>    coins already won today from keep-ups (Paris day, 2 days)
 // Called through api/shop.js (actions jstart, jend, jtop) so it needs no extra server function.
 import crypto from 'node:crypto';
 import { addCoins } from './_coins.js';
 
-// Steps where the game gets harder (Lukas: 25, 50, 100, 150, then every 50), and the coins each step pays once per run.
-export const TIERS = n => { const t = [25, 50, 100, 150]; for (let x = 200; x <= n; x += 50) t.push(x); return t; };
-export const tierCoins = t => t === 25 ? 5 : t === 50 ? 10 : t === 100 ? 20 : 25;
+// Dec 16 rework (Lukas: too slow, too long to get a high score). Score = points, not keep-ups:
+// each keep-up gives its combo (x1..x5: a touch in the middle of the ball adds 1, anywhere else goes back to x1),
+// and a star caught by the ball adds 5 to the keep-up that sent it. Steps come sooner and pay coins once per run.
+export const TIERS = n => { const t = [10, 25, 50, 100, 150]; for (let x = 200; x <= n; x += 50) t.push(x); return t; };
+export const tierCoins = t => t === 10 ? 2 : t === 25 ? 5 : t === 50 ? 10 : t === 100 ? 20 : 25;
 export const runCoins = score => TIERS(score).filter(t => t <= score).reduce((s, t) => s + tierCoins(t), 0);
 export const DAY_CAP = 150;     // most coins one account can win from keep-ups per day
-const MAX = 5000;               // more than this is not a real run
+const MAX = 5000;               // more keep-ups than this is not a real run
+const MAX_COMBO = 5;
+const STAR = 5;                 // points for a star
+const STAR_GAP = 2000;          // ms: the phone shows a new star at most every 2.5 s
 const MIN_GAP = 120;            // ms: nobody taps the ball twice faster than this
 const SLACK = 4000;             // ms of network delay allowed between the phone and the server
 
@@ -27,16 +32,25 @@ export async function jStart(redis, id) {
   return { rid, left: Math.max(0, DAY_CAP - (Number(used) || 0)), cap: DAY_CAP };
 }
 
-// t = time of each keep-up in ms since the first one (the phone sends one number per touch)
+// t = time of each keep-up in ms since the first one, p = points of each keep-up (combo, + 5 if it caught a star).
+// The combo can only grow by 1 per keep-up and stars can't come faster than the phone shows them.
 export function checkRun(run, b, now) {
   const t = Array.isArray(b.t) ? b.t.map(Number) : null;
+  const p = Array.isArray(b.p) ? b.p.map(Number) : null;
   const score = Math.round(Number(b.score) || 0);
-  if (!run || run.rid !== b.rid || !t || score < 0 || score > MAX || t.length !== score) return null;
+  if (!run || run.rid !== b.rid || !t || !p || t.length !== p.length || t.length > MAX) return null;
+  let sum = 0, prev = 0, stars = 0;
   for (let i = 0; i < t.length; i++) {
     if (!Number.isFinite(t[i]) || t[i] < 0) return null;
     if (i && t[i] - t[i - 1] < MIN_GAP) return null;
+    if (!Number.isInteger(p[i]) || p[i] < 1 || p[i] > MAX_COMBO + STAR) return null;
+    const star = p[i] > MAX_COMBO, m = star ? p[i] - STAR : p[i];
+    if (m > prev + 1) return null;
+    prev = m; stars += star ? 1 : 0; sum += p[i];
   }
-  if (score && t[score - 1] > now - run.at + SLACK) return null;
+  if (sum !== score) return null;
+  if (t.length && t[t.length - 1] > now - run.at + SLACK) return null;
+  if (stars > 1 + Math.floor((t.length ? t[t.length - 1] : 0) / STAR_GAP)) return null;
   return score;
 }
 
@@ -45,9 +59,9 @@ export async function jEnd(redis, id, b) {
   let run = null; try { run = raw ? JSON.parse(raw) : null; } catch (e) {}
   const score = checkRun(run, b, Date.now());
   if (score == null) return { error: 'This run could not be checked.' };
-  const [old] = await redis([['GET', 'jb:' + id]]);
+  const [old] = await redis([['GET', 'jp:' + id]]);
   const best = Math.max(Number(old) || 0, score), newBest = score > (Number(old) || 0);
-  if (newBest) await redis([['SET', 'jb:' + id, String(score)], ['ZADD', 'lb:jug', String(score), id]]);
+  if (newBest) await redis([['SET', 'jp:' + id, String(score)], ['ZADD', 'lb:jp', String(score), id]]);
   const earned = runCoins(score);
   let got = 0, used = 0;
   const dk = 'jc:' + id + ':' + parisDay();
@@ -67,10 +81,10 @@ export async function jEnd(redis, id, b) {
 export async function jTop(redis, id) {
   const [fr, used] = await redis([['SMEMBERS', 'fr:' + id], ['GET', 'jc:' + id + ':' + parisDay()]]);
   const ids = [id, ...(fr || []).slice(0, 100)];
-  const [top] = await redis([['ZREVRANGE', 'lb:jug', '0', '9', 'WITHSCORES']]);
+  const [top] = await redis([['ZREVRANGE', 'lb:jp', '0', '9', 'WITHSCORES']]);
   const topIds = []; for (let i = 0; top && i < top.length; i += 2) topIds.push([top[i], Number(top[i + 1]) || 0]);
   const all = [...new Set([...ids, ...topIds.map(x => x[0])])];
-  const [bests, pls] = await redis([['MGET', ...ids.map(x => 'jb:' + x)], ['MGET', ...all.map(x => 'pl:' + x)]]);
+  const [bests, pls] = await redis([['MGET', ...ids.map(x => 'jp:' + x)], ['MGET', ...all.map(x => 'pl:' + x)]]);
   const name = {}; all.forEach((x, i) => { try { const p = pls[i] && JSON.parse(pls[i]); if (p) name[x] = p.name || 'Player'; } catch (e) {} });
   const friends = ids.map((x, i) => ({ id: x, name: name[x] || 'Player', best: Number(bests[i]) || 0, me: x === id })).filter(f => f.me || f.best > 0).sort((a, b) => b.best - a.best);
   const world = topIds.map(([x, s]) => ({ id: x, name: name[x] || 'Player', best: s, me: x === id }));
