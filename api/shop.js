@@ -4,6 +4,8 @@
 // POST {action:'buy', id, token, item}      -> buys one cosmetic: coin items with coins, 💎 gem exclusives with gems
 // POST {action:'open', id, token, pack}     -> opens a cosmetic pack (bronze/silver/goldpk) -> { got:[{id,rar,dup,back}], ...state }
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
+// POST {action:'freepk', id, token}         -> free daily pack (1 common item), once per Paris day (Dec 16)
+// 'get' also gives the welcome-back gift (WELCOME_BACK) on the first visit after 3+ days away -> {back:{days,coins,gems}}
 // POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins) or GEM- (1,000 gems) -> {redeemed:{coins|gems}}
 // POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (like premium testing)
 // POST {action:'iap', id, token, product, jws} -> GEMS bought with Apple in-app purchase. OFF until APPLE_IAP=on in Vercel.
@@ -14,14 +16,14 @@
 // POST {action:'passgems', id, token}       -> unlocks this season's premium track for PASS_GEMS gems
 // POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
-// POST {action:'jstart'|'jend'|'jtop', id, token} -> keep-ups mini-game (api/_juggle.js): start a run, end it (coins), records
+// POST {action:'jstart'|'jend'|'jtop'|'jad', id, token} -> keep-ups mini-game (api/_juggle.js): start a run, end it (coins), records
 // POST {action:'cpuxp', id, token}          -> a finished real-match duel against the computer: a little pass XP (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
-import { jStart, jEnd, jTop } from './_juggle.js';
+import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
-import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems } from './_season.js';
-import { addCoins, addGems, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH } from './_coins.js';
+import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf } from './_season.js';
+import { addCoins, addGems, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -72,13 +74,17 @@ async function loot(req, id, me, b) {
 
 async function state(id, me, ctx) {
   // Welcome gift once per account
-  const [first] = await redis([['SET', 'cw:' + id, '1', 'NX']]);
+  const [first, prev] = await redis([['SET', 'cw:' + id, '1', 'NX'], ['SET', 'seen:' + id, String(Date.now()), 'GET', 'EX', String(120 * 86400)]]);
   if (first) await addCoins(redis, id, PAY.welcome, 'welcome');
-  const [bal, own, av, dly, log, gems, glog] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9']]);
+  // Welcome back (Dec 16): first visit after a few days away. seen:<pid> is written on every visit, so this only happens once per absence.
+  let back = null;
+  const away = prev ? Math.floor((Date.now() - Number(prev)) / 86400e3) : 0;
+  if (!first && away >= WELCOME_BACK.days) { back = { days: away, coins: WELCOME_BACK.coins, gems: WELCOME_BACK.gems }; await addCoins(redis, id, back.coins, 'back'); await addGems(redis, id, back.gems, 'back'); }
+  const [bal, own, av, dly, log, gems, glog, fp, xpv] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9'], ['EXISTS', 'fp:' + id + ':' + parisDay()], ['GET', 'xp:' + id]]);
   const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
-    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON, gemPacks: Object.entries(PACKS).map(([id, n]) => ({ id, gems: n })), canTest, welcome: !!first, fresh: !av,
+    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON, gemPacks: Object.entries(PACKS).map(([id, n]) => ({ id, gems: n })), canTest, welcome: !!first, fresh: !av, freePack: !fp, back, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
     poolN: POOL_N, loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 
@@ -99,6 +105,7 @@ export default async function handler(req, res) {
     if (b.action === 'jstart') return res.status(200).json(await jStart(redis, id));
     if (b.action === 'jend') { const r = await jEnd(redis, id, b); return res.status(r.error ? 400 : 200).json(r); }
     if (b.action === 'jtop') return res.status(200).json(await jTop(redis, id));
+    if (b.action === 'jad') { const r = await jAd(redis, id); return res.status(r.error ? 409 : 200).json(r); }
     if (b.action === 'pass' || b.action === 'claim' || b.action === 'cpuxp') {
       const out = {};
       if (b.action === 'claim') out.got = await claimAll(redis, id, me);
@@ -152,6 +159,12 @@ export default async function handler(req, res) {
     } else if (b.action === 'look') {
       const own = new Set((await redis([['SMEMBERS', 'own:' + id]]))[0] || []);
       await redis([['SET', 'av:' + id, JSON.stringify(cleanLook(b.look, own))]]);
+    } else if (b.action === 'freepk') {
+      // Free daily pack (Dec 16): 1 common item once per Paris day. A duplicate still pays its coins back.
+      const [ok] = await redis([['SET', 'fp:' + id + ':' + parisDay(), '1', 'EX', String(2 * 86400), 'NX']]);
+      if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next free pack.' });
+      const r = await openPack(redis, id, FREE_PACK, rollPack(FREE_PACK, n => crypto.randomInt(n)));
+      return res.status(200).json({ ...(await state(id, me, { req, b })), got: r ? r.got : [] });
     } else if (b.action === 'daily') {
       const [ok] = await redis([['SET', 'cd:' + id + ':' + parisDay(), '1', 'EX', String(2 * 86400), 'NX']]);
       if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next bonus.' });

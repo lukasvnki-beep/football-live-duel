@@ -15,7 +15,7 @@
   // ---------- Looks ----------
   const SKIN = ['#f6d7c3', '#eac09f', '#d39b72', '#b07a52', '#8a5a3b', '#5e3b26', '#b9c3cf'];
   const KIT = ['#e63946', '#1d4ed8', '#ffffff', '#111827', '#16a34a', '#facc15', '#7c3aed', '#f97316', '#0ea5e9', '#9f1239', '#64748b', '#ec4899'];
-  const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542' };
+  const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542', mint: '#6ee7b7', coral: '#fb7185', lilac: '#c4b5fd', navy: '#1e3a8a', copper: '#b45309', lime: '#a3e635', sky: '#7dd3fc', peach: '#fdba74' };
   const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
   const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
   const CPU = { sk: 6, hs: 'bald', hc: 'grey', kp: 'neon', k1: 3, k2: 8, n: 0, ac: 'shades', fr: 'neonfr', bd: 'tactician', cel: 'robot' };
@@ -48,6 +48,10 @@
     ghost: 'Ghost', skull: 'Dead', rocket: 'Rocket', alien: 'Alien', crystal: 'Prophecy',
     // Dec 7: 💎 gem exclusives
     royal: 'Royal', prism: 'Prism', gemfr: 'Gem', jewel: 'Jewel', starry: 'Starstruck', mind: 'Mind blown',
+    // Dec 16: more common items
+    mint: 'Mint', coral: 'Coral', lilac: 'Lilac', navy: 'Navy', copper: 'Copper', lime: 'Lime', sky: 'Sky blue', peach: 'Peach',
+    copperfr: 'Copper', mintfr: 'Mint', skyfr: 'Sky', rosefr: 'Rose',
+    bench: 'Bench warmer', earlyb: 'Early bird', owl: 'Night owl', pundit: 'Pundit', ultra: 'Ultra', nerd: 'Stat nerd', lucky: 'Lucky', grinder: 'Grinder',
     // Dec 16: cheeky emotes
     easy: 'Too easy', hear: "Can't hear you", chicken: 'Chicken', spit: 'Ptooey', baby: 'Cry baby', loser: 'Loser', splits: 'Splits', shake: 'Shake it',
   };
@@ -56,7 +60,7 @@
   const EMO_TXT = { gg: 'GG', called: 'Called it', easy: 'EZ', loser: 'L' };
   // Dec 16: each emote makes its own little sound (Settings > Sound effects / Mute all turn it off)
   const emoSound = id => { try { window.FLDSettings && FLDSettings.sfx('em_' + id); } catch (e) {} };
-  const BADGE = { rookie: '🌱', playmaker: '🎯', wallb: '🧱', sniper: '💥', clutch: '⏱', tactician: '🧠', maestro: '🎼', legend: '🏆', star: '⭐', rocketb: '🚀', ghostb: '👻', beast: '🦁', goatb: '🐐', jewel: '💎' };
+  const BADGE = { rookie: '🌱', playmaker: '🎯', wallb: '🧱', sniper: '💥', clutch: '⏱', tactician: '🧠', maestro: '🎼', legend: '🏆', star: '⭐', rocketb: '🚀', ghostb: '👻', beast: '🦁', goatb: '🐐', jewel: '💎', bench: '🪑', earlyb: '⏰', owl: '🦉', pundit: '🎙️', ultra: '📣', nerd: '📊', lucky: '🍀', grinder: '⚙️' };
   const CEL = { pump: '✊', shush: '🤫', slide: '💨', robot: '🤖', flip: '🤸', fireworks: '🎆', lightning: '⚡', heart: '💖', spin: '🌀', rocketc: '🚀', dragon: '🐉' };
   const FREE = new Set(['plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob', 'easy']);
   const RAR = ['common', 'rare', 'epic', 'legendary'];
@@ -234,6 +238,10 @@
       shadow: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c3aed"/><stop offset=".5" stop-color="#1e1b4b"/><stop offset="1" stop-color="#020617"/></linearGradient>`,
       plasma: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient>`,
       gemfr: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67e8f9"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#f472b6"/></linearGradient>`,
+      copperfr: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdba74"/><stop offset="1" stop-color="#9a3412"/></linearGradient>`,
+      mintfr: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d1fae5"/><stop offset="1" stop-color="#10b981"/></linearGradient>`,
+      skyfr: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#0284c7"/></linearGradient>`,
+      rosefr: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe4e6"/><stop offset="1" stop-color="#e11d48"/></linearGradient>`,
       rainbow: `<linearGradient id="${id}r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset=".2" stop-color="#f97316"/><stop offset=".4" stop-color="#facc15"/><stop offset=".6" stop-color="#22c55e"/><stop offset=".8" stop-color="#3b82f6"/><stop offset="1" stop-color="#a855f7"/></linearGradient>`,
     }[l.fr];
     if (FR) defs += FR;
@@ -312,6 +320,8 @@
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
     if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) return api({ action: 'look', look: il }); }
+    // Welcome back (Dec 16): first visit after a few days away
+    if (b.back) setTimeout(() => rewardPop({ title: 'Welcome back', sub: b.back.days + ' ' + T('days away'), coins: b.back.coins, gems: b.back.gems }), 400);
     data = b; LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0);
     return b;
   }
@@ -458,6 +468,25 @@
 @keyframes pkshine{0%,60%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
 .pk-bronze .pk-art{background:linear-gradient(150deg,#f3c79a,#b06a32 60%,#6b3a17)}
 .pk-silver .pk-art{background:linear-gradient(150deg,#ffffff,#b7c2d0 55%,#6b7a8f)}
+.tierb{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--tc);font-weight:800;font-size:.78rem;white-space:nowrap;line-height:1.5}
+.tierb i{width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff,var(--tc) 55%);box-shadow:0 0 6px var(--tc)}
+.lvlb{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(100,239,176,.14);color:var(--accent);font-weight:800;font-size:.78rem;white-space:nowrap;line-height:1.5;font-variant-numeric:tabular-nums}.lvlb.big{font-size:1.05rem;padding:4px 12px}
+.rw-badges{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.tierb.big{font-size:1.05rem;padding:4px 14px 4px 11px}.tierb.big i{width:13px;height:13px}
+.rwp{position:fixed;inset:0;z-index:72;background:radial-gradient(70% 60% at 50% 45%,rgba(30,50,80,.99),rgba(4,8,14,1));display:flex;align-items:center;justify-content:center;padding:20px;animation:wcin .3s ease-out}
+.rw-box{width:min(92vw,380px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.rw-box h2{margin:0;font-family:var(--display);text-transform:uppercase;font-size:2.1rem;line-height:1}
+.rw-items{display:flex;gap:12px;justify-content:center}
+.rw-it{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:110px;padding:14px 12px;border-radius:18px;background:rgba(255,215,124,.1);border:1px solid rgba(255,215,124,.4);animation:pkpop2 .45s cubic-bezier(.2,1.5,.4,1) both}
+.rw-it.g{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.45);animation-delay:.15s}
+.rw-it .rw-ic{font-size:2.2rem;line-height:1.1}.rw-it b{font-size:1.7rem;color:var(--gold)}.rw-it.g b{color:#c4b5fd}
+@keyframes pkpop2{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.rw-lines{width:100%;display:flex;flex-direction:column;gap:4px;font-size:.85rem}.rw-lines div{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);text-align:left}
+.rw-tier{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05)}
+.rw-bar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.rw-bar i{display:block;height:100%;border-radius:99px;transition:width 1s cubic-bezier(.2,.8,.3,1)}
+.rw-up{color:var(--accent);font-weight:800;font-size:.85rem;animation:lkg 1.2s ease-in-out infinite}.rw-dn{color:var(--red);font-weight:800;font-size:.85rem}
+.rwp .btn{width:auto;min-width:200px}
+.pk-free .pk-art{background:linear-gradient(150deg,#b9f6d8,#2fd48d 55%,#0f6b48)}
 .pk-goldpk .pk-art{background:linear-gradient(150deg,#fff1a8,#e2a81f 55%,#8a5a00)}
 .pk-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .pk-info b{font-size:1.05rem}
@@ -642,7 +671,7 @@
         if (pf3) pf3.stop();
         el.className = 'avcard pfbig';
         el.innerHTML = `<div class="pf-stage"><span class="pf-3d" id="pf3d"></span>
-          <span class="pf-top"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span><span class="pf-pills"><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button><button class="gempill" id="avgems">💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span></button></span></span></div>
+          <span class="pf-top"><span style="display:flex;flex-direction:column;align-items:flex-start;gap:4px"><span class="av-tag">${BADGE[l.bd] || ''} ${E(T(NAMES[l.bd] || ''))}</span>${data && data.level ? lvlBadge(data.level.lvl) : ''}</span><span class="pf-pills"><button class="coinpill" id="avcoins">🪙 <span data-noi18n>${c == null ? '…' : coinsTxt(c)}</span></button><button class="gempill" id="avgems">💎 <span data-noi18n>${gm == null ? '…' : coinsTxt(gm)}</span></button></span></span></div>
           <button class="btn" id="avopen">👕 ${T('Changing room')}</button>`;
         pf3el = el.querySelector('#pf3d');
         pf3 = window.FLD3D.mount(pf3el, l, { face: .35, drag: true, room: .12, auto: 10 });
@@ -665,11 +694,11 @@
   function packCard() {
     const el = document.getElementById('pkcard'); if (!el) return;
     if (!isIn()) { el.innerHTML = ''; return; }
-    const boxes = (data && data.boxes) || [{ id: 'bronze', price: 100 }, { id: 'silver', price: 250 }, { id: 'goldpk', price: 500 }];
+    const boxes = (data && data.boxes) || [{ id: 'bronze', price: 150 }, { id: 'silver', price: 400 }, { id: 'goldpk', price: 900 }];
     const c = data ? data.coins : LS.get('fld.coins', 0) || 0, can = boxes.filter(b => c >= b.price).length;
     el.innerHTML = `<button class="pkcard" id="pkc-open"><span class="pkc-art">${boxes.map(b => `<span class="pk-${b.id}"><span class="pk-art">?</span></span>`).join('')}</span>
       <span class="pkc-m"><span class="eyebrow">${T('Packs')}</span><b>${T('Bronze')} · ${T('Silver')} · ${T('Gold')}</b><span class="small muted" data-noi18n>🪙 ${boxes.map(b => coinsTxt(b.price)).join(' · ')}</span></span>
-      <span class="pkc-go">${can ? T('Open') : T('See')}</span></button>`;
+      <span class="pkc-go">${data && data.freePack ? '🎁 ' + T('Free') : can ? T('Open') : T('See')}</span></button>`;
     el.querySelector('#pkc-open').onclick = () => { try { APP().buzz && APP().buzz(8); } catch (e) {} open('packs'); };
   }
   function howToEarn() { const p = (data && data.pay) || { daily: 10 }; APP().toast && APP().toast(`🪙 ${T('1 point = 1 coin in online duels')} · +${p.daily} ${T('daily bonus')}`); }
@@ -677,7 +706,7 @@
   // ---------- Locker / shop ----------
   // Dec 7 (Lukas): the 4 starting characters are only chosen at first launch (intro.js), so no Characters tab here
   const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['gems', 'Gems'], ['coins', 'Coins']];
-  const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack' };
+  const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack', free: 'Free daily pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
   let tapN = 0, tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
@@ -727,7 +756,9 @@
       // Packs with gems (Dec 7): shown where the server says they may exist (flag on); greyed for minors and blocked countries
       const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off';
       const pct = v => (Math.round(v * 1000) / 1000).toString().replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',') + '%';
-      return `<div class="pk-list">${(data.boxes || []).map(pk => `<div class="pk pk-${pk.id}"><div class="pk-art">?</div><div class="pk-info"><b>${T(PKN[pk.id] || pk.id)}</b>
+      const free = `<div class="pk pk-free"><div class="pk-art">🎁</div><div class="pk-info"><b>${T('Free daily pack')}</b><span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span>
+        <div class="pk-btns">${data.freePack ? `<button class="btn" data-open="free" data-pay="free">${T('Open')} · ${T('Free')}</button>` : `<button class="btn ghost" disabled>${T('Come back tomorrow')}</button>`}</div></div></div>`;
+      return `<div class="pk-list">${free}${(data.boxes || []).map(pk => `<div class="pk pk-${pk.id}"><div class="pk-art">?</div><div class="pk-info"><b>${T(PKN[pk.id] || pk.id)}</b>
         <span class="small muted">${pk.n} ${T(pk.n > 1 ? 'items' : 'item')} · ${T('chance per item')}</span>
         <div class="pk-odds">${RAR.filter(r => pk.odds[r] > 0).map(r => `<span style="--rc:${RARC[r]}" data-noi18n>${T(cap(r))} ${String(pk.odds[r]).replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',')}%</span>`).join('')}</div>
         <details class="pk-det"><summary>${T('Chance of each item')}</summary>${RAR.filter(r => pk.odds[r] > 0).map(r => { const n = (data.poolN || {})[r] || 1; return `<div data-noi18n><span style="color:${RARC[r]}">${T(cap(r))}</span> ${pct(pk.odds[r])} · ${n} ${T('items')} · ${pct(pk.odds[r] / n)} ${T('each')}</div>`; }).join('')}<div>${T(pk.n > 1 ? 'Each item is drawn on its own.' : 'One draw.')}</div></details>
@@ -769,7 +800,9 @@
     if (tab === 'emote') return `<div class="lk-grid">${ids('emote').map(id => tile(id, `<span class="em">${EMO[id]}</span>`, '')).join('')}</div>`;
     // Coins: earn, buy (only once Apple purchases are on), history
     const p = data.pay;
-    return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div></div>
+    return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div>
+      <div><span>${T('Tier bonus')} (${T('Silver')} → ${T('Diamond')})</span><b data-noi18n>+5% → +20%</b></div><div><span>🔥 ${T("Match of the week: Saturday's duel of the day")}</span><b>×2</b></div>
+      <div><span>💎 ${T('Gems per online duel (win 2, otherwise 1, max 6 a day)')}</span><b data-noi18n>+1/+2</b></div><div><span>🎁 ${T('Free daily pack')}</span><b>1</b></div><div><span>⭐ ${T('Each level up (gems every 5 levels, an item every 10)')}</span><b>+50</b></div></div>
       <p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>
       ${!payUI() ? '' : `<h4>${T('Code')}</h4>
       <div class="lk-code"><input id="lk-code" placeholder="COIN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
@@ -786,6 +819,9 @@
     if (w.startsWith('pack:')) return T(PKN[w.slice(5)] || 'Pack');
     if (w.startsWith('ad:')) return T('Ad watched');
     if (w === 'dup') return T('Duplicates');
+    if (w === 'back') return T('Welcome back');
+    if (w.startsWith('level:')) return T('Level') + ' ' + w.slice(6);
+    if (w.startsWith('tier:')) return T('Promotion') + ' · ' + T(cap(w.slice(5)));
     return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test', code: 'Code' }[w] || w.replace(/^\w+:/, '') || 'Coins');
   }
   function draw() {
@@ -892,17 +928,17 @@
   // ---------- Packs (Dec 6) ----------
   // First tap: "Tap again to open". Second tap: pay, the pack shakes, then the items flip in one by one.
   async function openPack(pid, pay) {
-    const pk = data && (data.boxes || []).find(x => x.id === pid); if (!pk) return;
+    const free = pid === 'free', pk = free ? { id: 'free', price: 0, gems: 0 } : data && (data.boxes || []).find(x => x.id === pid); if (!pk) return;
     const gem = pay === 'gems';
     if (gem && data.loot && data.loot.why === 'age?') { if (await askAge()) { arm = 'pk:' + pid + ':gems'; draw(); } return; }
-    if (arm !== 'pk:' + pid + ':' + pay) { arm = 'pk:' + pid + ':' + pay; msg = ''; draw(); return; }
+    if (!free && arm !== 'pk:' + pid + ':' + pay) { arm = 'pk:' + pid + ':' + pay; msg = ''; draw(); return; }
     arm = null;
     if (gem ? data.gems < pk.gems : data.coins < pk.price) { msg = T(gem ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); return; }
     const ov = document.createElement('div'); ov.className = 'pko pk-' + pid; ov.innerHTML = '<div class="pk-art">?</div>';
     document.body.appendChild(ov);
     try { APP().buzz && APP().buzz([20, 40, 20, 40, 20]); } catch (e) {}
     let b;
-    try { [b] = await Promise.all([api({ action: 'open', pack: pid, ...(gem ? { pay: 'gems' } : {}) }), new Promise(r => setTimeout(r, 1100))]); }
+    try { [b] = await Promise.all([api(free ? { action: 'freepk' } : { action: 'open', pack: pid, ...(gem ? { pay: 'gems' } : {}) }), new Promise(r => setTimeout(r, 1100))]); }
     catch (e) { ov.remove(); msg = e.message; draw(); return; }
     const best = Math.max(...b.got.map(g => RAR.indexOf(g.rar)));
     try { APP().sfx && APP().sfx(best >= 2 ? 'win' : 'power'); APP().buzz && APP().buzz(best >= 2 ? [40, 60, 120] : 30); } catch (e) {}
@@ -1028,5 +1064,65 @@
     });
   }
 
-  window.FLDAvatar = { liveStrip, STARTERS, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  // ---------- Ranked tiers (Dec 16): same table as api/_tier.js. Bronze III at the start (Elo 1000), Diamond from 1600 ----------
+  const TIER = [
+    { id: 'bronze', min: 0, div: 50, bonus: 0, c: '#d08a4c' }, { id: 'silver', min: 1150, div: 50, bonus: 5, c: '#c7d0dc' },
+    { id: 'gold', min: 1300, div: 50, bonus: 10, c: '#f5c542' }, { id: 'platinum', min: 1450, div: 50, bonus: 15, c: '#5eead4' },
+    { id: 'diamond', min: 1600, div: 0, bonus: 20, c: '#93c5fd' }];
+  function tierOf(elo) {
+    elo = Math.round(Number(elo) || 1000);
+    let i = 0; TIER.forEach((t, k) => { if (elo >= t.min) i = k; });
+    const t = TIER[i];
+    if (!t.div) return { i, id: t.id, d: 0, lo: t.min, hi: null, bonus: t.bonus, c: t.c, pct: 100 };
+    const from = i === 0 ? 1000 : t.min, k = Math.max(0, Math.min(2, Math.floor((elo - from) / t.div))), lo = from + k * t.div;
+    return { i, id: t.id, d: 3 - k, lo, hi: lo + t.div, bonus: t.bonus, c: t.c, pct: Math.max(0, Math.min(100, (elo - lo) / t.div * 100)) };
+  }
+  const ROMAN = ['', 'I', 'II', 'III'];
+  const tierName = t => T(cap(t.id)) + (t.d ? ' ' + ROMAN[t.d] : '');
+  // Small badge: a coloured gem + "Silver II". Used on the profile, rankings, player cards and the reward pop-up.
+  // Player level (Dec 16): only goes up, from XP earned by playing (same XP as the season pass)
+  function lvlBadge(n, big) { return `<span class="lvlb${big ? ' big' : ''}" data-noi18n>${E(T('Lv.'))} ${Math.max(1, n | 0)}</span>`; }
+  function tierBadge(elo, big) { const t = tierOf(elo); return `<span class="tierb${big ? ' big' : ''}" style="--tc:${t.c}" data-noi18n><i></i>${E(tierName(t))}</span>`; }
+
+  // ---------- Reward pop-up (Dec 16): "You won: X coins, X gems", like the end of a match in a football game ----------
+  // o = {title, sub, coins, gems, lines:[[label, '+n 🪙']], elo0, elo} . Waits for the winner close-up to close first.
+  function rewardPop(o) {
+    const X = o.xp || null, lvUp = X && X.lvl > X.lvl0;
+    if (document.getElementById('wcam')) { setTimeout(() => rewardPop(o), 600); return; }
+    if (document.getElementById('rwp')) return;
+    const ov = document.createElement('div'); ov.className = 'rwp'; ov.id = 'rwp'; ov.setAttribute('role', 'dialog');
+    const hasT = o.elo != null, t0 = hasT ? tierOf(o.elo0 != null ? o.elo0 : o.elo) : null, t1 = hasT ? tierOf(o.elo) : null, up = hasT && t1.i * 3 + (3 - t1.d) > t0.i * 3 + (3 - t0.d), dn = hasT && t1.i * 3 + (3 - t1.d) < t0.i * 3 + (3 - t0.d);
+    const ch = hasT && o.elo0 != null ? o.elo - o.elo0 : 0;
+    ov.innerHTML = `<div class="rw-box"><span class="eyebrow" style="color:var(--gold)">${E(T(o.sub || 'Rewards'))}</span><h2>${E(T(o.title || 'You won'))}</h2>
+      <div class="rw-items"><div class="rw-it"><span class="rw-ic">🪙</span><b class="num" data-n="${o.coins || 0}" data-noi18n>+0</b><small>${T('Coins')}</small></div>${o.gems ? `<div class="rw-it g"><span class="rw-ic">💎</span><b class="num" data-n="${o.gems}" data-noi18n>+0</b><small>${T('Gems')}</small></div>` : ''}</div>
+      ${(o.lines || []).length ? `<div class="rw-lines">${o.lines.map(([a, b]) => `<div><span>${a}</span><b data-noi18n>${b}</b></div>`).join('')}</div>` : ''}
+      ${X ? `<div class="rw-tier">${lvUp ? `<span class="rw-up">▲ ${T('Level up!')}</span>` : ''}<div class="rw-badges">${lvlBadge(X.lvl, true)}</div>
+        <div class="rw-bar"><i class="xpbar" style="width:${lvUp ? 0 : Math.max(0, (X.into - X.add) / X.need * 100)}%;background:var(--accent)"></i></div>
+        <small class="muted" data-noi18n>+${X.add} XP · ${X.into}/${X.need} XP ${T('to level')} ${X.lvl + 1}</small></div>` : ''}
+      ${hasT ? `<div class="rw-tier">${up ? `<span class="rw-up">▲ ${T('Promoted')}</span>` : dn ? `<span class="rw-dn">▼ ${T('Relegated')}</span>` : ''}${tierBadge(o.elo, true)}
+        <div class="rw-bar"><i class="tbar" style="width:${up || dn ? 0 : t0.pct}%;background:${t1.c}"></i></div>
+        <small class="muted" data-noi18n>${o.elo} Elo${ch ? ` (${ch > 0 ? '+' : ''}${ch})` : ''}${t1.hi ? ` · ${T('next')}: ${t1.hi}` : ''}${t1.bonus ? ` · 🪙 +${t1.bonus}% ${T('per duel')}` : ''}</small></div>` : ''}
+      <button class="btn" id="rw-ok">${T('Continue')}</button></div>`;
+    document.body.appendChild(ov);
+    try { APP().sfx && APP().sfx(up ? 'win' : 'power'); APP().buzz && APP().buzz(up ? [30, 60, 120] : 30); } catch (e) {}
+    // Count up, then fill the tier bar
+    ov.querySelectorAll('[data-n]').forEach(b => { const n = Number(b.dataset.n) || 0, t0_ = performance.now(); const step = now => { const k = Math.min(1, (now - t0_) / 900); b.textContent = '+' + coinsTxt(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1 && b.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+    if (hasT) setTimeout(() => { const i = ov.querySelector('.tbar'); if (i) i.style.width = t1.pct + '%'; }, 700);
+    if (X) setTimeout(() => { const i = ov.querySelector('.xpbar'); if (i) i.style.width = (X.into / X.need * 100) + '%'; }, 500);
+    ov.querySelector('#rw-ok').onclick = () => { ov.remove(); refresh(); };
+  }
+  // Everything one duel paid: duel coins, promotion gift, level-up gift
+  function duelTotal(r) { const G = r.xp && r.xp.gift; return { coins: r.coins + (r.promo ? r.promo.coins : 0) + (G ? G.coins : 0), gems: r.gems + (r.promo ? r.promo.gems : 0) + (G ? G.gems : 0) }; }
+  // After an online duel: the reward the server worked out for this seat (api/duel.js 'final', api/_tier.js)
+  function duelReward(r) {
+    if (!r) return;
+    const lines = [[T('Points scored'), '+' + coinsTxt(r.base) + ' 🪙']];
+    if (r.tierB) lines.push([T('Tier bonus') + ' · ' + tierName(r.t0) + ' +' + Math.round(r.t0.bonus * 100) + '%', '+' + coinsTxt(r.tierB) + ' 🪙']);
+    if (r.boostB) lines.push(['🔥 ' + T('Match of the week') + ' ×2', '+' + coinsTxt(r.boostB) + ' 🪙']);
+    if (r.promo) lines.push(['🎉 ' + T('Promotion gift') + ' · ' + T(cap(r.promo.tier)), '+' + coinsTxt(r.promo.coins) + ' 🪙 +' + r.promo.gems + ' 💎']);
+    const G = r.xp && r.xp.gift;
+    if (G) lines.push(['⭐ ' + T('Level') + ' ' + r.xp.lvl, '+' + coinsTxt(G.coins) + ' 🪙' + (G.gems ? ' +' + G.gems + ' 💎' : '') + (G.items && G.items.length ? ' +' + G.items.length + ' 🎁' : '')]);
+    rewardPop({ title: r.res === 'w' ? 'You won' : r.res === 'd' ? 'Draw' : 'Well played', sub: 'Rewards', coins: duelTotal(r).coins, gems: duelTotal(r).gems, lines, elo0: r.elo0, elo: r.elo, xp: r.xp });
+  }
+  window.FLDAvatar = { tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

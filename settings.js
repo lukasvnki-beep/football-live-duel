@@ -12,12 +12,61 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Lv.|Niv.|Nv.
+Each level up (gems every 5 levels, an item every 10)|Chaque niveau gagné (gemmes tous les 5 niveaux, un objet tous les 10)|Cada subida de nivel (gemas cada 5 niveles, un objeto cada 10)
+Level up!|Niveau supérieur !|¡Subes de nivel!
+to level|avant le niveau|para el nivel
+Free daily pack|Pack gratuit du jour|Sobre gratis del día
+Come back tomorrow|Reviens demain|Vuelve mañana
+Come back tomorrow for your next free pack.|Reviens demain pour ton prochain pack gratuit.|Vuelve mañana para tu próximo sobre gratis.
+Welcome back|Bon retour|Bienvenido de nuevo
+days away|jours d'absence|días fuera
+Promotion|Promotion|Ascenso
+Promotion gift|Cadeau de promotion|Regalo de ascenso
+Promoted|Promu|Ascendido
+Relegated|Rétrogradé|Descendido
+Rewards|Récompenses|Recompensas
+You won|Tu as gagné|Has ganado
+Well played|Bien joué|Bien jugado
+Draw|Match nul|Empate
+next|suivant|siguiente
+per duel|par duel|por duelo
+Points scored|Points marqués|Puntos marcados
+Tier bonus|Bonus de rang|Bonus de rango
+Match of the week|Match de la semaine|Partido de la semana
+Match of the week: Saturday's duel of the day|Match de la semaine : le duel du jour du samedi|Partido de la semana: el duelo del día del sábado
+Gems per online duel (win 2, otherwise 1, max 6 a day)|Gemmes par duel en ligne (victoire 2, sinon 1, max 6 par jour)|Gemas por duelo online (victoria 2, si no 1, máx. 6 al día)
+Mint|Menthe|Menta
+Coral|Corail|Coral
+Lilac|Lilas|Lila
+Navy|Marine|Marino
+Copper|Cuivre|Cobre
+Lime|Citron vert|Lima
+Sky blue|Bleu ciel|Azul cielo
+Peach|Pêche|Melocotón
+Sky|Ciel|Cielo
+Rose|Rose|Rosa
+Bench warmer|Chauffe-banc|Calientabanquillos
+Early bird|Lève-tôt|Madrugador
+Night owl|Oiseau de nuit|Búho nocturno
+Pundit|Consultant|Comentarista
+Ultra|Ultra|Ultra
+Stat nerd|Fou de stats|Friki de las estadísticas
+Lucky|Chanceux|Suertudo
+Grinder|Bosseur|Currante
 Keep-ups|Jongles|Toques
 Tap the ball|Touche le ballon|Toca el balón
 Level|Niveau|Nivel
 Wind|Vent|Viento
 Best score|Record|Récord
 Next step|Prochain palier|Siguiente nivel
+Perfect!|Parfait !|¡Perfecto!
+Step coins left today|Pièces de paliers restantes aujourd'hui|Monedas de niveles restantes hoy
+Plus 1 coin every 5 keep-ups|Et 1 pièce toutes les 5 jongles|Y 1 moneda cada 5 toques
+No coins to double.|Pas de pièces à doubler.|No hay monedas que duplicar.
+Star|Étoile|Estrella
+Best combo|Meilleur combo|Mejor combo
+Tap the middle for combos|Touche le centre pour enchaîner les combos|Toca el centro para hacer combos
 New record!|Nouveau record !|¡Nuevo récord!
 Sign in to win coins|Connecte-toi pour gagner des pièces|Inicia sesión para ganar monedas
 Coins left today|Pièces restantes aujourd'hui|Monedas restantes hoy
@@ -1450,6 +1499,9 @@ Notifications are off in your iPhone settings. Turn them on in Settings > Live D
     msg(t) { tone(sfxBus, 880, t, 0.09, { type: 'sine', vol: 0.12 }); tone(sfxBus, 1320, t + 0.06, 0.12, { type: 'sine', vol: 0.1 }); },
     kick(t) { tone(sfxBus, 150, t, 0.12, { type: 'sine', vol: 0.22, a: 0.002, f2: 60 }); noise(sfxBus, t, 0.05, { vol: 0.06, freq: 2500, q: 0.8 }); },
     bad(t) { tone(sfxBus, 300, t, 0.35, { type: 'sawtooth', vol: 0.08, f2: 120, q: 1200 }); },
+    // keep-ups: a perfect touch rings a note that climbs with the combo (n = 1..5), a star is a quick sparkle
+    jhit(t, n) { const m = [72, 74, 76, 79, 81, 84][Math.max(0, Math.min(5, (n || 1) - 1))]; tone(sfxBus, 150, t, 0.1, { type: 'sine', vol: 0.2, a: 0.002, f2: 60 }); tone(sfxBus, hz(m), t, 0.16, { type: 'triangle', vol: 0.12, a: 0.003 }); },
+    jstar(t) { [88, 91, 96].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.05, 0.14, { type: 'sine', vol: 0.09, a: 0.002 })); },
     // Dec 16: emote sounds (original, made here). Timed to the avatar's move. Any emote without its own sound pops.
     em_pop(t) { tone(sfxBus, 520, t, 0.1, { type: 'sine', vol: 0.12, a: 0.003, f2: 1100 }); },
     em_clown(t) { [0, 0.22].forEach(d => { tone(sfxBus, 360, t + d, 0.16, { type: 'square', vol: 0.07, f2: 330, q: 1400 }); tone(sfxBus, 452, t + d, 0.16, { type: 'square', vol: 0.05, f2: 415, q: 1400 }); }); duck(1); },
@@ -1471,11 +1523,11 @@ Notifications are off in your iPhone settings. Turn them on in Settings > Live D
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.setValueAtTime(vol, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
     o.connect(fl).connect(g).connect(sfxBus); o.start(t); l.start(t); o.stop(t + len + 0.05); l.stop(t + len + 0.05);
   }
-  function sfx(name) {
+  function sfx(name, v) {
     if (!SFX[name] && /^em_/.test(name)) name = 'em_pop';
     const o = opt(); if (o.all || !o.sfx || !SFX[name]) return;
     if (!ensure() || ctx.state !== 'running') return;
-    try { SFX[name](ctx.currentTime + 0.01); } catch (e) {}
+    try { SFX[name](ctx.currentTime + 0.01, v); } catch (e) {}
   }
 
   // Phones only allow sound after a tap: unlock on the first one
