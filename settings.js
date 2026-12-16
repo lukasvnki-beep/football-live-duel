@@ -454,6 +454,14 @@ Called it|Je l’avais dit|Lo dije
 Brick wall|Mur|Muro
 Popcorn|Pop-corn|Palomitas
 Clown|Clown|Payaso
+Too easy|Trop facile|Demasiado fácil
+Can't hear you|J'entends rien|No te oigo
+Chicken|Poule mouillée|Gallina
+Ptooey|Crachat|Escupitajo
+Cry baby|Pleurnichard|Llorón
+Loser|Loser|Perdedor
+Splits|Grand écart|Spagat
+Shake it|Ça bouge|Menéalo
 King|Roi|Rey
 GOAT|GOAT|GOAT
 Sign in to use the shop.|Connecte-toi pour utiliser la boutique.|Inicia sesión para usar la tienda.
@@ -783,17 +791,17 @@ Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nob
 ×3 on defending|×3 en défense|×3 en defensa
 ×3 on shots and goals|×3 sur les tirs et les buts|×3 en tiros y goles
 ⚡ Double Points: everything your chosen player earns counts double|⚡ Points doublés : tout ce que gagne ton joueur choisi compte double|⚡ Puntos dobles: todo lo que gana tu jugador elegido cuenta doble
-🎯 Pass Master: ×3 on passes, key passes and assists|🎯 Maître passeur : ×3 sur les passes, passes clés et passes décisives|🎯 Maestro del pase: ×3 en pases, pases clave y asistencias
+🎯 Metronome: ×3 on passes, key passes and assists|🎯 Métronome : ×3 sur les passes, passes clés et passes décisives|🎯 Metrónomo: ×3 en pases, pases clave y asistencias
 🧱 The Wall: ×3 on tackles, interceptions, blocks, duels won and saves|🧱 Le Mur : ×3 sur les tacles, interceptions, contres, duels gagnés et arrêts|🧱 El Muro: ×3 en entradas, intercepciones, bloqueos, duelos ganados y paradas
 💥 Sniper: ×3 on shots and goals|💥 Sniper : ×3 sur les tirs et les buts|💥 Francotirador: ×3 en tiros y goles
 starts in|démarre dans|empieza en
 Paused: card or VAR just now|En pause : carton ou VAR à l’instant|En pausa: tarjeta o VAR ahora mismo
 You used your 2 power-ups|Tu as utilisé tes 2 power-ups|Ya usaste tus 2 poderes
 Practice match|Match d’entraînement|Partido de práctica
-🎯 Pass Master|🎯 Maître passeur|🎯 Maestro del pase
+🎯 Metronome|🎯 Métronome|🎯 Metrónomo
 🧱 The Wall|🧱 Le Mur|🧱 El Muro
 💥 Sniper|💥 Sniper|💥 Francotirador
-Pass Master|Maître passeur|Maestro del pase
+Metronome|Métronome|Metrónomo
 The Wall|Le Mur|El Muro
 Sniper|Sniper|Francotirador
 ×3 on passes, key passes and assists for 5 min|×3 sur les passes, passes clés et passes décisives pendant 5 min|×3 en pases, pases clave y asistencias durante 5 min
@@ -801,7 +809,7 @@ Sniper|Sniper|Francotirador
 ×3 on shots and goals for 3 min|×3 sur les tirs et les buts pendant 3 min|×3 en tiros y goles durante 3 min
 ⚡ Double Points: One of your players scores ×2 for 5 min|⚡ Points doublés : un de tes joueurs marque ×2 pendant 5 min|⚡ Puntos dobles: uno de tus jugadores puntúa ×2 durante 5 min
 🧊 Freeze: One of your opponent's players earns them no points for 3 min|🧊 Gel : un joueur de ton adversaire ne lui rapporte aucun point pendant 3 min|🧊 Congelar: un jugador de tu rival no le da puntos durante 3 min
-🎯 Pass Master: ×3 on passes, key passes and assists for 5 min|🎯 Maître passeur : ×3 sur les passes, passes clés et passes décisives pendant 5 min|🎯 Maestro del pase: ×3 en pases, pases clave y asistencias durante 5 min
+🎯 Metronome: ×3 on passes, key passes and assists for 5 min|🎯 Métronome : ×3 sur les passes, passes clés et passes décisives pendant 5 min|🎯 Metrónomo: ×3 en pases, pases clave y asistencias durante 5 min
 🧱 The Wall: ×3 on tackles, interceptions, blocks, duels won and saves for 5 min|🧱 Le Mur : ×3 sur les tacles, interceptions, contres, duels gagnés et arrêts pendant 5 min|🧱 El Muro: ×3 en entradas, intercepciones, bloqueos, duelos ganados y paradas durante 5 min
 💥 Sniper: ×3 on shots and goals for 3 min|💥 Sniper : ×3 sur les tirs et les buts pendant 3 min|💥 Francotirador: ×3 en tiros y goles durante 3 min
 Use it on which of your players?|Sur lequel de tes joueurs ?|¿En cuál de tus jugadores?
@@ -1493,9 +1501,30 @@ Notifications are off in your iPhone settings. Turn them on in Settings > Live D
     bad(t) { tone(sfxBus, 300, t, 0.35, { type: 'sawtooth', vol: 0.08, f2: 120, q: 1200 }); },
     // keep-ups: a perfect touch rings a note that climbs with the combo (n = 1..5), a star is a quick sparkle
     jhit(t, n) { const m = [72, 74, 76, 79, 81, 84][Math.max(0, Math.min(5, (n || 1) - 1))]; tone(sfxBus, 150, t, 0.1, { type: 'sine', vol: 0.2, a: 0.002, f2: 60 }); tone(sfxBus, hz(m), t, 0.16, { type: 'triangle', vol: 0.12, a: 0.003 }); },
-    jstar(t) { [88, 91, 96].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.05, 0.14, { type: 'sine', vol: 0.09, a: 0.002 })); }
+    jstar(t) { [88, 91, 96].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.05, 0.14, { type: 'sine', vol: 0.09, a: 0.002 })); },
+    // Dec 16: emote sounds (original, made here). Timed to the avatar's move. Any emote without its own sound pops.
+    em_pop(t) { tone(sfxBus, 520, t, 0.1, { type: 'sine', vol: 0.12, a: 0.003, f2: 1100 }); },
+    em_clown(t) { [0, 0.22].forEach(d => { tone(sfxBus, 360, t + d, 0.16, { type: 'square', vol: 0.07, f2: 330, q: 1400 }); tone(sfxBus, 452, t + d, 0.16, { type: 'square', vol: 0.05, f2: 415, q: 1400 }); }); duck(1); },
+    em_baby(t) { [[0, 0.28, 0.07], [0.38, 0.9, 0.08]].forEach(([d, len, v]) => wobble(t + d, len, 470, 640, 420, v)); duck(1.5); },
+    em_shake(t) { for (let i = 0; i < 6; i++) { const b = t + 0.25 + i * 0.36; tone(sfxBus, 110, b, 0.18, { type: 'sine', vol: 0.2, a: 0.003, f2: 50 }); noise(sfxBus, b + 0.18, 0.05, { vol: 0.05, type: 'highpass', freq: 6000 }); if (i % 2) tone(sfxBus, hz(i === 5 ? 76 : 72), b + 0.18, 0.14, { type: 'square', vol: 0.03, q: 1800 }); } duck(2.6); },
+    em_splits(t) { tone(sfxBus, 1500, t + 0.15, 0.45, { type: 'sine', vol: 0.09, f2: 260 }); noise(sfxBus, t + 0.62, 0.22, { vol: 0.12, freq: 2600, q: 2.5 }); tone(sfxBus, 90, t + 0.62, 0.18, { type: 'sine', vol: 0.2, f2: 50 }); duck(1.2); },
+    em_spit(t) { noise(sfxBus, t + 0.6, 0.09, { vol: 0.14, freq: 1900, q: 1.2, a: 0.002 }); tone(sfxBus, 700, t + 0.6, 0.08, { type: 'sine', vol: 0.08, f2: 220 }); noise(sfxBus, t + 1.15, 0.12, { vol: 0.08, type: 'lowpass', freq: 700 }); },
+    em_loser(t) { [62, 61, 60].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.32, 0.3, { type: 'sawtooth', vol: 0.07, q: 1100, a: 0.03 })); wobble(t + 0.96, 0.9, hz(59), hz(59), hz(58), 0.07, 1100); duck(2.2); },
+    em_easy(t) { tone(sfxBus, 250, t + 0.1, 0.45, { type: 'triangle', vol: 0.09, f2: 420, a: 0.12 }); tone(sfxBus, 420, t + 0.55, 0.7, { type: 'triangle', vol: 0.08, f2: 170, a: 0.02 }); noise(sfxBus, t + 0.1, 1, { vol: 0.025, type: 'lowpass', freq: 900, a: 0.3 }); duck(1.2); },
+    em_chicken(t) { [0, 0.16, 0.32].forEach(d => tone(sfxBus, 720, t + d, 0.07, { type: 'square', vol: 0.05, f2: 480, q: 2200 })); tone(sfxBus, 980, t + 0.52, 0.32, { type: 'square', vol: 0.06, f2: 560, q: 2400 }); duck(1); },
+    em_hear(t) { tone(sfxBus, 280, t + 0.2, 0.3, { type: 'triangle', vol: 0.1, f2: 560, a: 0.04 }); tone(sfxBus, 320, t + 0.75, 0.35, { type: 'triangle', vol: 0.1, f2: 720, a: 0.04 }); }
   };
+  // A voice-like note that rises then falls, with vibrato (crying, sad trombone)
+  function wobble(t, len, f0, f1, f2, vol, cut) {
+    const o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + len * 0.3); o.frequency.linearRampToValueAtTime(f2, t + len);
+    l.frequency.value = 6; lg.gain.value = f0 * 0.03; l.connect(lg).connect(o.frequency);
+    fl.type = 'lowpass'; fl.frequency.value = cut || 1700;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.setValueAtTime(vol, t + len * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(fl).connect(g).connect(sfxBus); o.start(t); l.start(t); o.stop(t + len + 0.05); l.stop(t + len + 0.05);
+  }
   function sfx(name, v) {
+    if (!SFX[name] && /^em_/.test(name)) name = 'em_pop';
     const o = opt(); if (o.all || !o.sfx || !SFX[name]) return;
     if (!ensure() || ctx.state !== 'running') return;
     try { SFX[name](ctx.currentTime + 0.01, v); } catch (e) {}
