@@ -326,6 +326,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .sheet .x{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.8rem;cursor:pointer}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9}
 .dotd{display:flex;flex-direction:column;gap:8px;background:linear-gradient(135deg,rgba(255,213,74,.10),rgba(47,212,141,.06));border:1px solid rgba(255,213,74,.45);border-radius:18px;padding:12px}
+.boostp{color:#ff9d3c;white-space:nowrap}
 .dotd .dhd{display:flex;justify-content:space-between;align-items:center}.dotd .eyebrow{color:var(--gold)}
 .dotd .dmatch .mrow{border-radius:12px}
 .dtop{display:flex;gap:6px;flex-wrap:wrap}.dtop span{display:flex;align-items:center;gap:5px;background:var(--panel2);border-radius:999px;padding:4px 10px;font-size:.8rem}.dtop span.me{border:1px solid var(--accent)}.dtop small{color:var(--muted);font-variant-numeric:tabular-nums}
@@ -2613,7 +2614,7 @@ function finishDuel(){
     const o=S.online;(async()=>{let t2=tot;try{applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}));
       for(let n=0;n<6&&(S.swaps||[]).some(w=>w.pend);n++){activateSwaps();await new Promise(r=>setTimeout(r,1000));applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}))}
       t2=totals()}catch(e){}
-      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2}}).then(()=>{S.league=null;if(S.view==='result'&&(t2[0]!==tot[0]||t2[1]!==tot[1]))render()}).catch(()=>{})})()}
+      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2}}).then(r=>{S.league=null;gotReward(o,r,0);if(S.view==='result'&&(t2[0]!==tot[0]||t2[1]!==tot[1]))render()}).catch(()=>{})})()}
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
   const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
   S.history.unshift({at:Date.now(),names:[pname(me),pname(1-me)],tot:[tot[me],tot[1-me]],score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
@@ -2857,6 +2858,14 @@ function viewResultMulti(){
   };
 }
 const adDone=()=>!!(S.online&&store.get('fld.adx.'+S.online.code,0));
+// End-of-game reward pop-up (Dec 16): the server says what this duel paid (coins, gems, tier). The other phone may still be
+// writing it when we ask, so ask again a few times. Shown once per duel.
+function gotReward(o,r,n){
+  if(r&&r.reward){S.reward={code:o.code,r:r.reward};if(S.view==='result')render();
+    if(!store.get('fld.rw.'+o.code,0)&&window.FLDAvatar&&FLDAvatar.duelReward){store.set('fld.rw.'+o.code,1);setTimeout(()=>FLDAvatar.duelReward(r.reward),1800)}return}
+  if(r&&r.rwDone||n>=4||!signedIn())return;
+  setTimeout(()=>onlineFetch({body:{action:'reward',code:o.code,token:o.token}}).then(x=>gotReward(o,x,n+1)).catch(()=>{}),2500*(n+1));
+}
 function viewResult(){
   if(multi())return viewResultMulti();
   const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),tot=totals();
@@ -2866,7 +2875,8 @@ function viewResult(){
   // Avatars next to the final score, and the coins this online duel paid (Dec 5)
   const AV=window.FLDAvatar&&(S.mode==='online'||S.mode==='cpu')?FLDAvatar:null,mySide=S.mode==='online'&&S.online?S.online.slot:0;
   const av=i=>{const l=AV&&AV.lookOfSide(i);return l?`<span style="line-height:0">${AV.svg(l,{size:48,face:i===0?1:-1,num:false})}</span>`:''};
-  const coins=AV&&S.mode==='online'&&signedIn()&&E.final?AV.duelPay(tot[mySide],tot[1-mySide]):0;
+  const RW=S.reward&&S.online&&S.reward.code===S.online.code?S.reward.r:null;
+  const coins=AV&&S.mode==='online'&&signedIn()&&E.final?(RW?RW.coins+(RW.promo?RW.promo.coins:0):AV.duelPay(tot[mySide],tot[1-mySide])):0;
   if(coins&&S.coinsFor!==E){S.coinsFor=E;setTimeout(()=>AV.refresh(),4000)}
   const lines=i=>sc[i].rows.map((g,n)=>{const p=PL[g.id];const first=sc[i].rows.findIndex(r=>r.id===g.id)===n;const adj=first?sc[i].adjOf(g.id):0;
     let why;if(!g.startKeys&&!g.endKeys){why=E.why(g.id);if(adj)why.push(`power-ups ${sign(adj)}`)}else why=[];
@@ -2884,7 +2894,7 @@ function viewResult(){
       <h2>${w===-1?'It\'s a draw':(pname(w)==='You'||(S.online&&S.online.slot===w))?'You win':esc(pname(w))+' wins'}</h2>
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
-      ${coins?`<div class="coinpill" style="margin:8px auto 0;cursor:default">🪙 <span data-noi18n>+${adDone()?coins*2:coins}</span></div>`:''}
+      ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span></button>${RW&&RW.gems+(RW.promo?RW.promo.gems:0)?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RW.gems+(RW.promo?RW.promo.gems:0)}</span></button>`:''}</div>`:''}
       ${coins&&!adDone()&&(!window.NATIVE||NATIVE.rewardedAd)?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
     </div>
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
@@ -2900,6 +2910,7 @@ function viewResult(){
   document.getElementById('home').onclick=()=>go('home');
   document.getElementById('again').onclick=()=>startDuel(f,S.mode==='friend'?1-S.first:0);
   if(AV)AV.playWinner();
+  ['rwagain','rwagain2'].forEach(id=>{const b=document.getElementById(id);if(b&&RW)b.onclick=()=>AV.duelReward(RW)});
   // Rewarded ad (Dec 6): optional, doubles the coins this online duel paid. Once per duel (the server checks).
   const adb=document.getElementById('adx2');
   if(adb)adb.onclick=async()=>{
@@ -2988,8 +2999,9 @@ function leagueHtml(part){
   const m=L.me,elo=p=>p.elo||1000,rank=L.friends.slice().sort((a,b)=>elo(b)-elo(a)||b.w-a.w||b.pts-a.pts);
   const fx2=p=>part==='friends'&&p.id!==m.id;
   const ps2=p=>part==='top'&&p.id!==m.id;
-  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)||ps2(p)?' tap':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:ps2(p)?`data-psheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
+  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)||ps2(p)?' tap':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:ps2(p)?`data-psheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span><span class="ln"><b>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${tierB(elo(p))} ${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
   const card=`<div class="pcard"><div><span class="eyebrow">Your player card</span><b>${esc(m.name)}</b><small>Friend code <code>${esc(m.id)}</code></small></div>
+      <div style="flex-basis:100%">${tierB(elo(m),true)}</div>
       <div class="pst"><div><b class="num" style="color:var(--accent)">${elo(m)}</b><span>Elo</span></div><div><b class="num">${m.rank?'#'+m.rank:'–'}</b><span>Rank</span></div><div><b class="num">${m.streak}</b><span>Streak</span></div></div>
       ${m.eloLast?`<small style="flex-basis:100%;color:var(--muted)"><span>Last duel</span> <b data-noi18n style="color:${m.eloLast>0?'var(--accent)':'var(--red)'}">${m.eloLast>0?'+':''}${m.eloLast} Elo</b></small>`:''}</div>${trophiesHtml()}`;
   if(part==='card')return card;
@@ -3147,6 +3159,8 @@ function openCSheet(title,body){
   sh.innerHTML=`<div class="hd"><h3 style="font-size:1.4rem">${title}</h3><button class="x" data-close="1">Close</button></div>${body}`;
   document.body.append(sc,sh);sh.querySelector('[data-close]').onclick=closeCSheet;return sh;
 }
+// Ranked tier badge (Dec 16, avatar.js): Bronze III at 1000 Elo up to Diamond at 1600
+const tierB=(e,big)=>window.FLDAvatar&&FLDAvatar.tierBadge?FLDAvatar.tierBadge(e||1000,big):'';
 const nm2=(p,me)=>`<b data-noi18n>${esc(p&&p.name||'Player')}</b>${me?' <span>(you)</span>':''}`;
 const myId=()=>(store.get('fld.me',null)||{}).id;
 
@@ -3169,7 +3183,8 @@ function dotdHtml(){
   Object.entries(D.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
   const f=(S.fixtures||[]).find(x=>x.apiId===D.apiId)||D.fx,B=S.dotd.board||{},top=(B.top||[]).slice(0,3);
   if(!TEAMS[f.home]||!TEAMS[f.away])return '';
-  return `<div class="dotd"><div class="dhd"><span class="eyebrow">⭐ <span>Duel of the day</span></span><span class="small muted" data-noi18n>👤 ${B.count||0}</span></div>
+  const boost=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Paris',weekday:'short'}).format(new Date(Date.parse(D.fx.kickoff)||Date.now()))==='Sat';
+  return `<div class="dotd"><div class="dhd"><span class="eyebrow">⭐ <span>Duel of the day</span>${boost?' · <span class="boostp">🔥 <span>Match of the week</span> · 🪙×2</span>':''}</span><span class="small muted" data-noi18n>👤 ${B.count||0}</span></div>
     <div class="dmatch">${matchRow(f)}</div>
     ${top.length?`<div class="dtop">${top.map((p,i)=>`<span class="${p.id===myId()?'me':''}"><i>${['🥇','🥈','🥉'][i]}</i><b data-noi18n>${esc(p.name)}</b><small data-noi18n>${p.pts}</small></span>`).join('')}${B.me&&B.me.rank>3?`<span class="me"><i data-noi18n>#${B.me.rank}</i><b>You</b><small data-noi18n>${B.me.pts}</small></span>`:''}</div>`:''}
     <button class="linkbtn" id="dotdlb" style="padding:2px 0;text-align:left">🏆 <span>Leaderboard and prizes</span></button></div>`;
@@ -3204,7 +3219,7 @@ function friendExtra(p){
 }
 function openFriendSheet(id){
   const L=S.league,p=L&&L.friends.find(x=>x.id===id);if(!p)return;const h=h2hOf(id)||{w:0,d:0,l:0},lv=liveOf(id);
-  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>
+  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div style="text-align:center;margin-bottom:8px">${tierB(p.elo,true)}</div><div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>
     <div class="h2hbig"><span class="eyebrow">Head to head</span><div><span><b class="num" style="color:var(--accent)" data-noi18n>${h.w}</b><small>Won</small></span><span><b class="num" data-noi18n>${h.d}</b><small>Drawn</small></span><span><b class="num" style="color:var(--red)" data-noi18n>${h.l}</b><small>Lost</small></span></div></div>
     ${lv?`<button class="btn" data-watch="${esc(lv.code)}">🔴 <span>Watch their duel</span> · <span data-noi18n>${esc(lv.title)}</span></button>`:''}${reportNameBtn(id)}`);
   sh.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>{closeCSheet();openWatch(b.dataset.watch)});bindReportName(sh);
@@ -3250,7 +3265,7 @@ function rankBody(){
     <button class="btn" id="lsave">Save</button></div>`;
   const me=myId(),place=sc==='city'?loc.city:ccName(loc.country);
   return `<div class="lg"><div class="locline"><span data-noi18n>📍 ${esc(place)}</span><button class="linkbtn" id="ledit" style="padding:0">Change</button></div>
-    <div class="ltable">${(R.top||[]).length?R.top.map((p,n)=>`<div class="lrow ${p.id===me?'me':''}"><span class="rk">${n+1}</span><span class="ln">${nm2(p,p.id===me)}<small>${p.w}W ${p.d}D ${p.l}L</small></span><b class="num lw" data-noi18n>${p.elo}</b></div>`).join(''):'<div class="empty">No ranked players here yet. Play an online duel to be first.</div>'}</div>
+    <div class="ltable">${(R.top||[]).length?R.top.map((p,n)=>`<div class="lrow ${p.id===me?'me':''}"><span class="rk">${n+1}</span><span class="ln">${nm2(p,p.id===me)}<small>${tierB(p.elo)} ${p.w}W ${p.d}D ${p.l}L</small></span><b class="num lw" data-noi18n>${p.elo}</b></div>`).join(''):'<div class="empty">No ranked players here yet. Play an online duel to be first.</div>'}</div>
     ${R.rank&&R.rank>20?`<p class="small muted" style="margin:0"><span>You:</span> <span data-noi18n>#${R.rank}</span></p>`:''}</div>`;
 }
 function drawRank(){
@@ -3643,7 +3658,7 @@ function bindReportName(root){root.querySelectorAll('[data-repname]').forEach(b=
   catch(x){toast(x.message);b.disabled=false}})}
 function openPlayerSheet(id){
   const L=S.league,p=L&&(L.top||[]).find(x=>x.id===id);if(!p)return;
-  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>${reportNameBtn(id)}`);
+  const sh=openCSheet(`<span data-noi18n>${esc(p.name)}</span>`,`<div style="text-align:center;margin-bottom:8px">${tierB(p.elo,true)}</div><div class="pst fpst"><div><b class="num" style="color:var(--accent)" data-noi18n>${p.elo||1000}</b><span>Elo</span></div><div><b class="num" data-noi18n>${p.w}-${p.d}-${p.l}</b><span>Record</span></div><div><b class="num" data-noi18n>${p.streak||0}</b><span>Streak</span></div></div>${reportNameBtn(id)}`);
   bindReportName(sh);
 }
 // Delete my account: a confirmation window first, then the server erases the profile, friends, ranking,
@@ -3774,6 +3789,8 @@ fetchMine();
 if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
 setTimeout(hideSplash,900);
 setTimeout(checkUname,1500);
+// Welcome-back gift and free daily pack status (Dec 16): ask the shop once at start when signed in
+setTimeout(()=>{if(signedIn()&&window.FLDAvatar)FLDAvatar.refresh()},3000);
 // New version of the site (Dec 10): the iPhone app or a tab left open keeps running old code until it reloads.
 // Check when the app comes back on screen; reload when a new version is live and nothing is being typed or played live.
 (()=>{let v0=null,at=0;const chk=async()=>{if(Date.now()-at<60000)return;at=Date.now();

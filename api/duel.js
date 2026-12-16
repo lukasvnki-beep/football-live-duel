@@ -2,6 +2,7 @@
 // Each player gets a secret token when they create or join; only they can change their own picks.
 // Keys (all expire after 3 days):
 //   duel:<code>:meta     fixture + teams + names
+//   duel:<code>:rw       end-of-game rewards of both seats (coins, gems, tier), for the pop-up on each phone (api/_tier.js)
 //   duel:<code>:p0 / p1  that player's picks, proposed forfeit, accepted flag (+ hashed token)
 //   duel:<code>:powers   list of power-ups used, in order
 //   duel:<code>:chat     last chat messages and emoji reactions between the two players
@@ -24,9 +25,10 @@ import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify } from './_push.js';
-import { afterDuel } from './_compete.js';
+import { afterDuel, getDotd, parisDay } from './_compete.js';
+import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
 import { addXp, XP, payRef } from './_season.js';
-import { addCoins, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
+import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -577,6 +579,17 @@ export default async function handler(req, res) {
           profs[0].elo = elo[0] + ch; profs[1].elo = elo[1] - ch;
           profs.forEach((pr, i) => { pr.eloLast = i ? -ch : ch; cmds.push(['ZADD', 'lb:elo', String(pr.elo), pids[i]]); });
         }
+        // Rewards (Dec 16): tier bonus and promotion gift, weekly x2 match, a few gems. Worked out before the profiles are saved (tierTop).
+        const fxm = d.meta && d.meta.fx || {}, ko = Date.parse(String(fxm.kickoff || ''));
+        let boost = false;
+        if (ko && isSaturday(ko) && fxm.apiId) { const dd = await getDotd(redis, parisDay(ko)).catch(() => null); boost = !!(dd && Number(dd.apiId) === Number(fxm.apiId)); }
+        const rw = profs.map((pr, i) => {
+          if (!pr) return null;
+          const t0 = tierOf(elo[i]), t1 = tierOf(pr.elo || elo[i]), base = duelCoins(tot[i]), tierB = Math.round(base * t0.bonus), boostB = boost ? base + tierB : 0;
+          let promo = null;
+          if (t1.i > (pr.tierTop || 0)) { promo = { tier: t1.id, coins: 0, gems: 0 }; for (let k2 = (pr.tierTop || 0) + 1; k2 <= t1.i; k2++) { promo.coins += TIERS[k2].promo.coins; promo.gems += TIERS[k2].promo.gems; } pr.tierTop = t1.i; }
+          return { base, tierB, boostB, coins: base + tierB + boostB, gems: 0, res: tot[i] > tot[1 - i] ? 'w' : tot[i] < tot[1 - i] ? 'l' : 'd', elo0: elo[i], elo: pr.elo || elo[i], t0, t1, promo, boost };
+        });
         profs.forEach((pr, i) => {
           if (!pr) return;
           const res2 = tot[i] > tot[1 - i] ? 'w' : tot[i] < tot[1 - i] ? 'l' : 'd';
@@ -588,8 +601,17 @@ export default async function handler(req, res) {
         await redis(cmds);
         // Head-to-head record, duel of the day board, country/city rankings, tournament progress (api/_compete.js)
         await afterDuel(redis, d.meta, pids, tot, profs).catch(() => {});
-        // Coins (Dec 7): the points you scored in the duel = the coins you win (accounts only, never negative)
-        await Promise.all([0, 1].map(i => profs[i] && addCoins(redis, pids[i], duelCoins(tot[i]), 'duel:' + code))).catch(() => {});
+        // Coins (Dec 7): the points you scored in the duel = the coins you win (accounts only, never negative).
+        // Dec 16: + tier bonus, x2 on the weekly boosted match, a few gems (capped per day), one-time promotion gift.
+        await Promise.all([0, 1].map(async i => {
+          const r = rw[i]; if (!r) return;
+          const day = parisDay(), [had] = await redis([['INCRBY', 'gd:' + pids[i] + ':' + day, String(duelGems(r.res))], ['EXPIRE', 'gd:' + pids[i] + ':' + day, String(2 * 86400)]]);
+          r.gems = Math.max(0, Math.min(duelGems(r.res), GEM_DAY - (Number(had) - duelGems(r.res))));
+          if (r.coins) await addCoins(redis, pids[i], r.coins, 'duel:' + code);
+          if (r.gems) await addGems(redis, pids[i], r.gems, 'duel:' + code);
+          if (r.promo) { await addCoins(redis, pids[i], r.promo.coins, 'tier:' + r.promo.tier); await addGems(redis, pids[i], r.promo.gems, 'tier:' + r.promo.tier); }
+        })).catch(() => {});
+        await redis([['SET', k + ':rw', JSON.stringify(rw), 'EX', String(TTL)]]).catch(() => {});
         // Season pass XP, and the referral reward when an invited friend finishes a first online duel (api/_season.js)
         await Promise.all([0, 1].map(async i => { if (!profs[i]) return; await addXp(redis, pids[i], XP.finish + (tot[i] > tot[1 - i] ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0)); await payRef(redis, pids[i], profs[i].name); })).catch(() => {});
       }
@@ -680,6 +702,8 @@ export default async function handler(req, res) {
         const p = { ...d.powers[idx], pend: false, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn), lbl2: clean(b.lbl2, 8) };
         await redis([['LSET', k + ':powers', String(idx), JSON.stringify(p)]]);
       }
+    } else if (b.action === 'reward') {
+      // Nothing to change: the reward of this seat is added to the answer below
     } else if (b.action === 'pen') {
       const other = d.p[1 - slot];
       if (!me.ready || !other || !other.ready) return res.status(409).json({ error: 'The duel has not started.' });
@@ -693,6 +717,8 @@ export default async function handler(req, res) {
     }
     const d3 = await load(code);
     const st3 = view(d3, slot); if (seat.seatTok) st3.seatTok = seat.seatTok;
+    // End-of-game pop-up (Dec 16): what this duel paid this seat. The other phone may ask before it's written: it asks again.
+    if (b.action === 'final' || b.action === 'reward') { const [rv] = await redis([['GET', k + ':rw']]); let r = null; try { r = rv ? JSON.parse(rv)[slot] || null : null; } catch (e) {} return res.status(200).json({ state: st3, reward: r, rwDone: !!rv }); }
     return res.status(200).json({ state: st3 });
   } catch (e) {
     return res.status(502).json({ error: 'The duel server had a problem. Try again in a moment.', detail: String((e && e.message) || e).slice(0, 120) });
