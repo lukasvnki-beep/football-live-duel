@@ -217,9 +217,16 @@ async function oneDuel(n) {
   const dA = after.A.elo - before.A.elo, dB = after.B.elo - before.B.elo;
   if (dA + dB !== 0) bug('Elo not balanced (points created or lost)', tag + ` ${dA} / ${dB}`);
   if (after.A.games - before.A.games !== 1 || after.B.games - before.B.games !== 1) bug('result counted more or less than once', tag + ` games +${after.A.games - before.A.games}/+${after.B.games - before.B.games}`);
-  const t = fin.tot, exp = [Math.max(0, t[0]), Math.max(0, t[1])];
+  // Dec 16: a duel pays its points + tier bonus (+ x2 on the match of the week) + a one-time promotion gift (duel:<code>:rw)
+  const t = fin.tot, [rwv] = await R([['GET', 'duel:' + code + ':rw']]), rw = rwv ? JSON.parse(rwv) : [];
+  const exp = [0, 1].map(i => rw[i] ? rw[i].coins + (rw[i].promo ? rw[i].promo.coins : 0) + (rw[i].xp && rw[i].xp.gift ? rw[i].xp.gift.coins - rw[i].xp.gift.items.reduce((a, g) => a - (g.back || 0), 0) : 0) : -1);
+  [0, 1].forEach(i => { if (rw[i] && !rw[i].xp) bug('no XP / level in the reward', tag); });
+  [0, 1].forEach(i => { const r = rw[i]; if (!r) return bug('no reward saved for the end-of-game pop-up', tag);
+    if (r.base !== Math.max(0, t[i])) bug('coins for points ≠ duel points', tag + ` ${r.base} vs ${t[i]}`);
+    if (r.tierB !== Math.round(r.base * r.t0.bonus)) bug('tier bonus wrong', tag);
+    if (r.gems < 0 || r.gems > 2) bug('gems per duel out of range', tag + ' ' + r.gems); });
   const gotA = after.A.coins - before.A.coins, gotB = after.B.coins - before.B.coins;
-  if (gotA !== exp[0] || gotB !== exp[sB]) bug('coins paid ≠ duel points (once)', tag + ` paid ${gotA}/${gotB} expected ${exp[0]}/${exp[sB]}`);
+  if (gotA !== exp[0] || gotB !== exp[sB]) bug('coins paid ≠ reward shown (once)', tag + ` paid ${gotA}/${gotB} expected ${exp[0]}/${exp[sB]}`);
   const w0 = t[0] > t[1], w1 = t[1] > t[0];
   if ((after.A.w - before.A.w) !== (w0 ? 1 : 0) || (after.B.w - before.B.w) !== (w1 ? 1 : 0)) bug('win counted for the wrong player', tag);
   // Finished duels leave "My duels"

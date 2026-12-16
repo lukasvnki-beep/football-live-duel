@@ -22,7 +22,7 @@ const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex')
 const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const okId = c => /^[a-z0-9]{8}$/.test(String(c || ''));
 const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (const x of crypto.randomBytes(8)) s += a[x % a.length]; return s; };
-const pub = (id, p) => p && { id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0 };
+const pub = (id, p) => p && { id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0, lvl: p.lvl || 1 };
 
 const regs = new Map();
 function limited(ip) { const now = Date.now(); let v = regs.get(ip); if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; regs.set(ip, v); } v.count++; if (regs.size > 5000) regs.clear(); return v.count > 20; }

@@ -9,8 +9,8 @@
   'use strict';
   const SKIN = ['#f6d7c3', '#eac09f', '#d39b72', '#b07a52', '#8a5a3b', '#5e3b26', '#b9c3cf'];
   const KIT = ['#e63946', '#1d4ed8', '#ffffff', '#111827', '#16a34a', '#facc15', '#7c3aed', '#f97316', '#0ea5e9', '#9f1239', '#64748b', '#ec4899'];
-  const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542' };
-  const FRC = { silver: '#cbd5e1', goldfr: '#f5c542', neonfr: '#39ff88', fire: '#ff7a1a', icefr: '#7dd3fc', diamond: '#e0f2fe', emerald: '#34d399', ruby: '#f43f5e', shadow: '#7c3aed', plasma: '#c084fc', rainbow: '#facc15', gemfr: '#a78bfa' };
+  const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542', mint: '#6ee7b7', coral: '#fb7185', lilac: '#c4b5fd', navy: '#1e3a8a', copper: '#b45309', lime: '#a3e635', sky: '#7dd3fc', peach: '#fdba74' };
+  const FRC = { silver: '#cbd5e1', goldfr: '#f5c542', neonfr: '#39ff88', fire: '#ff7a1a', icefr: '#7dd3fc', diamond: '#e0f2fe', emerald: '#34d399', ruby: '#f43f5e', shadow: '#7c3aed', plasma: '#c084fc', rainbow: '#facc15', gemfr: '#a78bfa', copperfr: '#ea8a3e', mintfr: '#34d399', skyfr: '#38bdf8', rosefr: '#fb7185' };
   const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
   const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', cel: 'pump', ob: 'noob' };
   const fix = l => ({ ...DEF, ...(l && typeof l === 'object' ? l : {}) });
@@ -239,23 +239,57 @@
       case 'cool': P.armL = { z: .08, x: -.35 * k, y: -1 * k }; P.armR = { z: -.08, x: -.4 * k, y: 1 * k }; P.foreL = { x: -1.75 * k }; P.foreR = { x: -1.6 * k }; P.torso.x = -.08 * k; P.head = { x: -.08 * k, y: .22 * k, z: .05 * k }; P.root.ry = .15 * k; break;
       case 'shiver': { const s = wave(T1, 11) * .06; P.root.x = s * 3; P.armL = { z: -.3 * k, x: -1.1 * k }; P.armR = { z: .3 * k, x: -1.1 * k }; P.foreL = { x: -2 * k }; P.foreR = { x: -2 * k }; P.head = { x: .2 * k, y: s * 2, z: s }; P.torso.x = .15 * k; break; }
       case 'sleep': P.head = { x: .45 * k, y: 0, z: .35 * k }; P.armL = { z: .05, x: 0 }; P.armR = { z: -.05, x: 0 }; P.foreL.x = P.foreR.x = -.05; P.root.y = -Math.abs(Math.sin(T1 * 1.4)) * .3; P.torso.x = .12 * k; break;
-      case 'cry': { const s = wave(T1, 6) * .08; P.armL = { z: .35 * k, x: -1.6 * k }; P.armR = { z: -.35 * k, x: -1.6 * k }; P.foreL = { x: -2.2 * k }; P.foreR = { x: -2.2 * k }; P.head = { x: .3 * k, y: s, z: 0 }; P.torso.x = .2 * k; P.root.y = -.3 * k; break; }
+      case 'cry': { const s = wave(T1, 6) * .08; P.armL = { z: .35 * k, x: -1.6 * k }; P.armR = { z: -.35 * k, x: -1.6 * k }; P.foreL = { x: -2.2 * k }; P.foreR = { x: -2.2 * k }; P.head = { x: .3 * k, y: s, z: 0 }; P.torso.x = .2 * k; P.root.y = -.3 * k;
+        P.efx = (g, c) => { const pts = []; for (let i = 0; i < 6; i++) { const p = (T1 * 1.2 + i / 3) % 1, e = i % 2 ? c.eyeL : c.eyeR; pts.push([e[0], e[1] + p * c.sc * 7, (1 - p) * k]); } dots(g, pts, c.sc * .45, '#7dd3fc'); }; break; }
       case 'point': P.armR = { z: -.25 * k, x: -1.6 * k }; P.foreR = { x: 0 }; P.head = { x: -.1, y: -.15 * k, z: 0 }; P.torso.x = -.05; P.root.ry = -.2 * k; break;
       case 'cross': P.armL = { z: .08, x: -.35 * k, y: -1 * k }; P.armR = { z: -.08, x: -.4 * k, y: 1 * k }; P.foreL = { x: -1.75 * k }; P.foreR = { x: -1.6 * k }; P.legL.z = .18 * k; P.legR.z = -.18 * k; P.head = { x: -.15, y: 0, z: 0 }; P.root.y = -.25 * k; break;
       case 'eat': { const c = Math.abs(Math.sin(T1 * PI * 1.6)); P.armL = { z: .2, x: -.9 * k }; P.foreL = { x: -.9 * k }; P.armR = { z: -.35 * k, x: -1.55 * k * c }; P.foreR = { x: -2.1 * k * c }; P.head = { x: -.1, y: .05 * wave(T1, 4), z: 0 }; break; }
-      case 'clown': { const s = wave(T1, 2.5); P.armL = { z: 1.6 + s * .5, x: 0 }; P.armR = { z: -1.6 + s * .5, x: 0 }; P.foreL = { x: -.8 - s * .4 }; P.foreR = { x: -.8 + s * .4 }; P.head = { x: 0, y: 0, z: s * .3 }; P.root.y = Math.abs(s) * 1.2; P.legL.x = s * .4; P.legR.x = -s * .4; break; }
+      case 'clown': { const s = wave(T1, 2.5); P.armL = { z: 1.6 + s * .5, x: 0 }; P.armR = { z: -1.6 + s * .5, x: 0 }; P.foreL = { x: -.8 - s * .4 }; P.foreR = { x: -.8 + s * .4 }; P.head = { x: 0, y: 0, z: s * .3 }; P.root.y = Math.abs(s) * 1.2; P.legL.x = s * .4; P.legR.x = -s * .4;
+        P.efx = (g, c) => { dots(g, [[c.nose[0], c.nose[1], 1]], c.sc * (1.1 + Math.abs(s) * .25), '#ef4444'); dots(g, [[c.nose[0] - c.sc * .35, c.nose[1] - c.sc * .35, .8]], c.sc * .35, '#fecaca'); }; break; }
       case 'king': P.armL = { z: .9 * k, x: -.3 }; P.armR = { z: -.9 * k, x: -.3 }; P.foreL = { x: -1.2 }; P.foreR = { x: -1.2 }; P.torso.x = -.12 * k; P.head = { x: -.3 * k, y: 0, z: 0 }; P.root.y = .4 * k; break;
       case 'ghost': { const s = wave(T1, 1.2); P.armL = { z: .4, x: -1.5 * k }; P.armR = { z: -.4, x: -1.5 * k }; P.foreL = { x: -.3 + s * .3 }; P.foreR = { x: -.3 - s * .3 }; P.root.y = 1 + s * .8; P.root.x = s * .6; P.head.z = s * .15; break; }
       case 'faint': { const s = ease((T1 - .3) / .5) * (1 - ease((T1 - 2) / .4)); P.root.y = -2.6 * s; P.legL.x = P.legR.x = -1 * s; P.torso.x = .35 * s; P.head = { x: .45 * s, y: 0, z: .45 * s }; P.armL = { z: .15, x: .1 }; P.armR = { z: -.15, x: .1 }; P.foreL.x = P.foreR.x = 0; P.root.x = wave(T1, 1.5) * .15 * (1 - s); break; }
+      // Dec 16: cheeky emotes (original moves, cartoon style). P.efx draws small effects on top (tears, spit, L...).
+      case 'baby': { const s = wave(T1, 3), up = Math.abs(wave(T1, 2.6)); P.armL = { z: .35 * k, x: -1.6 * k }; P.armR = { z: -.35 * k, x: -1.6 * k }; P.foreL = { x: (-2.2 + s * .25) * k }; P.foreR = { x: (-2.2 - s * .25) * k };
+        P.head = { x: .15 * k, y: wave(T1, 2.2) * .3 * k, z: 0 }; P.torso.x = .12 * k; P.legL.x = -.45 * Math.max(0, s) * k; P.legR.x = -.45 * Math.max(0, -s) * k; P.root.y = up * .5 * k;
+        P.efx = (g, c) => { const pts = []; for (let i = 0; i < 12; i++) { const p = (T1 * 1.6 + i / 6) % 1, sd = i % 2 ? 1 : -1, e = sd > 0 ? c.eyeL : c.eyeR; pts.push([e[0] + sd * p * c.sc * 7, e[1] - Math.sin(p * PI) * c.sc * 3 + p * p * c.sc * 6, (1 - p) * k]); } dots(g, pts, c.sc * .55, '#7dd3fc'); }; break; }
+      case 'shake': { const s = wave(T1, 2.4), b = Math.abs(wave(T1, 2.4)), turn = ease(T1 / .35) * (1 - ease((T1 - 2.5) / .3)); P.root.ry = 2.55 * turn; P.root.rz = s * .16 * turn; P.root.y = -.6 * turn + b * .5 * turn;
+        P.torso.x = .38 * turn; P.torso.z = -s * .1 * turn; P.head = { x: -.25 * turn, y: -1 * turn, z: 0 }; P.armL = { z: .35, x: -.7 * turn }; P.armR = { z: -.35, x: -.7 * turn }; P.foreL = { x: -.3 }; P.foreR = { x: -.3 };
+        P.legL = { x: .1 * turn, z: .22 * turn }; P.legR = { x: .1 * turn, z: -.22 * turn };
+        P.efx = (g, c) => { if (turn > .5) notes(g, c.top[0], c.top[1] + c.sc * 2, c.sc, T1, '#f9a8d4'); }; break; }
+      case 'splits': { const jump = T1 < .45 ? Math.sin(T1 / .45 * PI) : 0, d = ease((T1 - .4) / .25) * (1 - ease((T1 - 2.4) / .35)); P.root.y = jump * 2.5 - 7.9 * d;
+        P.legL = { x: 0, z: .05 + 1.48 * d }; P.legR = { x: 0, z: -.05 - 1.48 * d }; P.armL = { z: .4 + 2.2 * d, x: 0 }; P.armR = { z: -.4 - 2.2 * d, x: 0 }; P.foreL.x = P.foreR.x = 0;
+        P.head = { x: -.15 * d, y: 0, z: wave(T1, 4) * .06 * d }; P.root.x = wave(T1, 7) * .12 * d;
+        P.efx = (g, c) => { if (T1 > .6 && T1 < 1.3) { const p = (T1 - .6) / .7; arcs(g, c.ground[0], c.ground[1] - c.sc, c.sc * 1.4, T1, -PI / 2, '#fde68a'); g.globalAlpha = 1 - p; g.fillStyle = '#fff'; g.font = `800 ${Math.round(c.sc * 2.4)}px Arial`; g.textAlign = 'center'; g.fillText('RRRIP', c.ground[0], c.top[1] - c.sc * 2 - p * c.sc * 3); g.globalAlpha = 1; } }; break; }
+      case 'spit': { const back = ease(T1 / .5) * (1 - ease((T1 - .55) / .15)), fwd = ease((T1 - .6) / .12) * (1 - ease((T1 - 1.1) / .3)), wipe = env(T1 - 1.35, 1, .25);
+        P.torso.x = -.2 * back + .28 * fwd; P.head = { x: -.35 * back + .4 * fwd, y: .25 * (back + fwd), z: 0 }; P.root.ry = .35 * Math.max(back, fwd);
+        P.armR = { z: -.3 * wipe, x: -1.45 * wipe }; P.foreR = { x: -1.8 * wipe }; P.armL = { z: .3, x: 0 };
+        P.efx = (g, c) => { const u = (T1 - .66) / .55; if (u > 0 && u < 1) { const x = c.mouth[0] + (c.ground[0] + c.sc * 7 - c.mouth[0]) * u, y = c.mouth[1] + (c.ground[1] - c.mouth[1]) * u * u - Math.sin(u * PI) * c.sc * 2; dots(g, [[x, y, 1]], c.sc * .6, '#e0f2fe'); }
+          if (T1 > 1.2 && T1 < 2.2) { const p = (T1 - 1.2) / 1; g.fillStyle = '#bae6fd'; g.globalAlpha = .8 * (1 - p); g.beginPath(); g.ellipse(c.ground[0] + c.sc * 7, c.ground[1], c.sc * (1 + p * 1.2), c.sc * .45, 0, 0, 7); g.fill(); g.globalAlpha = 1; } }; break; }
+      case 'loser': { const s = wave(T1, 1.6); P.armR = { z: -.55 * k, x: -1.95 * k }; P.foreR = { x: -2.3 * k }; P.armL = { z: -.2 * k, x: -1.55 * k }; P.foreL = { x: 0 };
+        P.head = { x: -.1 * k, y: 0, z: s * .18 * k }; P.root.x = s * .5 * k; P.root.y = Math.abs(s) * .3;
+        P.efx = (g, c) => { if (k > .6) { g.save(); g.fillStyle = '#39ff88'; g.strokeStyle = '#0b0f17'; g.lineWidth = c.sc * .5; g.font = `900 ${Math.round(c.sc * 5)}px Arial`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = k; g.strokeText('L', c.brow[0], c.brow[1]); g.fillText('L', c.brow[0], c.brow[1]); g.restore(); } }; break; }
+      case 'yawn': { const st = ease(T1 / .4) * (1 - ease((T1 - 1.2) / .3)), pat = env(T1 - 1.3, 1.1, .2); P.armL = { z: 2.8 * st + .15 * (1 - st), x: 0 }; P.armR = { z: -2.8 * st - .15 * (1 - st), x: 0 }; P.foreL.x = P.foreR.x = -.2 * st;
+        P.head = { x: -.4 * st + .05 * pat, y: .1 * pat, z: 0 }; P.torso.x = -.12 * st; P.root.y = .4 * st;
+        if (pat) { P.armR = { z: -.35 * pat, x: -1.55 * pat }; P.foreR = { x: -2.1 * pat + .2 * Math.abs(wave(T1, 4)) }; }
+        P.efx = (g, c) => { if (pat > .3) { g.fillStyle = '#fff'; g.globalAlpha = pat; g.font = `800 ${Math.round(c.sc * 2.2)}px Arial`; g.textAlign = 'center'; g.fillText('EZ', c.top[0] + c.sc * 5, c.top[1] - Math.abs(wave(T1, 1)) * c.sc); g.globalAlpha = 1; } }; break; }
+      case 'chicken': { const f = Math.abs(wave(T1, 3)), peck = Math.max(0, wave(T1, 1.5)); P.armL = { z: .35 + .9 * f, x: -.25 }; P.armR = { z: -.35 - .9 * f, x: -.25 }; P.foreL = { x: -2.5 }; P.foreR = { x: -2.5 };
+        P.head = { x: .45 * peck, y: 0, z: 0 }; P.torso.x = .15 + .1 * peck; P.legL.x = -.35 * Math.max(0, wave(T1, 1.5)); P.legR.x = -.35 * Math.max(0, -wave(T1, 1.5)); P.root.y = f * .4; P.root.ry = wave(T1, .6) * .3;
+        P.efx = (g, c) => { const pts = []; for (let i = 0; i < 4; i++) { const p = (T1 * .9 + i / 4) % 1; pts.push([c.top[0] + (rnd(i) - .5) * c.sc * 10, c.top[1] + c.sc * 4 + p * c.sc * 12, 1 - p]); } g.fillStyle = '#fff'; for (const [x, y, a] of pts) { g.globalAlpha = a; g.save(); g.translate(x, y); g.rotate(Math.sin(T1 * 4 + x) * .8); g.fillRect(-c.sc * .9, -c.sc * .25, c.sc * 1.8, c.sc * .5); g.restore(); } g.globalAlpha = 1; }; break; }
+      case 'hear': { const s = wave(T1, .9); P.armR = { z: -1.75 * k, x: -.35 * k }; P.foreR = { x: -1.95 * k }; P.armL = { z: .9 * k, x: -.5 * k }; P.foreL = { x: -.4 * k };
+        P.head = { x: -.05, y: -.35 * k, z: -.22 * k }; P.torso.z = -.12 * k; P.root.ry = .3 * k; P.root.x = -.6 * k + s * .2;
+        P.efx = (g, c) => { if (k > .6) { g.fillStyle = '#fff'; g.font = `800 ${Math.round(c.sc * 3)}px Arial`; g.textAlign = 'center'; g.globalAlpha = Math.abs(Math.sin(T1 * 2.5)); g.fillText('?', c.top[0] - c.sc * 6, c.top[1] - c.sc); g.globalAlpha = 1; } }; break; }
       case 'boom': { const s = ease(T1 / .3); P.armL = { z: .3 * s, x: -1.9 * s }; P.armR = { z: -.3 * s, x: -1.9 * s }; P.foreL = { x: -1.9 * s }; P.foreR = { x: -1.9 * s }; P.head = { x: 0, y: wave(T1, 3) * .25, z: 0 }; P.root.y = T1 > .3 && T1 < .7 ? 1.5 : 0; break; }
     }
     if (cel === 'ob') obAct(P, hold, t);
     return P;
   }
   const CEL_LEN = { pump: 2.4, shush: 2.2, slide: 2.4, robot: 2.4, flip: 1.4, fireworks: 2.6, lightning: 2.2, heart: 2.4, spin: 1.8, rocketc: 2.4, dragon: 2.6, wave: 2, win: 3,
-    laugh: 2.2, thumbs: 2, cool: 2.4, shiver: 2.2, sleep: 2.6, cry: 2.4, point: 2, cross: 2.2, eat: 2.6, clown: 2.4, king: 2.2, ghost: 2.6, faint: 2.6, boom: 2.2 };
+    laugh: 2.2, thumbs: 2, cool: 2.4, shiver: 2.2, sleep: 2.6, cry: 2.4, point: 2, cross: 2.2, eat: 2.6, clown: 2.4, king: 2.2, ghost: 2.6, faint: 2.6, boom: 2.2,
+    baby: 2.6, shake: 2.8, splits: 2.8, spit: 2.4, loser: 2.6, yawn: 2.6, chicken: 2.6, hear: 2.4 };
   // Which body animation goes with each emote
-  const EMOTE_POSE = { hi: 'wave', gg: 'thumbs', lol: 'laugh', hot: 'pump', cool: 'cool', cold: 'shiver', shh: 'shush', sleep: 'sleep', cry: 'cry', called: 'point', brick: 'cross', popcorn: 'eat', clown: 'clown', king: 'king', goat: 'win', ghost: 'ghost', skull: 'faint', rocket: 'rocketc', alien: 'robot', crystal: 'heart', starry: 'heart', mind: 'boom' };
+  const EMOTE_POSE = { hi: 'wave', gg: 'thumbs', lol: 'laugh', hot: 'pump', cool: 'cool', cold: 'shiver', shh: 'shush', sleep: 'sleep', cry: 'cry', called: 'point', brick: 'cross', popcorn: 'eat', clown: 'clown', king: 'king', goat: 'win', ghost: 'ghost', skull: 'faint', rocket: 'rocketc', alien: 'robot', crystal: 'heart', starry: 'heart', mind: 'boom',
+    baby: 'baby', shake: 'shake', splits: 'splits', spit: 'spit', loser: 'loser', easy: 'yawn', chicken: 'chicken', hear: 'hear' };
 
   // ---------- held objects: each one has its own little animation (Dec 7) ----------
   // Sets the arm pose and P.ob: the object's turn (rot), shift from the hand (off, in blocks, y up), size (s),
@@ -369,7 +403,7 @@
     const o = opt || {}, l = M.l;
     const V = mul(RX(view.pitch), RY(view.yaw));
     const R = P.root;
-    const root = mul(T(R.x, 12 + R.y, R.z), mul(RY(R.ry), mul(RX(R.rx), T(0, -12, 0))));
+    const root = mul(T(R.x, 12 + R.y, R.z), mul(RY(R.ry), mul(RX(R.rx), mul(RZ(R.rz || 0), T(0, -12, 0)))));
     const torso = mul(root, joint(0, 10.4, 0, P.torso));
     const N = {
       hips: mul(root, T(0, 9.9, 0)), torso,
@@ -445,6 +479,13 @@
       }
     }
     if (fx) { g.save(); fx(); g.restore(); }
+    // Emote effects (Dec 16): points on the face, hands and ground for tears, spit, the L...
+    if (P.efx) {
+      const hd = (x, y, z) => proj(ap(V, ...ap(N.head, x, y, z)));
+      const c = { sc: view.sc, top: hd(0, 8, 0), mouth: hd(0, 1.8, 3.7), nose: hd(0, 2.9, 3.8), brow: hd(0, 6, 3.7), eyeL: hd(1.5, 3.5, 3.7), eyeR: hd(-1.5, 3.5, 3.7),
+        ground: proj(ap(V, R.x, 0, R.z + 1.5)), handR: proj(ap(V, ...ap(N.foreR, 0, -4.3, 0))), W: o.W || view.cx * 2, H: o.H || view.cy };
+      g.save(); try { P.efx(g, c); } catch (e) {} g.restore();
+    }
   }
   // The pizza with 1 or 2 bites taken out of the crust (cached)
   const bites = {};

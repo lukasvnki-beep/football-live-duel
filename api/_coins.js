@@ -73,7 +73,9 @@ const C = {
   mohawk: ['hair', 200], bun: ['hair', 200], spiky: ['hair', 250], braids: ['hair', 300], flattop: ['hair', -1, 'common'], quiff: ['hair', -1, 'rare'],
   black: ['hc', 0], brown: ['hc', 0], blonde: ['hc', 0], ginger: ['hc', 0], grey: ['hc', 0],
   platinum: ['hc', 150], pink: ['hc', 150], blue: ['hc', 150], green: ['hc', 150],
-  purple: ['hc', -1, 'common'], red: ['hc', -1, 'common'], teal: ['hc', -1, 'rare'], white: ['hc', -1, 'rare'], goldh: ['hc', -1, 'epic'],
+  purple: ['hc', -1, 'common'], red: ['hc', -1, 'common'],
+  // Dec 16: more commons so the free daily pack isn't only duplicates
+  mint: ['hc', -1, 'common'], coral: ['hc', -1, 'common'], lilac: ['hc', -1, 'common'], navy: ['hc', -1, 'common'], copper: ['hc', -1, 'common'], lime: ['hc', -1, 'common'], sky: ['hc', -1, 'common'], peach: ['hc', -1, 'common'], teal: ['hc', -1, 'rare'], white: ['hc', -1, 'rare'], goldh: ['hc', -1, 'epic'],
   // Accessories
   none: ['acc', 0], headband: ['acc', 150], earring: ['acc', 200], shades: ['acc', 400], chain: ['acc', 500], crown: ['acc', 2500],
   cap: ['acc', -1, 'rare'], visor: ['acc', -1, 'epic'], horns: ['acc', -1, 'epic'], halo: ['acc', -1, 'legendary'],
@@ -85,9 +87,11 @@ const C = {
   trophy: ['hold', -1, 'legendary'], goldball: ['hold', -1, 'legendary'], wand: ['hold', -1, 'legendary'], comet: ['hold', -1, 'legendary'],
   // Frames around the avatar
   nofr: ['frame', 0], silver: ['frame', 300], goldfr: ['frame', 800], neonfr: ['frame', 900], fire: ['frame', 1200], icefr: ['frame', 1200], diamond: ['frame', 2500],
+  copperfr: ['frame', -1, 'common'], mintfr: ['frame', -1, 'common'], skyfr: ['frame', -1, 'common'], rosefr: ['frame', -1, 'common'],
   emerald: ['frame', -1, 'rare'], ruby: ['frame', -1, 'rare'], shadow: ['frame', -1, 'epic'], plasma: ['frame', -1, 'epic'], rainbow: ['frame', -1, 'legendary'],
   // Badges (a title under your name)
   rookie: ['badge', 0], playmaker: ['badge', 200], wallb: ['badge', 200], sniper: ['badge', 200], clutch: ['badge', 400], tactician: ['badge', 400], maestro: ['badge', 600], legend: ['badge', 2000],
+  bench: ['badge', -1, 'common'], earlyb: ['badge', -1, 'common'], owl: ['badge', -1, 'common'], pundit: ['badge', -1, 'common'], ultra: ['badge', -1, 'common'], nerd: ['badge', -1, 'common'], lucky: ['badge', -1, 'common'], grinder: ['badge', -1, 'common'],
   star: ['badge', -1, 'common'], rocketb: ['badge', -1, 'rare'], ghostb: ['badge', -1, 'rare'], beast: ['badge', -1, 'epic'], goatb: ['badge', -1, 'legendary'],
   // Celebrations (your avatar plays it when one of your players scores)
   pump: ['cel', 0], shush: ['cel', 300], slide: ['cel', 400], robot: ['cel', 500], flip: ['cel', 600], fireworks: ['cel', 800], lightning: ['cel', 1000],
@@ -95,6 +99,8 @@ const C = {
   // Emotes (tap your avatar during a duel; your opponent sees it)
   hi: ['emote', 0], gg: ['emote', 0], lol: ['emote', 0], hot: ['emote', 0],
   cool: ['emote', 100], cold: ['emote', 150], shh: ['emote', 150], sleep: ['emote', 150], cry: ['emote', 150], called: ['emote', 200], brick: ['emote', 200], popcorn: ['emote', 200], clown: ['emote', 250], king: ['emote', 300], goat: ['emote', 500],
+  // Dec 16: cheeky emotes (Too easy is free, the rest in the shop)
+  easy: ['emote', 0], hear: ['emote', 150], chicken: ['emote', 200], spit: ['emote', 250], baby: ['emote', 300], loser: ['emote', 300], splits: ['emote', 400], shake: ['emote', 500],
   ghost: ['emote', -1, 'common'], skull: ['emote', -1, 'rare'], rocket: ['emote', -1, 'rare'], alien: ['emote', -1, 'epic'], crystal: ['emote', -1, 'legendary'],
   // 💎 Gem exclusives (Dec 7): only with gems, shown with their price, nothing random
   royal: ['kit', -2, 'legendary', 300], prism: ['kit', -2, 'legendary', 300], gemfr: ['frame', -2, 'epic', 200],
@@ -104,20 +110,26 @@ const rarOf = (price, r) => r || (price <= 200 ? 'common' : price <= 600 ? 'rare
 export const CATALOG = Object.entries(C).map(([id, [type, price, r, gems]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r), ...(gems ? { gems } : {}) }));
 export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0 } : null;
 // Text shown in chat for an emote (older app versions show this)
-export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯' };
+export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺' };
 
 // ---------- Packs (Dec 6) ----------
 // Opened with coins won by playing, or (Dec 7, behind GEM_PACKS) with 💎 gems where the law allows it: see lootRule() below.
 // Cosmetic only, nothing can be sold, traded or cashed out. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
 // Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
 export const RARS = ['common', 'rare', 'epic', 'legendary'];
+// Dec 16: prices follow what a duel pays (about 150 coins): Bronze about 1 duel, Silver 2-3, Gold 5-6.
+// Gem prices for later (100 gems is about 0.99 EUR): Bronze 30, Silver 80, Gold 200.
 export const PACKS = [
-  { id: 'bronze', price: 100, gems: 10, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
-  { id: 'silver', price: 250, gems: 25, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
-  { id: 'goldpk', price: 500, gems: 50, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
+  { id: 'bronze', price: 150, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
+  { id: 'silver', price: 400, gems: 80, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
+  { id: 'goldpk', price: 900, gems: 200, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
-// Dec 7 (Lukas): cheaper packs. Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 100, silver 3x80 < 250).
-export const DUP_BACK = { common: 10, rare: 20, epic: 50, legendary: 80 };
+// Free daily pack (Dec 16): once per Paris day, 1 common item, nothing to pay (fp:<pid>:<day>)
+export const FREE_PACK = { id: 'free', price: 0, gems: 0, n: 1, odds: { common: 100, rare: 0, epic: 0, legendary: 0 } };
+// Welcome back (Dec 16): first visit after WB_DAYS or more days away (seen:<pid> = last visit)
+export const WELCOME_BACK = { days: 3, coins: 150, gems: 3 };
+// Refunds stay below the pack price even if every item is a duplicate (bronze max 100 < 150, silver 3x100 < 400).
+export const DUP_BACK = { common: 15, rare: 30, epic: 60, legendary: 100 };
 // Gem exclusives are never in packs
 const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
 // How many items each rarity holds, so the app can show the exact chance of every single item (South Korea / China style disclosure)

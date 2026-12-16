@@ -133,7 +133,7 @@ export default async function handler(req, res) {
       let list = [];
       if (ps.length) {
         const [vals] = await redis([['MGET', ...ps.map(([p]) => 'pl:' + p)]]);
-        list = ps.map(([p, s], n) => { let x = {}; try { x = JSON.parse(vals[n]) || {}; } catch (e) {} return { id: p, name: x.name || 'Player', elo: Number(s), w: x.w || 0, d: x.d || 0, l: x.l || 0, streak: x.streak || 0, city: x.city || '' }; });
+        list = ps.map(([p, s], n) => { let x = {}; try { x = JSON.parse(vals[n]) || {}; } catch (e) {} return { id: p, name: x.name || 'Player', elo: Number(s), w: x.w || 0, d: x.d || 0, l: x.l || 0, streak: x.streak || 0, city: x.city || '', lvl: x.lvl || 1 }; });
       }
       return res.status(200).json({ scope: b.scope, top: list, rank: rk == null ? null : rk + 1, loc: { country: me.country || '', city: me.city || '' }, geo });
     }
