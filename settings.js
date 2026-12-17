@@ -905,6 +905,8 @@ Paused|En pause|En pausa
 VAR cancel|VAR annulé|VAR anulado
 2nd yellow|2e jaune|2.ª amarilla
 This match was not found.|Ce match est introuvable.|No se encontró este partido.
+This match is over. Pick another one.|Ce match est terminé. Choisis-en un autre.|Este partido ha terminado. Elige otro.
+This match has already started. Duels open only before kickoff.|Ce match a déjà commencé. Les duels s'ouvrent seulement avant le coup d'envoi.|Este partido ya ha empezado. Los duelos solo se abren antes del inicio.
 red card|carton rouge|tarjeta roja
 yellow card|carton jaune|tarjeta amarilla
 Did not play|N'a pas joué|No jugó
