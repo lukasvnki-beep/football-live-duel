@@ -833,9 +833,25 @@ function isBig(f,top6){
 }
 // Not open yet: real match that hasn't started and kicks off in more than 45 minutes
 function opensAt(f){return Date.parse(f.kickoff)-OPEN_BEFORE}
+// A new duel on a real match can only start before kickoff (Lukas, Dec 17). LATE_JOIN=true brings back joining during the match.
+const LATE_JOIN=false;
+const OFF_ST=['PST','CANC','ABD','AWD','WO'];
+function fxStarted(f){return f.kind==='real'&&(LIVE.has(f.status)||FINAL.has(f.status)||(!OFF_ST.includes(f.status)&&Date.now()>Date.parse(f.kickoff||'')+5*60000))}
+function canChallenge(f){if(f.kind!=='real')return true;if(FINAL.has(f.status)||OFF_ST.includes(f.status))return false;
+  if(LIVE.has(f.status))return LATE_JOIN;if(fxStarted(f))return false;return true}
+// Before a new duel: ask for the match's current status (the home list can be hours old), so a match that has
+// started or finished since can't start a duel. Returns false (and says why) when it can't be played.
+async function fxStillOpen(f){
+  if(f.kind!=='real')return true;
+  if(f.apiId&&!notOpenYet(f)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
+  if(canChallenge(f))return true;
+  toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');
+  if(S.view==='home')viewHome();
+  return false;
+}
 function notOpenYet(f){return f.kind==='real'&&!LIVE.has(f.status)&&!FINAL.has(f.status)&&!['PST','CANC','ABD','AWD','WO'].includes(f.status)&&Date.now()<opensAt(f)}
 function untilTxt(ms){const m=Math.max(1,Math.ceil(ms/60e3)),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')}`:`${m} min`}
-const hhmm=t=>new Date(t).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'});
+const hhmm=t=>new Date(t).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}); // 24h everywhere: '09:00 PM' overlapped the shields on iPhone (Dec 17)
 
 // ================= App state =================
 const S={
@@ -974,18 +990,24 @@ function loadFixtures(){
   Promise.all([api('fixtures',{date:day,timezone:TZ}),ALL_MATCHES?null:loadTop6(day).catch(()=>null)]).then(([list,top6])=>{
     S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);
     S.top6=top6;
+    S.fxAt=Date.now();
   }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome();loadDotd()});
+}
+// The list can stay open for hours: reload it quietly (no skeleton) when it is older than 3 min
+function refreshFixtures(){
+  const day=S.day||isoDay(new Date());S.fxAt=Date.now();
+  api('fixtures',{date:day,timezone:TZ}).then(list=>{if((S.day||isoDay(new Date()))!==day)return;S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);if(S.view==='home'&&!document.getElementById('msheet'))viewHome()}).catch(()=>{});
 }
 // One match line, like a scores app: status left, home name + shield, score or time, shield + away name
 function matchRow(f){
   const sim=f.kind==='sim',off=!sim&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
   const live=!sim&&LIVE.has(f.status),fin=!sim&&FINAL.has(f.status),lock=!sim&&notOpenYet(f);
-  const can=sim||live||(!fin&&!off&&!lock);
+  const can=sim||(!lock&&canChallenge(f)),shut=!sim&&!lock&&!can;
   const pill=sim?'<span></span>':live?`<span class="mp live">${f.status==='HT'?'HT':(f.elapsed||'')+'′'}</span>`:fin?'<span class="mp">FT</span>'
     :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Opens 45 min before kickoff">🔒</span>':'<span></span>';
   const cta=can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock">🔒 <span>Opens at ${hhmm(opensAt(f))}</span></span>`:'';
   const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
-  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${off?'disabled':''}>${pill}<span class="h"><span class="nm" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm" data-noi18n>${esc(TEAMS[f.away].name)}</span></span>${cta}</button>`;
+  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm" data-noi18n>${esc(TEAMS[f.away].name)}</span></span>${cta}</button>`;
 }
 const CUP_ICO='<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
@@ -997,6 +1019,7 @@ function viewHome(){
   const active=store.get('fld.active',null),online=store.get('fld.online',null)||(signedIn()&&(S.mine||[])[0])||null;
   const days=dayChoices(),today=isoDay(new Date()),day=S.day||today;
   if(!S.fxLoading&&(S.fxDay!==day||(!S.fixtures&&!S.fxErr)))loadFixtures();
+  else if(!S.fxLoading&&S.fixtures&&Date.now()-(S.fxAt||0)>180000)refreshFixtures();
   let list='';
   if(S.fxLoading){list=[0,1].map(()=>'<div class="skel" style="height:170px"></div>').join('')}
   else if(S.fxErr&&S.apiDown){list=`<div class="note"><b>⏸ Real matches are taking a short break.</b><br>Our live football data isn't available right now. Practice matches below still work, so you can play a duel anyway.<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`}
@@ -1036,14 +1059,19 @@ function viewHome(){
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>{S.fxDay=null;loadFixtures();viewHome()};
   const rs=document.getElementById('resume');if(rs)rs.onclick=resumeDuel;
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
-    const f=[...SIM_FIXTURES,...(S.fixtures||[])].find(x=>x.id===b.dataset.f);if(f)openModeSheet(f)});
+    const f=[...SIM_FIXTURES,...(S.fixtures||[])].find(x=>x.id===b.dataset.f);if(f)tapMatch(f,b)});
   drawDotd();if(S.fixtures&&(!S.dotd||Date.now()-(S.dotdAt||0)>60000))loadDotd();
+}
+async function tapMatch(f,b){
+  if(b.dataset.busy)return;b.dataset.busy='1';
+  try{if(await fxStillOpen(f))openModeSheet(f)}finally{delete b.dataset.busy}
 }
 // After picking a match: choose who you play against
 function openModeSheet(f){
   if(window.FLDStats)FLDStats.step('match');
   closeModeSheet();
   if(notOpenYet(f)){openLockSheet(f);return}
+  if(!canChallenge(f)){toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');return}
   const sim=f.kind==='sim',fin=FINAL.has(f.status);
   const onlineOk=!sim&&!fin;
   let mode=S.mode==='online'&&!onlineOk?'friend':S.mode,np=Math.min(4,Math.max(2,S.np||2));
@@ -1116,6 +1144,7 @@ function fixtureCard(f){
 function startDuel(f,firstPicker=0){
   stopTimer();
   if(S.mode==='online'&&!S.joining){startOnline(f);return}
+  if(S.mode!=='online'&&!canChallenge(f)){toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');go('home');return}
   S.joining=false;
   S.fixture=f;S.picks=ALL().map(()=>[]);S.capt=ALL().map(()=>0);S.swaps=[];S.dares=ALL().map(()=>'');S.dareOk=ALL().map(()=>false);S.turn=S.mode==='cpu'?0:S.mode==='online'?(S.online?S.online.slot:0):firstPicker;S.first=S.turn;S.filter='all';S.eng=null;S.draftErr=null;
   S.ldraft=null;
@@ -2472,6 +2501,8 @@ function realEngine(f,replay,start){
         else{E.extra=0;E.stuckEl=null}
         let evs=parseEvents(x.events,f);
         const raw={};(x.players||[]).forEach(t=>{const k=teamKey(t.team);(t.players||[]).forEach(pp=>{const id=regPlayer(pp.player,k);if(id)raw[id]=statsOf(pp.statistics)})});
+        // Safety net (Dec 17): a new duel vs the computer / same phone must never start on a match that already ended
+        if(!E.replay&&!E.kick&&FINAL.has(E.status)&&S.mode!=='online'&&!S.watch){E.tooLate=true;E.done=true;return}
         if(!E.replay&&!E.kick)await E.setStart({el:LIVE.has(E.status)||FINAL.has(E.status)?(E.elapsed||0):0,keys:evs.map(evKey),base:Object.fromEntries([...picked()].filter(id=>raw[id]).map(id=>[id,raw[id]]))});
         if(E.kick){const skip=new Set(E.kick.keys||[]);evs=evs.filter(e=>!skip.has(evKey(e))&&!(e.type==='var'&&e.ref&&skip.has(evKey(e.ref))))}
         E.events=evs;
@@ -2570,7 +2601,9 @@ function realEngine(f,replay,start){
     async start(){
       if(!E.replay&&!E.sfLoaded){E.sfLoaded=true;const sv=store.get(E.sfKey(),null);if(sv&&Array.isArray(sv.feed)){E.statFeed=sv.feed;E.prevStat=sv.prev||{}}
         try{const ks=Object.keys(localStorage).filter(k=>k.startsWith('fld.sf.')&&k!==E.sfKey());if(ks.length>5)ks.forEach(k=>localStorage.removeItem(k))}catch(e){}}
-      await E.fetch();if(S.view==='live')updateLive();
+      await E.fetch();
+      if(E.tooLate){E.stop();if(S.eng===E)S.eng=null;store.del('fld.active');toast('This match is over. Pick another one.');go('home');return}
+      if(S.view==='live')updateLive();
       if(!E.replay){clearInterval(E.lagT);E.lagT=setInterval(async()=>{if(S.eng!==E){clearInterval(E.lagT);return}try{if(await E.sync()&&S.view==='live')updateLive()}catch(e){}},3000)}
       if(E.err&&!E.data)return;
       if(E.replay){startTimer();return}
@@ -2589,6 +2622,7 @@ function realEngine(f,replay,start){
   };
   return E;
 }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.view==='home'&&S.fixtures&&!S.fxLoading&&Date.now()-(S.fxAt||0)>180000)refreshFixtures()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.eng&&S.eng.kind==='real'&&!S.eng.replay&&!S.eng.done&&S.view==='live'&&(!S.eng.lastFetch||Date.now()-S.eng.lastFetch>25000))S.eng.refresh()});
 
 // ================= Timer for sim + replay =================
@@ -3201,7 +3235,7 @@ function dotdHtml(){
 function drawDotd(){
   const el=document.getElementById('dotd');if(!el||S.view!=='home')return;el.innerHTML=dotdHtml();
   // The duel of the day is picked by Paris date, so near midnight in other time zones it may not be in the loaded day's list: fall back to its own copy
-  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const D=S.dotd&&S.dotd.dotd,f=(S.fixtures||[]).find(x=>x.id===b.dataset.f)||(D&&D.fx&&D.fx.id===b.dataset.f?{goals:{},...D.fx}:null);if(f)openModeSheet(f)});
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const D=S.dotd&&S.dotd.dotd,f=(S.fixtures||[]).find(x=>x.id===b.dataset.f)||(D&&D.fx&&D.fx.id===b.dataset.f?{goals:{},...D.fx}:null);if(f)tapMatch(f,b)});
   const lb=document.getElementById('dotdlb');if(lb)lb.onclick=openDotdBoard;
 }
 function openDotdBoard(){
