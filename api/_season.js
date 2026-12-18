@@ -65,13 +65,20 @@ export async function addXp(redis, pid, n) {
   if (gift.gems) await addGems(redis, pid, gift.gems, 'level:' + b);
   return { add: Math.round(n), xp, lvl0: a, lvl: b, gift: b > a ? gift : null, ...levelOf(xp) };
 }
-// A real-match duel against the computer: a little XP, twice a day at most
-export async function cpuXp(redis, pid) {
+// A real-match duel against the computer: a little XP, twice a day at most.
+// Coins (Dec 18, Lukas): half the points you scored (online duels pay all of them), on the same 2 duels a day,
+// once per match, at most CPU_COIN_MAX. The duel runs on the phone, so the caps keep a faked score cheap.
+export const CPU_COIN_MAX = 150;
+export async function cpuXp(redis, pid, pts, fx) {
+  const f = String(fx || '').replace(/\D/g, '').slice(0, 12);
+  if (f) { const [ok] = await redis([['SET', 'cpuf:' + pid + ':' + f, '1', 'NX', 'EX', String(3 * 86400)]]); if (!ok) return { xp: false, coins: 0 }; }
   const k = 'sx:cpu:' + pid + ':' + parisDay();
   const [n] = await redis([['INCR', k], ['EXPIRE', k, String(2 * 86400)]]);
-  if (n > XP.cpuMax) return false;
+  if (n > XP.cpuMax) return { xp: false, coins: 0 };
   await addXp(redis, pid, XP.cpu);
-  return true;
+  const coins = f ? Math.min(CPU_COIN_MAX, Math.max(0, Math.round((Number(pts) || 0) * 0.5))) : 0;
+  if (coins) await addCoins(redis, pid, coins, 'cpu:' + f);
+  return { xp: true, coins };
 }
 
 export async function passState(redis, pid, me) {

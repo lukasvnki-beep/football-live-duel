@@ -131,7 +131,12 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', `public, s-maxage=${ttl}, stale-while-revalidate=${ttl}`);
 
   const hit = memo.get(cacheKey);
-  if (hit && hit.until > Date.now()) return res.status(200).json(hit.body);
+  if (hit && hit.until > Date.now()) {
+    // An empty lineups answer from memory must not go to the CDN for 5 min (the header above): that kept
+    // "lineups not out" on screen long after they came (Nice - Toulouse, Dec 18)
+    if (path === 'fixtures/lineups' && !(Array.isArray(hit.body.response) && hit.body.response.length >= 2)) res.setHeader('Cache-Control', 'public, s-maxage=15');
+    return res.status(200).json(hit.body);
+  }
 
   // Account blocked at API-Football: answer straight away, and let the CDN absorb repeats
   if (blockedUntil > Date.now()) {
@@ -165,8 +170,10 @@ export default async function handler(req, res) {
     const left = r.headers.get('x-ratelimit-requests-remaining');
     if (left != null) { body.requestsLeftToday = Number(left); quotaLeft = Number(left); }
     // Lineups not out yet: keep the empty answer only 45 s, so they show up soon after they are published
-    const ttl2 = path === 'fixtures/lineups' && Array.isArray(body.response) && !body.response.length ? 45 : cacheSeconds(path, picked);
-    res.setHeader('Cache-Control', `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`);
+    // (Dec 18: was 45 s + 45 s stale, so a phone could still get "not out" ~90 s after they came. Now 15 s, never stale.)
+    const noLu = path === 'fixtures/lineups' && Array.isArray(body.response) && body.response.length < 2;
+    const ttl2 = noLu ? 15 : cacheSeconds(path, picked);
+    res.setHeader('Cache-Control', noLu ? 'public, s-maxage=15' : `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`);
     const errs = body && body.errors && (Array.isArray(body.errors) ? body.errors.length : Object.keys(body.errors).length);
     const errText = errs ? JSON.stringify(body.errors) : '';
     if (errs && ACCOUNT_ERR.test(errText)) {
