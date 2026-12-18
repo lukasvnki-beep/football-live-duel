@@ -11,7 +11,7 @@ import { usage, ipWho, isPremium } from './_plan.js';
 import { COIN_CODES, GEM_CODES } from './_coins.js';
 import { adminOk } from './_admin.js';
 
-// The 5 promo codes, stored only as SHA-256 hashes (the codes themselves are not in the code).
+// The promo codes (5 on Dec 4, 5 more on Dec 18), stored only as SHA-256 hashes (the codes themselves are not in the code).
 // Each one works once: promo:<hash> is set (SET NX) when it is used.
 const PROMOS = {
   '65cd4f18db73c676e61a6b933b71694cc6aa22b62232aca134cc539fdc63d8b8': 'Code 1',
@@ -19,6 +19,12 @@ const PROMOS = {
   'fd4ad045fa1045960c2363189ffd2d47ae64c52869a0ed20ee2b37c021334f80': 'Code 3',
   'f399111715ece56342e82218a31ae84fe671e7c727407161576e68ae0268b662': 'Code 4',
   'ef4218d5c9833d761439872352f5359dc993e9cb8dae9250702c6166651cb2e3': 'Code 5',
+  // 5 more (Dec 18)
+  '1f77bfb351dc1500e5f3e0d6c75c295f6c94ed85f6b0642a7bc1851a2c9510b6': 'Code 6',
+  '2ad1cccbc086052dd38513c84fb9fae85d45782c8602047ad4241844c9c1c2d2': 'Code 7',
+  '85183ee40609b232a09c6607ea1aad7cf45296107f7e4611074cec108820a1dd': 'Code 8',
+  '2230123d1c9a6675eb9c947963b8e5648aef8582e32687b8aa7059b736204241': 'Code 9',
+  '88a9308c1a6dab68ed78ddda6ca958aeecaea5b66b8b0b88c3647c076ef753e8': 'Code 10',
 };
 const PROMO_DAYS = 30;
 // Key for the admin page: see api/_admin.js.
