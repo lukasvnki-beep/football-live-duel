@@ -271,8 +271,8 @@
     };
   }
 
-  // A finished duel against the computer on a real match: a little season XP (the server allows 2 a day)
-  function cpuDone() { if (isIn()) shop({ action: 'cpuxp' }).then(() => { loadedAt = 0; }).catch(() => {}); }
+  // A finished duel against the computer on a real match: a little season XP and half the points in coins (the server allows 2 a day)
+  function cpuDone(pts, fx) { if (!isIn()) return Promise.resolve(null); return shop({ action: 'cpuxp', pts, fx }).then(r => { loadedAt = 0; return r; }).catch(() => null); }
   // After a sign-in created a new account through a friend's link
   function signedIn(b) { LS.del('fld.ref'); LS.del('fld.sp'); loadedAt = 0; if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
 

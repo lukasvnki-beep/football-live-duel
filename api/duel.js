@@ -386,13 +386,15 @@ export default async function handler(req, res) {
       const [codes] = await redis([['SMEMBERS', 'my:' + pid]]);
       const list = (codes || []).filter(okCode).slice(0, 20);
       if (!list.length) return res.status(200).json({ duels: [] });
-      const [vals] = await redis([['MGET', ...list.flatMap(c => ['duel:' + c + ':meta', 'duel:' + c + ':final'])]]);
+      const [vals] = await redis([['MGET', ...list.flatMap(c => ['duel:' + c + ':meta', 'duel:' + c + ':final', 'duel:' + c + ':dp:3'])]]);
       const duels = [];
       list.forEach((c, n) => {
-        const m = vals[2 * n] && JSON.parse(vals[2 * n]);
-        if (!m || vals[2 * n + 1]) return; // expired or finished
+        const m = vals[3 * n] && JSON.parse(vals[3 * n]);
+        if (!m || vals[3 * n + 1]) return; // expired or finished
         const ko = Date.parse(m.fx.kickoff || '') || m.created;
         if (Date.now() - ko > 4 * 3600e3) return; // match is long over
+        // Dec 18 (Lukas): a duel whose draft is still not done 15 min after kickoff is dead (stale or test duel), so don't offer it any more
+        if ((m.max || 2) === 2 && Date.now() > ko + 15 * 60e3 && !vals[3 * n + 2]) return;
         const t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
         duels.push({ code: c, title: nm(m.fx.home) + ' vs ' + nm(m.fx.away), at: m.created || 0 });
       });

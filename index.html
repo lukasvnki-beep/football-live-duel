@@ -843,7 +843,9 @@ function canChallenge(f){if(f.kind!=='real')return true;if(FINAL.has(f.status)||
 // started or finished since can't start a duel. Returns false (and says why) when it can't be played.
 async function fxStillOpen(f){
   if(f.kind!=='real')return true;
-  if(f.apiId&&!notOpenYet(f)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
+  // Dec 18: only ask the server when kickoff is close or past, so the menu opens at once (it felt laggy)
+  const ko=Date.parse(f.kickoff||'');
+  if(f.apiId&&!notOpenYet(f)&&!(ko&&Date.now()<ko-120000)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
   if(canChallenge(f))return true;
   toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');
   if(S.view==='home')viewHome();
@@ -902,6 +904,9 @@ const pname=i=>i>=2?(S.names[i]||'Player '+(i+1)):i===0?(S.names[0]||'You'):(S.m
 // Same phone with 3 or 4 players (online and computer stay 2 players)
 // Lukas (Nov 27): 1v1 only for now. Set to true to bring back 3-4 player games (same phone + online).
 const MULTI_ON=false;
+// Lukas (Dec 18): hide the "Same phone" mode for now. Code kept: set to true to bring it back.
+const SAME_PHONE=false;
+const LOCAL_MODE=SAME_PHONE?'friend':'cpu';
 const NP=()=>S.mode==='friend'?(MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2):S.mode==='online'?Math.min(4,Math.max(2,(S.online&&S.online.state&&S.online.state.max)||(S.online?2:MULTI_ON?S.np:2)||2)):2;
 const ALL=()=>[...Array(NP()).keys()];
 const multi=()=>NP()>2;
@@ -1016,7 +1021,9 @@ function compCard(key,title,rows){
   return `<div class="compcard${shut?' shut':''}"><button class="comphd" data-comp="${esc(key)}" aria-expanded="${!shut}">${CUP_ICO}<span>${esc(title)}</span>${CHEV}</button>${rows}</div>`;
 }
 function viewHome(){
-  const active=store.get('fld.active',null),online=store.get('fld.online',null)||(signedIn()&&(S.mine||[])[0])||null;
+  // Online duel card (Dec 18): when signed in, only a duel the server still lists (a draft never finished by kickoff is dropped)
+  const fo=store.get('fld.online',null),mine=signedIn()&&S.mine?S.mine:null;
+  const active=store.get('fld.active',null),online=(mine?(fo&&mine.find(x=>x.code===fo.code)&&fo)||mine[0]:fo)||null;
   const days=dayChoices(),today=isoDay(new Date()),day=S.day||today;
   if(!S.fxLoading&&(S.fxDay!==day||(!S.fixtures&&!S.fxErr)))loadFixtures();
   else if(!S.fxLoading&&S.fixtures&&Date.now()-(S.fxAt||0)>180000)refreshFixtures();
@@ -1074,7 +1081,7 @@ function openModeSheet(f){
   if(!canChallenge(f)){toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');return}
   const sim=f.kind==='sim',fin=FINAL.has(f.status);
   const onlineOk=!sim&&!fin;
-  let mode=S.mode==='online'&&!onlineOk?'friend':S.mode,np=Math.min(4,Math.max(2,S.np||2));
+  let mode=S.mode==='online'&&!onlineOk||S.mode==='friend'&&!SAME_PHONE?LOCAL_MODE:S.mode,np=Math.min(4,Math.max(2,S.np||2));
   const sc=document.createElement('div');sc.id='mscrim';sc.className='scrim';sc.onclick=closeModeSheet;
   const sh=document.createElement('div');sh.id='msheet';sh.className='sheet modesheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','How do you want to play?');
   document.body.append(sc,sh);
@@ -1085,7 +1092,7 @@ function openModeSheet(f){
       <div class="modes">
         ${opt('online','📲','Friend online',onlineOk?'You each play on your own phone. Send them a link.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
         ${opt('seek','🎲','Find an opponent',onlineOk?'Play someone online who picked this match.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
-        ${opt('friend','🤝','Same phone','Pass the phone to pick players, then watch together.')}
+        ${SAME_PHONE?opt('friend','🤝','Same phone','Pass the phone to pick players, then watch together.'):''}
         ${opt('cpu','🤖','Computer','Play solo against the computer.')}
       </div>
       <div class="names">
@@ -1158,7 +1165,7 @@ async function loadPlayers(f){
     let lu=[];try{lu=await api('fixtures/lineups',{fixture:f.apiId})}catch(e){lu=[]}
     if(lu.length>=2){
       lu.forEach(t=>{const k=teamKey(t.team);SQUAD[k]=[...(t.startXI||[]),...(t.substitutes||[])].map(x=>regPlayer(x.player,k)).filter(Boolean);
-        (t.startXI||[]).forEach(x=>{const id='p'+x.player.id;if(PL[id])PL[id].starter=true})});
+        (t.startXI||[]).forEach(x=>{const id=regPlayer(x.player,k);if(id&&PL[id])PL[id].starter=true})});   // some players come with id null
       f.lineupsOut=true;
     }else if(!LIVE.has(f.status)&&!FINAL.has(f.status)){
       // Before kickoff we only use the official starting XI. It is usually out 40 to 60 min before kickoff.
@@ -1171,7 +1178,9 @@ async function loadPlayers(f){
       f.lineupsOut=false;
     }
     if(!(SQUAD[f.home]||[]).length&&!(SQUAD[f.away]||[]).length)throw new Error('No player list is available for this match yet.');
-  }catch(e){S.draftErr=e.message}
+  }catch(e){S.draftErr=e.message;
+    // Lineups late (cup matches can come 10 min before kickoff): look again every 20 s while the draft stays open
+    if(/lineups are not out/.test(e.message)){clearTimeout(S.luT);S.luT=setTimeout(()=>{if(S.view==='draft'&&S.fixture===f&&S.draftErr&&!S.draftLoading)loadPlayers(f)},20000)}}
   if(!S.draftErr)await loadOnPitch(f);
   S.draftLoading=false;if(S.view==='draft')viewDraft();
 }
@@ -2662,7 +2671,7 @@ function finishDuel(){
     comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:(S.swaps||[]).some(w=>w.owner===me)});
   S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount();
   if(f.kind==='real')store.del('fld.active');
-  if(S.mode==='cpu'&&f.kind==='real'&&window.FLDSeason)FLDSeason.cpuDone();
+  if(S.mode==='cpu'&&f.kind==='real'&&window.FLDSeason){const E0=S.eng;FLDSeason.cpuDone(tot[0],f.apiId).then(r=>{if(r&&r.cpuCoins){S.cpuCoins={e:E0,n:r.cpuCoins};if(window.FLDAvatar)FLDAvatar.refresh();if(S.view==='result'&&S.eng===E0)render()}})}
   go('result');
 }
 
@@ -2918,7 +2927,9 @@ function viewResult(){
   const av=i=>{const l=AV&&AV.lookOfSide(i);return l?`<span style="line-height:0">${AV.svg(l,{size:48,face:i===0?1:-1,num:false})}</span>`:''};
   const RW=S.reward&&S.online&&S.reward.code===S.online.code?S.reward.r:null;
   const RT=RW&&AV.duelTotal?AV.duelTotal(RW):null;
-  const coins=AV&&S.mode==='online'&&signedIn()&&E.final?(RT?RT.coins:AV.duelPay(tot[mySide],tot[1-mySide])):0;
+  // Vs computer (Dec 18, Lukas): half the points, paid by the server (2 duels a day), so show only what it really paid
+  const cpuC=S.mode==='cpu'&&S.cpuCoins&&S.cpuCoins.e===E?S.cpuCoins.n:0;
+  const coins=cpuC||(AV&&S.mode==='online'&&signedIn()&&E.final?(RT?RT.coins:AV.duelPay(tot[mySide],tot[1-mySide])):0);
   if(coins&&S.coinsFor!==E){S.coinsFor=E;setTimeout(()=>AV.refresh(),4000)}
   const lines=i=>sc[i].rows.map((g,n)=>{const p=PL[g.id];const first=sc[i].rows.findIndex(r=>r.id===g.id)===n;const adj=first?sc[i].adjOf(g.id):0;
     let why;if(!g.startKeys&&!g.endKeys){why=E.why(g.id);if(adj)why.push(`power-ups ${sign(adj)}`)}else why=[];
@@ -2936,8 +2947,8 @@ function viewResult(){
       <h2>${w===-1?'It\'s a draw':(pname(w)==='You'||(S.online&&S.online.slot===w))?'You win':esc(pname(w))+' wins'}</h2>
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
-      ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span></button>${RT&&RT.gems?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
-      ${coins&&!adDone()&&(!window.NATIVE||NATIVE.rewardedAd)?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
+      ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span>${cpuC?' <small>(½)</small>':''}</button>${RT&&RT.gems?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
+      ${coins&&S.mode==='online'&&!adDone()&&(!window.NATIVE||NATIVE.rewardedAd)?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
     </div>
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
       :S.dares[w]&&S.dareOk[w]?`<div class="dare-res"><span class="eyebrow" style="color:var(--gold)">🔓 Forfeit unlocked</span><b>${esc(pname(1-w))} must:</b><q>${esc(S.dares[w])}</q><span class="small muted">Chosen by ${esc(pname(w))}</span></div>`
@@ -3281,7 +3292,7 @@ async function openWatch(code){
     S.eng=realEngine(S.fixture,FINAL.has(st.fx.status)&&!st.start,st.start);go('live');S.eng.start();startSync(15000);
   }catch(e){toast(e.message)}
 }
-function endWatch(){if(!S.watch)return;S.watch=false;S.online=null;if(S.syncT){clearInterval(S.syncT);S.syncT=null}S.mode=store.get('fld.mode','friend');if(S.mode==='online'||S.mode==='seek')S.mode='friend'}
+function endWatch(){if(!S.watch)return;S.watch=false;S.online=null;if(S.syncT){clearInterval(S.syncT);S.syncT=null}S.mode=store.get('fld.mode','friend');if(S.mode==='online'||S.mode==='seek'||!SAME_PHONE)S.mode=LOCAL_MODE}
 
 // ---- Country and city rankings ----
 function countryOpts(sel){

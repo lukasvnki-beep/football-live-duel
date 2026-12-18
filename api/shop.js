@@ -17,7 +17,7 @@
 // POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
 // POST {action:'jstart'|'jend'|'jtop'|'jad', id, token} -> keep-ups mini-game (api/_juggle.js): start a run, end it (coins), records
-// POST {action:'cpuxp', id, token}          -> a finished real-match duel against the computer: a little pass XP (2 a day)
+// POST {action:'cpuxp', id, token, pts, fx} -> a finished real-match duel against the computer: a little pass XP + half the points in coins (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
@@ -109,7 +109,7 @@ export default async function handler(req, res) {
     if (b.action === 'pass' || b.action === 'claim' || b.action === 'cpuxp') {
       const out = {};
       if (b.action === 'claim') out.got = await claimAll(redis, id, me);
-      if (b.action === 'cpuxp') out.xp = await cpuXp(redis, id);
+      if (b.action === 'cpuxp') { const r = await cpuXp(redis, id, b.pts, b.fx); out.xp = r.xp; out.cpuCoins = r.coins; }
       const [pass, ref, bal] = await Promise.all([passState(redis, id, me), refState(redis, id), redis([['GET', 'coins:' + id], ['GET', 'gems:' + id]])]);
       return res.status(200).json({ ...out, pass, ref, coins: Number(bal[0]) || 0, gems: Number(bal[1]) || 0 });
     }
