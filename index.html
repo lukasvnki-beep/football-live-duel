@@ -1596,7 +1596,10 @@ resetPowers();
 function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;const el=E.elapsed||0;return el+(el>=90?E.extra||0:0)}
 // Stream delay, per phone and per match, in seconds (Lukas, Dec 5). 0 = show data as soon as it arrives.
 const LAG_MAX=900;
-const lagOf=f=>f&&f.apiId?Math.max(0,Math.min(LAG_MAX,+store.get('fld.lag.'+f.apiId,0)||0)):0;
+// Dec 18 (Lukas): 📺 removed, everyone sees the same match minute from the data. Code kept: set to true to bring it back.
+const STREAM_SYNC=false;
+if(!STREAM_SYNC)try{Object.keys(localStorage).filter(k=>k.startsWith('fld.lag.')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+const lagOf=f=>STREAM_SYNC&&f&&f.apiId?Math.max(0,Math.min(LAG_MAX,+store.get('fld.lag.'+f.apiId,0)||0)):0;
 const fmtLag=s=>'−'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function setLag(f,sec){store.set('fld.lag.'+f.apiId,Math.max(0,Math.min(LAG_MAX,Math.round(sec))));const E=S.eng;
   if(E&&E.sync)E.sync().catch(()=>false).then(()=>{if(S.view==='live')updateLive()})}
@@ -2714,7 +2717,7 @@ function viewLive(){
       <button class="ctl" id="pause">${S.paused?'Play':'Pause'}</button>
       <div class="speed" role="group" aria-label="Speed">${[1,2,4].map(s=>`<button data-s="${s}" aria-pressed="${S.speed===s}">${s}×</button>`).join('')}</div>
       <button class="ctl" id="skip">Full time</button></div>`
-    :`<div class="livebar"><span id="fresh">Loading…</span><button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button><button class="ctl" id="refresh">Refresh now</button></div>`}
+    :`<div class="livebar"><span id="fresh">Loading…</span>${STREAM_SYNC?`<button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button>`:''}<button class="ctl" id="refresh">Refresh now</button></div>`}
     <div id="errbox"></div>
     <div class="section-title"><div class="ftabs" role="group"><button id="tabfeed" aria-pressed="${S.ftab!=='all'}">Match feed</button><button id="taball" aria-pressed="${S.ftab==='all'}">All players</button></div><button class="linkbtn" id="ptsopen" style="padding:4px 0">📋 Points</button></div>
     <div class="tl" id="feed"></div>
