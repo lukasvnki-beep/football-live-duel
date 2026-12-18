@@ -6,6 +6,8 @@
 // - Native vibrations (Haptics), the iPhone share sheet, the native splash screen hand-off.
 // - Sign in with Apple and Google in a secure system window (Google's web button can't work inside an app).
 // - Push notifications: ask permission after sign-in, send this phone's token to /api/push, open the duel on tap.
+// - Live Activity of an online duel (Lock Screen + Dynamic Island), the red number on the app icon,
+//   and the quick actions when you long-press the icon (Dec 14, iPhone only, needs the new app build).
 // PAYMENTS (Dec 7): the ONE switch for everything about money in the iPhone / Android app. While false, the app shows
 // no purchase screen at all: no Go premium, no Buy gems, no "coming soon" button, no FLD-/COIN-/GEM- code fields, no test ad
 // (Apple 3.1.1 + 2.1, Google Play billing). Earned coins, packs with coins and the free season pass keep working.
@@ -141,8 +143,8 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
       var d = (a && a.notification && a.notification.data) || {}, h = String(d.h || '');
       var go2 = function () {
         if (/^#duel-[a-z0-9]{8}$/.test(h)) { if (location.hash === h) history.replaceState(null, '', location.pathname); location.hash = h; }
-        else if (h === '#friends' && window.go) window.go('friends');
-        else if (window.go) window.go('home');
+        else if (h === '#friends' && window.FLDApp) window.FLDApp.go('friends');
+        else if (window.FLDApp) window.FLDApp.go('home');
       };
       if (document.readyState === 'complete') setTimeout(go2, 300); else addEventListener('load', function () { setTimeout(go2, 600); });
     });
@@ -153,6 +155,7 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
     var dev = get('fld.push');
     if (me && dev) safe(post({ action: 'unregister', id: me.id, dev: dev }));
     if (Push) safe(Push.unregister());
+    badge(0);
   }
 
   // ---------- 5. Rewarded ad (Dec 6) ----------
@@ -170,7 +173,47 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
   }
   var hasAdMob = !!(C.isPluginAvailable && C.isPluginAvailable('AdMob'));
 
+  // ---------- 6. Live Activity, icon badge, quick actions (Dec 14) ----------
+  // Our "LiveDuel" plugin (ios/App/App/LiveDuel.swift). An older app build doesn't have it: every call just fails quietly.
+  var LD = plat === 'ios' ? P('LiveDuel') : null;
+  var tr = function (s) { return window.FLDSettings ? window.FLDSettings.t(s) : s; };
+  var badgeN = -1;
+  function badge(n) { n = Math.max(0, n | 0); if (!LD || n === badgeN) return; badgeN = n; safe(LD.setBadge({ n: n })); }
+  // Long-press on the icon: labels in the app's language, set again each time the app comes back
+  function shortcuts() {
+    if (!LD) return;
+    safe(LD.setShortcuts({ items: [
+      { type: 'find', title: tr('Find an opponent'), icon: 'person.2.fill' },
+      { type: 'duels', title: tr('My duels'), icon: 'list.bullet.rectangle' }
+    ] }));
+  }
+  // A quick action or a tap on the Live Activity: index.html opens the right screen ('find', 'duels', 'duel:<code>')
+  function takeLink() {
+    if (!LD) return;
+    LD.takeLink().then(function (r) {
+      var a = r && r.a; if (!a) return;
+      var fire = function () { dispatchEvent(new CustomEvent('fld-link', { detail: a })); };
+      if (document.readyState === 'complete') setTimeout(fire, 300); else addEventListener('load', function () { setTimeout(fire, 700); });
+    }).catch(function () {});
+  }
+  if (LD) {
+    safe(LD.addListener('link', takeLink));
+    // With the paid Apple account, iOS gives each Live Activity its own push address: the server uses it
+    // to move the scores on the Lock Screen while the app is closed (api/push.js 'latoken')
+    safe(LD.addListener('laToken', function (t) {
+      var me = get('fld.me'); if (!me || !t || !t.token || !t.code) return;
+      safe(post({ action: 'latoken', id: me.id, token: me.token, code: t.code, lat: t.token, lang: lang() }));
+    }));
+    addEventListener('load', function () { setTimeout(function () { shortcuts(); takeLink(); }, 400); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { shortcuts(); takeLink(); } });
+  }
+  var la = LD ? {
+    start: function (o) { return LD.laStart(o).catch(function () { return { ok: false }; }); },
+    update: function (code, state) { return LD.laUpdate({ code: code, state: state }).catch(function () { return { ok: false }; }); },
+    end: function (code, state) { safe(LD.laEnd({ code: code || '', state: state })); }
+  } : null;
+
   window.NATIVE = { platform: plat, buzz: buzz, share: share, hideSplash: hideSplash, google: google, apple: apple,
     pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null,
-    payments: FLD_APP_PAYMENTS };
+    payments: FLD_APP_PAYMENTS, badge: badge, la: la };
 })();

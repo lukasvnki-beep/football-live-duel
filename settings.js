@@ -12,6 +12,12 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Pick a match to find an opponent|Choisis un match pour trouver un adversaire|Elige un partido para buscar un rival
+You lead|Tu mènes|Vas ganando
+Behind|Derrière|Vas perdiendo
+All square|À égalité|Empatados
+You won!|Tu as gagné !|¡Has ganado!
+You lost|Tu as perdu|Has perdido
 Lv.|Niv.|Nv.
 Each level up (gems every 5 levels, an item every 10)|Chaque niveau gagné (gemmes tous les 5 niveaux, un objet tous les 10)|Cada subida de nivel (gemas cada 5 niveles, un objeto cada 10)
 Level up!|Niveau supérieur !|¡Subes de nivel!

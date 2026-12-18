@@ -2641,6 +2641,36 @@ function reportLead(tot){
   const l=tot[0]-tot[1]>=5?0:tot[1]-tot[0]>=5?1:-1;const lk=S.online.code+':'+l;if(l<0||lk===S.leadSent)return;S.leadSent=lk;
   onlineFetch({body:{action:'lead',code:S.online.code,token:S.online.token,tot}}).catch(()=>{});
 }
+// iPhone Live Activity (Dec 14): an online 1v1 duel in progress shows both duel scores, the match minute and the score
+// on the Lock Screen and in the Dynamic Island. This phone moves it while the app is open, and tells the server ('la'),
+// which moves the other player's one (and this one once the app is closed) by push, with the paid Apple account.
+function laOn(){const E=S.eng;return !!(window.NATIVE&&NATIVE.la&&S.mode==='online'&&S.online&&!S.watch&&!multi()&&S.online.slot>=0&&S.online.slot<2&&E&&E.kind==='real'&&!E.replay)}
+const hexCol=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#5b6b7d';
+function laState(tot,end){
+  const E=S.eng,me=S.online.slot,t=E.tally(),c=E.clock(),d=tot[me]-tot[1-me],T=s=>window.FLDSettings?FLDSettings.t(s):s;
+  const note=end?T(end===1?'You won!':end===2?'You lost':'Draw'):d>0?T('You lead')+' · +'+d:d<0?T('Behind')+' · −'+(-d):T('All square');
+  return {me:tot[me],opp:tot[1-me],min:end?'FT':c.min,score:t.hs+' – '+t.as,note,live:!end&&!!c.live,end:end||0};
+}
+function laSync(tot){
+  if(!laOn())return;const E=S.eng,code=S.online.code;
+  if(E.done||!LIVE.has(E.status))return;
+  const st=laState(tot),js=JSON.stringify(st),L=S.la&&S.la.code===code?S.la:(S.la={code,last:'',at:0,rep:0,repAt:0,quiet:0});
+  if(js===L.last)return;L.last=js;
+  const me=S.online.slot,f=S.fixture,h=clubLook(f.home),a=clubLook(f.away);
+  if(!L.started){L.started=true;NATIVE.la.start({code,state:st,meName:pname(me),oppName:pname(1-me),home:h.ab,away:a.ab,homeColor:hexCol(h.c1),awayColor:hexCol(a.c1)}).then(r=>{if(!r||!r.ok)L.started=false})}
+  else NATIVE.la.update(code,st).then(r=>{if(r&&r.ok===false)L.started=false});
+  // Tell the server at most every 20 s (it pushes to the Live Activities of phones where the app is closed).
+  // When nobody has a Live Activity push address for this duel, the server says so and we ask again in 3 min.
+  const now=Date.now();if(now<L.quiet||now-L.repAt<20000)return;L.repAt=now;
+  onlineFetch({body:{action:'la',code,token:S.online.token,tot,min:st.min,score:st.score,live:st.live}}).then(b=>{if(b&&b.want===false)L.quiet=Date.now()+180000}).catch(()=>{});
+}
+function laEnd(tot,out){if(!laOn())return;NATIVE.la.end(S.online.code,laState(tot,out==='W'?1:out==='L'?2:3));S.la=null}
+// Quick actions on the app icon and taps on the Live Activity (native.js)
+addEventListener('fld-link',ev=>{const a=String(ev.detail||'');
+  if(a==='duels'){go('duels');return}
+  if(a==='find'){S.mode='seek';go('home');toast('Pick a match to find an opponent');return}
+  const m=a.match(/^duel:([a-z0-9]{8})$/);if(m){const h='#duel-'+m[1];if(S.online&&S.online.code===m[1]&&['live','result','draft','wait','reveal'].includes(S.view))return;if(location.hash===h)history.replaceState(null,'',location.pathname);location.hash=h}
+});
 function totals(){const t=S.eng.tally(),a=powerAdjust();return ALL().map(i=>sideScore(i,t,a).total)}
 function finishDuel(){
   stopTimer();const E=S.eng;if(!E.done)E.finish();
@@ -2649,6 +2679,7 @@ function finishDuel(){
   const t=E.tally(),tot=totals(),f=S.fixture;
   const me=S.online?S.online.slot:0;
   const out=tot[me]>tot[1-me]?'W':tot[me]<tot[1-me]?'L':'D';
+  laEnd(tot,out);
   if(S.online){store.del('fld.online');S.mine=(S.mine||[]).filter(x=>x.code!==S.online.code);if(S.syncT){clearInterval(S.syncT);S.syncT=null}
     // Dec 14 (simulator): the other phone may have made a trade or power-up a few seconds ago that this phone hasn't seen yet,
     // or a last trade may still be starting. Catch up first, so the saved result is the score both phones show.
@@ -2818,7 +2849,7 @@ function setHTML(el,h){if(el&&el._h!==h){el._h=h;el.innerHTML=h}}
 function updateLive(before){
   const E=S.eng;if(!document.getElementById('board'))return;
   activateSwaps();cpuPowers();reactToFeed();
-  const tot=totals();reportLead(tot);
+  const tot=totals();reportLead(tot);laSync(tot);
   setHTML(document.getElementById('mstrip'),mstrip());
   setHTML(document.getElementById('board'),duelPanel(true));
   if(before){SIDES().forEach((i,n)=>{if(before[i]!==tot[i]){const el=document.querySelectorAll('.duel .tot')[n];if(el)el.classList.add('bump')}})}
@@ -3092,6 +3123,20 @@ function inboxDots(){
   const ib=S.inbox||{},nI=(ib.invs||[]).length,nR=(ib.reqs||[]).length,on=signedIn();
   const dot=(el,show)=>{if(!el)return;let d=el.querySelector(':scope>.rdot');if(show&&!d){d=document.createElement('i');d.className='rdot';el.prepend(d)}else if(!show&&d)d.remove()};
   dot(document.getElementById('tab-duels'),on&&nI>0);dot(document.getElementById('homemenu'),on&&nR>0);dot(document.getElementById('menubtn'),on&&nR>0);
+  appBadge();
+}
+// iPhone app (Dec 14): red number on the app icon = friend requests + duel challenges you have not seen yet.
+// Challenges count as seen on Play / My duels (where they show), requests on Friends.
+function appBadge(){
+  if(!window.NATIVE||!NATIVE.badge)return;
+  if(!signedIn()){NATIVE.badge(0);return}
+  if(!S.inbox)return;
+  const ib=S.inbox,keys=[...(ib.reqs||[]).map(p=>'r:'+p.id),...(ib.invs||[]).map(x=>'i:'+x.code)];
+  let seen=store.get('fld.seen',[]);if(!Array.isArray(seen))seen=[];
+  const sees=k=>(k[0]==='i'&&['home','duels'].includes(S.view))||(k[0]==='r'&&S.view==='friends');
+  const nw=keys.filter(k=>seen.includes(k)||sees(k));
+  if(nw.join()!==seen.join())store.set('fld.seen',nw);
+  NATIVE.badge(keys.length-nw.length);
 }
 function inboxHtml(part){
   if(!signedIn())return '';const ib=S.inbox||{},invs=part==='reqs'?[]:ib.invs||[],reqs=part===false?[]:ib.reqs||[];
