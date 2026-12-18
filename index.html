@@ -703,8 +703,10 @@ const STATDEF=[
   ['foulsDrawn','foul won','fouls won',2,''],
   ['fouls','foul committed','fouls committed',-3,''],
   ['offsides','offside','offsides',-2,''],
-  ['saves','save','saves',6,'def'],
-  ['conceded','goal conceded (keeper)','goals conceded (keeper)',-4,''],
+  // Keepers (Dec 18, Lukas: nobody picked them). Simulator, 149 real matches, starters: keeper average 29 -> 56 pts
+  // (outfield average ~61: DEF 65, MID 64, FWD 48). Was save +6, goal conceded -4.
+  ['saves','save','saves',14,'def'],
+  ['conceded','goal conceded (keeper)','goals conceded (keeper)',-2,''],
   ['penWon','penalty won','penalties won',10,''],
   ['penCommitted','penalty conceded','penalties conceded',-10,''],
   ['penMissed','penalty missed','penalties missed',-15,''],
