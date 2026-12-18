@@ -461,6 +461,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .ssobtn svg{width:20px;height:20px;flex:none}.ssobtn:disabled{opacity:.6}
 .ssoor{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.78rem}.ssoor::before,.ssoor::after{content:"";flex:1;height:1px;background:var(--line)}
 /* In the app: no text selection or long-press menus on buttons and cards, like a real app */
+html,body{overscroll-behavior-y:none}
 html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 html.native input,html.native textarea,html.native [data-noi18n].msg{-webkit-user-select:text;user-select:text}
 html.native input,html.native textarea{font-size:16px}
@@ -702,8 +703,10 @@ const STATDEF=[
   ['foulsDrawn','foul won','fouls won',2,''],
   ['fouls','foul committed','fouls committed',-3,''],
   ['offsides','offside','offsides',-2,''],
-  ['saves','save','saves',6,'def'],
-  ['conceded','goal conceded (keeper)','goals conceded (keeper)',-4,''],
+  // Keepers (Dec 18, Lukas: nobody picked them). Simulator, 149 real matches, starters: keeper average 29 -> 56 pts
+  // (outfield average ~61: DEF 65, MID 64, FWD 48). Was save +6, goal conceded -4.
+  ['saves','save','saves',14,'def'],
+  ['conceded','goal conceded (keeper)','goals conceded (keeper)',-2,''],
   ['penWon','penalty won','penalties won',10,''],
   ['penCommitted','penalty conceded','penalties conceded',-10,''],
   ['penMissed','penalty missed','penalties missed',-15,''],
@@ -918,7 +921,10 @@ function holderOf(id){return ALL().find(j=>segsOf(j).some(g=>g.id===id))}
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const backBtn=`<button class="back" id="back" aria-label="Back to matches"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>`;
 
-function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);if(S.watch&&!['live','result'].includes(view))endWatch();S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S.eng;S.reactSeen=null;S.reactInit=false}if(!['wait','reveal','live','join','flip','draft'].includes(view)&&S.syncT){clearInterval(S.syncT);S.syncT=null}
+function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);
+  // Dec 18: remember the live duel, so a page reload (Safari's own pull-to-refresh) reopens it
+  if(view==='live'&&!S.watch&&S.eng&&S.eng.kind==='real')store.set('fld.last',S.online?{code:S.online.code,at:Date.now()}:{cpu:1,at:Date.now()});else if(['home','result','duels'].includes(view))store.del('fld.last');
+  if(S.watch&&!['live','result'].includes(view))endWatch();S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S.eng;S.reactSeen=null;S.reactInit=false}if(!['wait','reveal','live','join','flip','draft'].includes(view)&&S.syncT){clearInterval(S.syncT);S.syncT=null}
   if(view==='home'&&S.mode==='online')S.names=store.get('fld.names',['You','Friend']);
   render();window.scrollTo(0,0);chatUI()}
 function render(){
@@ -1596,7 +1602,10 @@ resetPowers();
 function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;const el=E.elapsed||0;return el+(el>=90?E.extra||0:0)}
 // Stream delay, per phone and per match, in seconds (Lukas, Dec 5). 0 = show data as soon as it arrives.
 const LAG_MAX=900;
-const lagOf=f=>f&&f.apiId?Math.max(0,Math.min(LAG_MAX,+store.get('fld.lag.'+f.apiId,0)||0)):0;
+// Dec 18 (Lukas): 📺 removed, everyone sees the same match minute from the data. Code kept: set to true to bring it back.
+const STREAM_SYNC=false;
+if(!STREAM_SYNC)try{Object.keys(localStorage).filter(k=>k.startsWith('fld.lag.')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+const lagOf=f=>STREAM_SYNC&&f&&f.apiId?Math.max(0,Math.min(LAG_MAX,+store.get('fld.lag.'+f.apiId,0)||0)):0;
 const fmtLag=s=>'−'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function setLag(f,sec){store.set('fld.lag.'+f.apiId,Math.max(0,Math.min(LAG_MAX,Math.round(sec))));const E=S.eng;
   if(E&&E.sync)E.sync().catch(()=>false).then(()=>{if(S.view==='live')updateLive()})}
@@ -1891,8 +1900,10 @@ function resumeDuel(){
   S.np=a.np||2;
   if(a.mode==='friend')S.names=a.names.slice();else S.names[0]=a.names[0];
   S.speed=1;S.paused=false;
-  S.eng=realEngine(S.fixture,FINAL.has(S.fixture.status)&&!a.start,a.start);go('live');S.eng.start();
+  ensureSquad(S.fixture);S.eng=realEngine(S.fixture,FINAL.has(S.fixture.status)&&!a.start,a.start);go('live');S.eng.start();
 }
+// Dec 18: a duel reopened after a reload had only the 4 picked players, so the trade list said "No players available"
+function ensureSquad(f){if(f&&f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f).catch(()=>{})}
 
 // ================= Online duels (two phones) =================
 const shareUrl=code=>location.origin+location.pathname+'#duel-'+code;
@@ -2120,7 +2131,7 @@ async function openOnline0(code){
     if(!me||!me.ready){S.picks=[[],[]];S.dares=['',''];S.dareOk=[false,false];S.turn=sl;S.filter='all';S.eng=null;go('draft');loadPlayers(S.fixture);return}
     if(!st.both){go('wait');startSync(4000);return}
     const started=LIVE.has(st.fx.status)||Date.now()>Date.parse(st.fx.kickoff);
-    if(started){S.speed=1;S.paused=false;S.eng=realEngine(S.fixture,false,st.start);go('live');S.eng.start();startSync(15000)}else{go('reveal');startSync(5000)}
+    if(started){ensureSquad(S.fixture);S.speed=1;S.paused=false;S.eng=realEngine(S.fixture,false,st.start);go('live');S.eng.start();startSync(15000)}else{go('reveal');startSync(5000)}
     return;
   }
   if(saved)dropSeat(code);
@@ -2714,7 +2725,7 @@ function viewLive(){
       <button class="ctl" id="pause">${S.paused?'Play':'Pause'}</button>
       <div class="speed" role="group" aria-label="Speed">${[1,2,4].map(s=>`<button data-s="${s}" aria-pressed="${S.speed===s}">${s}×</button>`).join('')}</div>
       <button class="ctl" id="skip">Full time</button></div>`
-    :`<div class="livebar"><span id="fresh">Loading…</span><button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button><button class="ctl" id="refresh">Refresh now</button></div>`}
+    :`<div class="livebar"><span id="fresh">Loading…</span>${STREAM_SYNC?`<button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button>`:''}<button class="ctl" id="refresh">Refresh now</button></div>`}
     <div id="errbox"></div>
     <div class="section-title"><div class="ftabs" role="group"><button id="tabfeed" aria-pressed="${S.ftab!=='all'}">Match feed</button><button id="taball" aria-pressed="${S.ftab==='all'}">All players</button></div><button class="linkbtn" id="ptsopen" style="padding:4px 0">📋 Points</button></div>
     <div class="tl" id="feed"></div>
@@ -3842,8 +3853,9 @@ const bk=store.get('fld.back',null),bkOk=bk&&Date.now()-(bk.at||0)<2*3600e3;if(b
 const hm=location.hash.match(/^#duel-([a-z0-9]{8})$/),hf=location.hash.match(/^#friend-([a-z0-9]{8})$/),ht=location.hash.match(/^#tour-([a-z0-9]{8})$/);
 addEventListener('hashchange',()=>{const b2=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(b2){history.replaceState(null,'',location.pathname);store.set('fld.back',{code:b2[1],rs:b2[2],at:Date.now()});claimBack(b2[1],b2[2]);return}const m=location.hash.match(/^#duel-([a-z0-9]{8})$/);if(m&&S.joinCode!==m[1])openOnline(m[1]);const t=location.hash.match(/^#tour-([a-z0-9]{8})$/);if(t){history.replaceState(null,'',location.pathname);openTour(t[1])}});
 const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!seatFor(pj.code);if(pj&&!pjOk)store.del('fld.pjoin');
+const lastD=store.get('fld.last',null),lastOk=!!(lastD&&Date.now()-(lastD.at||0)<4*3600e3&&!location.hash);if(lastD&&!lastOk)store.del('fld.last');
 fetchMine();
-if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
+if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(lastOk&&lastD.code)openOnline(lastD.code);else if(lastOk&&lastD.cpu&&store.get('fld.active',null))resumeDuel();else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
 setTimeout(hideSplash,900);
 setTimeout(checkUname,1500);
 // Welcome-back gift and free daily pack status (Dec 16): ask the shop once at start when signed in
