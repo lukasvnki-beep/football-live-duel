@@ -843,7 +843,9 @@ function canChallenge(f){if(f.kind!=='real')return true;if(FINAL.has(f.status)||
 // started or finished since can't start a duel. Returns false (and says why) when it can't be played.
 async function fxStillOpen(f){
   if(f.kind!=='real')return true;
-  if(f.apiId&&!notOpenYet(f)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
+  // Dec 18: only ask the server when kickoff is close or past, so the menu opens at once (it felt laggy)
+  const ko=Date.parse(f.kickoff||'');
+  if(f.apiId&&!notOpenYet(f)&&!(ko&&Date.now()<ko-120000)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
   if(canChallenge(f))return true;
   toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');
   if(S.view==='home')viewHome();
@@ -1019,7 +1021,9 @@ function compCard(key,title,rows){
   return `<div class="compcard${shut?' shut':''}"><button class="comphd" data-comp="${esc(key)}" aria-expanded="${!shut}">${CUP_ICO}<span>${esc(title)}</span>${CHEV}</button>${rows}</div>`;
 }
 function viewHome(){
-  const active=store.get('fld.active',null),online=store.get('fld.online',null)||(signedIn()&&(S.mine||[])[0])||null;
+  // Online duel card (Dec 18): when signed in, only a duel the server still lists (a draft never finished by kickoff is dropped)
+  const fo=store.get('fld.online',null),mine=signedIn()&&S.mine?S.mine:null;
+  const active=store.get('fld.active',null),online=(mine?(fo&&mine.find(x=>x.code===fo.code)&&fo)||mine[0]:fo)||null;
   const days=dayChoices(),today=isoDay(new Date()),day=S.day||today;
   if(!S.fxLoading&&(S.fxDay!==day||(!S.fixtures&&!S.fxErr)))loadFixtures();
   else if(!S.fxLoading&&S.fixtures&&Date.now()-(S.fxAt||0)>180000)refreshFixtures();
