@@ -19,7 +19,7 @@
 //   lfm:<pid>       set of fixture ids this account follows (so the app shows the bell on any phone)
 import crypto from 'node:crypto';
 import { tokValid } from './_tok.js';
-import { notify, pushOn } from './_push.js';
+import { notify, pushOn, apnsOn, fcmOn, FCM_TOKEN } from './_push.js';
 import { competeTick } from './_compete.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -172,11 +172,11 @@ export default async function handler(req, res) {
   if (!URL_ || !TOKEN) return res.status(500).json({ error: 'Database is not set up.' });
   try {
     if (req.method === 'GET') {
-      if (req.query.job !== 'tick') return res.status(200).json({ on: pushOn() });
+      if (req.query.job !== 'tick') return res.status(200).json({ on: pushOn(), ios: apnsOn(), android: fcmOn() });
       if (!CRON_KEY || !same(req.query.key || '', CRON_KEY)) return res.status(403).json({ error: 'Not allowed.' });
       // Tournaments move on and duel-of-the-day prizes are given even before notifications are set up
       await competeTick(redis).catch(() => {});
-      if (!pushOn()) return res.status(200).json({ ok: true, off: 'APNs keys are not set yet.' });
+      if (!pushOn()) return res.status(200).json({ ok: true, off: 'APNs / FCM keys are not set yet.' });
       const now = Date.now(), log = { soon: 0, goal: 0, assist: 0, daily: 0, fixtures: 0, lineup: 0, lineupChecks: 0 };
       await redis([['ZREMRANGEBYSCORE', 'pq:ko', '0', String(now - 4 * 3600e3)], ['ZREMRANGEBYSCORE', 'pq:lu', '0', String(now - 15 * 60e3)]]);
       await lineupAlerts(now, log).catch(e => { log.err4 = String(e.message || e); });
@@ -189,10 +189,13 @@ export default async function handler(req, res) {
     if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const dev = String(b.dev || '').toLowerCase();
+    // iPhone: APNs hex token (lowercase). Android: FCM token, kept case-sensitive with an "a:" in front.
+    const rawDev = String(b.dev || '');
+    const dev = FCM_TOKEN.test(rawDev) && !/^[0-9a-f]+$/i.test(rawDev) ? 'a:' + rawDev : rawDev.toLowerCase();
+    const okDev = d => /^[0-9a-f]{32,200}$/.test(d) || (d.startsWith('a:') && FCM_TOKEN.test(d.slice(2)));
     if (b.action === 'unregister') {
       // Works without a valid sign-in too (the phone is signing out): only removes this exact device token
-      if (okId(b.id) && /^[0-9a-f]{32,200}$/.test(dev)) {
+      if (okId(b.id) && okDev(dev)) {
         const [mem] = await redis([['SMEMBERS', 'pt:' + b.id]]);
         const gone = (mem || []).filter(m => String(m).endsWith('|' + dev));
         if (gone.length) await redis([['SREM', 'pt:' + b.id, ...gone]]);
@@ -203,7 +206,7 @@ export default async function handler(req, res) {
     if (!me) return res.status(403).json({ error: 'Please sign in again.' });
     const id = String(b.id);
     if (b.action === 'register') {
-      if (!/^[0-9a-f]{32,200}$/.test(dev)) return res.status(400).json({ error: 'Invalid device.' });
+      if (!okDev(dev)) return res.status(400).json({ error: 'Invalid device.' });
       const lang = ['fr', 'en', 'es'].includes(b.lang) ? b.lang : 'en';
       // The same phone may have been registered by another account before (sign out, sign in as someone else): that's fine,
       // the old account loses it when Apple reports it, and this account keeps max 5 phones.

@@ -113,7 +113,11 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
   var post = function (body) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); };
   var lang = function () { var l = get('fld.lang'); return ['fr', 'en', 'es'].indexOf(l) >= 0 ? l : ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : (navigator.language || '').slice(0, 2) === 'es' ? 'es' : 'en'); };
   var pushCfg = null;
-  function pushOn() { return pushCfg ? Promise.resolve(pushCfg) : fetch('/api/push').then(function (r) { return r.json(); }).then(function (c) { pushCfg = c; return c; }).catch(function () { return { on: false }; }); }
+  // on = notifications work on THIS phone: iPhone needs the APNs keys on the server, Android needs Firebase (FCM).
+  // Never register on Android without it: the app was built without Firebase then and would crash.
+  function pushOn() { return pushCfg ? Promise.resolve(pushCfg) : fetch('/api/push').then(function (r) { return r.json(); }).then(function (c) {
+    if (plat === 'android') c.on = !!c.android; else if (c.ios != null) c.on = !!c.ios;
+    pushCfg = c; return c; }).catch(function () { return { on: false }; }); }
   // ask = show Apple's "Allow notifications?" window if the person hasn't answered yet
   function pushSetup(ask) {
     if (!Push || !get('fld.me') || !get('fld.acct')) return Promise.resolve(false);

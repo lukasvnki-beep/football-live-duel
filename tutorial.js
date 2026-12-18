@@ -14,8 +14,8 @@
 .tuthand.up i{animation-name:tutpokeup}
 @keyframes tutpoke{50%{transform:translateY(8px)}}@keyframes tutpokeup{50%{transform:translateY(-8px)}}
 .tuttip{position:fixed;z-index:9993;pointer-events:none;left:0;top:0;opacity:0;transition:transform .25s ease,opacity .2s;background:#64efb0;color:#04150c;font:800 1.05rem/1.1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;padding:8px 14px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-.tutskip{position:fixed;z-index:9994;top:calc(10px + env(safe-area-inset-top,0px));right:12px;background:rgba(17,31,49,.9);color:#a9bbcf;border:1px solid #294056;border-radius:999px;padding:6px 14px;font:600 .85rem Inter,sans-serif}
-.tutcta{position:fixed;z-index:9994;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;border:0;border-radius:16px;padding:16px;background:#64efb0;color:#04150c;font:800 1.35rem/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 10px 30px rgba(100,239,176,.35);animation:tutin .4s ease-out both}
+.tutskip{position:fixed;z-index:9994;top:calc(10px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));right:12px;background:rgba(17,31,49,.9);color:#a9bbcf;border:1px solid #294056;border-radius:999px;padding:6px 14px;font:600 .85rem Inter,sans-serif}
+.tutcta{position:fixed;z-index:9994;left:16px;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));max-width:520px;margin:0 auto;border:0;border-radius:16px;padding:16px;background:#64efb0;color:#04150c;font:800 1.35rem/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 10px 30px rgba(100,239,176,.35);animation:tutin .4s ease-out both}
 @keyframes tutin{from{transform:translateY(30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tutdim,.tuthand i{animation:none}}`;
   let iv = null, dim, hand, tip, skip, cta, last = null, liveAt = 0, sped = 0, tries = 0;

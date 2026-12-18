@@ -31,10 +31,10 @@
   const css = document.createElement('style');
   css.textContent = `
 .sp-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
-.sp-hd{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px}
+.sp-hd{display:flex;align-items:center;gap:8px;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 8px}
 .sp-hd h2{flex:1;min-width:0;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
 .sp-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
-.sp-body{flex:1;overflow-y:auto;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.sp-body{flex:1;overflow-y:auto;padding:0 16px calc(24px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
 .sp-top{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .sp-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .sp-row b{font-family:var(--display);font-size:1.9rem;line-height:1}
