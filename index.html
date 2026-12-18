@@ -834,7 +834,10 @@ function isBig(f,top6){
 // Not open yet: real match that hasn't started and kicks off in more than 45 minutes
 function opensAt(f){return Date.parse(f.kickoff)-OPEN_BEFORE}
 // A new duel on a real match can only start before kickoff (Lukas, Dec 17). LATE_JOIN=true brings back joining during the match.
-const LATE_JOIN=false;
+// Test switch (Dec 18, Lukas "just to test"): open the site once with #test-late to allow joining a match in progress
+// on this phone/browser only (never a finished match; points count from when the duel starts). #test-late-off turns it off.
+if(location.hash==='#test-late'||location.hash==='#test-late-off'){store.set('fld.late',location.hash==='#test-late'?1:0);history.replaceState(null,'',location.pathname)}
+const LATE_JOIN=store.get('fld.late',0)===1;
 const OFF_ST=['PST','CANC','ABD','AWD','WO'];
 function fxStarted(f){return f.kind==='real'&&(LIVE.has(f.status)||FINAL.has(f.status)||(!OFF_ST.includes(f.status)&&Date.now()>Date.parse(f.kickoff||'')+5*60000))}
 function canChallenge(f){if(f.kind!=='real')return true;if(FINAL.has(f.status)||OFF_ST.includes(f.status))return false;
