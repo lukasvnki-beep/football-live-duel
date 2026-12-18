@@ -7,7 +7,7 @@
   const T = s => (window.FLDSettings ? FLDSettings.t(s) : s);
   const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const CSS = `
-.ito{position:fixed;inset:0;z-index:9980;background:radial-gradient(90% 60% at 50% 30%,#14304d 0%,var(--bg,#08111e) 70%);color:var(--text,#eaf2fb);display:flex;flex-direction:column;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(18px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.ito{position:fixed;inset:0;z-index:9980;background:radial-gradient(90% 60% at 50% 30%,#14304d 0%,var(--bg,#08111e) 70%);color:var(--text,#eaf2fb);display:flex;flex-direction:column;padding:calc(20px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));overflow:hidden}
 .ito h1{font-family:var(--display,"Barlow Condensed",sans-serif);text-transform:uppercase;font-size:2.4rem;line-height:1;margin:6px 0 4px;text-align:center}
 .ito .sub{text-align:center;color:var(--muted,#9fb2c6);font-size:.92rem;margin:0 0 10px}
 .ito .dots{display:flex;gap:6px;justify-content:center;margin-bottom:8px}.ito .dots i{width:7px;height:7px;border-radius:50%;background:#294056}.ito .dots i.on{background:var(--accent,#64efb0);width:20px;border-radius:4px}
