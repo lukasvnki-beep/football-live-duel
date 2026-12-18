@@ -32,7 +32,7 @@ html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:15px/1.5 var(--body);-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.acbar{position:relative;z-index:4;height:0;max-width:480px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;justify-content:flex-end;align-items:flex-start;gap:8px}
+.acbar{position:relative;z-index:4;height:0;max-width:480px;margin:0 auto;padding:12px max(16px,max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))) 0 max(16px,max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px)));display:flex;justify-content:flex-end;align-items:flex-start;gap:8px}
 .menubtn{flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;cursor:pointer}.menubtn svg{width:20px;height:20px}
 .acbadge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acbadge .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 auto}
@@ -40,7 +40,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 .acbadge.on .dot{background:var(--accent);box-shadow:0 0 6px var(--accent)}
 .acbadge .go{color:var(--accent)}
 .acme{display:flex;flex-direction:column;gap:4px}
-.app{max-width:480px;margin:0 auto;min-height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 110px;display:flex;flex-direction:column;gap:16px}
+.app{max-width:480px;margin:0 auto;min-height:100%;padding-left:max(16px,max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px)));padding-right:max(16px,max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px)));padding-block:12px 110px;display:flex;flex-direction:column;gap:16px}
 h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;letter-spacing:.01em}
 .eyebrow{font-size:.7rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
 .muted{color:var(--muted)}
@@ -96,7 +96,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .pos{color:var(--accent)} .neg{color:var(--red)}
 
 /* Bottom nav */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(8,17,30,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(8,17,30,.94);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px max(16px,max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))) calc(8px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))) max(16px,max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px)))}
 .tabbar div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .tabbar button{padding:10px;border-radius:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
 .tabbar button[aria-current="page"]{color:var(--text);background:var(--panel)}
@@ -127,7 +127,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .check{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
 .prow[aria-pressed="true"] .check{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .stars{color:var(--gold);font-size:.72rem;letter-spacing:1px}
-.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:linear-gradient(transparent,var(--bg) 30%)}
+.actionbar{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px max(16px,max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))) calc(12px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))) max(16px,max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px)));background:linear-gradient(transparent,var(--bg) 30%)}
 .actionbar div{max-width:480px;margin:0 auto;display:flex;gap:10px}
 .btn{flex:1;padding:15px;border-radius:14px;font-weight:700;font-size:1rem;background:var(--accent);color:var(--accent-ink);text-align:center}
 .btn[disabled]{opacity:.4;cursor:default}
@@ -216,9 +216,9 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .brow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.88rem;padding-top:8px;border-top:1px solid var(--line)}
 .brow:first-of-type{border-top:0;padding-top:0}
 .brow .why{grid-column:1/-1;color:var(--muted);font-size:.78rem}
-.chatfab{position:fixed;right:16px;bottom:calc(100px + env(safe-area-inset-bottom,0px));width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1.5rem;z-index:8;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}
+.chatfab{position:fixed;right:16px;bottom:calc(100px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1.5rem;z-index:8;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}
 .chatfab .dot{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:.72rem;font-weight:800;display:grid;place-items:center;padding:0 5px}
-.chatsheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;height:min(72vh,560px);background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;z-index:10;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.chatsheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;height:min(72vh,560px);background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;z-index:10;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 .chatsheet header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .chatsheet header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .delwrap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -311,7 +311,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .tr[data-fi]{cursor:pointer}.tr[data-fi]:active{opacity:.7}
 .ftabs{display:flex;gap:6px}.ftabs button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}.ftabs button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
 .aprow .shirt{width:40px;height:35px}.aprow .tn b{font-size:.88rem}.aprow .tn small{font-size:.7rem}
-.ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));transform:translate(-50%,-60px);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;z-index:20;transition:transform .15s}
+.ptr{position:fixed;left:50%;top:calc(8px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));transform:translate(-50%,-60px);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;z-index:20;transition:transform .15s}
 .dlist .tl1 span:first-child{display:flex;gap:8px}.dlist .tl1 i{font-style:normal;color:var(--muted);font-weight:700;min-width:34px;font-variant-numeric:tabular-nums}
 .aprow{display:grid;grid-template-columns:24px 40px 1fr auto;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 10px 6px 6px;cursor:pointer;width:100%;text-align:left;color:inherit;font:inherit}
 .aprow .rk{color:var(--muted);font-weight:700;font-size:.8rem;text-align:center}.aprow .tn{min-width:0}.aprow .tn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.aprow .tn small{color:var(--muted)}
@@ -320,7 +320,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .tr.neu .mc{border-color:var(--line);color:var(--muted)}
 .tr.neu .c.mid{grid-column:1/-1;text-align:center;color:var(--muted);font-size:.74rem;background:var(--bg);position:relative;z-index:1;justify-self:center;padding:2px 8px;border-radius:8px;margin-top:-4px}
 .tr.void{opacity:.65}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:80vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;z-index:10;padding:14px 14px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:80vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;z-index:10;padding:14px 14px calc(16px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 .sheet .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sheet .hd h3{font-size:1.1rem}
 .sheet .x{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.8rem;cursor:pointer}
@@ -400,7 +400,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .homehd2 h1{flex:1;font-size:1.45rem;font-weight:800;text-transform:uppercase;margin:0;line-height:1}.homehd2 h1 span{color:var(--accent)}
 .calbtn{position:relative;flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;overflow:hidden}
 .calbtn svg{width:20px;height:20px}.calbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.daytabs{display:flex;overflow-x:auto;gap:2px;border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:0 16px;scrollbar-width:none;scroll-behavior:smooth}
+.daytabs{display:flex;overflow-x:auto;gap:2px;border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px))));padding:0 16px;scrollbar-width:none;scroll-behavior:smooth}
 .daytabs::-webkit-scrollbar{display:none}
 .daytabs button{flex:none;padding:10px 12px 9px;color:var(--muted);font-weight:700;font-size:.9rem;border-bottom:3px solid transparent;white-space:nowrap;border-radius:0}
 .daytabs button[aria-pressed="true"]{color:var(--text);border-bottom-color:var(--accent)}
@@ -423,7 +423,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .mrow.dim>.h,.mrow.dim>.a,.mrow.dim>.mx{opacity:.55}
 .mrow .mcta{grid-column:1/-1;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:1rem;box-shadow:0 4px 14px rgba(100,239,176,.22)}
 .mrow .mlock{grid-column:1/-1;margin-top:2px;text-align:center;font-size:.74rem;color:var(--muted)}
-.todayfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom,0px));z-index:6;padding:8px 18px;font-size:.9rem;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.todayfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));z-index:6;padding:8px 18px;font-size:.9rem;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 /* "More" sheet behind the menu button */
 .morecard{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:center;gap:12px}
 .morecard>div{flex:1;min-width:0}.morecard b{display:block;font-size:1rem}.morecard small{display:block;color:var(--muted);font-size:.8rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
@@ -465,7 +465,7 @@ html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout
 html.native input,html.native textarea,html.native [data-noi18n].msg{-webkit-user-select:text;user-select:text}
 html.native input,html.native textarea{font-size:16px}
 /* No connection */
-.offline{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:90;background:#3a1f24;color:#ffd5d5;border:1px solid rgba(255,107,107,.5);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.offline{position:fixed;left:50%;top:calc(max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) + 8px);transform:translateX(-50%);z-index:90;background:#3a1f24;color:#ffd5d5;border:1px solid rgba(255,107,107,.5);border-radius:999px;padding:6px 14px;font-size:.8rem;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .ob-dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .2s}
 .ob-dots i.on{width:22px;background:var(--accent)}
 .steps{display:flex;flex-direction:column;gap:8px}
@@ -500,7 +500,7 @@ html.native input,html.native textarea{font-size:16px}
 .prow:disabled{cursor:default}
 .prow.busy{opacity:.6}
 @media (prefers-reduced-motion:reduce){.coin{animation-duration:.01s}}
-.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.88rem;z-index:9}
+.toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.88rem;z-index:9}
 
 /* Profile */
 .record{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -638,7 +638,7 @@ html.native input,html.native textarea{font-size:16px}
 .pen .cd{font-family:var(--display);font-weight:800;font-size:1.2rem;color:var(--gold,#ffd77c)}
 .boost{text-align:center;font-family:var(--display);font-weight:900;letter-spacing:1px;padding:9px 12px;border-radius:14px;color:#04261a;background:linear-gradient(90deg,#64efb0,#ffd77c,#64efb0)}
 #penov{position:fixed;inset:0;z-index:80;background:#08111e}#penov iframe{border:0;width:100%;height:100%}
-#penov .x{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));right:10px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:1.1rem}
+#penov .x{position:absolute;top:calc(8px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));right:10px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:1.1rem}
 .f10{text-align:center;font-family:var(--display);font-weight:900;letter-spacing:1px;padding:9px 12px;border-radius:14px;color:#2a1000;background:linear-gradient(90deg,#ff7a3c,#ffd77c,#ff7a3c);background-size:200% 100%;animation:f10 2s linear infinite;box-shadow:0 0 22px rgba(255,140,60,.45)}
 @keyframes f10{to{background-position:-200% 0}}
 /* Badges */
@@ -652,7 +652,7 @@ html.native input,html.native textarea{font-size:16px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx{display:none}}
 </style>
 
-<style>html,body{margin:0}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg,#08111e);z-index:40;pointer-events:none}[hidden]{display:none!important}</style>
+<style>html,body{margin:0}:root{padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))}body::before{content:'';position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));background:var(--bg,#08111e);z-index:40;pointer-events:none}[hidden]{display:none!important}</style>
 </head><body>
 <div class="acbar" id="acbar" hidden><button class="acbadge" id="acbadge"></button><button class="menubtn" id="menubtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 <div class="app" id="app"></div>
@@ -833,9 +833,25 @@ function isBig(f,top6){
 }
 // Not open yet: real match that hasn't started and kicks off in more than 45 minutes
 function opensAt(f){return Date.parse(f.kickoff)-OPEN_BEFORE}
+// A new duel on a real match can only start before kickoff (Lukas, Dec 17). LATE_JOIN=true brings back joining during the match.
+const LATE_JOIN=false;
+const OFF_ST=['PST','CANC','ABD','AWD','WO'];
+function fxStarted(f){return f.kind==='real'&&(LIVE.has(f.status)||FINAL.has(f.status)||(!OFF_ST.includes(f.status)&&Date.now()>Date.parse(f.kickoff||'')+5*60000))}
+function canChallenge(f){if(f.kind!=='real')return true;if(FINAL.has(f.status)||OFF_ST.includes(f.status))return false;
+  if(LIVE.has(f.status))return LATE_JOIN;if(fxStarted(f))return false;return true}
+// Before a new duel: ask for the match's current status (the home list can be hours old), so a match that has
+// started or finished since can't start a duel. Returns false (and says why) when it can't be played.
+async function fxStillOpen(f){
+  if(f.kind!=='real')return true;
+  if(f.apiId&&!notOpenYet(f)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
+  if(canChallenge(f))return true;
+  toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');
+  if(S.view==='home')viewHome();
+  return false;
+}
 function notOpenYet(f){return f.kind==='real'&&!LIVE.has(f.status)&&!FINAL.has(f.status)&&!['PST','CANC','ABD','AWD','WO'].includes(f.status)&&Date.now()<opensAt(f)}
 function untilTxt(ms){const m=Math.max(1,Math.ceil(ms/60e3)),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')}`:`${m} min`}
-const hhmm=t=>new Date(t).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'});
+const hhmm=t=>new Date(t).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}); // 24h everywhere: '09:00 PM' overlapped the shields on iPhone (Dec 17)
 
 // ================= App state =================
 const S={
@@ -974,18 +990,24 @@ function loadFixtures(){
   Promise.all([api('fixtures',{date:day,timezone:TZ}),ALL_MATCHES?null:loadTop6(day).catch(()=>null)]).then(([list,top6])=>{
     S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);
     S.top6=top6;
+    S.fxAt=Date.now();
   }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome();loadDotd()});
+}
+// The list can stay open for hours: reload it quietly (no skeleton) when it is older than 3 min
+function refreshFixtures(){
+  const day=S.day||isoDay(new Date());S.fxAt=Date.now();
+  api('fixtures',{date:day,timezone:TZ}).then(list=>{if((S.day||isoDay(new Date()))!==day)return;S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);if(S.view==='home'&&!document.getElementById('msheet'))viewHome()}).catch(()=>{});
 }
 // One match line, like a scores app: status left, home name + shield, score or time, shield + away name
 function matchRow(f){
   const sim=f.kind==='sim',off=!sim&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
   const live=!sim&&LIVE.has(f.status),fin=!sim&&FINAL.has(f.status),lock=!sim&&notOpenYet(f);
-  const can=sim||live||(!fin&&!off&&!lock);
+  const can=sim||(!lock&&canChallenge(f)),shut=!sim&&!lock&&!can;
   const pill=sim?'<span></span>':live?`<span class="mp live">${f.status==='HT'?'HT':(f.elapsed||'')+'′'}</span>`:fin?'<span class="mp">FT</span>'
     :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Opens 45 min before kickoff">🔒</span>':'<span></span>';
   const cta=can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock">🔒 <span>Opens at ${hhmm(opensAt(f))}</span></span>`:'';
   const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
-  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${off?'disabled':''}>${pill}<span class="h"><span class="nm" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm" data-noi18n>${esc(TEAMS[f.away].name)}</span></span>${cta}</button>`;
+  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm" data-noi18n>${esc(TEAMS[f.away].name)}</span></span>${cta}</button>`;
 }
 const CUP_ICO='<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
@@ -997,6 +1019,7 @@ function viewHome(){
   const active=store.get('fld.active',null),online=store.get('fld.online',null)||(signedIn()&&(S.mine||[])[0])||null;
   const days=dayChoices(),today=isoDay(new Date()),day=S.day||today;
   if(!S.fxLoading&&(S.fxDay!==day||(!S.fixtures&&!S.fxErr)))loadFixtures();
+  else if(!S.fxLoading&&S.fixtures&&Date.now()-(S.fxAt||0)>180000)refreshFixtures();
   let list='';
   if(S.fxLoading){list=[0,1].map(()=>'<div class="skel" style="height:170px"></div>').join('')}
   else if(S.fxErr&&S.apiDown){list=`<div class="note"><b>⏸ Real matches are taking a short break.</b><br>Our live football data isn't available right now. Practice matches below still work, so you can play a duel anyway.<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`}
@@ -1036,14 +1059,19 @@ function viewHome(){
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>{S.fxDay=null;loadFixtures();viewHome()};
   const rs=document.getElementById('resume');if(rs)rs.onclick=resumeDuel;
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
-    const f=[...SIM_FIXTURES,...(S.fixtures||[])].find(x=>x.id===b.dataset.f);if(f)openModeSheet(f)});
+    const f=[...SIM_FIXTURES,...(S.fixtures||[])].find(x=>x.id===b.dataset.f);if(f)tapMatch(f,b)});
   drawDotd();if(S.fixtures&&(!S.dotd||Date.now()-(S.dotdAt||0)>60000))loadDotd();
+}
+async function tapMatch(f,b){
+  if(b.dataset.busy)return;b.dataset.busy='1';
+  try{if(await fxStillOpen(f))openModeSheet(f)}finally{delete b.dataset.busy}
 }
 // After picking a match: choose who you play against
 function openModeSheet(f){
   if(window.FLDStats)FLDStats.step('match');
   closeModeSheet();
   if(notOpenYet(f)){openLockSheet(f);return}
+  if(!canChallenge(f)){toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');return}
   const sim=f.kind==='sim',fin=FINAL.has(f.status);
   const onlineOk=!sim&&!fin;
   let mode=S.mode==='online'&&!onlineOk?'friend':S.mode,np=Math.min(4,Math.max(2,S.np||2));
@@ -1116,6 +1144,7 @@ function fixtureCard(f){
 function startDuel(f,firstPicker=0){
   stopTimer();
   if(S.mode==='online'&&!S.joining){startOnline(f);return}
+  if(S.mode!=='online'&&!canChallenge(f)){toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');go('home');return}
   S.joining=false;
   S.fixture=f;S.picks=ALL().map(()=>[]);S.capt=ALL().map(()=>0);S.swaps=[];S.dares=ALL().map(()=>'');S.dareOk=ALL().map(()=>false);S.turn=S.mode==='cpu'?0:S.mode==='online'?(S.online?S.online.slot:0):firstPicker;S.first=S.turn;S.filter='all';S.eng=null;S.draftErr=null;
   S.ldraft=null;
@@ -2183,7 +2212,7 @@ function chatUI(){
   let fab=document.getElementById('chatfab');
   if(!chatOn()){if(fab)fab.remove();closeChat();return}
   if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='chatfab';fab.setAttribute('aria-label','Chat with your friend');fab.onclick=openChat;document.body.appendChild(fab)}
-  fab.style.bottom=S.view==='live'?'calc(20px + env(safe-area-inset-bottom,0px))':'';
+  fab.style.bottom=S.view==='live'?'calc(20px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)))':'';
   const n=S.online.unread||0;fab.innerHTML='💬'+(n?`<span class="dot">${n>9?'9+':n}</span>`:'');
   if(S.chatOpen)drawChat();
 }
@@ -2472,6 +2501,8 @@ function realEngine(f,replay,start){
         else{E.extra=0;E.stuckEl=null}
         let evs=parseEvents(x.events,f);
         const raw={};(x.players||[]).forEach(t=>{const k=teamKey(t.team);(t.players||[]).forEach(pp=>{const id=regPlayer(pp.player,k);if(id)raw[id]=statsOf(pp.statistics)})});
+        // Safety net (Dec 17): a new duel vs the computer / same phone must never start on a match that already ended
+        if(!E.replay&&!E.kick&&FINAL.has(E.status)&&S.mode!=='online'&&!S.watch){E.tooLate=true;E.done=true;return}
         if(!E.replay&&!E.kick)await E.setStart({el:LIVE.has(E.status)||FINAL.has(E.status)?(E.elapsed||0):0,keys:evs.map(evKey),base:Object.fromEntries([...picked()].filter(id=>raw[id]).map(id=>[id,raw[id]]))});
         if(E.kick){const skip=new Set(E.kick.keys||[]);evs=evs.filter(e=>!skip.has(evKey(e))&&!(e.type==='var'&&e.ref&&skip.has(evKey(e.ref))))}
         E.events=evs;
@@ -2570,7 +2601,9 @@ function realEngine(f,replay,start){
     async start(){
       if(!E.replay&&!E.sfLoaded){E.sfLoaded=true;const sv=store.get(E.sfKey(),null);if(sv&&Array.isArray(sv.feed)){E.statFeed=sv.feed;E.prevStat=sv.prev||{}}
         try{const ks=Object.keys(localStorage).filter(k=>k.startsWith('fld.sf.')&&k!==E.sfKey());if(ks.length>5)ks.forEach(k=>localStorage.removeItem(k))}catch(e){}}
-      await E.fetch();if(S.view==='live')updateLive();
+      await E.fetch();
+      if(E.tooLate){E.stop();if(S.eng===E)S.eng=null;store.del('fld.active');toast('This match is over. Pick another one.');go('home');return}
+      if(S.view==='live')updateLive();
       if(!E.replay){clearInterval(E.lagT);E.lagT=setInterval(async()=>{if(S.eng!==E){clearInterval(E.lagT);return}try{if(await E.sync()&&S.view==='live')updateLive()}catch(e){}},3000)}
       if(E.err&&!E.data)return;
       if(E.replay){startTimer();return}
@@ -2589,6 +2622,7 @@ function realEngine(f,replay,start){
   };
   return E;
 }
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.view==='home'&&S.fixtures&&!S.fxLoading&&Date.now()-(S.fxAt||0)>180000)refreshFixtures()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.eng&&S.eng.kind==='real'&&!S.eng.replay&&!S.eng.done&&S.view==='live'&&(!S.eng.lastFetch||Date.now()-S.eng.lastFetch>25000))S.eng.refresh()});
 
 // ================= Timer for sim + replay =================
@@ -3246,7 +3280,7 @@ function dotdHtml(){
 function drawDotd(){
   const el=document.getElementById('dotd');if(!el||S.view!=='home')return;el.innerHTML=dotdHtml();
   // The duel of the day is picked by Paris date, so near midnight in other time zones it may not be in the loaded day's list: fall back to its own copy
-  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const D=S.dotd&&S.dotd.dotd,f=(S.fixtures||[]).find(x=>x.id===b.dataset.f)||(D&&D.fx&&D.fx.id===b.dataset.f?{goals:{},...D.fx}:null);if(f)openModeSheet(f)});
+  el.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{const D=S.dotd&&S.dotd.dotd,f=(S.fixtures||[]).find(x=>x.id===b.dataset.f)||(D&&D.fx&&D.fx.id===b.dataset.f?{goals:{},...D.fx}:null);if(f)tapMatch(f,b)});
   const lb=document.getElementById('dotdlb');if(lb)lb.onclick=openDotdBoard;
 }
 function openDotdBoard(){

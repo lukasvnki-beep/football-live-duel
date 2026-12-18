@@ -34,16 +34,16 @@
   const css = document.createElement('style');
   css.textContent = `
 .jg-ov{position:fixed;inset:0;z-index:70;background:radial-gradient(120% 70% at 50% 18%,#15314a 0%,var(--bg) 62%);display:flex;flex-direction:column;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-.jg-hd{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 8px;z-index:2;pointer-events:none}
+.jg-hd{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 8px;z-index:2;pointer-events:none}
 .jg-hd>*{pointer-events:auto}
 .jg-hd h2{flex:1;min-width:0;font-family:var(--display);font-size:1.5rem;text-transform:uppercase;margin:0;line-height:1;opacity:.9}
 .jg-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .jg-best{flex:none;font-weight:800;font-size:.85rem;color:var(--gold);background:rgba(0,0,0,.25);border-radius:999px;padding:6px 10px}
 .jg-cv{position:absolute;inset:0;width:100%;height:100%;display:block}
-.jg-card{position:absolute;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:jgUp .25s ease-out}
+.jg-card{position:absolute;left:16px;right:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));z-index:3;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:62vh;overflow-y:auto;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:jgUp .25s ease-out}
 @keyframes jgUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
 .jg-card[hidden]{display:none}
-.jg-card.top{bottom:auto;top:calc(62px + env(safe-area-inset-top,0px));max-height:46vh}
+.jg-card.top{bottom:auto;top:calc(62px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));max-height:46vh}
 .jg-big{font-family:var(--display);font-size:3.4rem;line-height:.9;text-align:center;margin:0}
 .jg-sub{text-align:center;margin:0;color:var(--muted);font-weight:700}
 .jg-gain{text-align:center;font-family:var(--display);font-size:1.7rem;color:var(--gold);margin:0;line-height:1}

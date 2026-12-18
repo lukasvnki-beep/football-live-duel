@@ -2,7 +2,7 @@
 :root{--bg:#08111e;--panel:#111f31;--line:#294056;--text:#edf5ff;--muted:#a9bbcf;--accent:#64efb0;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:720px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(60px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+main{max-width:720px;margin:0 auto;padding:calc(14px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) max(16px,max(env(safe-area-inset-right,0px),var(--safe-area-inset-right,0px))) calc(60px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))) max(16px,max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px)))}
 a{color:var(--accent)}
 h1{font-size:1.7rem;margin:12px 0 4px;line-height:1.25}
 h2{font-size:1.1rem;margin:28px 0 6px;scroll-margin-top:16px}

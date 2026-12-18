@@ -70,6 +70,13 @@ Google's web button can't work inside an app, so the app opens Google's page in 
 
 What sends notifications: duel invites and friend requests (right away), "kick-off in 15 min", goals and assists of your players, the daily "big games today" at 10:00 Paris time (the timer, `api/push.js`), "you take the lead" (sent when a phone in the duel sees the lead change by 5+ pts, at most every 8 min), and the final result. Each player can turn them off in Settings > Notifications.
 
+## Android app (Google Play, Dec 18)
+Same app as iPhone (`android/`, Capacitor 8). Build: `git pull`, `npm install`, `npx cap sync android`, then open the `android` folder in Android Studio.
+- Google sign-in: `NativeAuthPlugin.java` opens Google in a Chrome Custom Tab with the iOS OAuth client (PKCE), redirect `com.googleusercontent.apps.<id>:/oauth2redirect` (scheme set in `app/build.gradle`). If GOOGLE_IOS_CLIENT_ID ever changes, change it there too. Apple sign-in is iPhone only.
+- Push: create a Firebase project, add an Android app `app.footballliveduel`, put `google-services.json` in `android/app/`, and put the service account JSON in Vercel as `FCM_SERVICE_ACCOUNT`. The app only asks for notifications on Android once the server has that key (`/api/push` answers `android: true`).
+- Safe areas: Capacitor injects `--safe-area-inset-*`; the CSS uses `max(env(...), var(--safe-area-inset-...))` so old Android WebViews also get the right top/bottom space.
+- Release: Build > Generate Signed App Bundle (.aab). Keep the upload keystore file and its passwords safe and private (never in git). Raise `versionCode` in `android/app/build.gradle` for every new upload.
+
 ## Avatar, coins and shop (Dec 5)
 - Coins: `coins:<pid>` in Redis. Earned by playing online duels (+20, +30 win, +10 draw), daily bonus (+10), welcome gift (200). Other code gives coins with `addCoins(redis, pid, n, why)` from `api/_coins.js`.
 - Coins only buy looks (kits, hair, frames, badges, celebrations, emotes), never points or power-ups.
