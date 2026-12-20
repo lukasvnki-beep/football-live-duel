@@ -96,6 +96,11 @@ Sign in first.|Connecte-toi d'abord.|Inicia sesión primero.
 Gems|Gemmes|Gemas
 gems|gemmes|gemas
 Add gems|Ajouter des gemmes|Añadir gemas
+Best value|Meilleure offre|Mejor oferta
+Show all|Tout révéler|Mostrar todo
+Popular|Populaire|Popular
+Thank you!|Merci !|¡Gracias!
+Gems can be bought in the iPhone and Android app.|Les gemmes s'achètent dans l'app iPhone et Android.|Las gemas se compran en la app de iPhone y Android.
 Buy gems|Acheter des gemmes|Comprar gemas
 Gems bought|Gemmes achetées|Gemas compradas
 Not enough gems yet.|Pas encore assez de gemmes.|Aún no tienes suficientes gemas.

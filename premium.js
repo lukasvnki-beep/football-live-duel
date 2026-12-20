@@ -46,7 +46,8 @@
 
   // In the iPhone / Android app before payments exist (native.js FLD_APP_PAYMENTS): no purchase screen, no codes.
   // The free limit just says when you can play again.
-  const payUI = () => !window.FLDPayUI || window.FLDPayUI();
+  // Dec 20: the premium subscription stays hidden in the app at launch (gems are the only purchase there)
+  const payUI = () => !window.NATIVE && (!window.FLDPayUI || window.FLDPayUI());
   function open(reason) {
     close();
     const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.id = 'pm-ov';

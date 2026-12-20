@@ -159,19 +159,21 @@ export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', 
 // Cosmetic only, nothing can be sold, traded or cashed out. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
 // Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
 export const RARS = ['common', 'rare', 'epic', 'legendary'];
-// Dec 16: prices follow what a duel pays (about 150 coins): Bronze about 1 duel, Silver 2-3, Gold 5-6.
-// Gem prices for later (100 gems is about 0.99 EUR): Bronze 30, Silver 80, Gold 200.
+// Dec 20 (Lukas, store launch with gem purchases): coin prices follow what a duel pays (about 120 coins):
+// Bronze 1 duel, Silver 2-3, Gold about 5. Gem prices sit on the gem shop ladder (100 gems = 0.99 EUR):
+// Bronze 30 (~0.30 EUR), Silver 100 (~1 EUR), Gold 250 (~2.50 EUR). With the simulator (280 pack items):
+// half the collection = ~70 Silver packs (~7,000 gems, ~60 EUR or ~175 duels of coins); every legendary = ~440 Gold packs.
 export const PACKS = [
-  { id: 'bronze', price: 150, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
-  { id: 'silver', price: 400, gems: 80, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
-  { id: 'goldpk', price: 900, gems: 200, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
+  { id: 'bronze', price: 100, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
+  { id: 'silver', price: 300, gems: 100, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
+  { id: 'goldpk', price: 600, gems: 250, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
 // Free daily pack (Dec 16): once per Paris day, 1 common item, nothing to pay (fp:<pid>:<day>)
 export const FREE_PACK = { id: 'free', price: 0, gems: 0, n: 1, odds: { common: 100, rare: 0, epic: 0, legendary: 0 } };
 // Welcome back (Dec 16): first visit after WB_DAYS or more days away (seen:<pid> = last visit)
 export const WELCOME_BACK = { days: 3, coins: 150, gems: 3 };
-// Refunds stay below the pack price even if every item is a duplicate (bronze max 100 < 150, silver 3x100 < 400).
-export const DUP_BACK = { common: 15, rare: 30, epic: 60, legendary: 100 };
+// Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 100, silver 3x80 < 300).
+export const DUP_BACK = { common: 10, rare: 20, epic: 40, legendary: 80 };
 // Gem exclusives are never in packs
 const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
 // How many items each rarity holds, so the app can show the exact chance of every single item (South Korea / China style disclosure)
@@ -179,7 +181,8 @@ export const POOL_N = Object.fromEntries(RARS.map(r => [r, POOL[r].length]));
 // ---------- Daily shop (Dec 20) ----------
 // 4 pack items you can buy straight away with 💎 gems, a new set every Paris day (same for everyone).
 // Gems are also earned by playing (duels, levels, tiers), so the shop never needs real money.
-export const DAILY_GEMS = { common: 20, rare: 40, epic: 80, legendary: 150 };
+// Dec 20: a chosen item costs a bit more than the same rarity's share of a pack (packs stay the better deal, the shop is the sure one)
+export const DAILY_GEMS = { common: 30, rare: 60, epic: 120, legendary: 250 };
 const DAILY_SKIP = new Set(['hc']); // hair colour swatches have no tile
 export function dailyShop(day) {
   let h = 2166136261; for (const ch of 'fld-shop:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }

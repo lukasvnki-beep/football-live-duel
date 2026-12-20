@@ -2,13 +2,14 @@
 // POST {action:'get', id, token}            -> { coins, own, look, catalog, daily, log, packs, iap, canTest } (first time: welcome gift)
 // POST {action:'look', id, token, look}     -> saves the avatar look (only free or owned items)
 // POST {action:'buy', id, token, item}      -> buys one cosmetic: coin items with coins, 💎 gem exclusives with gems
-// POST {action:'open', id, token, pack}     -> opens a cosmetic pack (bronze/silver/goldpk) -> { got:[{id,rar,dup,back}], ...state }
+// POST {action:'open', id, token, pack, times} -> opens a cosmetic pack (bronze/silver/goldpk), times 1 or 5 -> { got:[{id,rar,dup,back,pk}], opened, ...state }
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
 // POST {action:'freepk', id, token}         -> free daily pack (1 common item), once per Paris day (Dec 16)
 // 'get' also gives the welcome-back gift (WELCOME_BACK) on the first visit after 3+ days away -> {back:{days,coins,gems}}
 // POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins) or GEM- (1,000 gems) -> {redeemed:{coins|gems}}
 // POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (like premium testing)
-// POST {action:'iap', id, token, product, jws} -> GEMS bought with Apple in-app purchase. OFF until APPLE_IAP=on in Vercel.
+// POST {action:'iap', id, token, product, jws}   -> GEMS bought with Apple in-app purchase (StoreKit 2). OFF until APPLE_IAP=on in Vercel.
+// POST {action:'iap', id, token, product, ptoken} -> GEMS bought with Google Play Billing. OFF until GOOGLE_IAP=on + GOOGLE_PLAY_SA in Vercel.
 //                                              Money only ever buys gems, never coins. Gems open packs only where lootRule allows.
 // POST {action:'open', id, token, pack, pay:'gems', hints} -> opens a pack with gems where allowed (lootRule in _coins.js)
 // POST {action:'age', id, token, by}         -> birth year, once (asked before the first gem pack or gem purchase)
@@ -30,10 +31,21 @@ const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TO
 const PREVIEW = process.env.VERCEL_ENV !== 'production';
 const TESTERS = ['liveduelfootball@gmail.com', ...String(process.env.PREMIUM_TESTERS || '').split(',')].map(e => e.trim().toLowerCase()).filter(Boolean);
 
-// Gem bundles sold through Apple (product ids to create in App Store Connect, type Consumable).
-// Dec 7: money buys GEMS only, never coins. Gems open packs only for adults outside blocked countries (lootRule, _coins.js).
-const PACKS = { 'fld.gems.100': 100, 'fld.gems.550': 550, 'fld.gems.1200': 1200 };
+// Gem bundles sold through Apple and Google (Dec 20, store launch). Same product ids in App Store Connect (type Consumable)
+// and Google Play Console (one-time products). Ladder like other big mobile games: bigger bundle = bigger bonus.
+// eur is the price to set in the stores (France tier); the app shows the store's own localized price when it has it.
+// Money buys GEMS only, never coins. Gems open packs only for adults outside blocked countries (lootRule, _coins.js).
+export const GEM_OFFERS = [
+  { id: 'fld.gems.100', gems: 100, eur: 0.99, bonus: 0 },
+  { id: 'fld.gems.550', gems: 550, eur: 4.99, bonus: 10 },
+  { id: 'fld.gems.1200', gems: 1200, eur: 9.99, bonus: 20, tag: 'pop' },
+  { id: 'fld.gems.2500', gems: 2500, eur: 19.99, bonus: 25 },
+  { id: 'fld.gems.6500', gems: 6500, eur: 49.99, bonus: 30, tag: 'best' },
+];
+const PACKS = Object.fromEntries(GEM_OFFERS.map(o => [o.id, o.gems]));
 const IAP_ON = process.env.APPLE_IAP === 'on';
+const GIAP_ON = process.env.GOOGLE_IAP === 'on' && !!process.env.GOOGLE_PLAY_SA;
+const ANDROID_PKG = process.env.ANDROID_PACKAGE || 'app.footballliveduel';
 const BUNDLE = process.env.APPLE_BUNDLE_ID || 'app.footballliveduel';
 // Packs with gems (Dec 7): off in production until GEM_PACKS=on in Vercel. Always on for testers and preview deploys.
 const GEM_PACKS = process.env.GEM_PACKS === 'on';
@@ -60,6 +72,30 @@ function appleTx(jws) {
   if (chain[chain.length - 1].fingerprint256.replace(/:/g, '') !== APPLE_ROOT_G3) return null;
   const ok = crypto.verify('sha256', Buffer.from(h64 + '.' + p64), { key: chain[0].publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(s64, 'base64url'));
   return ok ? JSON.parse(Buffer.from(p64, 'base64url').toString()) : null;
+}
+
+// Google Play Billing (Dec 20): check a purchase token with the Google Play Developer API, using a service account
+// (Vercel env GOOGLE_PLAY_SA = the whole JSON key file; the account needs "View financial data" + "Manage orders" in Play Console).
+let gTok = null;
+async function googleToken() {
+  if (gTok && gTok.exp > Date.now() + 60e3) return gTok.t;
+  const sa = JSON.parse(process.env.GOOGLE_PLAY_SA), now = Math.floor(Date.now() / 1000), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const head = b64({ alg: 'RS256', typ: 'JWT' }), claim = b64({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 });
+  const sig = crypto.sign('RSA-SHA256', Buffer.from(head + '.' + claim), sa.private_key).toString('base64url');
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: head + '.' + claim + '.' + sig }) });
+  if (!r.ok) throw new Error('google auth ' + r.status);
+  const j = await r.json(); gTok = { t: j.access_token, exp: Date.now() + (j.expires_in || 3600) * 1000 }; return gTok.t;
+}
+const gUrl = (product, ptoken) => 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + encodeURIComponent(ANDROID_PKG) + '/purchases/products/' + encodeURIComponent(product) + '/tokens/' + encodeURIComponent(ptoken);
+async function googlePurchase(product, ptoken) {
+  const r = await fetch(gUrl(product, ptoken), { headers: { Authorization: 'Bearer ' + await googleToken() } });
+  if (!r.ok) return null;
+  const p = await r.json();
+  return p.purchaseState === 0 ? p : null; // 0 = purchased (1 = cancelled, 2 = pending: nothing to give yet)
+}
+// Consume it, so the player can buy the same bundle again (consuming also acknowledges it: Google refunds it after 3 days otherwise)
+async function googleConsume(product, ptoken) {
+  try { await fetch(gUrl(product, ptoken) + ':consume', { method: 'POST', headers: { Authorization: 'Bearer ' + await googleToken() } }); } catch (e) {}
 }
 
 // Every country we know for this player: account, phone store / region, app setting, IP. Any blocked one wins.
@@ -90,7 +126,7 @@ async function state(id, me, ctx) {
   const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
-    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON, gemPacks: Object.entries(PACKS).map(([id, n]) => ({ id, gems: n })), canTest, welcome: !!first, fresh: !av, freePack: !fp, back, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
+    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av, freePack: !fp, back, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
     poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 
@@ -146,13 +182,18 @@ export default async function handler(req, res) {
         // Checked again here on the server, whatever the app shows
         const L = await loot(req, id, me, b);
         if (!L.ok) return res.status(403).json({ error: L.why === 'age?' ? 'Tell us your birth year first.' : L.why === 'minor' ? 'Packs with gems are for players aged 18 and over. Use coins.' : L.why === 'country' ? 'Packs with gems are not available in your country. Use coins.' : 'Packs with gems are coming soon.', loot: L });
-        const r = await openPackGems(redis, id, pk, rollPack(pk, n => crypto.randomInt(n)));
-        if (!r) return res.status(409).json({ error: 'Not enough gems yet.', short: true, gems: true });
-        return res.status(200).json({ ...(await state(id, me, { req, b })), got: r.got });
       }
-      const r = await openPack(redis, id, pk, rollPack(pk, n => crypto.randomInt(n)));
-      if (!r) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
-      return res.status(200).json({ ...(await state(id, me, { req, b })), got: r.got });
+      // Dec 20: "Open ×5" opens up to 5 packs in a row (each paid and drawn on its own, exactly like 5 single opens).
+      // Stops at the first one the player can't pay; nothing is opened if even the first can't be paid.
+      const times = Number(b.times) === 5 ? 5 : 1, got = [];
+      for (let k = 0; k < times; k++) {
+        const ids = rollPack(pk, n => crypto.randomInt(n));
+        const r = b.pay === 'gems' ? await openPackGems(redis, id, pk, ids) : await openPack(redis, id, pk, ids);
+        if (!r) break;
+        got.push(...r.got.map(g => ({ ...g, pk: k })));
+      }
+      if (!got.length) return res.status(409).json(b.pay === 'gems' ? { error: 'Not enough gems yet.', short: true, gems: true } : { error: 'Not enough coins yet.', short: true });
+      return res.status(200).json({ ...(await state(id, me, { req, b })), got, opened: got.length / pk.n });
     } else if (b.action === 'age') {
       // Birth year, once. The player can't change it afterwards (support can, by email), so a minor can't just retry.
       const y = Number(b.by), now = new Date().getUTCFullYear();
@@ -193,13 +234,26 @@ export default async function handler(req, res) {
       await addCoins(redis, id, 1000, 'test');
       await addGems(redis, id, 100, 'test');
     } else if (b.action === 'iap') {
-      // Hook for gems bought with Apple in-app purchase. Off until the paid Apple developer account and the
-      // products exist in App Store Connect; then set APPLE_IAP=on (and APPLE_BUNDLE_ID) in Vercel.
-      if (!IAP_ON) return res.status(503).json({ error: 'Buying gems is coming soon.' });
-      const tx = appleTx(b.jws);
-      if (!tx || tx.bundleId !== BUNDLE || !PACKS[tx.productId] || tx.revocationDate) return res.status(400).json({ error: 'This purchase could not be checked.' });
-      const [fresh] = await redis([['SET', 'iap:' + tx.transactionId, id, 'NX']]);
-      if (fresh) await Promise.all([addGems(redis, id, PACKS[tx.productId], 'apple:' + tx.productId), redis([['INCRBY', 'gbm:' + id + ':' + month(), String(PACKS[tx.productId])], ['EXPIRE', 'gbm:' + id + ':' + month(), String(40 * 86400)]])]);
+      // Gems bought in the app. The store has already taken the money: check the proof, give the gems once
+      // (the purchase id is remembered forever), and count them for the under-18 monthly limit. The app then
+      // finishes (Apple) / consumes (Google) the purchase, so an interrupted purchase is retried on the next launch.
+      let tx = null, key = '', where = '';
+      if (b.ptoken) {
+        if (!GIAP_ON) return res.status(503).json({ error: 'Buying gems is coming soon.' });
+        if (!PACKS[b.product]) return res.status(400).json({ error: 'Unknown product.' });
+        const p = await googlePurchase(b.product, String(b.ptoken).slice(0, 600));
+        if (!p) return res.status(400).json({ error: 'This purchase could not be checked.' });
+        tx = { productId: b.product }; key = 'gplay:' + crypto.createHash('sha256').update(String(b.ptoken)).digest('hex'); where = 'google:';
+      } else {
+        if (!IAP_ON) return res.status(503).json({ error: 'Buying gems is coming soon.' });
+        tx = appleTx(b.jws);
+        if (!tx || tx.bundleId !== BUNDLE || !PACKS[tx.productId] || tx.revocationDate) return res.status(400).json({ error: 'This purchase could not be checked.' });
+        key = 'iap:' + tx.transactionId; where = 'apple:';
+      }
+      const [fresh] = await redis([['SET', key, id, 'NX']]);
+      if (fresh) await Promise.all([addGems(redis, id, PACKS[tx.productId], where + tx.productId), redis([['INCRBY', 'gbm:' + id + ':' + month(), String(PACKS[tx.productId])], ['EXPIRE', 'gbm:' + id + ':' + month(), String(40 * 86400)]])]);
+      if (b.ptoken) await googleConsume(b.product, String(b.ptoken).slice(0, 600));
+      return res.status(200).json({ ...(await state(id, me, { req, b })), bought: fresh ? PACKS[tx.productId] : 0 });
     } else if (b.action !== 'get') {
       return res.status(400).json({ error: 'Unknown action.' });
     }
