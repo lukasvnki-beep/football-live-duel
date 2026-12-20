@@ -428,6 +428,7 @@
 .bdg.b-flip{animation:b-flip 2.4s ease-in-out infinite}@keyframes b-flip{0%,60%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
 .bdg.b-float{animation:b-float 3s ease-in-out infinite}@keyframes b-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18%) rotate(4deg)}}
 .bdg.b-drop{animation:b-drop 2s ease-in infinite}@keyframes b-drop{0%,50%{transform:translateY(0)}70%{transform:translateY(18%)}85%{transform:translateY(8%)}100%{transform:translateY(0)}}
+.ds-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.ds-h h4{margin-bottom:6px}.ds-t{font-size:.78rem;color:var(--muted);font-weight:700}.ds-t b{color:var(--accent)}
 .lk-sub{display:flex;gap:6px;margin:0 0 8px}.lk-sub button{flex:1;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
 .lk-sub button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#04150c);border-color:var(--accent)}
 .lk-chest{width:58px;height:58px;border-radius:50%;background:#1d3550}
@@ -790,7 +791,7 @@
 
   // ---------- Locker / shop ----------
   // Dec 7 (Lukas): the 4 starting characters are only chosen at first launch (intro.js), so no Characters tab here
-  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['gems', 'Gems'], ['coins', 'Coins']];
+  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['packs', 'Packs'], ['gems', 'Shop'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['coins', 'Coins']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack', free: 'Free daily pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
   // tryOn (Dec 20): a locked item shown on your avatar for a moment, with its animation, before you own it. Never saved.
@@ -799,7 +800,7 @@
   let tapN = 0, tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
   // 💎 price of a gem exclusive (0 = not a gem item)
-  function gemsOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && it.gems || 0; }
+  function gemsOf(id) { const it = data && data.catalog.find(x => x.id === id), d = data && (data.shop || []).find(x => x.id === id); return it && it.gems || d && d.gems || 0; }
   function rarOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && RARC[it.rar] ? it.rar : ''; }
   function open(t) {
     if (!isIn()) { if (APP().needAccount) APP().needAccount(() => open(t)); return; }
@@ -864,8 +865,14 @@
       // 💎 Gems (Dec 7): bought with money later (Apple / Google), a few from the season pass. Exclusive looks, shown with
       // their price, nothing random, and the season pass premium track. Never packs, never points or power-ups.
       const gl = data.catalog.filter(x => x.gems), art = x => x.type === 'kit' ? svg({ ...draft, kp: x.id }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : `<span class="em">${(x.type === 'badge' ? BADGE : EMO)[x.id] || '💎'}</span>`;
-      const sp = LS.get('fld.sp', null);
-      return `<div class="lk-grid">${gl.map(x => tile(x.id, art(x), FIELD[x.type] || '')).join('')}</div>
+      const sp = LS.get('fld.sp', null), hrs = Math.max(1, Math.ceil(((data.shopNext || 0) - Date.now()) / 3600e3));
+      const dsArt = x => { const f = FIELD[x.type] || ''; return x.type === 'outfit' ? svg({ ...draft, of: x.id, st: 0 }, { size: 52, full: true }) : x.type === 'hold' ? holdSvg(x.id, draft, 56) : x.type === 'kit' ? svg({ ...draft, kp: x.id, of: 'nofit' }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : x.type === 'badge' ? `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id]}</i></span>` : x.type === 'emote' ? `<span class="em">${EMO[x.id]}</span>` : x.type === 'cel' ? `<span class="em">${CEL[x.id]}</span>` : f ? mini({ [f]: x.id, ...(f === 'hs' || f === 'hd' ? { of: 'nofit' } : {}) }) : `<span class="em">🎁</span>`; };
+      const ds = (data.shop || []).map(d => ({ ...d, ...(data.catalog.find(x => x.id === d.id) || {}) }));
+      const fOf = x => x.type === 'emote' ? '' : FIELD[x.type] || (window.FLDAvatar && FLDAvatar.slotOf ? FLDAvatar.slotOf(x.id) : '');
+      return `${ds.length ? `<div class="ds-h"><h4>${T("Today's shop")}</h4><span class="ds-t">⏱ ${T('New items in')} <b data-noi18n>${hrs} h</b></span></div>
+        <div class="lk-grid">${ds.map(x => tile(x.id, dsArt(x), fOf(x))).join('')}</div>
+        <p class="gm-note">${T('Everything else comes from packs. Win gems by playing: duels, levels and ranks.')}</p>
+        <h4>${T('Gem exclusives')}</h4>` : ''}<div class="lk-grid">${gl.map(x => tile(x.id, art(x), FIELD[x.type] || '')).join('')}</div>
         <div class="gm-pass"><span style="font-size:1.6rem">🎟️</span><span style="flex:1;min-width:0"><b>${T('Season pass premium')}</b><span class="small muted">${T('All premium rewards this season')}</span></span>${sp && sp.prem ? '<b style="color:var(--accent)">✓</b>' : `<button class="btn ${arm === 'gm:pass' ? 'arm' : ''}" id="gm-pass" data-noi18n>💎 ${coinsTxt(300)}</button>`}</div>
         ${!payUI() ? '' : `<h4>${T('Add gems')}</h4>
         ${data.iap && window.NATIVE && NATIVE.buyGems ? `<div class="lk-grid">${(data.gemPacks || []).map(x => `<button class="lk-it" data-gpack="${x.id}"><span class="em">💎</span><span data-noi18n>${coinsTxt(x.gems)}</span></button>`).join('')}</div>`
@@ -983,10 +990,11 @@
   // Shop items: a 2nd tap buys. Pack items: it says which pack rarity. Gem items: a 2nd tap buys with gems.
   function preview(id, f, b) {
     const gp = gemsOf(id), pr = priceOf(id);
-    if (arm === id && pr >= 0 && (gp || pr > 0)) return buyOrArm(id, f, b);
-    arm = pr < 0 && !gp ? null : id;
+    const sale = gp > 0 || pr > 0;
+    if (arm === id && sale) return buyOrArm(id, f, b);
+    arm = sale ? id : null;
     tryOn = f ? { f, id } : null;
-    msg = pr < 0 && !gp ? '📦 ' + T('Only in packs') + ' · ' + T(cap(rarOf(id) || 'common')) : T('Tap again to buy');
+    msg = sale ? T('Tap again to buy') : '📦 ' + T('Only in packs') + ' · ' + T(cap(rarOf(id) || 'common'));
     draw();
     try { APP().buzz && APP().buzz(8); } catch (e) {}
     if (!f) previewEmote(id);

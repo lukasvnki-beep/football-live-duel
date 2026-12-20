@@ -491,6 +491,10 @@ Make it rain|Pluie de billets|Lluvia de billetes
 Mic drop|Lâcher de micro|Soltar el micro
 67 sign|Pancarte 67|Cartel 67
 Accessories|Accessoires|Accesorios
+Today's shop|Boutique du jour|Tienda del día
+New items in|Nouveautés dans|Novedades en
+Everything else comes from packs. Win gems by playing: duels, levels and ranks.|Tout le reste se gagne dans les packs. Gagne des gemmes en jouant : duels, niveaux et rangs.|Todo lo demás sale en sobres. Gana gemas jugando: duelos, niveles y rangos.
+Gem exclusives|Exclusivités gemmes|Exclusivas de gemas
 Headwear|Chapeaux|Sombreros
 Glasses|Lunettes|Gafas
 Jewellery|Bijoux|Joyas

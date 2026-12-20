@@ -23,7 +23,7 @@ import { tokValid } from './_tok.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf } from './_season.js';
-import { addCoins, addGems, PAY, CATALOG, item, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK } from './_coins.js';
+import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -91,7 +91,7 @@ async function state(id, me, ctx) {
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
     log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON, gemPacks: Object.entries(PACKS).map(([id, n]) => ({ id, gems: n })), canTest, welcome: !!first, fresh: !av, freePack: !fp, back, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
-    poolN: POOL_N, loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
+    poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 
 export default async function handler(req, res) {
@@ -127,12 +127,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ pass, ref, coins: Number(bal[0]) || 0, gems: Number(bal[1]) || 0 });
     }
     if (b.action === 'buy') {
-      const it = item(String(b.item || ''));
+      let it = item(String(b.item || ''));
+      // Dec 20: today's daily shop sells pack items for gems (checked against the server's own list for today)
+      const ds = it && !it.gems && dailyShop(parisDay()).find(x => x.id === it.id);
+      if (ds) it = { ...it, gems: ds.gems };
       if (it && it.gems > 0) {
         const r = await buyGems(redis, id, it);
         if (r === -1) return res.status(409).json({ error: 'Not enough gems yet.', short: true, gems: true });
       } else {
-        if (!it || it.price <= 0) return res.status(400).json({ error: 'This item is not for sale.' });
+        if (!it || it.price <= 0) return res.status(400).json({ error: 'Only in packs' });
         const r = await buy(redis, id, it);
         if (r === -1) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
       }

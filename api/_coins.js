@@ -142,8 +142,12 @@ const C = {
   jewel: ['badge', -2, 'epic', 150], starry: ['emote', -2, 'rare', 80], mind: ['emote', -2, 'rare', 80],
 };
 const rarOf = (price, r) => r || (price <= 200 ? 'common' : price <= 600 ? 'rare' : price <= 1200 ? 'epic' : 'legendary');
+// Dec 20 (Lukas): nothing is bought with coins any more. Coins open packs; a few items are sold for 💎 gems only
+// (the gem exclusives + the daily shop below). Old coin items become pack items with the rarity their price gave them;
+// what players already own stays theirs (own:<pid> is untouched). The old price is kept as `val` (coins for a duplicate reward).
+for (const [id, [type, price, r]] of Object.entries(C)) if (price > 0) C[id] = [type, -1, rarOf(price, r), 0, price];
 export const CATALOG = Object.entries(C).map(([id, [type, price, r, gems]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r), ...(gems ? { gems } : {}) }));
-export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0 } : null;
+export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0, val: C[id][4] || 0 } : null;
 // Text shown in chat for an emote (older app versions show this)
 export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺',
   salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲 6-7', rain: '💸', micdrop: '🎤', sign67: '🪧 67' };
@@ -170,6 +174,23 @@ export const DUP_BACK = { common: 15, rare: 30, epic: 60, legendary: 100 };
 const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
 // How many items each rarity holds, so the app can show the exact chance of every single item (South Korea / China style disclosure)
 export const POOL_N = Object.fromEntries(RARS.map(r => [r, POOL[r].length]));
+// ---------- Daily shop (Dec 20) ----------
+// 4 pack items you can buy straight away with 💎 gems, a new set every Paris day (same for everyone).
+// Gems are also earned by playing (duels, levels, tiers), so the shop never needs real money.
+export const DAILY_GEMS = { common: 20, rare: 40, epic: 80, legendary: 150 };
+const DAILY_SKIP = new Set(['hc']); // hair colour swatches have no tile
+export function dailyShop(day) {
+  let h = 2166136261; for (const ch of 'fld-shop:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const rnd = n => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0; return h % n; };
+  const big = rnd(3) === 0 ? 'legendary' : 'epic', out = [], types = new Set();
+  for (const r of ['common', 'common', 'rare', big]) {
+    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !out.includes(id));
+    // try to show 4 different kinds of things (a hat, an emote, a costume...)
+    const fresh = pool.filter(id => !types.has(C[id][0])), pick = (fresh.length ? fresh : pool)[rnd((fresh.length ? fresh : pool).length)];
+    out.push(pick); types.add(C[pick][0]);
+  }
+  return out.map(id => ({ id, gems: DAILY_GEMS[rarOf(-1, C[id][2])] }));
+}
 // rnd(n) -> whole number 0..n-1 (crypto.randomInt on the server)
 export function rollPack(pk, rnd) {
   const out = [];
