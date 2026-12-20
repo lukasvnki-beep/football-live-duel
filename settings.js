@@ -137,6 +137,15 @@ Gem|Gemme|Gema
 Jewel|Joyau|Joya
 Starstruck|Ébloui|Deslumbrado
 Mind blown|Choqué|Alucinado
+Pick 2 players for your team|Choisis 2 joueurs pour ton équipe|Elige 2 jugadores para tu equipo
+One more player|Encore un joueur|Un jugador más
+Confirm your 2 players|Valide tes 2 joueurs|Confirma tus 2 jugadores
+Start the match|Lance le match|Empieza el partido
+Your players score points with every action: passes, shots, goals…|Tes joueurs marquent des points à chaque action : passes, tirs, buts…|Tus jugadores suman puntos con cada acción: pases, tiros, goles…
+Use a power-up to score more|Utilise un bonus pour marquer plus|Usa un poder para sumar más
+Take ×2 points|Prends Points ×2|Elige Puntos ×2
+On this player|Sur ce joueur|En este jugador
+Nice! The match now runs fast to the end.|Bravo ! Le match va vite jusqu'à la fin.|¡Bien! El partido va rápido hasta el final.
 Lock in|Valider|Confirmar
 One more|Encore un|Uno más
 Kick off!|Coup d'envoi !|¡A jugar!
