@@ -149,7 +149,7 @@
       if (window.FLDAvatar && FLDAvatar.refresh) FLDAvatar.refresh();
     } catch (e) {
       toast(e.message);
-      if (/gems/i.test(e.message) && window.FLDAvatar) { closePass(); FLDAvatar.open('gems'); busy = false; return; }
+      if (/gems/i.test(e.message) && window.FLDAvatar) { closePass(); FLDAvatar.toShop('gems'); busy = false; return; }
     }
     busy = false; drawPass();
   }
@@ -198,7 +198,7 @@
     const b = el.querySelector('.fpk');
     if (b && b.classList.contains('ready') === ready) { if (!ready) b.querySelector('.fpk-go').textContent = hms; return; }
     el.innerHTML = `<button class="fpk ${ready ? 'ready' : ''}" id="fpk-open"><span class="fpk-ic">🎁</span><b>${T(ready ? 'Free pack ready' : 'Next free pack')}</b><span class="fpk-go" data-noi18n>${ready ? E(T('Open')) : hms}</span></button>`;
-    el.querySelector('#fpk-open').onclick = () => { buzz(10); loadedAt = 0; if (window.FLDAvatar) FLDAvatar.open('packs'); };
+    el.querySelector('#fpk-open').onclick = () => { buzz(10); loadedAt = 0; if (window.FLDAvatar) FLDAvatar.toShop('packs'); };
     if (ready && Date.now() >= fp.next && !fp.ready) { fp.ready = true; }
   }
   function fpStart() { fpPaint(); if (!fpT) fpT = setInterval(fpPaint, 1000); }

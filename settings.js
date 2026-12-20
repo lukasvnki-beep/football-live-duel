@@ -18,6 +18,34 @@ Behind|Derrière|Vas perdiendo
 All square|À égalité|Empatados
 You won!|Tu as gagné !|¡Has ganado!
 You lost|Tu as perdu|Has perdido
+d|j|d
+Claim|Récupérer|Reclamar
+h|h|h
+Ends in|Se termine dans|Termina en
+Leaves in|Disparaît dans|Se va en
+Next one in|Prochain dans|El próximo en
+Worn|Porté|Puesto
+Owned|Possédé|Tuyo
+Weekend|Week-end|Fin de semana
+Weekend boost|Boost du week-end|Bonus de fin de semana
+Costume of the week|Costume de la semaine|Disfraz de la semana
+Then only in packs|Ensuite, seulement dans les packs|Después, solo en sobres
+My collection|Ma collection|Mi colección
+First purchase: double gems|Premier achat : gemmes ×2|Primera compra: gemas ×2
+Earn coins and gems|Gagner des pièces et des gemmes|Gana monedas y gemas
+1 point = 1 coin|1 point = 1 pièce|1 punto = 1 moneda
+1 item every day|1 objet chaque jour|1 objeto cada día
+Up to +220 XP a week|Jusqu'à +220 XP par semaine|Hasta +220 XP por semana
+Coins, gems and items|Pièces, gemmes et objets|Monedas, gemas y objetos
+Level up|Niveau supérieur|Subir de nivel
++50 🪙 · 💎 every 5 levels|+50 🪙 · 💎 tous les 5 niveaux|+50 🪙 · 💎 cada 5 niveles
+Rank promotion|Promotion de rang|Ascenso de rango
+Up to +1,000 🪙 +25 💎|Jusqu'à +1 000 🪙 +25 💎|Hasta +1.000 🪙 +25 💎
+Coins at 10, 25, 50, 100, 150|Des pièces à 10, 25, 50, 100, 150|Monedas a 10, 25, 50, 100, 150
++500 🪙 each|+500 🪙 chacun|+500 🪙 cada uno
+Saturday's duel of the day: coins ×2|Le duel du jour du samedi : pièces ×2|El duelo del día del sábado: monedas ×2
+Shop tab|onglet Boutique|pestaña Tienda
+Packs, gems and looks|Packs, gemmes et looks|Sobres, gemas y looks
 Lv.|Niv.|Nv.
 Each level up (gems every 5 levels, an item every 10)|Chaque niveau gagné (gemmes tous les 5 niveaux, un objet tous les 10)|Cada subida de nivel (gemas cada 5 niveles, un objeto cada 10)
 Level up!|Niveau supérieur !|¡Subes de nivel!

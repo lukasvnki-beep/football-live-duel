@@ -14,6 +14,7 @@
 // POST {action:'open', id, token, pack, pay:'gems', hints} -> opens a pack with gems where allowed (lootRule in _coins.js)
 // POST {action:'age', id, token, by}         -> birth year, once (asked before the first gem pack or gem purchase)
 // POST {action:'iapok', id, token, product}  -> asked BEFORE Apple takes the money: under 18 = monthly gem limit
+// 'get' also has week {id,gems,ends} (costume of the week), boost (weekend Gold pack odds) and firstX2 (first gem purchase doubled)
 // POST {action:'passgems', id, token}       -> unlocks this season's premium track for PASS_GEMS gems
 // POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
@@ -24,7 +25,7 @@ import { tokValid } from './_tok.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf } from './_season.js';
-import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK } from './_coins.js';
+import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -108,12 +109,6 @@ async function loot(req, id, me, b) {
   return { ...r, age: by != null, minor: a != null && a < ADULT, minorLeft: a != null && a < ADULT ? Math.max(0, MINOR_GEMS_MONTH - (Number(bm) || 0)) : null };
 }
 
-// When the next Paris day starts (ms), for the free pack countdown
-function nextParisDay(t = Date.now()) {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t)).map(x => [x.type, x.value]));
-  const into = ((Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second)) * 1000 + new Date(t).getMilliseconds();
-  return t - into + 86400e3;
-}
 async function state(id, me, ctx) {
   // Welcome gift once per account
   const [first, prev] = await redis([['SET', 'cw:' + id, '1', 'NX'], ['SET', 'seen:' + id, String(Date.now()), 'GET', 'EX', String(120 * 86400)]]);
@@ -122,12 +117,12 @@ async function state(id, me, ctx) {
   let back = null;
   const away = prev ? Math.floor((Date.now() - Number(prev)) / 86400e3) : 0;
   if (!first && away >= WELCOME_BACK.days) { back = { days: away, coins: WELCOME_BACK.coins, gems: WELCOME_BACK.gems }; await addCoins(redis, id, back.coins, 'back'); await addGems(redis, id, back.gems, 'back'); }
-  const [bal, own, av, dly, log, gems, glog, fp, xpv] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9'], ['EXISTS', 'fp:' + id + ':' + parisDay()], ['GET', 'xp:' + id]]);
+  const [bal, own, av, dly, log, gems, glog, fp, xpv, gf] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9'], ['EXISTS', 'fp:' + id + ':' + parisDay()], ['GET', 'xp:' + id], ['EXISTS', 'gfirst:' + id]]);
   const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
-  return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: BOXES, dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
+  return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: packsNow(), dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
     log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av, freePack: !fp, back, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
-    poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
+    poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), week: weeklyOffer(), boost: boostNow(), firstX2: !gf, now: Date.now(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 
 export default async function handler(req, res) {
@@ -167,6 +162,9 @@ export default async function handler(req, res) {
       // Dec 20: today's daily shop sells pack items for gems (checked against the server's own list for today)
       const ds = it && !it.gems && dailyShop(parisDay()).find(x => x.id === it.id);
       if (ds) it = { ...it, gems: ds.gems };
+      // Dec 20: the costume of the week, for gems, until Monday 00:00 Paris
+      const wk = weeklyOffer();
+      if (it && !it.gems && it.id === wk.id) it = { ...it, gems: wk.gems };
       if (it && it.gems > 0) {
         const r = await buyGems(redis, id, it);
         if (r === -1) return res.status(409).json({ error: 'Not enough gems yet.', short: true, gems: true });
@@ -176,7 +174,7 @@ export default async function handler(req, res) {
         if (r === -1) return res.status(409).json({ error: 'Not enough coins yet.', short: true });
       }
     } else if (b.action === 'open') {
-      const pk = BOXES.find(x => x.id === b.pack);
+      const pk = packsNow().find(x => x.id === b.pack);
       if (!pk) return res.status(400).json({ error: 'This pack does not exist.' });
       if (b.pay === 'gems') {
         // Checked again here on the server, whatever the app shows
@@ -252,8 +250,11 @@ export default async function handler(req, res) {
       }
       const [fresh] = await redis([['SET', key, id, 'NX']]);
       if (fresh) await Promise.all([addGems(redis, id, PACKS[tx.productId], where + tx.productId), redis([['INCRBY', 'gbm:' + id + ':' + month(), String(PACKS[tx.productId])], ['EXPIRE', 'gbm:' + id + ':' + month(), String(40 * 86400)]])]);
+      // Dec 20: first gem purchase of an account = the same amount again as a gift (once, not timed). The gift doesn't count in the under-18 limit.
+      let gift = 0;
+      if (fresh) { const [f1] = await redis([['SET', 'gfirst:' + id, '1', 'NX']]); if (f1) { gift = PACKS[tx.productId]; await addGems(redis, id, gift, 'first'); } }
       if (b.ptoken) await googleConsume(b.product, String(b.ptoken).slice(0, 600));
-      return res.status(200).json({ ...(await state(id, me, { req, b })), bought: fresh ? PACKS[tx.productId] : 0 });
+      return res.status(200).json({ ...(await state(id, me, { req, b })), bought: fresh ? PACKS[tx.productId] + gift : 0 });
     } else if (b.action !== 'get') {
       return res.status(400).json({ error: 'Unknown action.' });
     }
