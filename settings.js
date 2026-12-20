@@ -12,6 +12,34 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+d|j|d
+Claim|Récupérer|Reclamar
+h|h|h
+Ends in|Se termine dans|Termina en
+Leaves in|Disparaît dans|Se va en
+Next one in|Prochain dans|El próximo en
+Worn|Porté|Puesto
+Owned|Possédé|Tuyo
+Weekend|Week-end|Fin de semana
+Weekend boost|Boost du week-end|Bonus de fin de semana
+Costume of the week|Costume de la semaine|Disfraz de la semana
+Then only in packs|Ensuite, seulement dans les packs|Después, solo en sobres
+My collection|Ma collection|Mi colección
+First purchase: double gems|Premier achat : gemmes ×2|Primera compra: gemas ×2
+Earn coins and gems|Gagner des pièces et des gemmes|Gana monedas y gemas
+1 point = 1 coin|1 point = 1 pièce|1 punto = 1 moneda
+1 item every day|1 objet chaque jour|1 objeto cada día
+Up to +220 XP a week|Jusqu'à +220 XP par semaine|Hasta +220 XP por semana
+Coins, gems and items|Pièces, gemmes et objets|Monedas, gemas y objetos
+Level up|Niveau supérieur|Subir de nivel
++50 🪙 · 💎 every 5 levels|+50 🪙 · 💎 tous les 5 niveaux|+50 🪙 · 💎 cada 5 niveles
+Rank promotion|Promotion de rang|Ascenso de rango
+Up to +1,000 🪙 +25 💎|Jusqu'à +1 000 🪙 +25 💎|Hasta +1.000 🪙 +25 💎
+Coins at 10, 25, 50, 100, 150|Des pièces à 10, 25, 50, 100, 150|Monedas a 10, 25, 50, 100, 150
++500 🪙 each|+500 🪙 chacun|+500 🪙 cada uno
+Saturday's duel of the day: coins ×2|Le duel du jour du samedi : pièces ×2|El duelo del día del sábado: monedas ×2
+Shop tab|onglet Boutique|pestaña Tienda
+Packs, gems and looks|Packs, gemmes et looks|Sobres, gemas y looks
 Lv.|Niv.|Nv.
 Each level up (gems every 5 levels, an item every 10)|Chaque niveau gagné (gemmes tous les 5 niveaux, un objet tous les 10)|Cada subida de nivel (gemas cada 5 niveles, un objeto cada 10)
 Level up!|Niveau supérieur !|¡Subes de nivel!
@@ -96,6 +124,11 @@ Sign in first.|Connecte-toi d'abord.|Inicia sesión primero.
 Gems|Gemmes|Gemas
 gems|gemmes|gemas
 Add gems|Ajouter des gemmes|Añadir gemas
+Best value|Meilleure offre|Mejor oferta
+Show all|Tout révéler|Mostrar todo
+Popular|Populaire|Popular
+Thank you!|Merci !|¡Gracias!
+Gems can be bought in the iPhone and Android app.|Les gemmes s'achètent dans l'app iPhone et Android.|Las gemas se compran en la app de iPhone y Android.
 Buy gems|Acheter des gemmes|Comprar gemas
 Gems bought|Gemmes achetées|Gemas compradas
 Not enough gems yet.|Pas encore assez de gemmes.|Aún no tienes suficientes gemas.
@@ -374,6 +407,139 @@ Skin|Peau|Piel
 Hair|Cheveux|Pelo
 Hair colour|Couleur des cheveux|Color de pelo
 Extras|Accessoires|Accesorios
+Ponytail|Queue de cheval|Coleta
+Pigtails|Couettes|Coletas
+Dreads|Dreads|Rastas
+Curtains|Raie au milieu|Raya al medio
+Top knot|Chignon haut|Moño alto
+Slicked back|Plaqués en arrière|Engominado
+Puffs|Macarons|Pompones
+Mullet|Mulet|Mullet
+Bowl cut|Coupe au bol|Corte de tazón
+Wild|Sauvage|Salvaje
+Space buns|Double chignon|Moños dobles
+Emo fringe|Frange emo|Flequillo emo
+Pompadour|Banane|Tupé
+Punk spikes|Piques punk|Pinchos punk
+Beehive|Choucroute|Colmena
+Beanie|Bonnet|Gorro
+Backwards cap|Casquette à l'envers|Gorra al revés
+Bucket hat|Bob|Gorro de pescador
+Santa hat|Bonnet de Noël|Gorro de Papá Noel
+Headphones|Casque audio|Auriculares
+Top hat|Haut-de-forme|Sombrero de copa
+Chef hat|Toque de chef|Gorro de chef
+Party hat|Chapeau de fête|Gorro de fiesta
+Cat ears|Oreilles de chat|Orejas de gato
+Flower crown|Couronne de fleurs|Corona de flores
+Cowboy hat|Chapeau de cowboy|Sombrero vaquero
+Viking helmet|Casque viking|Casco vikingo
+Pirate hat|Chapeau de pirate|Sombrero pirata
+Bunny ears|Oreilles de lapin|Orejas de conejo
+Propeller cap|Casquette hélice|Gorra con hélice
+Antennae|Antennes|Antenas
+Wizard hat|Chapeau de sorcier|Sombrero de mago
+Traffic cone|Cône de chantier|Cono de tráfico
+Pet chicken|Poule de compagnie|Gallina mascota
+Unicorn horn|Corne de licorne|Cuerno de unicornio
+Round glasses|Lunettes rondes|Gafas redondas
+Nerd glasses|Lunettes de geek|Gafas de empollón
+Ski goggles|Masque de ski|Gafas de esquí
+3D glasses|Lunettes 3D|Gafas 3D
+Eye patch|Cache-œil|Parche
+Hero mask|Masque de héros|Antifaz de héroe
+Heart glasses|Lunettes cœur|Gafas de corazón
+Star glasses|Lunettes étoile|Gafas de estrella
+Monocle|Monocle|Monóculo
+Pixel shades|Lunettes pixel|Gafas pixeladas
+Cyber visor|Visière cyber|Visor cíber
+Googly eyes|Yeux rigolos|Ojos locos
+Laser eyes|Yeux laser|Ojos láser
+Pearls|Perles|Perlas
+Bow tie|Nœud papillon|Pajarita
+Big gold chain|Grosse chaîne en or|Cadena de oro gorda
+Dog tag|Plaque militaire|Placa militar
+Shell necklace|Collier de coquillages|Collar de conchas
+Hoop earrings|Créoles|Aros
+Medal|Médaille|Medalla
+Gold grills|Grillz en or|Grillz de oro
+Gold watch|Montre en or|Reloj de oro
+Diamond studs|Clous diamant|Pendientes de diamante
+Iced chain|Chaîne glacée|Cadena helada
+Dollar chain|Chaîne dollar|Cadena dólar
+My kit|Mon maillot|Mi equipación
+Tracksuit|Survêtement|Chándal
+Holiday shirt|Chemise de vacances|Camisa de vacaciones
+Pyjamas|Pyjama|Pijama
+Tuxedo|Smoking|Esmoquin
+Ninja|Ninja|Ninja
+Santa suit|Costume de Père Noël|Traje de Papá Noel
+Astronaut|Astronaute|Astronauta
+Ghost sheet|Drap de fantôme|Sábana de fantasma
+Dungarees|Salopette|Peto
+Racing suit|Combi de pilote|Mono de piloto
+Ball gown|Robe de bal|Vestido de gala
+Tutu|Tutu|Tutú
+Mummy|Momie|Momia
+Pirate captain|Capitaine pirate|Capitán pirata
+Bunny suit|Costume de lapin|Disfraz de conejo
+Shark suit|Costume de requin|Disfraz de tiburón
+Hot dog|Hot-dog|Perrito caliente
+Superhero|Super-héros|Superhéroe
+Disco suit|Costume disco|Traje disco
+Knight|Chevalier|Caballero
+Dino suit|Costume de dino|Disfraz de dino
+Banana|Banane|Plátano
+Hearts|Cœurs|Corazones
+Bubbles|Bulles|Burbujas
+Stars|Étoiles|Estrellas
+Laurel|Laurier|Laurel
+Thunder|Tonnerre|Trueno
+Cash|Billets|Billetes
+No cap|Sans mentir|Sin mentir
+Cooked|Cuit|Frito
+Lag king|Roi du lag|Rey del lag
+Glazer|Fayot|Pelota
+Rizz king|Roi du charme|Rey del ligoteo
+Main character|Personnage principal|Protagonista
+Pizza keeper|Gardien pizza|Portero pizza
+Rock the baby|Bercer le bébé|Mecer al bebé
+Boxer|Boxeur|Boxeador
+Call me|Appelle-moi|Llámame
+Airplane|Avion|Avión
+Air guitar|Air guitare|Guitarra al aire
+Surfer|Surfeur|Surfista
+Windmill|Moulinet|Molinillo
+Salute|Salut militaire|Saludo militar
+Whatever|Bof|Me da igual
+Facepalm|Désespoir|Facepalm
+Bow|Révérence|Reverencia
+Kiss|Bisou|Beso
+Flex|Muscles|Músculos
+Scared|Peur|Miedo
+Rage|Rage|Rabia
+Swing it|Déhanché|Menéalo
+Let him cook|Laisse-le cuisiner|Déjalo cocinar
+Make it rain|Pluie de billets|Lluvia de billetes
+Mic drop|Lâcher de micro|Soltar el micro
+67 sign|Pancarte 67|Cartel 67
+Accessories|Accessoires|Accesorios
+Today's shop|Boutique du jour|Tienda del día
+New items in|Nouveautés dans|Novedades en
+Everything else comes from packs. Win gems by playing: duels, levels and ranks.|Tout le reste se gagne dans les packs. Gagne des gemmes en jouant : duels, niveaux et rangs.|Todo lo demás sale en sobres. Gana gemas jugando: duelos, niveles y rangos.
+Gem exclusives|Exclusivités gemmes|Exclusivas de gemas
+Headwear|Chapeaux|Sombreros
+Glasses|Lunettes|Gafas
+Jewellery|Bijoux|Joyas
+Costumes|Costumes|Disfraces
+Preview|Aperçu|Vista previa
+Tap to preview|Touche pour essayer|Toca para probar
+Tap again to buy|Touche encore pour acheter|Toca otra vez para comprar
+Kits|Maillots|Equipaciones
+No outfit|Sans costume|Sin disfraz
+Clown suit|Costume de clown|Disfraz de payaso
+Robot suit|Costume de robot|Disfraz de robot
+Royal robe|Robe royale|Manto real
 Main colour|Couleur principale|Color principal
 Second colour|Deuxième couleur|Segundo color
 Number|Numéro|Número
@@ -1230,6 +1396,16 @@ Duel invites, kick-off in 15 min, goals of your players, lead changes and the fi
 Big games every day|Gros matchs chaque jour|Grandes partidos cada día
 A message in the morning when big games are on|Un message le matin quand il y a des gros matchs|Un mensaje por la mañana cuando hay grandes partidos
 Notifications are off in your iPhone settings. Turn them on in Settings > Live Duel > Notifications.|Les notifications sont désactivées dans les réglages de l'iPhone. Active-les dans Réglages > Live Duel > Notifications.|Las notificaciones están desactivadas en los ajustes del iPhone. Actívalas en Ajustes > Live Duel > Notificaciones.
+Unlimited online duels.|Duels en ligne illimités.|Duelos online ilimitados.
+First win of the day|1re victoire du jour|1.ª victoria del día
+Weekly missions|Missions de la semaine|Misiones de la semana
+Play 3 online duels|Joue 3 duels en ligne|Juega 3 duelos online
+Win 2 online duels|Gagne 2 duels en ligne|Gana 2 duelos online
+Finish 2 duels against the computer|Termine 2 duels contre l'ordi|Termina 2 duelos contra el ordenador
+Do 25 keep-ups in one run|Fais 25 jongles d'affilée|Haz 25 toques seguidos
+Free pack ready|Pack gratuit prêt|Pack gratis listo
+Next free pack|Prochain pack gratuit|Próximo pack gratis
+Last day|Dernier jour|Último día
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]

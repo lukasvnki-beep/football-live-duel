@@ -376,6 +376,11 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .addf input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font:inherit;font-size:16px}
 .ltable{display:flex;flex-direction:column;gap:4px}
 .lrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--panel2)}
+.lrow.hd{grid-template-columns:28px 34px 1fr auto}.lrow .lhead{width:34px;height:34px;border-radius:50%;overflow:hidden;display:block;background:#1d3550}.lrow .lhead svg{width:34px;height:34px;display:block}
+.fpk{display:flex;align-items:center;gap:10px;width:100%;padding:10px 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fpk .fpk-ic{font-size:1.5rem;line-height:1}.fpk b{flex:1;min-width:0}.fpk .fpk-go{flex:none;font-weight:800;font-size:.85rem;padding:7px 12px;border-radius:999px;background:var(--panel2);font-variant-numeric:tabular-nums}
+.fpk.ready{border-color:var(--accent)}.fpk.ready .fpk-go{background:var(--accent);color:var(--accent-ink);animation:spPulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fpk.ready .fpk-go{animation:none}}
 .lrow.me{outline:1px solid rgba(100,239,176,.5)}
 .lrow .rk{font-family:var(--display);font-weight:800;color:var(--muted);text-align:center}
 .lrow .ln{display:flex;flex-direction:column;min-width:0}
@@ -392,7 +397,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .frinv{display:flex;flex-direction:column;gap:6px}.frinv .lrow{grid-template-columns:1fr auto}
 .addfr{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:2px 8px;font:inherit;font-size:.7rem;font-weight:700;cursor:pointer;margin-left:6px;vertical-align:middle}
 .lrow .addfr{margin:0}
-.tabbar div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.tabbar div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
 .tabbar button{padding:6px 2px;border-radius:12px;font-weight:600;font-size:.68rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .tabbar svg{width:22px;height:22px}
 /* Home: match list (Dec 1) */
@@ -661,6 +666,7 @@ html.native input,html.native textarea{font-size:16px}
   <div>
     <button id="tab-home" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>Play</button>
     <button id="tab-duels" data-tab="duels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 3 3 2-2"/></svg>My duels</button>
+    <button id="tab-shop" data-tab="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>Shop</button>
     <button id="tab-ranking" data-tab="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5v8M2 21h20"/></svg>Ranking</button>
     <button id="tab-profile" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
   </div>
@@ -932,13 +938,13 @@ function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);
   render();window.scrollTo(0,0);chatUI()}
 function render(){
   if(window.FLDStats)FLDStats.view(S.view);
-  const TABS=['home','duels','friends','ranking','profile','rules','settings','tours'];
+  const TABS=['home','duels','shop','friends','ranking','profile','rules','settings','tours'];
   tabbar.hidden=!TABS.includes(S.view);
   tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
   acBadge(TABS.includes(S.view));if(TABS.includes(S.view))fetchInbox();
-  if(['friends','ranking','profile','tours','tnew','tour'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
-  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour})[S.view]();
-  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();
+  if(['friends','ranking','profile','shop','tours','tnew','tour'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
+  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour,shop:viewShop})[S.view]();
+  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();if(window.FLDAvatar&&FLDAvatar.shopDot)FLDAvatar.shopDot();
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
 // Signed in or not, shown at the top of every main tab
@@ -989,7 +995,7 @@ function openMore(){
 document.getElementById('menubtn').onclick=openMore;
 // Friends, Ranking and Profile need an account
 function viewSignedOut(){
-  const t={friends:['Friends','Your league'],ranking:['Ranking','Top players'],profile:['Profile','Your profile'],tours:['Tournaments','Weekend cups'],tnew:['Tournaments','Weekend cups'],tour:['Tournaments','Weekend cups']}[S.view];
+  const t={shop:['Shop','Packs, gems and looks'],friends:['Friends','Your league'],ranking:['Ranking','Top players'],profile:['Profile','Your profile'],tours:['Tournaments','Weekend cups'],tnew:['Tournaments','Weekend cups'],tour:['Tournaments','Weekend cups']}[S.view];
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">${t[0]}</div><h2 style="font-size:2.4rem;text-transform:uppercase">${t[1]}</h2></div>
     <div class="lg" style="text-align:center;align-items:center"><div style="font-size:2.2rem;line-height:1">🔒</div><h3>Sign in to see this</h3>
@@ -1058,6 +1064,7 @@ function viewHome(){
     ${active?`<button class="resume" id="resume"><span><span class="eyebrow">Duel in progress</span><b>${esc(active.title)}</b><span class="small muted">${esc(active.names[0])} vs ${esc(active.names[1])}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     ${online?`<button class="resume" id="oresume"><span><span class="eyebrow">Online duel</span><b>${esc(online.title||'Your duel')}</b><span class="small muted">Tap to open</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     ${inboxHtml(true)}
+    ${signedIn()?'<div id="fpk"></div>':''}
     <div id="dotd">${dotdHtml()}</div>
     <div class="comps">
       ${list}
@@ -3036,13 +3043,17 @@ function viewFriends(){
   app.innerHTML=`<section class="screen"><div><div class="eyebrow">Friends</div><h2 style="font-size:2.4rem;text-transform:uppercase">Your league</h2></div><div id="league">${leagueHtml('friends')}</div></section>`;
   bindLeague();loadCf();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
 }
+// Shop tab (Dec 20, Lukas): packs, costume of the week, daily shop, gems and how to earn them (avatar.js shopPage)
+function viewShop(){app.innerHTML='<section class="screen shop" id="shoppage"></section>';if(window.FLDAvatar)FLDAvatar.shopPage(document.getElementById('shoppage'))}
 function viewRanking(){
-  if(!LOCAL_RANK)S.rscope='world';const sc=S.rscope||'world';
+  // Dec 20: two tabs, World and Friends (Country and City stay behind LOCAL_RANK)
+  if(!LOCAL_RANK&&S.rscope!=='friends')S.rscope='world';const sc=S.rscope||'world';
+  const tabs=[['world','World'],['friends','Friends'],...(LOCAL_RANK?[['country','Country'],['city','City']]:[])];
   app.innerHTML=`<section class="screen"><div><div class="eyebrow">Ranking</div><h2 style="font-size:2.4rem;text-transform:uppercase">Top players</h2></div>
-    ${!LOCAL_RANK?'':`<div class="ftabs" role="group">${[['world','World'],['country','Country'],['city','City']].map(([k,l])=>`<button data-rs="${k}" aria-pressed="${sc===k}">${l}</button>`).join('')}</div>`}
+    <div class="ftabs" role="group">${tabs.map(([k,l])=>`<button data-rs="${k}" aria-pressed="${sc===k}">${l}</button>`).join('')}</div>
     <div id="league">${rankBody()}</div></section>`;
   app.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{buzz(8);S.rscope=b.dataset.rs;S.locEdit=false;viewRanking()});
-  drawRank();if(sc!=='world')loadRank(sc);if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
+  drawRank();if(sc!=='world'&&sc!=='friends')loadRank(sc);if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
 }
 
 // ================= Friends and rankings (online duels only) =================
@@ -3064,7 +3075,7 @@ async function loadLeague(){
       if(m.length!==S.history.length){S.history=m;store.set('fld.history',m)}if(m.length!==sv.length)syncAccount()}}
   catch(e){S.leagueErr=e.message;if(/not found/i.test(e.message)){store.del('fld.me');store.del('fld.acct');S.league=null;S.leagueErr=null;rerenderAccount()}}
   S.leagueLoading=false;
-  const part={profile:'card',friends:'friends',ranking:'top'}[S.view];
+  const part={profile:'card',friends:'friends',ranking:S.rscope==='friends'?'franks':'top'}[S.view];
   if(part){const el=document.getElementById('league');if(el){el.innerHTML=leagueHtml(part);bindLeague()}}
   const bd=document.getElementById('badges');if(bd&&S.view==='profile')bd.innerHTML=badgesHtml();
 }
@@ -3074,9 +3085,10 @@ function leagueHtml(part){
     <div class="addf"><input id="lgname" maxlength="14" placeholder="Your player name" value="${esc(S.names[0]&&S.names[0]!=='You'?S.names[0]:'')}"><button class="btn" id="lgmake" style="padding:10px 14px">Create</button></div><button class="linkbtn" id="lgsignin" style="text-align:left;padding:0">Already have an account? Sign in on the Profile tab</button></div>`;
   if(!L)return `<div class="lg"><h3>🏆 Friends league</h3>${S.leagueErr?`<p class="small" style="color:var(--red);margin:0">${esc(S.leagueErr)}</p>`:'<div class="spin"></div>'}</div>`;
   const m=L.me,elo=p=>p.elo||1000,rank=L.friends.slice().sort((a,b)=>elo(b)-elo(a)||b.w-a.w||b.pts-a.pts);
-  const fx2=p=>part==='friends'&&p.id!==m.id;
+  const fx2=p=>(part==='friends'||part==='franks')&&p.id!==m.id;
+  const head=p=>(part==='top'||part==='franks')&&window.FLDAvatar?`<span class="lhead">${FLDAvatar.svg(p.av||(p.id===m.id?FLDAvatar.myLook():null)||{},{size:34,num:false})}</span>`:'';
   const ps2=p=>part==='top'&&p.id!==m.id;
-  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)||ps2(p)?' tap':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:ps2(p)?`data-psheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span><span class="ln"><b><span data-noi18n>${ccFlag(p.cc)}</span>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${lvlB(p.lvl)} ${tierB(elo(p))} ${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
+  const row=(p,n)=>`<div class="lrow ${p.id===m.id?'me':''}${fx2(p)||ps2(p)?' tap':''}${head(p)?' hd':''}" ${fx2(p)?`data-fsheet="${esc(p.id)}"`:ps2(p)?`data-psheet="${esc(p.id)}"`:''}><span class="rk">${n+1}</span>${head(p)}<span class="ln"><b><span data-noi18n>${ccFlag(p.cc)}</span>${esc(p.name)}${p.id===m.id?' (you)':''}</b><small>${lvlB(p.lvl)} ${tierB(elo(p))} ${p.w}W ${p.d}D ${p.l}L${p.streak>1?` · 🔥 ${p.streak} in a row`:''}</small>${fx2(p)?friendExtra(p):''}</span><span style="display:flex;align-items:center;gap:6px">${part==='top'&&p.id!==m.id&&!L.friends.some(f=>f.id===p.id)?`<button class="addfr" data-addto="${esc(p.id)}">${(S.frSent||{})[p.id]?'✓':'+ Friend'}</button>`:''}<b class="num lw">${elo(p)}</b></span></div>`;
   const card=`<div class="pcard"><div><span class="eyebrow">Your player card</span><b>${ccFlag(m.cc||store.get('fld.cc',''))}${esc(m.name)}</b><small>Friend code <code>${esc(m.id)}</code></small></div>
       <div style="flex-basis:100%;display:flex;gap:6px;flex-wrap:wrap">${lvlB(m.lvl,true)}${tierB(elo(m),true)}</div>
       <div class="pst"><div><b class="num" style="color:var(--accent)">${elo(m)}</b><span>Elo</span></div><div><b class="num">${m.rank?'#'+m.rank:'–'}</b><span>Rank</span></div><div><b class="num">${m.streak}</b><span>Streak</span></div></div>
@@ -3084,6 +3096,8 @@ function leagueHtml(part){
   if(part==='card')return card;
   const top=L.top&&L.top.length?`<div class="ltable">${L.top.slice(0,20).map(row).join('')}</div>${L.top.some(p=>p.id===m.id)?'':`<p class="small muted" style="margin:0"><span>You:</span> <span data-noi18n>${elo(m)} Elo${m.rank?' · #'+m.rank:''}</span></p>`}`:'<div class="empty">No ranked players yet. Play an online duel to be first.</div>';
   if(part==='top')return `<div class="lg">${top}</div>`;
+  if(part==='franks')return `${inboxHtml('reqs')}<div class="lg"><div class="ltable">${rank.length>1?rank.map(row).join(''):`${row(m,0)}<div class="empty" style="padding:12px">Add a friend or play an online duel to start your league.</div>`}</div>
+    <div class="addf"><input id="lgcode" maxlength="8" placeholder="Friend code" autocapitalize="off"><button class="btn ghost" id="lgadd" style="padding:10px 14px">Add</button><button class="btn" id="lginv" style="padding:10px 14px">Invite</button></div></div>`;
   return `${inboxHtml('reqs')}<div class="lg">${card}
     <div class="addf"><input id="lgcode" maxlength="8" placeholder="Friend code" autocapitalize="off"><button class="btn ghost" id="lgadd" style="padding:10px 14px">Add</button><button class="btn" id="lginv" style="padding:10px 14px">Invite</button></div>
     <p class="small muted" style="margin:0">Friends you duel online are added automatically.</p>
@@ -3334,7 +3348,7 @@ async function loadRank(scope,force){
   if(S.view==='ranking'&&S.rscope===scope)drawRank();
 }
 function rankBody(){
-  const sc=S.rscope||'world';if(sc==='world')return leagueHtml('top');
+  const sc=S.rscope||'world';if(sc==='world')return leagueHtml('top');if(sc==='friends')return leagueHtml('franks');
   const R=(S.rk||{})[sc];if(!R)return '<div class="lg"><div class="spin"></div></div>';
   if(R.err)return `<div class="note err">${esc(R.err)}</div>`;
   const loc=R.loc||{},geo=R.geo||{},need=!loc.country||(sc==='city'&&!loc.city);
@@ -3349,7 +3363,7 @@ function rankBody(){
 }
 function drawRank(){
   const el=document.getElementById('league');if(!el)return;el.innerHTML=rankBody();
-  if((S.rscope||'world')==='world'){bindLeague();return}
+  if((S.rscope||'world')==='world'||S.rscope==='friends'){bindLeague();return}
   const ed=document.getElementById('ledit');if(ed)ed.onclick=()=>{S.locEdit=true;drawRank()};
   const sv=document.getElementById('lsave');
   if(sv)sv.onclick=async()=>{const country=document.getElementById('lcc').value,city=document.getElementById('lci').value.trim();if(!country){toast('Pick your country');return}
@@ -3815,11 +3829,11 @@ function viewProfile(){
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">Profile</div><h2 style="font-size:2.4rem;text-transform:uppercase">${esc(S.names[0]||'You')}<span id="pm-badge"></span></h2></div>
     <div id="avcard"></div>
+    <div id="league">${leagueHtml('card')}</div>
     <div id="spcard"></div>
     <div id="pkcard"></div>
     ${accountHtml()}
     <div class="record"><div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div></div>
-    <div id="league">${leagueHtml('card')}</div>
     <div id="plan"></div>
     <div id="badges">${badgesHtml()}</div>
     <button class="linkbtn" id="rename" style="text-align:left;padding:0">Change your player name</button>

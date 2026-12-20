@@ -11,6 +11,7 @@
 // Called through api/shop.js (actions jstart, jend, jtop) so it needs no extra server function.
 import crypto from 'node:crypto';
 import { addCoins } from './_coins.js';
+import { addXp, jugXp, XP, missionTick } from './_season.js';
 
 // Dec 16 rework (Lukas: too slow, too long to get a high score). Score = points, not keep-ups:
 // each keep-up gives its combo (x1..x5: a touch in the middle of the ball adds 1, anywhere else goes back to x1),
@@ -90,8 +91,17 @@ export async function jEnd(redis, id, b) {
     await addCoins(redis, id, got + small, 'keepups');
     await redis([['SET', 'jad:' + id, JSON.stringify({ n: got + small }), 'EX', '600']]);
   }
+  // Dec 20: a little XP for the steps reached (at most XP.jugDay a day), and the weekly "25 keep-ups" mission
+  let xp = 0;
+  const jx = jugXp(score);
+  if (jx) {
+    const xk = 'jx:' + id + ':' + day, [u] = await redis([['INCRBY', xk, String(jx)], ['EXPIRE', xk, String(2 * 86400)]]);
+    xp = Math.max(0, jx - Math.max(0, (Number(u) || 0) - XP.jugDay));
+  }
+  xp += await missionTick(redis, id, 'jug', score, true).catch(() => 0);
+  if (xp) await addXp(redis, id, xp).catch(() => null);
   const [bal] = await redis([['GET', 'coins:' + id]]);
-  return { score, best, newBest, earned, got: got + small, steps: got, small, left: Math.max(0, DAY_CAP - used), cap: DAY_CAP, coins: Number(bal) || 0 };
+  return { xp, score, best, newBest, earned, got: got + small, steps: got, small, left: Math.max(0, DAY_CAP - used), cap: DAY_CAP, coins: Number(bal) || 0 };
 }
 
 // Rewarded ad after a run: the coins that run paid, once more. Only the last run, once, within 10 minutes.

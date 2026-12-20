@@ -9,8 +9,10 @@
 // PAYMENTS (Dec 7): the ONE switch for everything about money in the iPhone / Android app. While false, the app shows
 // no purchase screen at all: no Go premium, no Buy gems, no "coming soon" button, no FLD-/COIN-/GEM- code fields, no test ad
 // (Apple 3.1.1 + 2.1, Google Play billing). Earned coins, packs with coins and the free season pass keep working.
-// Set it to true in the build that ships Apple / Google in-app purchases. The website is not affected (codes stay there).
-var FLD_APP_PAYMENTS = false;
+// Dec 20 (store launch with gem purchases): true. Payments still only show in an app build that has the in-app purchase
+// plugin (@capgo/native-purchases) AND when the server has turned that store on (APPLE_IAP / GOOGLE_IAP in Vercel), so
+// builds already on phones (no plugin) keep showing nothing. Codes and Go premium never show in the app (website only).
+var FLD_APP_PAYMENTS = true;
 window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payments; };
 (function () {
   var C = window.Capacitor;
@@ -170,7 +172,58 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
   }
   var hasAdMob = !!(C.isPluginAvailable && C.isPluginAvailable('AdMob'));
 
+  // ---------- 6. Buying gems (Dec 20): Apple StoreKit 2 / Google Play Billing via @capgo/native-purchases ----------
+  // Purchases stay unfinished until our server has checked them and given the gems; then the app finishes them.
+  // If the app is closed in between, pendingGems() finds them on the next launch and they are sent again (given once).
+  var IAP = C.isPluginAvailable && C.isPluginAvailable('NativePurchases') ? P('NativePurchases') : null, iapReady = null;
+  function iapInit() { if (!iapReady) iapReady = IAP.configure({ autoFinishTransactions: false }).catch(function () {}); return iapReady; }
+  // Apple wants a UUID for the buyer's account: made from the player id, so a purchase is tied to one account
+  function uuidOf(pid) {
+    if (!pid || !window.crypto || !crypto.subtle) return Promise.resolve(undefined);
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode('fld:' + pid)).then(function (h) {
+      var x = Array.from(new Uint8Array(h)).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      return x.slice(0, 8) + '-' + x.slice(8, 12) + '-4' + x.slice(13, 16) + '-a' + x.slice(17, 20) + '-' + x.slice(20, 32);
+    }).catch(function () { return undefined; });
+  }
+  function proof(t) {
+    return plat === 'ios' ? { product: t.productIdentifier, jws: t.jwsRepresentation, tx: t.transactionId }
+      : { product: t.productIdentifier, ptoken: t.purchaseToken || t.transactionId };
+  }
+  // Resolves the proof to send to /api/shop {action:'iap'}, or null if the player cancelled
+  function buyGems(product, pid) {
+    return iapInit().then(function () { return uuidOf(pid); }).then(function (u) {
+      var o = { productIdentifier: product, productType: 'inapp', quantity: 1, isConsumable: false, autoAcknowledgePurchases: false };
+      if (u) o.appAccountToken = u;
+      return IAP.purchaseProduct(o);
+    }).then(function (t) { return t && (t.jwsRepresentation || t.purchaseToken || t.transactionId) ? proof(t) : null; },
+      function (e) { if (cancelled(e)) return null; throw e; });
+  }
+  // After the server said OK: Apple finish (else it comes back every launch). Google: the server consumed it; this is a backup.
+  function doneGems(p) {
+    if (!p) return Promise.resolve();
+    return (plat === 'ios' ? IAP.finishTransaction({ transactionId: p.tx }) : IAP.consumePurchase({ purchaseToken: p.ptoken })).catch(function () {});
+  }
+  function pendingGems() {
+    return iapInit().then(function () { return IAP.getUnfinishedTransactions(); }).then(function (r) {
+      return ((r && r.transactions) || []).filter(function (t) { return /^fld\.gems\./.test(t.productIdentifier || ''); }).map(proof);
+    }).catch(function () { return []; });
+  }
+  // The store's own price text for each bundle, in the player's currency ({ 'fld.gems.100': '0,99 €' })
+  function gemPrices(ids) {
+    return iapInit().then(function () { return IAP.getProducts({ productIdentifiers: ids, productType: 'inapp' }); }).then(function (r) {
+      var o = {}; ((r && r.products) || []).forEach(function (p) { if (p.identifier) o[p.identifier] = p.priceString; }); return o;
+    }).catch(function () { return {}; });
+  }
+
+  // Store country (App Store storefront / Play country) joins the paid-pack country check (it can only add a block)
+  var A3 = { BEL: 'BE', BRA: 'BR', CHN: 'CN', NLD: 'NL' };
+  if (IAP) iapInit().then(function () { return IAP.getStorefront(); }).then(function (r) {
+    var c = String((r && r.countryCode) || '').toUpperCase(); c = A3[c] || (c.length === 2 ? c : '');
+    if (c && window.NATIVE) window.NATIVE.storeCountry = c;
+  }).catch(function () {});
+
   window.NATIVE = { platform: plat, buzz: buzz, share: share, hideSplash: hideSplash, google: google, apple: apple,
     pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null,
-    payments: FLD_APP_PAYMENTS };
+    payments: FLD_APP_PAYMENTS && !!IAP,
+    buyGems: IAP ? buyGems : null, doneGems: doneGems, pendingGems: IAP ? pendingGems : null, gemPrices: IAP ? gemPrices : null };
 })();
