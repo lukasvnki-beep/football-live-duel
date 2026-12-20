@@ -5,6 +5,9 @@
 import crypto from 'node:crypto';
 
 export const LIMITS = { day: 1, week: 3 };
+// Dec 20 (Lukas): no free limit for now, so as many people as possible play. Games are still counted.
+// Set FREE_LIMIT = true to bring back 1 a day / 3 a week.
+export const FREE_LIMIT = false;
 // Premium: bought later (premium = true), or free for a while with a promo code (premiumUntil = time in ms)
 export const isPremium = p => !!(p && (p.premium || (p.premiumUntil && p.premiumUntil > Date.now())));
 
@@ -28,12 +31,12 @@ export const ipWho = ip => 'ip:' + crypto.createHash('sha256').update(String(ip)
 export async function usage(redis, who, profile) {
   const k = keys(who);
   const [d, w] = (await redis([['MGET', k.d, k.w]]))[0];
-  return { premium: isPremium(profile), premiumUntil: profile && !profile.premium && isPremium(profile) ? profile.premiumUntil : 0, day: Number(d) || 0, week: Number(w) || 0, limits: LIMITS };
+  return { premium: isPremium(profile), premiumUntil: profile && !profile.premium && isPremium(profile) ? profile.premiumUntil : 0, day: Number(d) || 0, week: Number(w) || 0, limits: FREE_LIMIT ? LIMITS : null };
 }
 
 // Returns null if one more game is allowed, or the message to show if the free limit is reached.
 export async function checkGame(redis, who, profile) {
-  if (isPremium(profile)) return null;
+  if (!FREE_LIMIT || isPremium(profile)) return null;
   const u = await usage(redis, who, profile);
   if (u.day >= LIMITS.day) return 'You have played your free online duel for today. Go premium to play as many as you want, or come back tomorrow.';
   if (u.week >= LIMITS.week) return 'You have played your 3 free online duels this week. Go premium to play as many as you want, or wait until Monday.';

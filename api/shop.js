@@ -72,6 +72,12 @@ async function loot(req, id, me, b) {
   return { ...r, age: by != null, minor: a != null && a < ADULT, minorLeft: a != null && a < ADULT ? Math.max(0, MINOR_GEMS_MONTH - (Number(bm) || 0)) : null };
 }
 
+// When the next Paris day starts (ms), for the free pack countdown
+function nextParisDay(t = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  const into = ((Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second)) * 1000 + new Date(t).getMilliseconds();
+  return t - into + 86400e3;
+}
 async function state(id, me, ctx) {
   // Welcome gift once per account
   const [first, prev] = await redis([['SET', 'cw:' + id, '1', 'NX'], ['SET', 'seen:' + id, String(Date.now()), 'GET', 'EX', String(120 * 86400)]]);
@@ -110,8 +116,9 @@ export default async function handler(req, res) {
       const out = {};
       if (b.action === 'claim') out.got = await claimAll(redis, id, me);
       if (b.action === 'cpuxp') { const r = await cpuXp(redis, id, b.pts, b.fx); out.xp = r.xp; out.cpuCoins = r.coins; }
-      const [pass, ref, bal] = await Promise.all([passState(redis, id, me), refState(redis, id), redis([['GET', 'coins:' + id], ['GET', 'gems:' + id]])]);
-      return res.status(200).json({ ...out, pass, ref, coins: Number(bal[0]) || 0, gems: Number(bal[1]) || 0 });
+      const [pass, ref, bal] = await Promise.all([passState(redis, id, me), refState(redis, id), redis([['GET', 'coins:' + id], ['GET', 'gems:' + id], ['EXISTS', 'fp:' + id + ':' + parisDay()]])]);
+      // Dec 20: the free daily pack on home (ready now, or when the next one opens: Paris midnight)
+      return res.status(200).json({ ...out, pass, ref, coins: Number(bal[0]) || 0, gems: Number(bal[1]) || 0, freePack: { ready: !Number(bal[2]), next: nextParisDay() } });
     }
     if (b.action === 'passgems') {
       const r = await passWithGems(redis, id, me, spendGems);
