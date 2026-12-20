@@ -76,9 +76,32 @@ const C = {
   purple: ['hc', -1, 'common'], red: ['hc', -1, 'common'],
   // Dec 16: more commons so the free daily pack isn't only duplicates
   mint: ['hc', -1, 'common'], coral: ['hc', -1, 'common'], lilac: ['hc', -1, 'common'], navy: ['hc', -1, 'common'], copper: ['hc', -1, 'common'], lime: ['hc', -1, 'common'], sky: ['hc', -1, 'common'], peach: ['hc', -1, 'common'], teal: ['hc', -1, 'rare'], white: ['hc', -1, 'rare'], goldh: ['hc', -1, 'epic'],
-  // Accessories
-  none: ['acc', 0], headband: ['acc', 150], earring: ['acc', 200], shades: ['acc', 400], chain: ['acc', 500], crown: ['acc', 2500],
-  cap: ['acc', -1, 'rare'], visor: ['acc', -1, 'epic'], horns: ['acc', -1, 'epic'], halo: ['acc', -1, 'legendary'],
+  // Dec 20: more hair styles
+  pony: ['hair', 200], pigtails: ['hair', 250], dreads: ['hair', 300], curtains: ['hair', 150], topknot: ['hair', 200], slick: ['hair', 200], puffs: ['hair', 250],
+  mullet: ['hair', -1, 'common'], bowl: ['hair', -1, 'common'], wild: ['hair', -1, 'common'], spacebun: ['hair', -1, 'rare'], emo: ['hair', -1, 'rare'], pompa: ['hair', -1, 'rare'], punk: ['hair', -1, 'epic'], beehive: ['hair', -1, 'epic'],
+  // Accessories (Dec 20: 3 slots worn together). 'none' = nothing, in each slot.
+  none: ['acc', 0],
+  // Headwear (couvre-chefs)
+  headband: ['head', 150], crown: ['head', 2500], cap: ['head', -1, 'rare'], horns: ['head', -1, 'epic'], halo: ['head', -1, 'legendary'],
+  beanie: ['head', 150], backcap: ['head', 200], bucket: ['head', 250], santahat: ['head', 400], phones: ['head', 500], tophat: ['head', 600],
+  chef: ['head', -1, 'common'], party: ['head', -1, 'common'], catear: ['head', -1, 'common'], flowers: ['head', -1, 'common'],
+  cowboy: ['head', -1, 'rare'], viking: ['head', -1, 'rare'], pirhat: ['head', -1, 'rare'], bunnyear: ['head', -1, 'rare'],
+  propel: ['head', -1, 'epic'], antenna: ['head', -1, 'epic'], wizard: ['head', -1, 'epic'], cone: ['head', -1, 'epic'],
+  chickhat: ['head', -1, 'legendary'], unicorn: ['head', -1, 'legendary'],
+  // Glasses (lunettes)
+  shades: ['eyes', 400], visor: ['eyes', -1, 'epic'], round: ['eyes', 150], nerd: ['eyes', 200], goggles: ['eyes', 300],
+  gl3d: ['eyes', -1, 'common'], patch: ['eyes', -1, 'common'], mask: ['eyes', -1, 'common'], heartgl: ['eyes', -1, 'rare'], stargl: ['eyes', -1, 'rare'], monocle: ['eyes', -1, 'rare'],
+  pixel: ['eyes', -1, 'epic'], cyber: ['eyes', -1, 'epic'], googly: ['eyes', -1, 'epic'], laser: ['eyes', -1, 'legendary'],
+  // Jewellery (bijoux)
+  earring: ['neck', 200], chain: ['neck', 500], pearls: ['neck', 300], bowtie: ['neck', 250], cuban: ['neck', 800],
+  dogtag: ['neck', -1, 'common'], puka: ['neck', -1, 'common'], hoopear: ['neck', -1, 'common'], medal: ['neck', -1, 'rare'], grillz: ['neck', -1, 'rare'], watch: ['neck', -1, 'rare'], studs: ['neck', -1, 'rare'],
+  icechain: ['neck', -1, 'epic'], bling: ['neck', -1, 'legendary'],
+  // Costumes (Dec 20): a whole outfit over the kit. 'nofit' = wear your kit.
+  nofit: ['outfit', 0], tracksuit: ['outfit', 200], hawaii: ['outfit', 250], pyjama: ['outfit', 300], tux: ['outfit', 600], ninja: ['outfit', 800], santa: ['outfit', 1500], astro: ['outfit', 2000],
+  sheet: ['outfit', -1, 'common'], overalls: ['outfit', -1, 'common'], racer: ['outfit', -1, 'common'],
+  gown: ['outfit', -1, 'rare'], tutu: ['outfit', -1, 'rare'], mummy: ['outfit', -1, 'rare'], clownsuit: ['outfit', -1, 'rare'], pirate: ['outfit', -1, 'rare'],
+  bunny: ['outfit', -1, 'epic'], shark: ['outfit', -1, 'epic'], hotdog: ['outfit', -1, 'epic'], hero: ['outfit', -1, 'epic'], disco: ['outfit', -1, 'epic'], robotsuit: ['outfit', -1, 'epic'], knight: ['outfit', -1, 'epic'],
+  dino: ['outfit', -1, 'legendary'], banana: ['outfit', -1, 'legendary'], kingrobe: ['outfit', -1, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
   noob: ['hold', 0],
   flag: ['hold', -1, 'common'], scarf: ['hold', -1, 'common'], foam: ['hold', -1, 'common'], balloon: ['hold', -1, 'common'], whistle: ['hold', -1, 'common'], bucket: ['hold', -1, 'common'], bottle: ['hold', -1, 'common'],
@@ -89,19 +112,31 @@ const C = {
   nofr: ['frame', 0], silver: ['frame', 300], goldfr: ['frame', 800], neonfr: ['frame', 900], fire: ['frame', 1200], icefr: ['frame', 1200], diamond: ['frame', 2500],
   copperfr: ['frame', -1, 'common'], mintfr: ['frame', -1, 'common'], skyfr: ['frame', -1, 'common'], rosefr: ['frame', -1, 'common'],
   emerald: ['frame', -1, 'rare'], ruby: ['frame', -1, 'rare'], shadow: ['frame', -1, 'epic'], plasma: ['frame', -1, 'epic'], rainbow: ['frame', -1, 'legendary'],
+  heartsfr: ['frame', -1, 'common'], bubblefr: ['frame', -1, 'common'], starsfr: ['frame', -1, 'rare'], laurel: ['frame', -1, 'rare'], boltfr: ['frame', -1, 'epic'], cashfr: ['frame', -1, 'legendary'],
   // Badges (a title under your name)
   rookie: ['badge', 0], playmaker: ['badge', 200], wallb: ['badge', 200], sniper: ['badge', 200], clutch: ['badge', 400], tactician: ['badge', 400], maestro: ['badge', 600], legend: ['badge', 2000],
   bench: ['badge', -1, 'common'], earlyb: ['badge', -1, 'common'], owl: ['badge', -1, 'common'], pundit: ['badge', -1, 'common'], ultra: ['badge', -1, 'common'], nerd: ['badge', -1, 'common'], lucky: ['badge', -1, 'common'], grinder: ['badge', -1, 'common'],
   star: ['badge', -1, 'common'], rocketb: ['badge', -1, 'rare'], ghostb: ['badge', -1, 'rare'], beast: ['badge', -1, 'epic'], goatb: ['badge', -1, 'legendary'],
+  // Dec 20: funny badges (our own names), all animated in the app
+  bruh: ['badge', 150], npc: ['badge', 200], nocap: ['badge', 250], tryhard: ['badge', 300], cooked: ['badge', 300], sigma: ['badge', 500], aura: ['badge', 600],
+  lagking: ['badge', -1, 'common'], ratio: ['badge', -1, 'common'], delulu: ['badge', -1, 'common'], glazer: ['badge', -1, 'common'], mammamia: ['badge', -1, 'common'],
+  rizz: ['badge', -1, 'rare'], maincha: ['badge', -1, 'rare'], pizzag: ['badge', -1, 'rare'], tortel: ['badge', -1, 'rare'],
+  squalo: ['badge', -1, 'epic'], bandito: ['badge', -1, 'epic'], croco: ['badge', -1, 'epic'], six7: ['badge', -1, 'legendary'],
   // Celebrations (your avatar plays it when one of your players scores)
   pump: ['cel', 0], shush: ['cel', 300], slide: ['cel', 400], robot: ['cel', 500], flip: ['cel', 600], fireworks: ['cel', 800], lightning: ['cel', 1000],
   heart: ['cel', -1, 'common'], spin: ['cel', -1, 'rare'], rocketc: ['cel', -1, 'epic'], dragon: ['cel', -1, 'legendary'],
+  // Dec 20
+  cradle: ['cel', 400], boxer: ['cel', 500], phone: ['cel', 600], salsa: ['cel', -1, 'common'], plane: ['cel', -1, 'rare'], airgtr: ['cel', -1, 'rare'], surf: ['cel', -1, 'epic'], heli: ['cel', -1, 'epic'],
   // Emotes (tap your avatar during a duel; your opponent sees it)
   hi: ['emote', 0], gg: ['emote', 0], lol: ['emote', 0], hot: ['emote', 0],
   cool: ['emote', 100], cold: ['emote', 150], shh: ['emote', 150], sleep: ['emote', 150], cry: ['emote', 150], called: ['emote', 200], brick: ['emote', 200], popcorn: ['emote', 200], clown: ['emote', 250], king: ['emote', 300], goat: ['emote', 500],
   // Dec 16: cheeky emotes (Too easy is free, the rest in the shop)
   easy: ['emote', 0], hear: ['emote', 150], chicken: ['emote', 200], spit: ['emote', 250], baby: ['emote', 300], loser: ['emote', 300], splits: ['emote', 400], shake: ['emote', 500],
   ghost: ['emote', -1, 'common'], skull: ['emote', -1, 'rare'], rocket: ['emote', -1, 'rare'], alien: ['emote', -1, 'epic'], crystal: ['emote', -1, 'legendary'],
+  // Dec 20: more emotes, each with its own move
+  salute: ['emote', 100], shrug: ['emote', 100], think: ['emote', 150], facepalm: ['emote', 150], bow: ['emote', 200], kiss: ['emote', 200], flex: ['emote', 250], scared: ['emote', 250], dab: ['emote', 300], rage: ['emote', 300],
+  sus: ['emote', -1, 'common'], swing: ['emote', -1, 'common'], cook: ['emote', -1, 'rare'], sx7: ['emote', -1, 'rare'], rain: ['emote', -1, 'epic'], micdrop: ['emote', -1, 'epic'],
+  sign67: ['emote', -1, 'legendary'],
   // 💎 Gem exclusives (Dec 7): only with gems, shown with their price, nothing random
   royal: ['kit', -2, 'legendary', 300], prism: ['kit', -2, 'legendary', 300], gemfr: ['frame', -2, 'epic', 200],
   jewel: ['badge', -2, 'epic', 150], starry: ['emote', -2, 'rare', 80], mind: ['emote', -2, 'rare', 80],
@@ -110,7 +145,8 @@ const rarOf = (price, r) => r || (price <= 200 ? 'common' : price <= 600 ? 'rare
 export const CATALOG = Object.entries(C).map(([id, [type, price, r, gems]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r), ...(gems ? { gems } : {}) }));
 export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0 } : null;
 // Text shown in chat for an emote (older app versions show this)
-export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺' };
+export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺',
+  salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲 6-7', rain: '💸', micdrop: '🎤', sign67: '🪧 67' };
 
 // ---------- Packs (Dec 6) ----------
 // Opened with coins won by playing, or (Dec 7, behind GEM_PACKS) with 💎 gems where the law allows it: see lootRule() below.
@@ -192,17 +228,20 @@ export async function openPack(redis, pid, pk, ids) {
   return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
 }
 
-export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
-const FIELDS = { hs: 'hair', hc: 'hc', kp: 'kit', ac: 'acc', fr: 'frame', bd: 'badge', cel: 'cel', ob: 'hold' };
+export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
+const FIELDS = { hs: 'hair', hc: 'hc', kp: 'kit', hd: 'head', ey: 'eyes', nk: 'neck', of: 'outfit', fr: 'frame', bd: 'badge', cel: 'cel', ob: 'hold' };
+// Old looks (before Dec 20) had one "extra" (ac): it moves to its slot
+const AC_TO = { headband: 'hd', cap: 'hd', crown: 'hd', horns: 'hd', halo: 'hd', shades: 'ey', visor: 'ey', chain: 'nk', earring: 'nk' };
 const int = (v, lo, hi, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
 
 // Clean a look sent by a phone: only known items of the right kind that are free or owned
 export function cleanLook(l, owned) {
-  l = l && typeof l === 'object' ? l : {};
+  l = l && typeof l === 'object' ? { ...l } : {};
+  if (AC_TO[l.ac] && !l[AC_TO[l.ac]]) l[AC_TO[l.ac]] = l.ac;
   const out = { bt: int(l.bt, 0, 7, 0), sk: int(l.sk, 0, 5, DEFAULT_LOOK.sk), k1: int(l.k1, 0, 11, DEFAULT_LOOK.k1), k2: int(l.k2, 0, 11, DEFAULT_LOOK.k2), n: int(l.n, 0, 99, DEFAULT_LOOK.n) };
   for (const [f, type] of Object.entries(FIELDS)) {
     const it = item(String(l[f] || ''));
-    out[f] = it && it.type === type && (it.price === 0 || owned.has(it.id)) ? it.id : DEFAULT_LOOK[f];
+    out[f] = l[f] === 'none' && DEFAULT_LOOK[f] === 'none' ? 'none' : it && it.type === type && (it.price === 0 || owned.has(it.id)) ? it.id : DEFAULT_LOOK[f];
   }
   return out;
 }
