@@ -1875,7 +1875,7 @@ function viewReveal(){
     if(S.mode==='online'){S.speed=1;S.paused=false;S.eng=realEngine(f,false,S.online&&S.online.state&&S.online.state.start);go('live');S.eng.start();startSync(15000);return}
     [0,1].forEach(i=>{if(!S.dareOk[i])S.dares[i]=''});
     S.speed=1;S.paused=false;resetPowers();
-    if(f.kind==='sim'){S.eng=simEngine(f);go('live');startTimer()}
+    if(f.kind==='sim'){S.eng=S.tut?tutEngine(f):simEngine(f);go('live');startTimer()}
     else{S.eng=realEngine(f,replay);saveActive();go('live');S.eng.start()}
   };
 }
@@ -2304,6 +2304,13 @@ async function say(text,emoji){
 function pickWeighted(list,wf){const tot=list.reduce((s,p)=>s+wf(p),0);let r=Math.random()*tot;for(const p of list){r-=wf(p);if(r<=0)return p}return list[list.length-1]}
 
 // ---- Practice simulation ----
+// Guided first duel (Dec 20): the new player should win their first match, without a red card on their players.
+// Try a few random matches and keep the first one where your 2 players end clearly ahead of the computer's.
+function tutEngine(f){let best=null;const mine=(S.picks[0]||[]),cpu=(S.picks[1]||[]);
+  for(let k=0;k<40;k++){const E=simEngine(f);const all=E.all();const sum=ids=>all.reduce((a,e)=>a+ids.reduce((b,id)=>b+(e.pts[id]||0),0),0);
+    const red=all.some(e=>(e.type==='red'||e.type==='second')&&mine.includes(e.player));const gap=sum(mine)-sum(cpu);
+    if(!red&&gap>=25)return E;if(!best||gap>best[0])best=[gap,E]}
+  return best[1]}
 function simEngine(f){
   const st1=1+Math.floor(Math.random()*3),st2=2+Math.floor(Math.random()*4);
   const minutes=[];for(let m=1;m<=45+st1;m++)minutes.push({half:1,m});for(let m=46;m<=90+st2;m++)minutes.push({half:2,m});
@@ -2355,7 +2362,7 @@ function simEngine(f){
   events.sort((x,y)=>x.idx-y.idx||(x.type==='stats')-(y.type==='stats'));
   events.forEach((e,i)=>{e.el=e.idx+1;e.ord=e.idx+1+i/10000+(e.type==='stats'?0.5:0);const mm=minutes[e.idx];if(mm){e.min=mm.m;e.half=mm.half}});
   const E={kind:'sim',cursor:-1,htWait:0,htIdx:45+st1-1,done:false,sentOff:new Set(),minAt:i=>minutes[i]?minutes[i].m:90,
-    shown(){return events.filter(e=>e.idx<=E.cursor)},
+    shown(){return events.filter(e=>e.idx<=E.cursor)},all(){return events},
     clock(){const ht=E.cursor===45+st1-1&&E.htWait>0;return {min:E.cursor<0?'0′':minutes[E.cursor]?label(minutes[E.cursor].half,minutes[E.cursor].m):'FT',status:S.paused?'Paused':ht?'Half time':E.cursor<0?'Kickoff':E.cursor<=45+st1-1?'1st half':'2nd half',live:!S.paused&&!ht}},
     tally(){const pp={};let hs=0,as=0;E.shown().forEach(e=>{for(const k in e.pts)pp[k]=(pp[k]||0)+e.pts[k];if(e.type==='goal'||e.type==='og'){e.team===f.home?hs++:as++}if(e.type==='var'){e.team===f.home?hs--:as--}});return {pp,hs,as}},
     why(id){const tot={};const out=events.filter(e=>e.pts[id]&&e.type!=='stats').map(e=>`${e.lbl} ${evWord(e,id)} ${sign(e.pts[id])}`);
@@ -3862,8 +3869,9 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 // For avatar.js (emotes, looks on the duel screen)
 // Guided first duel (Dec 5, tutorial.js): a short practice duel against the computer that teaches by playing.
 function startTut(){S.tut={};S.mode='cpu';S.np=2;S.src='sim';resetPowers();startDuel(SIM_FIXTURES[0]);if(window.FLDTut)FLDTut.begin()}
-function endTut(){S.tut=null;stopTimer();closeSheet();store.set('fld.tutDone',1);
-  if(!store.get('fld.onboarded',0)){S.obStep=OB.length;go('onboard')}else go('home')}
+// Dec 20: after the guided duel the player lands straight on the match list (no account/name screens):
+// sign-in and the username are asked only when they play online (needAccount, checkUname) or from ☰.
+function endTut(){S.tut=null;stopTimer();closeSheet();store.set('fld.tutDone',1);store.set('fld.onboarded',1);go('home')}
 window.FLDApp={S,pname,onlinePost,toast,buzz,sfx,needAccount,startTut,endTut,go,startTimer,chatBusy};
 })();
 
