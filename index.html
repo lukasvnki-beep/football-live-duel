@@ -397,7 +397,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .frinv{display:flex;flex-direction:column;gap:6px}.frinv .lrow{grid-template-columns:1fr auto}
 .addfr{background:none;border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:2px 8px;font:inherit;font-size:.7rem;font-weight:700;cursor:pointer;margin-left:6px;vertical-align:middle}
 .lrow .addfr{margin:0}
-.tabbar div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+.tabbar div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
 .tabbar button{padding:6px 2px;border-radius:12px;font-weight:600;font-size:.68rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .tabbar svg{width:22px;height:22px}
 /* Home: match list (Dec 1) */
@@ -665,6 +665,7 @@ html.native input,html.native textarea{font-size:16px}
   <div>
     <button id="tab-home" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>Play</button>
     <button id="tab-duels" data-tab="duels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 3 3 2-2"/></svg>My duels</button>
+    <button id="tab-shop" data-tab="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 10V6.5a3 3 0 0 1 6 0V10"/></svg>Shop</button>
     <button id="tab-ranking" data-tab="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21V11h8v10M3 21v-6h5M16 21v-8h5v8M2 21h20"/></svg>Ranking</button>
     <button id="tab-profile" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Profile</button>
   </div>
@@ -931,13 +932,13 @@ function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);if(S.watch&&!['live'
   render();window.scrollTo(0,0);chatUI()}
 function render(){
   if(window.FLDStats)FLDStats.view(S.view);
-  const TABS=['home','duels','friends','ranking','profile','rules','settings','tours'];
+  const TABS=['home','duels','shop','friends','ranking','profile','rules','settings','tours'];
   tabbar.hidden=!TABS.includes(S.view);
   tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
   acBadge(TABS.includes(S.view));if(TABS.includes(S.view))fetchInbox();
-  if(['friends','ranking','profile','tours','tnew','tour'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
-  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour})[S.view]();
-  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();
+  if(['friends','ranking','profile','shop','tours','tnew','tour'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
+  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour,shop:viewShop})[S.view]();
+  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();if(window.FLDAvatar&&FLDAvatar.shopDot)FLDAvatar.shopDot();
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
 // Signed in or not, shown at the top of every main tab
@@ -988,7 +989,7 @@ function openMore(){
 document.getElementById('menubtn').onclick=openMore;
 // Friends, Ranking and Profile need an account
 function viewSignedOut(){
-  const t={friends:['Friends','Your league'],ranking:['Ranking','Top players'],profile:['Profile','Your profile'],tours:['Tournaments','Weekend cups'],tnew:['Tournaments','Weekend cups'],tour:['Tournaments','Weekend cups']}[S.view];
+  const t={shop:['Shop','Packs, gems and looks'],friends:['Friends','Your league'],ranking:['Ranking','Top players'],profile:['Profile','Your profile'],tours:['Tournaments','Weekend cups'],tnew:['Tournaments','Weekend cups'],tour:['Tournaments','Weekend cups']}[S.view];
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">${t[0]}</div><h2 style="font-size:2.4rem;text-transform:uppercase">${t[1]}</h2></div>
     <div class="lg" style="text-align:center;align-items:center"><div style="font-size:2.2rem;line-height:1">🔒</div><h3>Sign in to see this</h3>
@@ -3031,6 +3032,8 @@ function viewFriends(){
   app.innerHTML=`<section class="screen"><div><div class="eyebrow">Friends</div><h2 style="font-size:2.4rem;text-transform:uppercase">Your league</h2></div><div id="league">${leagueHtml('friends')}</div></section>`;
   bindLeague();loadCf();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
 }
+// Shop tab (Dec 20, Lukas): packs, costume of the week, daily shop, gems and how to earn them (avatar.js shopPage)
+function viewShop(){app.innerHTML='<section class="screen shop" id="shoppage"></section>';if(window.FLDAvatar)FLDAvatar.shopPage(document.getElementById('shoppage'))}
 function viewRanking(){
   // Dec 20: two tabs, World and Friends (Country and City stay behind LOCAL_RANK)
   if(!LOCAL_RANK&&S.rscope!=='friends')S.rscope='world';const sc=S.rscope||'world';

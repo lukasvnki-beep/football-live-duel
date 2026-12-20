@@ -99,10 +99,14 @@ const C = {
   dogtag: ['neck', -1, 'common'], puka: ['neck', -1, 'common'], hoopear: ['neck', -1, 'common'], medal: ['neck', -1, 'rare'], grillz: ['neck', -1, 'rare'], watch: ['neck', -1, 'rare'], studs: ['neck', -1, 'rare'],
   icechain: ['neck', -1, 'epic'], bling: ['neck', -1, 'legendary'],
   // Costumes (Dec 20): a whole outfit over the kit. 'nofit' = wear your kit.
-  nofit: ['outfit', 0], tracksuit: ['outfit', 200], hawaii: ['outfit', 250], pyjama: ['outfit', 300], tux: ['outfit', 600], ninja: ['outfit', 800], santa: ['outfit', 1500], astro: ['outfit', 2000],
-  sheet: ['outfit', -1, 'common'], overalls: ['outfit', -1, 'common'], racer: ['outfit', -1, 'common'],
-  gown: ['outfit', -1, 'rare'], tutu: ['outfit', -1, 'rare'], mummy: ['outfit', -1, 'rare'], clownsuit: ['outfit', -1, 'rare'], pirate: ['outfit', -1, 'rare'],
-  bunny: ['outfit', -1, 'epic'], shark: ['outfit', -1, 'epic'], hotdog: ['outfit', -1, 'epic'], hero: ['outfit', -1, 'epic'], disco: ['outfit', -1, 'epic'], robotsuit: ['outfit', -1, 'epic'], knight: ['outfit', -1, 'epic'],
+  // Dec 20 (Lukas): a costume is special. Full costumes (you become something else) are Legendary,
+  // simpler outfits (clothes you could wear) are Epic. Small items stay common / rare.
+  nofit: ['outfit', 0],
+  tracksuit: ['outfit', 200, 'epic'], hawaii: ['outfit', 250, 'epic'], pyjama: ['outfit', 300, 'epic'], tux: ['outfit', 600, 'epic'],
+  overalls: ['outfit', -1, 'epic'], racer: ['outfit', -1, 'epic'], tutu: ['outfit', -1, 'epic'], sheet: ['outfit', -1, 'epic'],
+  ninja: ['outfit', 800, 'legendary'], santa: ['outfit', 1500, 'legendary'], astro: ['outfit', 2000, 'legendary'],
+  gown: ['outfit', -1, 'legendary'], mummy: ['outfit', -1, 'legendary'], clownsuit: ['outfit', -1, 'legendary'], pirate: ['outfit', -1, 'legendary'],
+  bunny: ['outfit', -1, 'legendary'], shark: ['outfit', -1, 'legendary'], hotdog: ['outfit', -1, 'legendary'], hero: ['outfit', -1, 'legendary'], disco: ['outfit', -1, 'legendary'], robotsuit: ['outfit', -1, 'legendary'], knight: ['outfit', -1, 'legendary'],
   dino: ['outfit', -1, 'legendary'], banana: ['outfit', -1, 'legendary'], kingrobe: ['outfit', -1, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
   noob: ['hold', 0],
@@ -195,6 +199,39 @@ export function dailyShop(day) {
     out.push(pick); types.add(C[pick][0]);
   }
   return out.map(id => ({ id, gems: DAILY_GEMS[rarOf(-1, C[id][2])] }));
+}
+// ---------- Real time-limited offers (Dec 20, Shop tab) ----------
+// Only real ones: real start and end times (Paris time), real odds, no fake "was" prices (EU CPC principles 2025).
+const parisParts = t => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour12: false, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(t)).map(x => [x.type, x.value]));
+// Next Paris midnight after t (ms)
+export function nextParisDay(t = Date.now()) {
+  const p = parisParts(t), into = ((Number(p.hour) % 24) * 3600 + Number(p.minute) * 60 + Number(p.second)) * 1000 + new Date(t).getMilliseconds();
+  return t - into + 86400e3;
+}
+const parisWd = t => parisParts(t).weekday; // 'Mon' .. 'Sun'
+// Next Monday 00:00 Paris after t
+export function nextParisMonday(t = Date.now()) { let m = nextParisDay(t); while (parisWd(m + 3600e3) !== 'Mon') m = nextParisDay(m + 3600e3); return m; }
+// Costume of the week: one legendary costume sold straight for gems from Monday to Sunday (Paris), same for everyone.
+export const WEEKLY_GEMS = 250;
+const LEG_FITS = Object.keys(C).filter(id => C[id][0] === 'outfit' && rarOf(-1, C[id][2]) === 'legendary');
+export function weeklyOffer(t = Date.now()) {
+  const ends = nextParisMonday(t), key = new Date(ends).toISOString().slice(0, 10);
+  let h = 2166136261; for (const ch of 'fld-week:' + key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  return { id: LEG_FITS[h % LEG_FITS.length], gems: WEEKLY_GEMS, ends };
+}
+// Weekend boost: Saturday and Sunday (Paris), the Gold pack's legendary chance is doubled (8% -> 16%, taken from rare).
+// The odds shown in the app come from packsNow(), so what players see is exactly what is drawn.
+export const BOOST = { pack: 'goldpk', legendary: 16 };
+export function boostNow(t = Date.now()) {
+  const wd = parisWd(t);
+  if (wd !== 'Sat' && wd !== 'Sun') return null;
+  const base = PACKS.find(x => x.id === BOOST.pack);
+  return { pack: BOOST.pack, from: base.odds.legendary, to: BOOST.legendary, ends: nextParisMonday(t) };
+}
+export function packsNow(t = Date.now()) {
+  const b = boostNow(t);
+  if (!b) return PACKS;
+  return PACKS.map(pk => pk.id !== b.pack ? pk : { ...pk, boost: true, odds: { ...pk.odds, rare: pk.odds.rare - (b.to - pk.odds.legendary), legendary: b.to } });
 }
 // rnd(n) -> whole number 0..n-1 (crypto.randomInt on the server)
 export function rollPack(pk, rnd) {
