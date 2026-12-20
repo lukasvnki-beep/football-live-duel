@@ -1359,6 +1359,16 @@ Duel invites, kick-off in 15 min, goals of your players, lead changes and the fi
 Big games every day|Gros matchs chaque jour|Grandes partidos cada día
 A message in the morning when big games are on|Un message le matin quand il y a des gros matchs|Un mensaje por la mañana cuando hay grandes partidos
 Notifications are off in your iPhone settings. Turn them on in Settings > Live Duel > Notifications.|Les notifications sont désactivées dans les réglages de l'iPhone. Active-les dans Réglages > Live Duel > Notifications.|Las notificaciones están desactivadas en los ajustes del iPhone. Actívalas en Ajustes > Live Duel > Notificaciones.
+Unlimited online duels.|Duels en ligne illimités.|Duelos online ilimitados.
+First win of the day|1re victoire du jour|1.ª victoria del día
+Weekly missions|Missions de la semaine|Misiones de la semana
+Play 3 online duels|Joue 3 duels en ligne|Juega 3 duelos online
+Win 2 online duels|Gagne 2 duels en ligne|Gana 2 duelos online
+Finish 2 duels against the computer|Termine 2 duels contre l'ordi|Termina 2 duelos contra el ordenador
+Do 25 keep-ups in one run|Fais 25 jongles d'affilée|Haz 25 toques seguidos
+Free pack ready|Pack gratuit prêt|Pack gratis listo
+Next free pack|Prochain pack gratuit|Próximo pack gratis
+Last day|Dernier jour|Último día
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]

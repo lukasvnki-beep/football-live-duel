@@ -15,8 +15,13 @@ import crypto from 'node:crypto';
 import { isPremium } from './_plan.js';
 import { notify } from './_push.js';
 
-export const TIER_XP = 120;
-export const XP = { finish: 60, win: 40, draw: 20, daily: 20, cpu: 25, cpuMax: 2 };
+// Dec 20 (Lukas): an average player should finish the pass in about 10 online duels (was ~25), so tiers cost 60 XP
+// (20 tiers = 1,200 XP: 10 duels ~ 850 XP + first wins of the day + weekly missions).
+export const TIER_XP = 60;
+// firstWin: the first online win of each Paris day gives a bonus. jug: keep-ups steps give a little XP (capped per day).
+export const XP = { finish: 60, win: 40, draw: 20, daily: 20, cpu: 25, cpuMax: 2, firstWin: 50, jugDay: 60 };
+// Keep-ups XP per step reached in one run (10, 25, 50, 100, then 150 and every 50 after)
+export const jugXp = score => [10, 25, 50, 100].filter(t => t <= score).reduce((a, t) => a + (t === 10 ? 5 : t === 25 ? 10 : t === 50 ? 15 : 20), 0) + (score >= 150 ? 25 * (1 + Math.floor((score - 150) / 50)) : 0);
 export const REF_N = 500, REF_MAX = 50;
 
 // Tier n (1..20): [free reward, premium reward]. A number = coins, a string = a cosmetic id from the shop catalog,
@@ -34,6 +39,52 @@ export const gemsOf = r => typeof r === 'string' && r.startsWith('gem:') ? Numbe
 const parisMonth = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
 const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const seasonKey = (pid, m) => 'sp:' + pid + ':' + (m || parisMonth());
+
+// ---------- Weekly missions (Dec 20) ----------
+// Same 4 missions every week (Paris week, from Monday). Each pays its XP once, as soon as it is done.
+// Key ms:<pid>:<monday> hash: play / win / cpu (counts), jug (best run this week), d:<id> once paid (9 days).
+export const MISSIONS = [
+  { id: 'play', n: 3, xp: 60 },  // play 3 online duels
+  { id: 'win', n: 2, xp: 80 },   // win 2 online duels
+  { id: 'cpu', n: 2, xp: 40 },   // finish 2 duels against the computer on real matches
+  { id: 'jug', n: 25, xp: 40 },  // 25 keep-ups in one run
+];
+function weekStart(day) {
+  const d = new Date(day + 'T12:00:00Z');
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  return d.toISOString().slice(0, 10);
+}
+const missionKey = pid => 'ms:' + pid + ':' + weekStart(parisDay());
+// Count progress on one mission. max = keep the best value (keep-ups) instead of adding.
+// Returns the XP this mission pays now (0 if not done yet or already paid). The caller adds it with addXp.
+export async function missionTick(redis, pid, id, v = 1, max = false) {
+  const m = MISSIONS.find(x => x.id === id);
+  if (!pid || !m) return 0;
+  const k = missionKey(pid);
+  let cur;
+  if (max) {
+    const [old] = await redis([['HGET', k, id]]);
+    cur = Math.max(Number(old) || 0, Number(v) || 0);
+    if (cur > (Number(old) || 0)) await redis([['HSET', k, id, String(cur)], ['EXPIRE', k, String(9 * 86400)]]);
+  } else {
+    [cur] = await redis([['HINCRBY', k, id, String(v)], ['EXPIRE', k, String(9 * 86400)]]);
+  }
+  if ((Number(cur) || 0) < m.n) return 0;
+  const [first] = await redis([['HSETNX', k, 'd:' + id, '1']]);
+  return first ? m.xp : 0;
+}
+export async function missionsState(redis, pid) {
+  const [h] = await redis([['HGETALL', missionKey(pid)]]);
+  const v = {};
+  if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) v[h[i]] = h[i + 1]; else Object.assign(v, h || {});
+  const mon = weekStart(parisDay()), ends = Date.parse(mon + 'T00:00:00Z') + 7 * 86400e3 - 3600e3;
+  return { ends, list: MISSIONS.map(m => ({ id: m.id, n: m.n, xp: m.xp, have: Math.min(m.n, Number(v[m.id]) || 0), done: !!v['d:' + m.id] })) };
+}
+// First online win of the Paris day: true once per day
+export async function firstWinToday(redis, pid) {
+  const [ok] = await redis([['SET', 'fw:' + pid + ':' + parisDay(), '1', 'NX', 'EX', String(2 * 86400)]]);
+  return !!ok;
+}
 // When the current season ends (start of next month, Paris time, close enough in UTC+1/+2)
 function seasonEnd() {
   const [y, m] = parisMonth().split('-').map(Number);
@@ -75,7 +126,8 @@ export async function cpuXp(redis, pid, pts, fx) {
   const k = 'sx:cpu:' + pid + ':' + parisDay();
   const [n] = await redis([['INCR', k], ['EXPIRE', k, String(2 * 86400)]]);
   if (n > XP.cpuMax) return { xp: false, coins: 0 };
-  await addXp(redis, pid, XP.cpu);
+  const ms = await missionTick(redis, pid, 'cpu').catch(() => 0);
+  await addXp(redis, pid, XP.cpu + ms);
   const coins = f ? Math.min(CPU_COIN_MAX, Math.max(0, Math.round((Number(pts) || 0) * 0.5))) : 0;
   if (coins) await addCoins(redis, pid, coins, 'cpu:' + f);
   return { xp: true, coins };
@@ -87,7 +139,8 @@ export async function passState(redis, pid, me) {
   if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) m[h[i]] = h[i + 1]; else Object.assign(m, h || {});
   const xp = Number(m.xp) || 0;
   const gp = !!m.gp;
-  return { season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(TIERS.length, Math.floor(xp / TIER_XP)), premium: isPremium(me) || gp, gp, passGems: PASS_GEMS, xpRules: XP,
+  const missions = await missionsState(redis, pid).catch(() => null);
+  return { missions, season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(TIERS.length, Math.floor(xp / TIER_XP)), premium: isPremium(me) || gp, gp, passGems: PASS_GEMS, xpRules: XP,
     tiers: TIERS.map((t, i) => ({ n: i + 1, f: t[0], p: t[1], cf: !!m['c:f' + (i + 1)], cp: !!m['c:p' + (i + 1)] })) };
 }
 
@@ -157,4 +210,4 @@ export async function refState(redis, pid) {
   const [by, list, paid] = await redis([['GET', 'refby:' + pid], ['SMEMBERS', 'refs:' + pid], ['GET', 'refn:' + pid]]);
   return { n: REF_N, max: REF_MAX, invited: (list || []).length, paid: Math.min(Number(paid) || 0, REF_MAX), by: !!by };
 }
-export const seasonKeysToDelete = pid => [seasonKey(pid), seasonKey(pid, parisMonth(Date.now() - 32 * 86400e3)), 'refby:' + pid, 'refs:' + pid, 'refpaid:' + pid, 'refn:' + pid];
+export const seasonKeysToDelete = pid => [missionKey(pid), seasonKey(pid), seasonKey(pid, parisMonth(Date.now() - 32 * 86400e3)), 'refby:' + pid, 'refs:' + pid, 'refpaid:' + pid, 'refn:' + pid];

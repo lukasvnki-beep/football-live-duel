@@ -27,7 +27,7 @@ import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
 import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
-import { addXp, XP, payRef, levelOf } from './_season.js';
+import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_season.js';
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -595,7 +595,19 @@ export default async function handler(req, res) {
         // XP (season pass + player level, Dec 16): one XP for both, given here so the level is saved with the profile and shown in the pop-up
         // Players from before levels: start their lifetime XP at about 80 per online duel already played (once)
         await Promise.all([0, 1].map(i => profs[i] && profs[i].lvl == null && redis([['SET', 'xp:' + pids[i], String((profs[i].games || 0) * 80), 'NX']]))).catch(() => {});
-        const xpRes = await Promise.all([0, 1].map(i => profs[i] ? addXp(redis, pids[i], XP.finish + (tot[i] > tot[1 - i] ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0)).catch(() => null) : null));
+        // Dec 20: + first online win of the day bonus, + weekly missions (play 3, win 2), all in one XP gift
+        const xpRes = await Promise.all([0, 1].map(async i => {
+          if (!profs[i]) return null;
+          const won = tot[i] > tot[1 - i];
+          let n = XP.finish + (won ? XP.win : tot[i] === tot[1 - i] ? XP.draw : 0);
+          const fw = won && await firstWinToday(redis, pids[i]).catch(() => false);
+          if (fw) n += XP.firstWin;
+          n += await missionTick(redis, pids[i], 'play').catch(() => 0);
+          if (won) n += await missionTick(redis, pids[i], 'win').catch(() => 0);
+          const r = await addXp(redis, pids[i], n).catch(() => null);
+          if (r) r.fw = fw ? XP.firstWin : 0;
+          return r;
+        }));
         profs.forEach((pr, i) => { if (pr && xpRes[i]) { pr.lvl = xpRes[i].lvl; if (rw[i]) rw[i].xp = xpRes[i]; } });
         profs.forEach((pr, i) => {
           if (!pr) return;
