@@ -34,6 +34,7 @@
   function usedHtml(p) {
     if (p.premium) return '<p class="small" style="margin:0"><span class="pm-tag">PREMIUM</span> Unlimited online duels. Thank you!</p>'
       + (p.premiumUntil ? `<p class="small muted" style="margin:0"><span>Premium until</span> <span data-noi18n>${until(p.premiumUntil)}</span></p>` : '');
+    if (!p.limits) return '<p class="small" style="margin:0">Unlimited online duels.</p>';
     const row = (lab, n, max) => `<div class="small" style="display:flex;justify-content:space-between"><span>${lab}</span><b>${Math.min(n, max)} of ${max}</b></div><div class="pm-bar"><i style="width:${Math.min(100, n / max * 100)}%"></i></div>`;
     return `<p class="small muted" style="margin:0">Free plan: ${p.limits.day} online duel a day, ${p.limits.week} a week. Practice games are always free.</p>
       ${row('Online duels today', p.day, p.limits.day)}${row('Online duels this week', p.week, p.limits.week)}`;

@@ -75,6 +75,13 @@ export default async function handler(req, res) {
       const [fr, top, rk] = await redis([['SMEMBERS', 'fr:' + id], ['ZREVRANGE', 'lb:elo', '0', '19'], ['ZREVRANK', 'lb:elo', id]]);
       const friends = await getMany([id, ...(fr || []).slice(0, 100)]);
       const topList = await getMany(top || []);
+      // Dec 20: each player's avatar look, for the small heads in the rankings (av:<pid>, set in the changing room)
+      const avIds = [...new Set([...friends, ...topList].map(p => p.id))];
+      if (avIds.length) {
+        const [avs] = await redis([['MGET', ...avIds.map(i => 'av:' + i)]]);
+        const look = {}; avIds.forEach((i, n) => { try { if (avs[n]) look[i] = JSON.parse(avs[n]); } catch (e) {} });
+        for (const p of [...friends, ...topList]) if (look[p.id]) p.av = look[p.id];
+      }
       const box = await inbox(id);
       return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1, trophies: (me.trophies || []).slice(0, 20), country: me.country || '', city: me.city || '' }, friends, top: topList, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '', data: me.data || null, ...box });
     }
