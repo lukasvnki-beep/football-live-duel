@@ -378,6 +378,7 @@
     const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...hints(), ...(body || {}) }) });
     const b = await r.json().catch(() => ({}));
     if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; if (b.loot && data) data.loot = b.loot; throw e; }
+    if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
     if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) return api({ action: 'look', look: il }); }
@@ -386,7 +387,7 @@
     data = b; LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0);
     return b;
   }
-  const refresh = () => isIn() ? api().then(b => { card(); return b; }).catch(() => null) : Promise.resolve(null);
+  const refresh = () => isIn() ? api().then(b => { card(); if (b && b.iapOn && window.NATIVE && b.iapOn[NATIVE.platform]) deliverPending(); return b; }).catch(() => null) : Promise.resolve(null);
   // Money screens, codes and test ads are hidden in the iPhone / Android app until payments ship (native.js FLD_APP_PAYMENTS)
   const payUI = () => !window.FLDPayUI || window.FLDPayUI();
   const coinsTxt = n => Number(n || 0).toLocaleString(document.documentElement.lang || 'fr');
@@ -428,6 +429,7 @@
 .bdg.b-flip{animation:b-flip 2.4s ease-in-out infinite}@keyframes b-flip{0%,60%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
 .bdg.b-float{animation:b-float 3s ease-in-out infinite}@keyframes b-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18%) rotate(4deg)}}
 .bdg.b-drop{animation:b-drop 2s ease-in infinite}@keyframes b-drop{0%,50%{transform:translateY(0)}70%{transform:translateY(18%)}85%{transform:translateY(8%)}100%{transform:translateY(0)}}
+.ds-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.ds-h h4{margin-bottom:6px}.ds-t{font-size:.78rem;color:var(--muted);font-weight:700}.ds-t b{color:var(--accent)}
 .lk-sub{display:flex;gap:6px;margin:0 0 8px}.lk-sub button{flex:1;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
 .lk-sub button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#04150c);border-color:var(--accent)}
 .lk-chest{width:58px;height:58px;border-radius:50%;background:#1d3550}
@@ -483,6 +485,16 @@
 .lk-prev .lk-wallet button{line-height:normal;padding:4px 11px}.lk-prev .lk-wallet .coinpill{background:rgba(255,215,124,.13)}.lk-prev .lk-wallet .gempill{background:rgba(167,139,250,.16)}
 .lk-it .pr.g{color:#c4b5fd}
 .gm-note{font-size:.8rem;color:var(--muted);text-align:center;margin:0}
+.gm-offers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gm-of{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 4px 8px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(167,139,250,.2),var(--panel));color:var(--ink);font:inherit;cursor:pointer}
+.gm-of.tag-pop{border-color:#a78bfa;box-shadow:0 0 0 1px #a78bfa inset}.gm-of.tag-best{border-color:var(--gold,#fbbf24);box-shadow:0 0 0 1px var(--gold,#fbbf24) inset}
+.gm-of .gm-em{line-height:1;height:2.7rem;display:flex;align-items:center}.gm-of b{font-size:1.05rem}
+.gm-of .gm-bonus{font-size:.68rem;font-weight:800;color:#22c55e;min-height:1em}
+.gm-of .gm-price{margin-top:4px;width:100%;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:.85rem;padding:5px 0}
+.gm-of .gm-tag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.6rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:999px;background:#a78bfa;color:#160b33}
+.gm-of.tag-best .gm-tag{background:var(--gold,#fbbf24);color:#2a1c00}
+.gm-of:disabled{opacity:.6}
+.eur{display:block;font-size:.62rem;font-weight:600;opacity:.75}
 .gm-pass{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,rgba(167,139,250,.18),var(--panel));border:1px solid var(--line);border-radius:16px;padding:12px}
 .gm-pass b{display:block}.gm-pass .btn{flex:none;width:auto;padding:10px 14px}
 /* Dec 7: Packs card on Profile, under the season pass */
@@ -597,6 +609,23 @@
 .pkc.legendary{background:radial-gradient(circle at 50% 30%,rgba(245,179,1,.28),var(--panel) 70%)}
 .pkc.on{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes pkcin{from{opacity:0;transform:rotateY(90deg) scale(.6)}to{opacity:1;transform:none}}
+.pkc.dn{opacity:1;animation:none;border-color:rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(0,0,0,.4);background:linear-gradient(160deg,#2a3a55,#121c2c)}
+.pkc.dn>*{visibility:hidden}.pkc.dn::after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:900;color:rgba(255,255,255,.35)}
+.pkc.up{opacity:1;animation:none}
+.pko-cards.enter .pkc.dn{animation:pkcin .35s ease-out both}
+.pkc.flip{animation:pkflip .45s cubic-bezier(.2,1.4,.4,1) both,pkglow 1.2s ease-out}
+@keyframes pkflip{from{transform:rotateY(90deg) scale(.85)}to{transform:none}}
+@keyframes pkglow{0%{box-shadow:0 0 0 0 var(--rc)}35%{box-shadow:0 0 46px 10px var(--rc)}100%{box-shadow:0 0 22px -4px var(--rc)}}
+.pkc.legendary.flip{animation:pkflip .6s cubic-bezier(.2,1.4,.4,1) both,pkglow 1.6s ease-out,pkshake .1s .6s linear 4}
+.pko-cards.many{gap:6px;max-width:440px}
+.pko-cards.many .pkc{width:70px;min-height:96px;font-size:.6rem;padding:5px 2px;border-radius:12px}
+.pko-cards.many .pkc .em{font-size:1.5rem}.pko-cards.many .pkc svg{max-width:44px;max-height:52px}
+.pko-cards.many .pkc .dp,.pko-cards.many .pkc .rr{font-size:.55rem}
+.pk-x5{margin-top:6px}.pk-x5 .btn{font-size:.82rem;padding:7px 8px;min-height:0}
+.lk-it .nwi{position:absolute;top:-5px;right:-5px;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:0 6px;font-size:.58rem;font-weight:900;z-index:2}
+.pk-coll{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:.78rem;margin:2px 0}
+.pk-coll div{display:flex;flex-direction:column;gap:3px}.pk-coll span{display:flex;justify-content:space-between;color:var(--muted)}.pk-coll b{color:var(--text)}
+.pk-coll i{display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.pk-coll i>i{height:100%;background:var(--accent)}
 .pko .btn{flex:none;width:auto;min-width:200px;max-width:280px}
 .pkc .dp{white-space:nowrap}
 .adov{position:fixed;inset:0;z-index:80;background:#05080d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
@@ -779,7 +808,7 @@
   function packCard() {
     const el = document.getElementById('pkcard'); if (!el) return;
     if (!isIn()) { el.innerHTML = ''; return; }
-    const boxes = (data && data.boxes) || [{ id: 'bronze', price: 150 }, { id: 'silver', price: 400 }, { id: 'goldpk', price: 900 }];
+    const boxes = (data && data.boxes) || [{ id: 'bronze', price: 100 }, { id: 'silver', price: 300 }, { id: 'goldpk', price: 600 }];
     const c = data ? data.coins : LS.get('fld.coins', 0) || 0, can = boxes.filter(b => c >= b.price).length;
     el.innerHTML = `<button class="pkcard" id="pkc-open"><span class="pkc-art">${boxes.map(b => `<span class="pk-${b.id}"><span class="pk-art">?</span></span>`).join('')}</span>
       <span class="pkc-m"><span class="eyebrow">${T('Packs')}</span><b>${T('Bronze')} · ${T('Silver')} · ${T('Gold')}</b><span class="small muted" data-noi18n>🪙 ${boxes.map(b => coinsTxt(b.price)).join(' · ')}</span></span>
@@ -790,7 +819,7 @@
 
   // ---------- Locker / shop ----------
   // Dec 7 (Lukas): the 4 starting characters are only chosen at first launch (intro.js), so no Characters tab here
-  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['packs', 'Packs'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['gems', 'Gems'], ['coins', 'Coins']];
+  const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['packs', 'Packs'], ['gems', 'Shop'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes'], ['coins', 'Coins']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack', free: 'Free daily pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
   // tryOn (Dec 20): a locked item shown on your avatar for a moment, with its animation, before you own it. Never saved.
@@ -799,7 +828,7 @@
   let tapN = 0, tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
   // 💎 price of a gem exclusive (0 = not a gem item)
-  function gemsOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && it.gems || 0; }
+  function gemsOf(id) { const it = data && data.catalog.find(x => x.id === id), d = data && (data.shop || []).find(x => x.id === id); return it && it.gems || d && d.gems || 0; }
   function rarOf(id) { const it = data && data.catalog.find(x => x.id === id); return it && RARC[it.rar] ? it.rar : ''; }
   function open(t) {
     if (!isIn()) { if (APP().needAccount) APP().needAccount(() => open(t)); return; }
@@ -828,8 +857,8 @@
 
   function tile(id, inner, field) {
     const own = owned(), has = own.has(id), on = field && draft[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
-    const tag = has ? '' : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
-    return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}" data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
+    const tag = has ? '' : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}${appStoreOn() ? `<small class="eur">${gemEur(gp)}</small>` : ''}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
+    return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}" data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${has && newSet().has(id) ? `<span class="nwi">${T('New')}</span>` : ''}${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
   }
   const ids = type => data ? data.catalog.filter(x => x.type === type).map(x => x.id) : [];
   // "12/30": how many of this kind you own (your collection)
@@ -838,6 +867,14 @@
   function sw(field, list, colour) {
     return `<div class="lk-sw">${list.map((c, n) => { const v = colour ? n : c, has = colour || owned().has(c), pr = colour ? 0 : priceOf(c);
       return `<button class="${draft[field] === v ? 'on' : ''} ${arm === c ? 'arm' : ''}" style="background:${colour ? c : HC[c]}" data-sw="${field}" data-v="${v}" aria-label="${E(T(NAMES[c] || ('Colour ' + (n + 1))))}">${has ? '' : `<i data-noi18n>${pr < 0 ? '📦' : arm === c ? T('Buy') : '🪙' + pr}</i>`}</button>`; }).join('')}</div>`;
+  }
+  // Dec 20: how much of each kind you own, in %, so you want to complete it
+  const COLL = [['outfit', 'Costumes'], ['kit', 'Kits'], ['hair', 'Hair', ['hair', 'hc']], ['acc', 'Accessories', ['head', 'eyes', 'neck']], ['hold', 'Objects'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes']];
+  function collection(own, all) {
+    return `<h4>${T('Collection')}</h4><div class="pk-coll">${COLL.map(([k, t, types]) => {
+      const list = all.filter(x => (types || [k]).includes(x.type)), n = list.filter(x => own.has(x.id)).length, pc = Math.floor(n / Math.max(1, list.length) * 100);
+      return list.length ? `<div><span>${T(t)} <b data-noi18n>${n}/${list.length}</b></span><i><i style="width:${pc}%"></i></i></div>` : '';
+    }).join('')}</div>`;
   }
   function body() {
     if (!data) return '<p class="muted" style="text-align:center">…</p>';
@@ -853,8 +890,11 @@
         <div class="pk-odds">${RAR.filter(r => pk.odds[r] > 0).map(r => `<span style="--rc:${RARC[r]}" data-noi18n>${T(cap(r))} ${String(pk.odds[r]).replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',')}%</span>`).join('')}</div>
         <details class="pk-det"><summary>${T('Chance of each item')}</summary>${RAR.filter(r => pk.odds[r] > 0).map(r => { const n = (data.poolN || {})[r] || 1; return `<div data-noi18n><span style="color:${RARC[r]}">${T(cap(r))}</span> ${pct(pk.odds[r])} · ${n} ${T('items')} · ${pct(pk.odds[r] / n)} ${T('each')}</div>`; }).join('')}<div>${T(pk.n > 1 ? 'Each item is drawn on its own.' : 'One draw.')}</div></details>
         <div class="pk-btns"><button class="btn ${arm === 'pk:' + pk.id + ':coins' ? 'arm' : ''}" data-open="${pk.id}" data-pay="coins" data-noi18n>${arm === 'pk:' + pk.id + ':coins' ? T('Tap again to open') : T('Open')} · 🪙 ${coinsTxt(pk.price)}</button>
-        ${gemPk ? `<button class="btn gem ${arm === 'pk:' + pk.id + ':gems' ? 'arm' : ''}" data-open="${pk.id}" data-pay="gems" data-noi18n ${L.ok || L.why === 'age?' ? '' : 'disabled'}>${arm === 'pk:' + pk.id + ':gems' ? T('Tap again to open') : T('Open')} · 💎 ${coinsTxt(pk.gems)}</button>` : ''}</div></div></div>`).join('')}</div>
-        <p class="pk-note" data-noi18n>${T('Collection')} ${mine}/${all.length}<br>${T('Duplicates give coins back')}: ${RAR.map(r => `${T(cap(r))} +${(data.dupBack || {})[r] || 0}`).join(' · ')}</p>
+        ${gemPk ? `<button class="btn gem ${arm === 'pk:' + pk.id + ':gems' ? 'arm' : ''}" data-open="${pk.id}" data-pay="gems" data-noi18n ${L.ok || L.why === 'age?' ? '' : 'disabled'}>${arm === 'pk:' + pk.id + ':gems' ? T('Tap again to open') : T('Open')} · 💎 ${coinsTxt(pk.gems)}${appStoreOn() ? `<small class="eur">${gemEur(pk.gems)}</small>` : ''}</button>` : ''}</div>
+        <div class="pk-btns pk-x5"><button class="btn ghost ${arm === 'pk:' + pk.id + ':coins:5' ? 'arm' : ''}" data-open="${pk.id}" data-pay="coins" data-x="5" data-noi18n>${arm === 'pk:' + pk.id + ':coins:5' ? T('Tap again to open') : T('Open') + ' ×5'} · 🪙 ${coinsTxt(pk.price * 5)}</button>
+        ${gemPk ? `<button class="btn ghost ${arm === 'pk:' + pk.id + ':gems:5' ? 'arm' : ''}" data-open="${pk.id}" data-pay="gems" data-x="5" data-noi18n ${L.ok || L.why === 'age?' ? '' : 'disabled'}>${arm === 'pk:' + pk.id + ':gems:5' ? T('Tap again to open') : T('Open') + ' ×5'} · 💎 ${coinsTxt(pk.gems * 5)}</button>` : ''}</div></div></div>`).join('')}</div>
+        ${collection(own, all)}
+        <p class="pk-note" data-noi18n>${T('Collection')} ${mine}/${all.length} · ${Math.floor(mine / Math.max(1, all.length) * 100)}%<br>${T('Duplicates give coins back')}: ${RAR.map(r => `${T(cap(r))} +${(data.dupBack || {})[r] || 0}`).join(' · ')}</p>
         <p class="pk-note">${T('Looks only. No advantage in duels.')}</p>
         ${!gemPk ? `<p class="pk-note">${T('Packs open with coins you win by playing. They can never be bought with money or gems.')}</p>`
           : `<p class="pk-note">${T(L.why === 'minor' ? 'Packs with gems are for players aged 18 and over. Use coins.' : L.why === 'country' ? 'Packs with gems are not available in your country. Use coins.' : 'Packs open with coins won by playing, or with gems (18+).')}</p>`}
@@ -864,13 +904,16 @@
       // 💎 Gems (Dec 7): bought with money later (Apple / Google), a few from the season pass. Exclusive looks, shown with
       // their price, nothing random, and the season pass premium track. Never packs, never points or power-ups.
       const gl = data.catalog.filter(x => x.gems), art = x => x.type === 'kit' ? svg({ ...draft, kp: x.id }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : `<span class="em">${(x.type === 'badge' ? BADGE : EMO)[x.id] || '💎'}</span>`;
-      const sp = LS.get('fld.sp', null);
-      return `<div class="lk-grid">${gl.map(x => tile(x.id, art(x), FIELD[x.type] || '')).join('')}</div>
-        <div class="gm-pass"><span style="font-size:1.6rem">🎟️</span><span style="flex:1;min-width:0"><b>${T('Season pass premium')}</b><span class="small muted">${T('All premium rewards this season')}</span></span>${sp && sp.prem ? '<b style="color:var(--accent)">✓</b>' : `<button class="btn ${arm === 'gm:pass' ? 'arm' : ''}" id="gm-pass" data-noi18n>💎 ${coinsTxt(300)}</button>`}</div>
-        ${!payUI() ? '' : `<h4>${T('Add gems')}</h4>
-        ${data.iap && window.NATIVE && NATIVE.buyGems ? `<div class="lk-grid">${(data.gemPacks || []).map(x => `<button class="lk-it" data-gpack="${x.id}"><span class="em">💎</span><span data-noi18n>${coinsTxt(x.gems)}</span></button>`).join('')}</div>`
-          : `<button class="btn ghost" disabled>💎 ${T('Buy gems')} · ${T('Coming soon')}</button>`}
-        <div class="lk-code"><input id="lk-code" placeholder="GEM-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
+      const sp = LS.get('fld.sp', null), hrs = Math.max(1, Math.ceil(((data.shopNext || 0) - Date.now()) / 3600e3));
+      const dsArt = x => { const f = FIELD[x.type] || ''; return x.type === 'outfit' ? svg({ ...draft, of: x.id, st: 0 }, { size: 52, full: true }) : x.type === 'hold' ? holdSvg(x.id, draft, 56) : x.type === 'kit' ? svg({ ...draft, kp: x.id, of: 'nofit' }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : x.type === 'badge' ? `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id]}</i></span>` : x.type === 'emote' ? `<span class="em">${EMO[x.id]}</span>` : x.type === 'cel' ? `<span class="em">${CEL[x.id]}</span>` : f ? mini({ [f]: x.id, ...(f === 'hs' || f === 'hd' ? { of: 'nofit' } : {}) }) : `<span class="em">🎁</span>`; };
+      const ds = (data.shop || []).map(d => ({ ...d, ...(data.catalog.find(x => x.id === d.id) || {}) }));
+      const fOf = x => x.type === 'emote' ? '' : FIELD[x.type] || (window.FLDAvatar && FLDAvatar.slotOf ? FLDAvatar.slotOf(x.id) : '');
+      return `${ds.length ? `<div class="ds-h"><h4>${T("Today's shop")}</h4><span class="ds-t">⏱ ${T('New items in')} <b data-noi18n>${hrs} h</b></span></div>
+        <div class="lk-grid">${ds.map(x => tile(x.id, dsArt(x), fOf(x))).join('')}</div>
+        <p class="gm-note">${T('Everything else comes from packs. Win gems by playing: duels, levels and ranks.')}</p>
+        <h4>${T('Gem exclusives')}</h4>` : ''}<div class="lk-grid">${gl.map(x => tile(x.id, art(x), FIELD[x.type] || '')).join('')}</div>
+        <div class="gm-pass"><span style="font-size:1.6rem">🎟️</span><span style="flex:1;min-width:0"><b>${T('Season pass premium')}</b><span class="small muted">${T('All premium rewards this season')}</span></span>${sp && sp.prem ? '<b style="color:var(--accent)">✓</b>' : `<button class="btn ${arm === 'gm:pass' ? 'arm' : ''}" id="gm-pass" data-noi18n>💎 ${coinsTxt(300)}${appStoreOn() ? `<small class="eur">${gemEur(300)}</small>` : ''}</button>`}</div>
+        ${gemShop()}
         <p class="gm-note">${T(data.loot && data.loot.why !== 'off' ? 'Gems never buy points or power-ups.' : 'Gems never open packs and never buy points or power-ups.')}</p>
         ${(data.gemLog || []).length ? `<h4>${T('History')}</h4><div class="lk-log">${data.gemLog.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} 💎</b></div>`).join('')}</div>` : ''}`;
     }
@@ -901,7 +944,7 @@
       <div><span>${T('Tier bonus')} (${T('Silver')} → ${T('Diamond')})</span><b data-noi18n>+5% → +20%</b></div><div><span>🔥 ${T("Match of the week: Saturday's duel of the day")}</span><b>×2</b></div>
       <div><span>💎 ${T('Gems per online duel (win 2, otherwise 1, max 6 a day)')}</span><b data-noi18n>+1/+2</b></div><div><span>🎁 ${T('Free daily pack')}</span><b>1</b></div><div><span>⭐ ${T('Each level up (gems every 5 levels, an item every 10)')}</span><b>+50</b></div></div>
       <p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>
-      ${!payUI() ? '' : `<h4>${T('Code')}</h4>
+      ${window.NATIVE ? '' : `<h4>${T('Code')}</h4>
       <div class="lk-code"><input id="lk-code" placeholder="COIN-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
       ${data.canTest ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}
       ${data.log.length ? `<h4>${T('History')}</h4><div class="lk-log">${data.log.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))}</b></div>`).join('')}</div>` : ''}`;
@@ -910,7 +953,7 @@
     w = String(w || '');
     if (w.startsWith('shop:')) return T(NAMES[w.slice(5)] || 'Shop');
     if (w.startsWith('duel:')) return T('Online duel');
-    if (w.startsWith('apple:')) return T('Gems bought');
+    if (w.startsWith('apple:') || w.startsWith('google:')) return T('Gems bought');
     if (w.startsWith('pass:')) return T('Season pass premium');
     if (w === 'Season pass') return T('Season pass');
     if (w.startsWith('pack:')) return T(PKN[w.slice(5)] || 'Pack');
@@ -955,22 +998,17 @@
     ov.querySelectorAll('[data-num]').forEach(b => b.onclick = () => setLook('n', clampN(clampN(draft.n) + Number(b.dataset.num)), true));
     const nr = ov.querySelector('#lk-nr'); if (nr) nr.oninput = () => setLook('n', clampN(nr.value), true);
     ov.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => {
-      const product = b.dataset.gpack;
-      try {
-        if (!(data.loot && data.loot.age) && !(await askAge())) return;
-        await api({ action: 'iapok', product });            // under 18: monthly limit, checked before any money moves
-        if (!(await confirmBuy(product))) return;          // EU: immediate delivery + loss of the 14-day withdrawal right, ticked by the player
-        const jws = await NATIVE.buyGems(product); if (jws) run({ action: 'iap', product, jws }, '💎');
-      } catch (e) { msg = e.message || ''; draw(); }
+      if (b.disabled) return; b.disabled = true;
+      try { await buyGemsFlow(b.dataset.gpack); } catch (e) { msg = e.message || ''; draw(); } finally { b.disabled = false; }
     });
-    ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open, b.dataset.pay || 'coins'));
+    ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open, b.dataset.pay || 'coins', Number(b.dataset.x) || 1));
     ov.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
       const f = b.dataset.sw, v = f === 'hc' ? b.dataset.v : Number(b.dataset.v);
       if (f === 'hc' && !owned().has(v)) return preview(v, f);
       setLook(f, v);
     });
     ov.querySelectorAll('[data-it]').forEach(b => b.onclick = () => {
-      const id = b.dataset.it, f = b.dataset.f;
+      const id = b.dataset.it, f = b.dataset.f; if (newSet().has(id)) { seenNew(id); const n = b.querySelector('.nwi'); if (n) n.remove(); }
       if (!owned().has(id)) return preview(id, f, b);
       arm = null;
       if (f === 'cel') { setLook(f, id); celebratePreview(ov.querySelector('#lk-av'), id); return; }
@@ -983,10 +1021,11 @@
   // Shop items: a 2nd tap buys. Pack items: it says which pack rarity. Gem items: a 2nd tap buys with gems.
   function preview(id, f, b) {
     const gp = gemsOf(id), pr = priceOf(id);
-    if (arm === id && pr >= 0 && (gp || pr > 0)) return buyOrArm(id, f, b);
-    arm = pr < 0 && !gp ? null : id;
+    const sale = gp > 0 || pr > 0;
+    if (arm === id && sale) return buyOrArm(id, f, b);
+    arm = sale ? id : null;
     tryOn = f ? { f, id } : null;
-    msg = pr < 0 && !gp ? '📦 ' + T('Only in packs') + ' · ' + T(cap(rarOf(id) || 'common')) : T('Tap again to buy');
+    msg = sale ? T('Tap again to buy') : '📦 ' + T('Only in packs') + ' · ' + T(cap(rarOf(id) || 'common'));
     draw();
     try { APP().buzz && APP().buzz(8); } catch (e) {}
     if (!f) previewEmote(id);
@@ -1037,21 +1076,25 @@
 
   // ---------- Packs (Dec 6) ----------
   // First tap: "Tap again to open". Second tap: pay, the pack shakes, then the items flip in one by one.
-  async function openPack(pid, pay) {
+  async function openPack(pid, pay, times) {
+    times = times === 5 ? 5 : 1;
     const free = pid === 'free', pk = free ? { id: 'free', price: 0, gems: 0 } : data && (data.boxes || []).find(x => x.id === pid); if (!pk) return;
     const gem = pay === 'gems';
     if (gem && data.loot && data.loot.why === 'age?') { if (await askAge()) { arm = 'pk:' + pid + ':gems'; draw(); } return; }
-    if (!free && arm !== 'pk:' + pid + ':' + pay) { arm = 'pk:' + pid + ':' + pay; msg = ''; draw(); return; }
+    const ak = 'pk:' + pid + ':' + pay + (times > 1 ? ':5' : '');
+    if (!free && arm !== ak) { arm = ak; msg = ''; draw(); return; }
     arm = null;
-    if (gem ? data.gems < pk.gems : data.coins < pk.price) { msg = T(gem ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); return; }
+    if (gem ? data.gems < pk.gems * times : data.coins < pk.price * times) { msg = T(gem ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); return; }
     const ov = document.createElement('div'); ov.className = 'pko pk-' + pid; ov.innerHTML = '<div class="pk-art">?</div>';
     document.body.appendChild(ov);
     try { APP().buzz && APP().buzz([20, 40, 20, 40, 20]); } catch (e) {}
     let b;
-    try { [b] = await Promise.all([api(free ? { action: 'freepk' } : { action: 'open', pack: pid, ...(gem ? { pay: 'gems' } : {}) }), new Promise(r => setTimeout(r, 1100))]); }
+    try { [b] = await Promise.all([api(free ? { action: 'freepk' } : { action: 'open', pack: pid, ...(times > 1 ? { times } : {}), ...(gem ? { pay: 'gems' } : {}) }), new Promise(r => setTimeout(r, 1100))]); }
     catch (e) { ov.remove(); msg = e.message; draw(); return; }
+    // Dec 20: suspense. Cards come face down, worst first and the best one last; each one flips with its rarity's glow and sound.
+    b.got = b.got.map((g, k) => ({ ...g, k })).sort((x, y) => RAR.indexOf(x.rar) - RAR.indexOf(y.rar) || x.k - y.k);
     const best = Math.max(...b.got.map(g => RAR.indexOf(g.rar)));
-    try { APP().sfx && APP().sfx(best >= 2 ? 'win' : 'power'); APP().buzz && APP().buzz(best >= 2 ? [40, 60, 120] : 30); } catch (e) {}
+    b.got.forEach(g => { if (!g.dup) markNew(g.id); });
     const art = g => {
       const f = FIELD[g.type];
       if (g.type === 'hold') return holdSvg(g.id, draft, 64);
@@ -1061,21 +1104,38 @@
       if (g.type === 'badge') return `<span class="em"><i class="bdg b-${BADGE_ANIM[g.id] || 'bob'}">${BADGE[g.id] || '✨'}</i></span>`;
       return `<span class="em">${(g.type === 'badge' ? BADGE : g.type === 'cel' ? CEL : EMO)[g.id] || '✨'}</span>`;
     };
+    let shown = 0, timer = null; const many = b.got.length > 3;
+    const flipSfx = ['flip', 'pick', 'power', 'win'];
     const cards = () => b.got.map((g, k) => { const f = FIELD[g.type], on = f && draft[f] === g.id;
-      return `<button class="pkc ${g.rar} ${on ? 'on' : ''}" style="--rc:${RARC[g.rar]};animation-delay:${k * 380}ms" data-g="${k}">${g.dup ? '' : `<span class="nw">${T('New')}</span>`}${art(g)}<span>${E(T(NAMES[g.id] || g.id))}</span><span class="rr">${T(cap(g.rar))}</span>${g.dup ? `<span class="dp" data-noi18n>${T('Duplicate')} +${g.back} 🪙</span>` : f ? `<span class="dp">${on ? '✓' : T('Wear')}</span>` : ''}</button>`; }).join('');
-    const paint = first => {
-      ov.innerHTML = `<h2 style="margin:0;font-family:var(--display);text-transform:uppercase;font-size:1.8rem;color:${best >= 3 ? RARC.legendary : 'var(--text)'}">${T(best >= 3 ? 'Legendary!' : best === 2 ? 'Epic!' : PKN[pid])}</h2>
-        <div class="pko-cards">${cards()}</div><button class="btn" id="pko-ok">${T('Continue')}</button>`;
-      if (!first) ov.querySelectorAll('.pkc').forEach(c => { c.style.animation = 'none'; c.style.opacity = 1; });
-      ov.querySelector('#pko-ok').onclick = () => { ov.remove(); draw(); };
+      return `<button class="pkc ${g.rar} ${on ? 'on' : ''} ${shown > k ? 'up' : 'dn'}" style="--rc:${RARC[g.rar]}" data-g="${k}">${g.dup ? '' : `<span class="nw">${T('New')}</span>`}${art(g)}<span>${E(T(NAMES[g.id] || g.id))}</span><span class="rr">${T(cap(g.rar))}</span>${g.dup ? `<span class="dp" data-noi18n>${T('Duplicate')} +${g.back} 🪙</span>` : f ? `<span class="dp">${on ? '✓' : T('Wear')}</span>` : ''}</button>`; }).join('');
+    const paint = () => {
+      const done = shown >= b.got.length;
+      ov.innerHTML = `<h2 class="pko-t" style="margin:0;font-family:var(--display);text-transform:uppercase;font-size:1.8rem;color:${done && best >= 3 ? RARC.legendary : 'var(--text)'}">${done ? T(best >= 3 ? 'Legendary!' : best === 2 ? 'Epic!' : PKN[pid]) : T(PKN[pid]) + (b.opened > 1 ? ' ×' + b.opened : '')}</h2>
+        <div class="pko-cards ${many ? 'many' : ''} ${shown === 0 ? 'enter' : ''}">${cards()}</div><button class="btn ${done ? '' : 'ghost'}" id="pko-ok">${T(done ? 'Continue' : 'Show all')}</button>`;
+      ov.querySelector('#pko-ok').onclick = () => { if (shown < b.got.length) { clearTimeout(timer); shown = b.got.length; paint(); return; } ov.remove(); draw(); };
       ov.querySelectorAll('[data-g]').forEach(c => c.onclick = () => {
-        const g = b.got[Number(c.dataset.g)], f = FIELD[g.type];
-        if (f) { setLook(f, g.id); paint(false); } else if (g.type === 'emote') previewEmote(g.id);
+        const k = Number(c.dataset.g); if (k >= shown) { clearTimeout(timer); flip(); return; }
+        const g = b.got[k], f = FIELD[g.type]; seenNew(g.id);
+        if (f) { setLook(f, g.id); paint(); } else if (g.type === 'emote') previewEmote(g.id);
       });
     };
-    paint(true);
+    // Flip the next card; the last (best) one waits a little longer
+    const flip = () => {
+      if (shown >= b.got.length) return;
+      const g = b.got[shown]; shown++; paint();
+      const c = ov.querySelector(`[data-g="${shown - 1}"]`); if (c) c.classList.add('flip');
+      try { APP().sfx && APP().sfx(flipSfx[RAR.indexOf(g.rar)] || 'flip'); APP().buzz && APP().buzz(RAR.indexOf(g.rar) >= 2 ? [40, 60, 120] : 25); } catch (e) {}
+      if (shown < b.got.length) timer = setTimeout(flip, many ? (shown === b.got.length - 1 ? 700 : 260) : (shown === b.got.length - 1 ? 1100 : 650));
+    };
+    paint(); timer = setTimeout(flip, 450);
     draw();
   }
+
+  // "New!" on items won from packs until the player taps them (this phone only)
+  const newSet = () => new Set(LS.get('fld.newIt', []));
+  function markNew(id) { const s = newSet(); s.add(id); LS.set('fld.newIt', [...s].slice(-200)); }
+  function seenNew(id) { const s = newSet(); if (s.delete(id)) LS.set('fld.newIt', [...s]); }
+
 
   // Birth year, asked once (Dec 7) before the first pack with gems or the first gem purchase. The server keeps the first answer.
   function askAge() {
@@ -1092,11 +1152,54 @@
       };
     });
   }
+  // ---------- Buying gems (Dec 20, store launch) ----------
+  // In the app: the bundles, only when this build has the store plugin and the server has that store on.
+  // On the website: no payment (Apple / Google only), just the GEM- code field and where to buy.
+  const appStoreOn = () => !!(window.NATIVE && NATIVE.buyGems && data && data.iapOn && data.iapOn[NATIVE.platform]);
+  let storePrice = {}, priceAsked = false;
+  const eur = n => Number(n).toLocaleString(document.documentElement.lang || 'fr', { style: 'currency', currency: 'EUR' });
+  // Euro value of a gem price, shown next to it (100 💎 = 0.99 €)
+  const gemEur = g => '≈ ' + eur(Math.round(g * 0.99) / 100);
+  function gemShop() {
+    if (!payUI()) return '';
+    if (window.NATIVE) {
+      if (!appStoreOn()) return '';
+      if (!priceAsked && NATIVE.gemPrices) { priceAsked = true; NATIVE.gemPrices((data.gemPacks || []).map(x => x.id)).then(p => { storePrice = p || {}; if (Object.keys(storePrice).length) draw(); }); }
+      return `<h4>${T('Add gems')}</h4><div class="gm-offers">${(data.gemPacks || []).map(x => `<button class="gm-of ${x.tag ? 'tag-' + x.tag : ''}" data-gpack="${x.id}">
+        ${x.tag ? `<span class="gm-tag">${T(x.tag === 'best' ? 'Best value' : 'Popular')}</span>` : ''}
+        <span class="gm-em" style="font-size:${[1.3, 1.6, 1.9, 2.2, 2.6][Math.min(4, (data.gemPacks || []).indexOf(x))]}rem">💎</span><b data-noi18n>${coinsTxt(x.gems)}</b>
+        ${x.bonus ? `<span class="gm-bonus" data-noi18n>+${x.bonus}%</span>` : '<span class="gm-bonus off"></span>'}
+        <span class="gm-price" data-noi18n>${E(storePrice[x.id] || eur(x.eur))}</span></button>`).join('')}</div>
+        <p class="gm-note">${T('Gems are for looks only, have no money value and cannot be refunded in money, sold or traded.')}</p>`;
+    }
+    return `<h4>${T('Add gems')}</h4><p class="gm-note">${T('Gems can be bought in the iPhone and Android app.')}</p>
+      <div class="lk-code"><input id="lk-code" placeholder="GEM-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`;
+  }
+  async function buyGemsFlow(product) {
+    if (!(data.loot && data.loot.age) && !(await askAge())) return;
+    await api({ action: 'iapok', product });            // under 18: monthly limit, checked before any money moves
+    if (!(await confirmBuy(product))) return;          // EU: immediate delivery + loss of the 14-day withdrawal right, ticked by the player
+    const p = await NATIVE.buyGems(product, (me() || {}).id);
+    if (!p) return;                                    // cancelled in the store sheet
+    const b = await api({ action: 'iap', product: p.product || product, jws: p.jws, ptoken: p.ptoken });
+    await NATIVE.doneGems(p);
+    msg = '+' + coinsTxt(b.bought || 0) + ' 💎'; draw();
+    if (b.bought) rewardPop({ title: 'Thank you!', gems: b.bought });
+  }
+  // A purchase paid but not delivered (app closed, no network): send it again once per launch. The server gives it once.
+  let pendingDone = false;
+  async function deliverPending() {
+    if (pendingDone || !window.NATIVE || !NATIVE.pendingGems || !isIn()) return; pendingDone = true;
+    for (const p of await NATIVE.pendingGems()) {
+      try { const b = await api({ action: 'iap', product: p.product, jws: p.jws, ptoken: p.ptoken }); await NATIVE.doneGems(p); if (b.bought) rewardPop({ title: 'Thank you!', gems: b.bought }); } catch (e) {}
+    }
+  }
+
   // Before money moves (Dec 7): what you get, delivered at once, and the player ticks that the withdrawal right ends on delivery
   function confirmBuy(product) {
     return new Promise(done => {
-      const n = ((data.gemPacks || []).find(x => x.id === product) || {}).gems || 0, d = document.createElement('div'); d.className = 'pko age-ask';
-      d.innerHTML = `<div class="age-box"><h3 data-noi18n>💎 ${coinsTxt(n)}</h3><p class="small muted">${T('Gems are for looks only, have no money value and cannot be refunded in money, sold or traded.')}</p>
+      const o = (data.gemPacks || []).find(x => x.id === product) || {}, n = o.gems || 0, d = document.createElement('div'); d.className = 'pko age-ask';
+      d.innerHTML = `<div class="age-box"><h3 data-noi18n>💎 ${coinsTxt(n)}${o.eur ? ` · ${E(storePrice[product] || eur(o.eur))}` : ''}</h3><p class="small muted">${T('Gems are for looks only, have no money value and cannot be refunded in money, sold or traded.')}</p>
         <label class="age-ck"><input type="checkbox" id="cb-ok"> <span>${T('I ask for the gems to be delivered now and I accept that I lose my 14-day right of withdrawal once they are delivered.')}</span></label>
         <div class="age-btns"><button class="btn ghost" id="cb-no">${T('Cancel')}</button><button class="btn" id="cb-go" disabled>${T('Continue')}</button></div></div>`;
       document.body.appendChild(d);
@@ -1206,7 +1309,7 @@
     const hasT = o.elo != null, t0 = hasT ? tierOf(o.elo0 != null ? o.elo0 : o.elo) : null, t1 = hasT ? tierOf(o.elo) : null, up = hasT && t1.i * 3 + (3 - t1.d) > t0.i * 3 + (3 - t0.d), dn = hasT && t1.i * 3 + (3 - t1.d) < t0.i * 3 + (3 - t0.d);
     const ch = hasT && o.elo0 != null ? o.elo - o.elo0 : 0;
     ov.innerHTML = `<div class="rw-box"><span class="eyebrow" style="color:var(--gold)">${E(T(o.sub || 'Rewards'))}</span><h2>${E(T(o.title || 'You won'))}</h2>
-      <div class="rw-items"><div class="rw-it"><span class="rw-ic">🪙</span><b class="num" data-n="${o.coins || 0}" data-noi18n>+0</b><small>${T('Coins')}</small></div>${o.gems ? `<div class="rw-it g"><span class="rw-ic">💎</span><b class="num" data-n="${o.gems}" data-noi18n>+0</b><small>${T('Gems')}</small></div>` : ''}</div>
+      <div class="rw-items">${o.coins || !o.gems ? `<div class="rw-it"><span class="rw-ic">🪙</span><b class="num" data-n="${o.coins || 0}" data-noi18n>+0</b><small>${T('Coins')}</small></div>` : ''}${o.gems ? `<div class="rw-it g"><span class="rw-ic">💎</span><b class="num" data-n="${o.gems}" data-noi18n>+0</b><small>${T('Gems')}</small></div>` : ''}</div>
       ${(o.lines || []).length ? `<div class="rw-lines">${o.lines.map(([a, b]) => `<div><span>${a}</span><b data-noi18n>${b}</b></div>`).join('')}</div>` : ''}
       ${X ? `<div class="rw-tier">${lvUp ? `<span class="rw-up">▲ ${T('Level up!')}</span>` : ''}<div class="rw-badges">${lvlBadge(X.lvl, true)}</div>
         <div class="rw-bar"><i class="xpbar" style="width:${lvUp ? 0 : Math.max(0, (X.into - X.add) / X.need * 100)}%;background:var(--accent)"></i></div>

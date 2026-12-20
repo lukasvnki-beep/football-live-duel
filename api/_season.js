@@ -152,8 +152,9 @@ async function give(redis, pid, r, why) {
   if (!it) return null;
   const [added] = await redis([['SADD', 'own:' + pid, it.id]]);
   if (added) return { item: it.id };
-  await addCoins(redis, pid, it.price || 100, why);
-  return { coins: it.price || 100, dup: it.id };
+  const c = it.price > 0 ? it.price : it.val || 100;
+  await addCoins(redis, pid, c, why);
+  return { coins: c, dup: it.id };
 }
 // Unlock this season's premium track with gems. Returns 'ok', 'has' (already premium) or 'short' (not enough gems).
 export async function passWithGems(redis, pid, me, spendGems) {

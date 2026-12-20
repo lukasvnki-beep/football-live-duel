@@ -1,5 +1,7 @@
-// Coins and cosmetics (Dec 5). Coins only buy looks: kits, hair, frames, badges, celebrations, emotes.
+// Coins and cosmetics (Dec 5). Coins only open packs of looks (since Dec 20 nothing is bought with coins directly).
 // They never buy points, power-ups or any advantage in a duel.
+// RULE (Lukas, Dec 20): coins are NEVER sold for real money, not even later. Packs opened with coins are then not
+// "paid loot boxes", so they stay legal everywhere, Belgium included. Money only ever buys 💎 gems.
 // Keys (no expiry):
 //   coins:<pid>    integer balance (INCRBY, so two things paying out at once can't lose coins)
 //   coinlog:<pid>  last 50 coin moves, newest first: JSON {n, why, at}
@@ -142,8 +144,12 @@ const C = {
   jewel: ['badge', -2, 'epic', 150], starry: ['emote', -2, 'rare', 80], mind: ['emote', -2, 'rare', 80],
 };
 const rarOf = (price, r) => r || (price <= 200 ? 'common' : price <= 600 ? 'rare' : price <= 1200 ? 'epic' : 'legendary');
+// Dec 20 (Lukas): nothing is bought with coins any more. Coins open packs; a few items are sold for 💎 gems only
+// (the gem exclusives + the daily shop below). Old coin items become pack items with the rarity their price gave them;
+// what players already own stays theirs (own:<pid> is untouched). The old price is kept as `val` (coins for a duplicate reward).
+for (const [id, [type, price, r]] of Object.entries(C)) if (price > 0) C[id] = [type, -1, rarOf(price, r), 0, price];
 export const CATALOG = Object.entries(C).map(([id, [type, price, r, gems]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r), ...(gems ? { gems } : {}) }));
-export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0 } : null;
+export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0, val: C[id][4] || 0 } : null;
 // Text shown in chat for an emote (older app versions show this)
 export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺',
   salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲 6-7', rain: '💸', micdrop: '🎤', sign67: '🪧 67' };
@@ -153,23 +159,43 @@ export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', 
 // Cosmetic only, nothing can be sold, traded or cashed out. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
 // Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
 export const RARS = ['common', 'rare', 'epic', 'legendary'];
-// Dec 16: prices follow what a duel pays (about 150 coins): Bronze about 1 duel, Silver 2-3, Gold 5-6.
-// Gem prices for later (100 gems is about 0.99 EUR): Bronze 30, Silver 80, Gold 200.
+// Dec 20 (Lukas, store launch with gem purchases): coin prices follow what a duel pays (about 120 coins):
+// Bronze 1 duel, Silver 2-3, Gold about 5. Gem prices sit on the gem shop ladder (100 gems = 0.99 EUR):
+// Bronze 30 (~0.30 EUR), Silver 100 (~1 EUR), Gold 250 (~2.50 EUR). With the simulator (280 pack items):
+// half the collection = ~70 Silver packs (~7,000 gems, ~60 EUR or ~175 duels of coins); every legendary = ~440 Gold packs.
 export const PACKS = [
-  { id: 'bronze', price: 150, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
-  { id: 'silver', price: 400, gems: 80, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
-  { id: 'goldpk', price: 900, gems: 200, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
+  { id: 'bronze', price: 100, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
+  { id: 'silver', price: 300, gems: 100, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
+  { id: 'goldpk', price: 600, gems: 250, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
 // Free daily pack (Dec 16): once per Paris day, 1 common item, nothing to pay (fp:<pid>:<day>)
 export const FREE_PACK = { id: 'free', price: 0, gems: 0, n: 1, odds: { common: 100, rare: 0, epic: 0, legendary: 0 } };
 // Welcome back (Dec 16): first visit after WB_DAYS or more days away (seen:<pid> = last visit)
 export const WELCOME_BACK = { days: 3, coins: 150, gems: 3 };
-// Refunds stay below the pack price even if every item is a duplicate (bronze max 100 < 150, silver 3x100 < 400).
-export const DUP_BACK = { common: 15, rare: 30, epic: 60, legendary: 100 };
+// Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 100, silver 3x80 < 300).
+export const DUP_BACK = { common: 10, rare: 20, epic: 40, legendary: 80 };
 // Gem exclusives are never in packs
 const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
 // How many items each rarity holds, so the app can show the exact chance of every single item (South Korea / China style disclosure)
 export const POOL_N = Object.fromEntries(RARS.map(r => [r, POOL[r].length]));
+// ---------- Daily shop (Dec 20) ----------
+// 4 pack items you can buy straight away with 💎 gems, a new set every Paris day (same for everyone).
+// Gems are also earned by playing (duels, levels, tiers), so the shop never needs real money.
+// Dec 20: a chosen item costs a bit more than the same rarity's share of a pack (packs stay the better deal, the shop is the sure one)
+export const DAILY_GEMS = { common: 30, rare: 60, epic: 120, legendary: 250 };
+const DAILY_SKIP = new Set(['hc']); // hair colour swatches have no tile
+export function dailyShop(day) {
+  let h = 2166136261; for (const ch of 'fld-shop:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const rnd = n => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0; return h % n; };
+  const big = rnd(3) === 0 ? 'legendary' : 'epic', out = [], types = new Set();
+  for (const r of ['common', 'common', 'rare', big]) {
+    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !out.includes(id));
+    // try to show 4 different kinds of things (a hat, an emote, a costume...)
+    const fresh = pool.filter(id => !types.has(C[id][0])), pick = (fresh.length ? fresh : pool)[rnd((fresh.length ? fresh : pool).length)];
+    out.push(pick); types.add(C[pick][0]);
+  }
+  return out.map(id => ({ id, gems: DAILY_GEMS[rarOf(-1, C[id][2])] }));
+}
 // rnd(n) -> whole number 0..n-1 (crypto.randomInt on the server)
 export function rollPack(pk, rnd) {
   const out = [];
