@@ -34,6 +34,7 @@
   function usedHtml(p) {
     if (p.premium) return '<p class="small" style="margin:0"><span class="pm-tag">PREMIUM</span> Unlimited online duels. Thank you!</p>'
       + (p.premiumUntil ? `<p class="small muted" style="margin:0"><span>Premium until</span> <span data-noi18n>${until(p.premiumUntil)}</span></p>` : '');
+    if (!p.limits) return '<p class="small" style="margin:0">Unlimited online duels.</p>';
     const row = (lab, n, max) => `<div class="small" style="display:flex;justify-content:space-between"><span>${lab}</span><b>${Math.min(n, max)} of ${max}</b></div><div class="pm-bar"><i style="width:${Math.min(100, n / max * 100)}%"></i></div>`;
     return `<p class="small muted" style="margin:0">Free plan: ${p.limits.day} online duel a day, ${p.limits.week} a week. Practice games are always free.</p>
       ${row('Online duels today', p.day, p.limits.day)}${row('Online duels this week', p.week, p.limits.week)}`;
@@ -45,7 +46,8 @@
 
   // In the iPhone / Android app before payments exist (native.js FLD_APP_PAYMENTS): no purchase screen, no codes.
   // The free limit just says when you can play again.
-  const payUI = () => !window.FLDPayUI || window.FLDPayUI();
+  // Dec 20: the premium subscription stays hidden in the app at launch (gems are the only purchase there)
+  const payUI = () => !window.NATIVE && (!window.FLDPayUI || window.FLDPayUI());
   function open(reason) {
     close();
     const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.id = 'pm-ov';

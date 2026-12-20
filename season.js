@@ -65,6 +65,11 @@
 .spc .spc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .spc .spc-m .sp-row b{font-size:1.35rem}
 .spc .spc-go{flex:none;font-weight:800;font-size:.8rem;padding:7px 11px;border-radius:999px;background:var(--panel2)}
+.sp-ms{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.sp-ms h3{margin:0;font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sp-m{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.85rem;font-weight:700}
+.sp-m .spp-bar{grid-column:1/-1;height:6px}.sp-m .xp{font-size:.75rem;color:var(--accent);font-weight:800}
+.sp-m.done{opacity:.6}.sp-m.done .xp::before{content:'✓ '}
 .spc.ready{border-color:var(--accent)}.spc.ready .spc-go{background:var(--accent);color:var(--accent-ink);animation:spPulse 1.6s ease-in-out infinite}
 .sppill{flex:none;height:38px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;position:relative}
 .sppill .pp-bar{width:26px;height:5px;border-radius:5px;background:var(--panel2);overflow:hidden}.sppill .pp-bar i{display:block;height:100%;background:var(--accent)}
@@ -85,7 +90,7 @@
   function icon(r) {
     if (typeof r === 'number') return '🪙';
     if (gemN(r)) return '💎';
-    const x = R[r] || [r, '', '🎁'], f = FIELD[x[1]], A = window.FLDAvatar;
+    const x = R[r] || [r, '', '🎁'], A = window.FLDAvatar, f = x[1] === 'acc' && A && A.slotOf ? A.slotOf(r) : FIELD[x[1]];
     if (f && A && A.svg && A.myLook) { try { return A.svg({ ...A.myLook(), [f]: r }, { size: 40, num: false }); } catch (e) {} }
     return x[2];
   }
@@ -106,8 +111,9 @@
       html = `<div class="sp-top"><div class="sp-row"><span class="muted small"><span data-noi18n>${E(monthName(p.season))}</span> · <span data-noi18n>${daysLeft(p.ends)}</span> ${T('days left')}</span><span class="muted small" data-noi18n>${num(p.xp)} XP</span></div>
         <div class="sp-row"><b>${T('Tier')} <span data-noi18n>${p.tier}/${p.tiers.length}</span></b><span class="muted small" data-noi18n>${inTier}/${p.tierXp}</span></div>
         <div class="spp-bar"><span class="sp-fill" style="width:${Math.round(inTier / p.tierXp * 100)}%"></span></div>
-        <div class="sp-xp"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span><span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span></div></div>
-        ${p.premium ? '' : `<div class="sp-unlock">${!window.FLDPayUI || FLDPayUI() ? `<button class="btn ghost" id="sp-prem">⭐ ${T('Go premium')}</button>` : ''}<button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
+        <div class="sp-xp"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></div>
+        ${missionsHtml(p.missions)}
+        ${p.premium ? '' : `<div class="sp-unlock">${!window.NATIVE && (!window.FLDPayUI || FLDPayUI()) ? `<button class="btn ghost" id="sp-prem">⭐ ${T('Go premium')}</button>` : ''}<button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
         <div class="sp-cols"><span></span><span>${T('Free')}</span><span>⭐ ${T('Premium')}</span></div>
         <div class="sp-list">${p.tiers.map(t => {
           const open = t.n <= p.tier;
@@ -122,6 +128,14 @@
     const pr = ov.querySelector('#sp-prem'); if (pr) pr.onclick = () => { closePass(); if (window.FLDPremium) FLDPremium.open(); };
     const tk = ov.querySelector('#sp-take'); if (tk) tk.onclick = take;
     const gb = ov.querySelector('#sp-gems'); if (gb) gb.onclick = unlockGems;
+  }
+  // Weekly missions (Dec 20): 4 missions, same every week, XP paid as soon as one is done
+  const MS = { play: 'Play 3 online duels', win: 'Win 2 online duels', cpu: 'Finish 2 duels against the computer', jug: 'Do 25 keep-ups in one run' };
+  function missionsHtml(m) {
+    if (!m || !m.list) return '';
+    return `<div class="sp-ms"><h3><span>${T('Weekly missions')}</span><span class="muted small" data-noi18n>${daysLeft(m.ends) > 1 ? daysLeft(m.ends) + ' ' + T('days left') : T('Last day')}</span></h3>
+      ${m.list.map(x => `<div class="sp-m ${x.done ? 'done' : ''}"><span>${T(MS[x.id] || x.id)}</span><span class="xp" data-noi18n>+${x.xp} XP</span>
+        <span class="spp-bar"><span class="sp-fill" style="width:${Math.round(x.have / x.n * 100)}%"></span></span></div>`).join('')}</div>`;
   }
   // Premium track for this season with gems (Dec 7): first tap asks, second tap pays
   let gemArm = 0;
@@ -174,12 +188,26 @@
     LS.set('fld.sp', { season: p.season, tier: p.tier, of: p.tiers.length, inTier, tierXp: p.tierXp, ready: canTake(p), ends: p.ends, prem: !!p.premium });
   }
   function sum() { const s = LS.get('fld.sp', null); return s && s.ends > Date.now() ? s : null; }
+  // Free daily pack on home (Dec 20): ready = open it now, else a countdown to the next one (Paris midnight)
+  let fp = LS.get('fld.fpk', null), fpT = null;
+  function fpPaint() {
+    const el = document.getElementById('fpk');
+    if (!el || !isIn() || !fp) { if (el) el.innerHTML = ''; if (!el && fpT) { clearInterval(fpT); fpT = null; } return; }
+    const ready = fp.ready || Date.now() >= fp.next, left = Math.max(0, fp.next - Date.now());
+    const hms = [Math.floor(left / 3600e3), Math.floor(left / 60e3) % 60, Math.floor(left / 1e3) % 60].map(n => String(n).padStart(2, '0')).join(':');
+    const b = el.querySelector('.fpk');
+    if (b && b.classList.contains('ready') === ready) { if (!ready) b.querySelector('.fpk-go').textContent = hms; return; }
+    el.innerHTML = `<button class="fpk ${ready ? 'ready' : ''}" id="fpk-open"><span class="fpk-ic">🎁</span><b>${T(ready ? 'Free pack ready' : 'Next free pack')}</b><span class="fpk-go" data-noi18n>${ready ? E(T('Open')) : hms}</span></button>`;
+    el.querySelector('#fpk-open').onclick = () => { buzz(10); loadedAt = 0; if (window.FLDAvatar) FLDAvatar.open('packs'); };
+    if (ready && Date.now() >= fp.next && !fp.ready) { fp.ready = true; }
+  }
+  function fpStart() { fpPaint(); if (!fpT) fpT = setInterval(fpPaint, 1000); }
   function load(force) {
     if (!isIn()) return Promise.resolve();
     if (loading) return loading;
     if (!force && Date.now() - loadedAt < 60e3) return Promise.resolve();
     loadedAt = Date.now();
-    loading = shop({ action: 'pass' }).then(b => { pass = b.pass; ref = b.ref; remember(pass); paint(true); }).catch(() => {}).finally(() => { loading = null; });
+    loading = shop({ action: 'pass' }).then(b => { pass = b.pass; ref = b.ref; remember(pass); if (b.freePack) { fp = b.freePack; LS.set('fld.fpk', fp); } paint(true); }).catch(() => {}).finally(() => { loading = null; });
     return loading;
   }
   function paint(noLoad) {
@@ -207,7 +235,8 @@
         h.onclick = openPass;
       }
     }
-    if (!noLoad && (c || h)) load();
+    if (document.getElementById('fpk')) fpStart();
+    if (!noLoad && (c || h || document.getElementById('fpk'))) load();
   }
 
   // ---------- Invite friends ----------
@@ -271,8 +300,8 @@
     };
   }
 
-  // A finished duel against the computer on a real match: a little season XP (the server allows 2 a day)
-  function cpuDone() { if (isIn()) shop({ action: 'cpuxp' }).then(() => { loadedAt = 0; }).catch(() => {}); }
+  // A finished duel against the computer on a real match: a little season XP and half the points in coins (the server allows 2 a day)
+  function cpuDone(pts, fx) { if (!isIn()) return Promise.resolve(null); return shop({ action: 'cpuxp', pts, fx }).then(r => { loadedAt = 0; return r; }).catch(() => null); }
   // After a sign-in created a new account through a friend's link
   function signedIn(b) { LS.del('fld.ref'); LS.del('fld.sp'); loadedAt = 0; if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
 

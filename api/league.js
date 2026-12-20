@@ -22,7 +22,7 @@ const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex')
 const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
 const okId = c => /^[a-z0-9]{8}$/.test(String(c || ''));
 const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; for (const x of crypto.randomBytes(8)) s += a[x % a.length]; return s; };
-const pub = (id, p) => p && { id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0, lvl: p.lvl || 1 };
+const pub = (id, p) => p && { id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0, lvl: p.lvl || 1, cc: /^[A-Z]{2}$/.test(p.country || '') ? p.country : '' };
 
 const regs = new Map();
 function limited(ip) { const now = Date.now(); let v = regs.get(ip); if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; regs.set(ip, v); } v.count++; if (regs.size > 5000) regs.clear(); return v.count > 20; }
@@ -80,6 +80,13 @@ export default async function handler(req, res) {
       const [fr, top, rk] = await redis([['SMEMBERS', 'fr:' + id], ['ZREVRANGE', 'lb:elo', '0', '19'], ['ZREVRANK', 'lb:elo', id]]);
       const friends = await getMany([id, ...(fr || []).slice(0, 100)]);
       const topList = await getMany(top || []);
+      // Dec 20: each player's avatar look, for the small heads in the rankings (av:<pid>, set in the changing room)
+      const avIds = [...new Set([...friends, ...topList].map(p => p.id))];
+      if (avIds.length) {
+        const [avs] = await redis([['MGET', ...avIds.map(i => 'av:' + i)]]);
+        const look = {}; avIds.forEach((i, n) => { try { if (avs[n]) look[i] = JSON.parse(avs[n]); } catch (e) {} });
+        for (const p of [...friends, ...topList]) if (look[p.id]) p.av = look[p.id];
+      }
       const box = await inbox(id);
       return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1, trophies: (me.trophies || []).slice(0, 20), country: me.country || '', city: me.city || '' }, friends, top: topList, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '', data: me.data || null, ...box });
     }
