@@ -85,7 +85,7 @@
   function icon(r) {
     if (typeof r === 'number') return '🪙';
     if (gemN(r)) return '💎';
-    const x = R[r] || [r, '', '🎁'], f = FIELD[x[1]], A = window.FLDAvatar;
+    const x = R[r] || [r, '', '🎁'], A = window.FLDAvatar, f = x[1] === 'acc' && A && A.slotOf ? A.slotOf(r) : FIELD[x[1]];
     if (f && A && A.svg && A.myLook) { try { return A.svg({ ...A.myLook(), [f]: r }, { size: 40, num: false }); } catch (e) {} }
     return x[2];
   }

@@ -374,6 +374,135 @@ Skin|Peau|Piel
 Hair|Cheveux|Pelo
 Hair colour|Couleur des cheveux|Color de pelo
 Extras|Accessoires|Accesorios
+Ponytail|Queue de cheval|Coleta
+Pigtails|Couettes|Coletas
+Dreads|Dreads|Rastas
+Curtains|Raie au milieu|Raya al medio
+Top knot|Chignon haut|Moño alto
+Slicked back|Plaqués en arrière|Engominado
+Puffs|Macarons|Pompones
+Mullet|Mulet|Mullet
+Bowl cut|Coupe au bol|Corte de tazón
+Wild|Sauvage|Salvaje
+Space buns|Double chignon|Moños dobles
+Emo fringe|Frange emo|Flequillo emo
+Pompadour|Banane|Tupé
+Punk spikes|Piques punk|Pinchos punk
+Beehive|Choucroute|Colmena
+Beanie|Bonnet|Gorro
+Backwards cap|Casquette à l'envers|Gorra al revés
+Bucket hat|Bob|Gorro de pescador
+Santa hat|Bonnet de Noël|Gorro de Papá Noel
+Headphones|Casque audio|Auriculares
+Top hat|Haut-de-forme|Sombrero de copa
+Chef hat|Toque de chef|Gorro de chef
+Party hat|Chapeau de fête|Gorro de fiesta
+Cat ears|Oreilles de chat|Orejas de gato
+Flower crown|Couronne de fleurs|Corona de flores
+Cowboy hat|Chapeau de cowboy|Sombrero vaquero
+Viking helmet|Casque viking|Casco vikingo
+Pirate hat|Chapeau de pirate|Sombrero pirata
+Bunny ears|Oreilles de lapin|Orejas de conejo
+Propeller cap|Casquette hélice|Gorra con hélice
+Antennae|Antennes|Antenas
+Wizard hat|Chapeau de sorcier|Sombrero de mago
+Traffic cone|Cône de chantier|Cono de tráfico
+Pet chicken|Poule de compagnie|Gallina mascota
+Unicorn horn|Corne de licorne|Cuerno de unicornio
+Round glasses|Lunettes rondes|Gafas redondas
+Nerd glasses|Lunettes de geek|Gafas de empollón
+Ski goggles|Masque de ski|Gafas de esquí
+3D glasses|Lunettes 3D|Gafas 3D
+Eye patch|Cache-œil|Parche
+Hero mask|Masque de héros|Antifaz de héroe
+Heart glasses|Lunettes cœur|Gafas de corazón
+Star glasses|Lunettes étoile|Gafas de estrella
+Monocle|Monocle|Monóculo
+Pixel shades|Lunettes pixel|Gafas pixeladas
+Cyber visor|Visière cyber|Visor cíber
+Googly eyes|Yeux rigolos|Ojos locos
+Laser eyes|Yeux laser|Ojos láser
+Pearls|Perles|Perlas
+Bow tie|Nœud papillon|Pajarita
+Big gold chain|Grosse chaîne en or|Cadena de oro gorda
+Dog tag|Plaque militaire|Placa militar
+Shell necklace|Collier de coquillages|Collar de conchas
+Hoop earrings|Créoles|Aros
+Medal|Médaille|Medalla
+Gold grills|Grillz en or|Grillz de oro
+Gold watch|Montre en or|Reloj de oro
+Diamond studs|Clous diamant|Pendientes de diamante
+Iced chain|Chaîne glacée|Cadena helada
+Dollar chain|Chaîne dollar|Cadena dólar
+My kit|Mon maillot|Mi equipación
+Tracksuit|Survêtement|Chándal
+Holiday shirt|Chemise de vacances|Camisa de vacaciones
+Pyjamas|Pyjama|Pijama
+Tuxedo|Smoking|Esmoquin
+Ninja|Ninja|Ninja
+Santa suit|Costume de Père Noël|Traje de Papá Noel
+Astronaut|Astronaute|Astronauta
+Ghost sheet|Drap de fantôme|Sábana de fantasma
+Dungarees|Salopette|Peto
+Racing suit|Combi de pilote|Mono de piloto
+Ball gown|Robe de bal|Vestido de gala
+Tutu|Tutu|Tutú
+Mummy|Momie|Momia
+Pirate captain|Capitaine pirate|Capitán pirata
+Bunny suit|Costume de lapin|Disfraz de conejo
+Shark suit|Costume de requin|Disfraz de tiburón
+Hot dog|Hot-dog|Perrito caliente
+Superhero|Super-héros|Superhéroe
+Disco suit|Costume disco|Traje disco
+Knight|Chevalier|Caballero
+Dino suit|Costume de dino|Disfraz de dino
+Banana|Banane|Plátano
+Hearts|Cœurs|Corazones
+Bubbles|Bulles|Burbujas
+Stars|Étoiles|Estrellas
+Laurel|Laurier|Laurel
+Thunder|Tonnerre|Trueno
+Cash|Billets|Billetes
+No cap|Sans mentir|Sin mentir
+Cooked|Cuit|Frito
+Lag king|Roi du lag|Rey del lag
+Glazer|Fayot|Pelota
+Rizz king|Roi du charme|Rey del ligoteo
+Main character|Personnage principal|Protagonista
+Pizza keeper|Gardien pizza|Portero pizza
+Rock the baby|Bercer le bébé|Mecer al bebé
+Boxer|Boxeur|Boxeador
+Call me|Appelle-moi|Llámame
+Airplane|Avion|Avión
+Air guitar|Air guitare|Guitarra al aire
+Surfer|Surfeur|Surfista
+Windmill|Moulinet|Molinillo
+Salute|Salut militaire|Saludo militar
+Whatever|Bof|Me da igual
+Facepalm|Désespoir|Facepalm
+Bow|Révérence|Reverencia
+Kiss|Bisou|Beso
+Flex|Muscles|Músculos
+Scared|Peur|Miedo
+Rage|Rage|Rabia
+Swing it|Déhanché|Menéalo
+Let him cook|Laisse-le cuisiner|Déjalo cocinar
+Make it rain|Pluie de billets|Lluvia de billetes
+Mic drop|Lâcher de micro|Soltar el micro
+67 sign|Pancarte 67|Cartel 67
+Accessories|Accessoires|Accesorios
+Headwear|Chapeaux|Sombreros
+Glasses|Lunettes|Gafas
+Jewellery|Bijoux|Joyas
+Costumes|Costumes|Disfraces
+Preview|Aperçu|Vista previa
+Tap to preview|Touche pour essayer|Toca para probar
+Tap again to buy|Touche encore pour acheter|Toca otra vez para comprar
+Kits|Maillots|Equipaciones
+No outfit|Sans costume|Sin disfraz
+Clown suit|Costume de clown|Disfraz de payaso
+Robot suit|Costume de robot|Disfraz de robot
+Royal robe|Robe royale|Manto real
 Main colour|Couleur principale|Color principal
 Second colour|Deuxième couleur|Segundo color
 Number|Numéro|Número
