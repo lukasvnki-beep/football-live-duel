@@ -1,5 +1,7 @@
-// Coins and cosmetics (Dec 5). Coins only buy looks: kits, hair, frames, badges, celebrations, emotes.
+// Coins and cosmetics (Dec 5). Coins only open packs of looks (since Dec 20 nothing is bought with coins directly).
 // They never buy points, power-ups or any advantage in a duel.
+// RULE (Lukas, Dec 20): coins are NEVER sold for real money, not even later. Packs opened with coins are then not
+// "paid loot boxes", so they stay legal everywhere, Belgium included. Money only ever buys 💎 gems.
 // Keys (no expiry):
 //   coins:<pid>    integer balance (INCRBY, so two things paying out at once can't lose coins)
 //   coinlog:<pid>  last 50 coin moves, newest first: JSON {n, why, at}
