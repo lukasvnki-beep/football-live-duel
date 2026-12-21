@@ -36,7 +36,7 @@ async function phone(a, tag) {
     if (sessionStorage.getItem('simInit')) return; sessionStorage.setItem('simInit', '1');
     if (localStorage.getItem('fld.me')) return;
     const s = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-    s('fld.me', { id: a.id, token: a.token }); s('fld.acct', { email: a.email, uname: a.uname }); s('fld.onboarded', 1); s('fld.tutDone', 1); s('fld.names', ['Bot' + a.n, 'Friend']);
+    s('fld.me', { id: a.id, token: a.token }); s('fld.acct', { email: a.email, uname: a.uname, age: true }); s('fld.onboarded', 1); s('fld.tutDone', 1); s('fld.names', ['Bot' + a.n, 'Friend']);
     s('fld.sound', false); s('fld.music', false); s('fld.lang', 'en');
   }, [a]);
   const page = await ctx.newPage();

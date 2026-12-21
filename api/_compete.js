@@ -38,13 +38,13 @@ export const locKeys = p => {
 };
 
 // ---------- after every online 1v1 duel between two accounts (called from api/duel.js 'final') ----------
-export async function afterDuel(redis, meta, pids, tot, profs) {
+export async function afterDuel(redis, meta, pids, tot, profs, board = tot) {
   const cmds = [];
   const r0 = tot[0] > tot[1] ? 'w' : tot[0] < tot[1] ? 'l' : 'd', r1 = r0 === 'w' ? 'l' : r0 === 'l' ? 'w' : 'd';
   if (pids[0] && pids[1] && pids[0] !== pids[1]) cmds.push(['HINCRBY', 'h2h:' + pids[0], pids[1] + ':' + r0, '1'], ['HINCRBY', 'h2h:' + pids[1], pids[0] + ':' + r1, '1']);
   const fx = meta && meta.fx && Number(meta.fx.apiId);
   if (fx) {
-    pids.forEach((p, i) => { if (p) cmds.push(['ZADD', 'fxlb:' + fx, 'GT', String(tot[i]), p]); });
+    pids.forEach((p, i) => { if (p) cmds.push(['ZADD', 'fxlb:' + fx, 'GT', String(board[i]), p]); });
     cmds.push(['EXPIRE', 'fxlb:' + fx, TTL8]);
   }
   (profs || []).forEach((pr, i) => { if (pr && pids[i] && pr.elo) for (const k of locKeys(pr)) cmds.push(['ZADD', k, String(pr.elo), pids[i]]); });

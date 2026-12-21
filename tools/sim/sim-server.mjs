@@ -81,6 +81,16 @@ async function oneDuel(n) {
   if (joins[2] && joins[2].status === 200) { const sc = joins[2].body.state.slot; if (sc === sB || sc === 0) bug('a stranger took a seat that was already taken', tag); else bug('stranger got in a full duel?', tag); }
   const who = { 0: { a: A, t: () => tok.A }, [sB]: { a: B, t: () => tok.B } };
   if (sB !== 1) bug('friend not in seat 1', tag + ' slot ' + sB);
+  // One duel per match per player (Dec 21): a second one on the same match is refused and names the first one
+  if (chance(0.3)) { const [a, r] = chance(0.5) ? [A, await duel(A, { action: 'create', name: A.name, ...fxBody(f) })] : [B, await duel(B, { action: chance(0.5) ? 'create' : 'seek', name: B.name, since: Date.now(), ...fxBody(f) })];
+    if (r.status !== 409 || r.body.dup !== code) bug('second duel on the same match not refused', tag + ` ${a.name} ${r.status} ${r.body.dup || ''} ${r.body.error || ''}`); }
+  // Cancelled before it starts: gone for both, and both can play this match again
+  if (chance(0.05)) {
+    const r = await duel(B, { action: 'cancel', code, token: tok.B }); if (r.status !== 200) bug('cancel before the start refused', tag + ' ' + r.body.error);
+    if ((await look(A, code, tok.A)).status !== 404) bug('cancelled duel still there', tag);
+    const again = await duel(A, { action: 'create', name: A.name, ...fxBody(f) }); if (again.status !== 200) bug('no new duel after a cancel', tag + ' ' + again.body.error);
+    stats.cancelled = (stats.cancelled || 0) + 1; return;
+  }
   // Draft (coin flip first)
   let st = (await look(A, code, tok.A)).body;
   if (!st.draft) { bug('no coin flip after join', tag); return; }
@@ -116,9 +126,31 @@ async function oneDuel(n) {
   const PW = ['double', 'freeze', 'passer', 'wall', 'shot'];
   const before = { A: await snap(A), B: await snap(B) };
   let penDone = false;
+  if ((await duel(A, { action: 'cancel', code, token: tok.A })).status === 200) bug('a started duel could be cancelled', tag);
+  const ffAt = chance(0.15) ? 2 + Math.floor(rand() * 85) : 0; // someone gives up at this minute
   for (let k = 1; k <= f.P.FINAL; k++) {
     f.k = k; clk().T += 60e3;
     const fr = f.P.frames[k], el = fr.el || 0;
+    if (ffAt && k === ffAt) {
+      const s = chance(0.5) ? 0 : sB, o = s === 0 ? sB : 0, send = () => duel(who[s].a, { action: 'forfeit', code, token: who[s].t(), tot: [40, 30], min: el });
+      const rs = await Promise.all([send(), chance(0.4) ? send() : null, chance(0.2) ? duel(who[o].a, { action: 'forfeit', code, token: who[o].t(), tot: [40, 30], min: el }) : null]);
+      if (el >= 80) { if (rs.some(r => r && r.status === 200)) bug('gave up in the last 10 minutes', tag + ' at ' + el); }
+      else {
+        const ok = rs.filter(r => r && r.status === 200); if (ok.length !== 1) bug('giving up counted ' + ok.length + ' times', tag + ' ' + rs.map(r => r && (r.body.error || 'ok')).join('|'));
+        const v = (await look(who[o].a, code, who[o].t())).body, ff = v.ff; if (!ff) { bug('given up but the other phone does not see it', tag); return; }
+        const L = ff.s, W = 1 - L, own = L === s ? [40, 30][W] : [40, 30][W];
+        if (ff.tot[L] !== 0 || ff.tot[W] !== own + 50) bug('wrong score after giving up', tag + JSON.stringify(ff));
+        for (const b of [{ action: 'power', type: 'double', target: picks[W][0], from: el + 3, ord: el + 3, lbl: 'x', seen: [] }, { action: 'pen', goals: 3 }, { action: 'forfeit', tot: [1, 1], min: el }]) if ((await duel(who[W].a, { ...b, code, token: who[W].t() })).status === 200) bug('duel still playable after giving up', tag + ' ' + b.action);
+        await duel(who[W].a, { action: 'final', code, token: who[W].t(), tot: [500, 1] });
+        const fin = JSON.parse((await R([['GET', 'duel:' + code + ':final']]))[0]); if (fin.tot[L] !== 0 || fin.tot[W] !== own + 50) bug('result changed after giving up', tag);
+        const af = [await snap(who[0].a), await snap(who[1].a)], bf = [before.A, before.B];
+        const d = i => af[i].elo - bf[i].elo; if (d(L) >= 0 || d(0) + d(1) !== 0) bug('Elo wrong after giving up', tag + ` ${d(0)}/${d(1)}`);
+        if (af[W].w - bf[W].w !== 1 || af[L].l - bf[L].l !== 1) bug('win / loss wrong after giving up', tag);
+        if (af[L].coins !== bf[L].coins) bug('coins paid to the player who gave up', tag); if (af[W].coins - bf[W].coins < own + 50) bug('winner not paid after giving up', tag + ' ' + (af[W].coins - bf[W].coins));
+        for (const x of [A, B]) if (((await duel(x, { action: 'mine' })).body.duels || []).some(q => q.code === code)) bug('given-up duel still in My duels', tag);
+        stats.gaveUp = (stats.gaveUp || 0) + 1; return;
+      }
+    }
     // Rejoin storms: same account, 2-3 phones/refreshes at once, without (or with an old) duel key
     if (chance(0.03)) {
       const s = chance(0.5) ? 0 : sB, a = who[s].a;
@@ -202,6 +234,8 @@ async function oneDuel(n) {
     const mine = st.powers.filter(p => p.owner === s), pw = mine.filter(p => p.type !== 'swap'), sw = mine.filter(p => p.type === 'swap');
     if (pw.length > 2) bug('more than 2 power-ups saved for one player', tag + ' ' + pw.map(p => p.type).join(','));
     if (new Set(pw.map(p => p.type)).size !== pw.length) bug('same power-up saved twice for one player', tag + ' ' + pw.map(p => p.type).join(','));
+    const DUR = { double: 5, freeze: 3, passer: 5, wall: 5, shot: 3 };
+    if (pw.length === 2 && pw[0].from < pw[1].from + DUR[pw[1].type] && pw[1].from < pw[0].from + DUR[pw[0].type]) bug('two power-ups running at the same time', tag + ' ' + pw.map(p => p.type + '@' + p.from).join(','));
     if (pw.some(p => p.from >= 80)) bug('power-up accepted in the final 10 minutes', tag);
     if (sw.length > 2) bug('more than 2 trades saved for one player', tag + ' ' + sw.length);
     if (new Set(sw.map(p => p.tk)).size !== sw.length) bug('same kind of trade saved twice', tag);

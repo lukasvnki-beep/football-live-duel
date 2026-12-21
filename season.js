@@ -31,10 +31,10 @@
   const css = document.createElement('style');
   css.textContent = `
 .sp-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
-.sp-hd{display:flex;align-items:center;gap:8px;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 8px}
-.sp-hd h2{flex:1;min-width:0;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
+.spp-hd{display:flex;align-items:center;gap:8px;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 8px}
+.spp-hd h2{flex:1;min-width:0;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
 .sp-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
-.sp-body{flex:1;overflow-y:auto;padding:0 16px calc(24px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
+.spp-body{flex:1;overflow-y:auto;padding:0 16px calc(24px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
 .sp-top{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .sp-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .sp-row b{font-family:var(--display);font-size:1.9rem;line-height:1}
@@ -103,7 +103,7 @@
 
   function drawPass() {
     const ov = document.getElementById('sp-ov'); if (!ov) return;
-    const b = ov.querySelector('.sp-body'), sc = b ? b.scrollTop : 0, p = pass;
+    const b = ov.querySelector('.spp-body'), sc = b ? b.scrollTop : 0, p = pass;
     let html;
     if (!p) html = '<p class="muted" style="text-align:center">…</p>';
     else {
@@ -122,8 +122,8 @@
         }).join('')}</div>
         ${n ? `<button class="btn sp-cta" id="sp-take" ${busy ? 'disabled' : ''}>🎁 ${T('Collect')} (<span data-noi18n>${n}</span>)</button>` : ''}`;
     }
-    ov.innerHTML = `<div class="sp-hd"><h2>${T('Season pass')}</h2><button class="sp-x" id="sp-close">${T('Close')}</button></div><div class="sp-body">${html}</div>`;
-    ov.querySelector('.sp-body').scrollTop = sc;
+    ov.innerHTML = `<div class="spp-hd">${from === 'shop' ? `<button class="sp-x" id="sp-close">‹ ${T('Shop')}</button><h2>${T('Season pass')}</h2>` : `<h2>${T('Season pass')}</h2><button class="sp-x" id="sp-close">${T('Close')}</button>`}</div><div class="spp-body">${html}</div>`;
+    ov.querySelector('.spp-body').scrollTop = sc;
     ov.querySelector('#sp-close').onclick = closePass;
     const pr = ov.querySelector('#sp-prem'); if (pr) pr.onclick = () => { closePass(); if (window.FLDPremium) FLDPremium.open(); };
     const tk = ov.querySelector('#sp-take'); if (tk) tk.onclick = take;
@@ -164,7 +164,9 @@
     } catch (e) { toast(e.message); }
     busy = false; drawPass();
   }
-  function openPass() {
+  let from = ''; // 'shop' when opened from the Shop tab: the header then has a "‹ Shop" button instead of Close
+  function openPass(src) {
+    from = src === 'shop' ? src : '';
     if (!isIn()) { if (APP().needAccount) APP().needAccount(openPass); return; }
     closePass(); buzz(8);
     const ov = document.createElement('div'); ov.className = 'sp-ov'; ov.id = 'sp-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Season pass');
@@ -172,7 +174,7 @@
     shop({ action: 'pass' }).then(b => {
       pass = b.pass; ref = b.ref; remember(pass); loadedAt = Date.now(); drawPass();
       // Start at the current tier
-      const row = ov.querySelectorAll('.sp-t')[Math.max(0, pass.tier - 2)], body = ov.querySelector('.sp-body');
+      const row = ov.querySelectorAll('.sp-t')[Math.max(0, pass.tier - 2)], body = ov.querySelector('.spp-body');
       if (row && body && pass.tier > 6) body.scrollTop = row.offsetTop - body.offsetTop - 8;
     }).catch(e => { toast(e.message); });
   }
@@ -250,14 +252,15 @@
   }
   function drawRef() {
     const sh = document.getElementById('rf-sheet'); if (!sh) return;
-    sh.innerHTML = `<div class="hd"><h3>${T('Invite friends')}</h3><button class="x" data-close="1">${T('Close')}</button></div>
+    sh.innerHTML = `<div class="hd">${from === 'shop' ? `<button class="x" data-close="1">‹ ${T('Shop')}</button><h3 style="flex:1;margin-left:10px">${T('Invite friends')}</h3>` : `<h3>${T('Invite friends')}</h3><button class="x" data-close="1">${T('Close')}</button>`}</div>
       <p class="rf-big">+500 🪙</p><p class="small muted" style="text-align:center;margin:0">${T('For you and your friend, after their first online duel.')}</p>
       <div class="rf-link"><input readonly value="${E(inviteUrl())}" data-noi18n aria-label="Link"><button class="btn" id="rf-share">${T('Share')}</button></div>
       <div class="rf-stats"><div><b data-noi18n>${ref ? ref.invited : '…'}</b><span class="small muted">${T('Invited')}</span></div><div><b data-noi18n>${ref ? num(ref.paid * ref.n) : '…'}</b><span class="small muted">${T('Coins won')}</span></div></div>`;
     sh.querySelector('[data-close]').onclick = closeRef;
     sh.querySelector('#rf-share').onclick = share;
   }
-  function openRef() {
+  function openRef(src) {
+    from = src === 'shop' ? src : '';
     if (!isIn()) { if (APP().needAccount) APP().needAccount(openRef); return; }
     closeRef(); buzz(8);
     const sc = document.createElement('div'); sc.id = 'rf-scrim'; sc.className = 'scrim'; sc.onclick = closeRef;
