@@ -164,7 +164,7 @@ async function oneDuel(n) {
       const me = tots[i].slot, want = fin ? [fin.tot[me], fin.tot[1 - me]] : [];
       if (h.err || h.n !== 1 || !h.x.fin || h.x.tot.join() !== want.join() || h.v !== 'past' || h.br < 4 || h.sums.join() !== want.join()) bug('My duels does not show the official score or details', tag + ' ' + JSON.stringify({ ...h, want }));
       if (h.corr) bug('points lines do not add up to the score', tag + ' ' + JSON.stringify(h));
-      if (process.env.SIM_SHOT) await ev(p, () => document.querySelectorAll(".rwp").forEach(x => x.remove())); await p.page.screenshot({ path: process.env.SIM_SHOT + '/past-' + n + '-' + i + '.png' });
+      if (process.env.SIM_SHOT) { await ev(p, () => document.querySelectorAll(".rwp").forEach(x => x.remove())); await p.page.screenshot({ path: process.env.SIM_SHOT + '/past-' + n + '-' + i + '.png' }); } // SIM_SHOT=<folder>: screenshots of My duels details
     }
     stats.finished++;
     process.stderr.write(`${tag}: ${tA && tA.join('-')} | ${tB && tB.join('-')} | saved ${fin && fin.tot.join('-')}\n`);
