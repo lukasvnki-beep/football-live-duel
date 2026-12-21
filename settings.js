@@ -12,6 +12,12 @@
   // ================= Languages =================
   // One line per text: English | French | Spanish
   const DICT = `
+Pick a match to find an opponent|Choisis un match pour trouver un adversaire|Elige un partido para buscar un rival
+You lead|Tu mènes|Vas ganando
+Behind|Derrière|Vas perdiendo
+All square|À égalité|Empatados
+You won!|Tu as gagné !|¡Has ganado!
+You lost|Tu as perdu|Has perdido
 Guest|Invité|Invitado
 Back to the shop|Retour à la boutique|Volver a la tienda
 You already have a duel on this match.|Tu as déjà un duel sur ce match.|Ya tienes un duelo en este partido.
@@ -521,6 +527,7 @@ Hot dog|Hot-dog|Perrito caliente
 Superhero|Super-héros|Superhéroe
 Disco suit|Costume disco|Traje disco
 Knight|Chevalier|Caballero
+The General|Le Général|El General
 Dino suit|Costume de dino|Disfraz de dino
 Banana|Banane|Plátano
 Hearts|Cœurs|Corazones
@@ -1052,6 +1059,7 @@ Start replay|Lancer le replay|Empezar repetición
 Follow live|Suivre en direct|Seguir en directo
 Picks locked|Choix validés|Elecciones confirmadas
 Lineups revealed|Équipes révélées|Alineaciones reveladas
+Face to face|Face-à-face|Cara a cara
 No connection. Check your internet and try again.|Pas de connexion. Vérifie ta connexion internet et réessaie.|Sin conexión. Revisa tu internet e inténtalo de nuevo.
 Something went wrong.|Un problème est survenu.|Algo ha salido mal.
 Creating your duel…|Création de ton duel…|Creando tu duelo…

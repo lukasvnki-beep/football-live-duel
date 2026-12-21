@@ -64,7 +64,7 @@
     // costumes
     nofit: 'My kit', tracksuit: 'Tracksuit', hawaii: 'Holiday shirt', pyjama: 'Pyjamas', tux: 'Tuxedo', ninja: 'Ninja', santa: 'Santa suit', astro: 'Astronaut', sheet: 'Ghost sheet', overalls: 'Dungarees', racer: 'Racing suit',
     gown: 'Ball gown', tutu: 'Tutu', mummy: 'Mummy', clownsuit: 'Clown', pirate: 'Pirate captain', bunny: 'Bunny suit', shark: 'Shark suit', hotdog: 'Hot dog', hero: 'Superhero', disco: 'Disco suit', robotsuit: 'Robot', knight: 'Knight',
-    dino: 'Dino suit', banana: 'Banana', kingrobe: "King's robe",
+    dino: 'Dino suit', banana: 'Banana', kingrobe: "King's robe", general: 'The General',
     // frames, badges, celebrations, emotes
     heartsfr: 'Hearts', bubblefr: 'Bubbles', starsfr: 'Stars', laurel: 'Laurel', boltfr: 'Thunder', cashfr: 'Cash',
     bruh: 'Bruh', npc: 'NPC', nocap: 'No cap', tryhard: 'Tryhard', cooked: 'Cooked', sigma: 'Sigma', aura: '+1000 Aura', lagking: 'Lag king', ratio: 'Ratio', delulu: 'Delulu', glazer: 'Glazer', mammamia: 'Mamma mia',
@@ -510,17 +510,23 @@
 .av-win{display:flex;justify-content:center;line-height:0;margin-bottom:4px}
 /* Dec 7: 3D avatar */
 .a3{display:block}
-.lv3{display:flex;align-items:flex-end;justify-content:space-between;padding:0 18%;margin:-4px 0 -10px;height:104px;background:radial-gradient(60% 70% at 50% 85%,rgba(100,239,176,.10),transparent)}
-.lv3a{width:76px;height:104px;border-radius:0}
+.lv3{display:flex;align-items:flex-end;justify-content:space-around;padding:0;margin:-8px 0 -10px;height:176px;background:radial-gradient(60% 70% at 50% 85%,rgba(100,239,176,.10),transparent)}
+.lv3a{width:44%;max-width:200px;height:176px;border-radius:0}
 .lv3a:active{transform:none}
 .lv3vs{font-family:var(--display);font-size:1.3rem;color:var(--gold);opacity:.8;align-self:center}
-.a3win .a3{width:150px;height:200px}
+.a3win{align-items:flex-end}.a3win .a3{width:150px;height:200px}.a3win .a3lose{margin-left:-14px}.a3win .a3lose .a3{width:104px;height:150px}
+/* Dec 21: goal / assist, face to face, loser */
+.fx-av3{width:min(88vw,380px);height:min(48vh,420px)}body:has(.fx-av3) .lv3{opacity:0}.fx-goal:has(.fx-av3){background:radial-gradient(circle at 50% 45%,rgba(28,122,88,.75),rgba(5,10,18,.86) 70%)}.fx-goal.bad:has(.fx-av3){background:radial-gradient(circle at 50% 45%,rgba(130,40,52,.75),rgba(5,10,18,.86) 70%)}.fx-duo{display:flex;justify-content:center}.fx-av3.duo{width:46vw;max-width:240px;height:min(40vh,360px)}
+.wcam.duo .wc-av{transform:translateX(-9vw)}
+.wc-lose{position:absolute;right:2vw;bottom:calc(40px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));width:min(36vw,170px);display:flex;flex-direction:column;align-items:center;animation:wctx .5s .7s ease-out both}
+.wc-lav{width:100%;height:min(30vh,250px)}.wc-lose b{font-size:.95rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 6px #000}
 .lk-3d{display:block;width:min(320px,86vw);height:250px;cursor:grab}
-.vs3{display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:6px 0 2px;background:radial-gradient(70% 80% at 50% 70%,rgba(100,239,176,.14),transparent)}
-.vs3-s{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1;max-width:160px}
-.vs3-s .a3{width:120px;height:165px}
-.vs3-s b{font-size:.9rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.vs3-vs{font-family:var(--display);font-size:2rem;color:var(--gold);align-self:center;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.vs3{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:10px 0 14px;border-radius:22px;overflow:hidden;background:#0b1a2b}
+.vs3:before,.vs3:after{content:'';position:absolute;inset:0}.vs3:before{background:radial-gradient(90% 60% at 25% 65%,#1c7a58,#0b2b2a 80%);clip-path:polygon(0 0,60% 0,40% 100%,0 100%)}.vs3:after{background:radial-gradient(90% 60% at 75% 65%,#2b52a8,#0e1a3a 80%);clip-path:polygon(60.6% 0,100% 0,100% 100%,40.6% 100%)}
+.vs3-s{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1;max-width:260px;position:relative;z-index:1}
+.vs3-s .a3{width:100%;height:clamp(220px,46vh,420px)}
+.vs3-s b{font-family:var(--display);font-size:1.7rem;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.6);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vs3-vs{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:2;font-family:var(--display);font-weight:900;font-size:4rem;line-height:1;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.5)}
 .wcam{position:fixed;inset:0;z-index:70;background:radial-gradient(80% 60% at 50% 55%,#1b3a5c 0%,#08111e 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;animation:wcin .35s ease-out;cursor:pointer}
 .wcam.out{animation:wcout .35s ease-in forwards}
 @keyframes wcin{from{opacity:0;transform:scale(1.08)}}@keyframes wcout{to{opacity:0}}
@@ -751,10 +757,17 @@
       document.body.appendChild(s); setTimeout(() => s.remove(), 1600);
     }
   }
-  // Big avatar for the goal animation: the side that scored celebrates
-  function goalAv(i, left) {
+  // Big avatar for the goal animation: the side whose player scored or assisted celebrates for about 2 seconds, on both
+  // phones (Dec 21: big moving 3D avatar). duo: both players got points from this goal, so both avatars show, a bit smaller.
+  function goalAv(i, left, duo) {
     const l = lookOfSide(i); if (!l) return null;
     const d = document.createElement('div'); d.className = 'fx-av';
+    if (window.FLD3D) {
+      d.className = 'fx-av fx-av3' + (duo ? ' duo' : '');
+      // mounted once it is on the page (it needs its size)
+      setTimeout(() => { if (!d.isConnected) return; const lk = fix(l); FLD3D.mount(d, lk, { big: true, face: left ? .3 : -.3, cel: lk.cel, room: .14 }); setTimeout(() => d.isConnected && sparks(d, lk.cel), 250); }, 0);
+      return d;
+    }
     d.innerHTML = svg(l, { size: 84, face: left ? 1 : -1, full: true });
     const cel = fix(l).cel;
     setTimeout(() => { const s = d.firstElementChild; if (s) s.classList.add('c-' + cel); sparks(d, cel); }, 350);
@@ -772,7 +785,7 @@
     el.className = 'lv3';
     el.innerHTML = `<button class="oav lv3a" data-av="${L}" aria-label="Emotes"></button><span class="lv3vs">VS</span><button class="oav lv3a" data-av="${R}" aria-label="Opponent"></button>`;
     const [bl, br] = el.querySelectorAll('.lv3a');
-    bl._a3 = FLD3D.mount(bl, fix(a), { face: .38, fps: 30 }); br._a3 = FLD3D.mount(br, fix(b), { face: -.38, fps: 30 });
+    bl._a3 = FLD3D.mount(bl, fix(a), { face: .38, fps: 30, room: .04 }); br._a3 = FLD3D.mount(br, fix(b), { face: -.38, fps: 30, room: .04 });
     const idle = ['wave', 'pump', 'heart', 'shush'];
     const tick = () => { if (!el.isConnected || !bl.isConnected) return; if (!document.hidden) { const t = Math.random() < .5 ? bl : br; const ls = t._a3.holding() ? [...idle, 'ob', 'ob'] : idle; t._a3.play(ls[Math.floor(Math.random() * ls.length)]); } setTimeout(tick, 25000 + Math.random() * 20000); };
     setTimeout(tick, 9000 + Math.random() * 6000);
@@ -1278,6 +1291,13 @@
   // What an online duel pays this player (same rule as the server), for the result screen
   function duelPay(mine) { return Math.max(0, Math.round(Number(mine) || 0)); }
 
+  // Is side i me? (the avatar on the left)
+  const isMine = i => { const S = St(); return !!S && ((S.mode === 'online' && S.online && S.online.slot === i) || (S.mode === 'cpu' && i === 0)); };
+  const sideName = i => APP().pname ? APP().pname(i) : '';
+  // Dec 21: the loser stands next to the winner, head down under a little rain cloud
+  const SAD = { cel: 'sad', loop: true, mix: false, fps: 30, room: .2 };
+  const sadLook = i => { const l = lookOfSide(i); return l ? { ...fix(l), mood: 'sad' } : null; };
+
   // Result screen: the winner, full body, plays their celebration (Dec 7: moving 3D avatar, on a loop)
   const a3 = (l, o) => `<div class="a3" data-a3="${E(JSON.stringify({ look: l, ...o }))}"></div>`;
   let winFor = null, winSeen = '';
@@ -1285,7 +1305,8 @@
     const l = lookOfSide(i); if (!l) return '';
     winFor = { i, l: fix(l) };
     if (!window.FLD3D) return `<div class="av-win" data-cel="${E(fix(l).cel)}">${svg(l, { size: 120, face: left ? 1 : -1, full: true })}</div>`;
-    return `<div class="av-win a3win">${a3(fix(l), { face: left ? .45 : -.45, cel: fix(l).cel, loop: true, gap: 900 })}</div>`;
+    const s = sadLook(1 - i);
+    return `<div class="av-win a3win">${a3(fix(l), { face: .35, cel: fix(l).cel, loop: true, gap: 900 })}${s ? `<div class="a3lose">${a3(s, { ...SAD, face: -.35 })}</div>` : ''}</div>`;
   }
   function playWinner() {
     if (window.FLD3D) { FLD3D.mountAll(document); if (winFor) winCam(winFor.i, winFor.l); return; }
@@ -1297,15 +1318,16 @@
     const S = St(); if (!S) return;
     const key = [S.mode, S.fixture && S.fixture.id, S.online && S.online.code, (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : ''), i].join(':');
     if (winSeen === key || document.getElementById('wcam')) return; winSeen = key;
-    const mine = (S.mode === 'online' && S.online && S.online.slot === i) || (S.mode === 'cpu' && i === 0);
-    const nm = APP().pname ? APP().pname(i) : '';
+    const mine = isMine(i), nm = sideName(i), lose = sadLook(1 - i);
     const ov = document.createElement('div'); ov.className = 'wcam'; ov.id = 'wcam'; ov.setAttribute('role', 'dialog');
-    ov.innerHTML = `<div class="wc-rays"></div><div class="wc-av"></div><div class="wc-txt"><span class="wc-tag">${T(mine ? 'Victory' : 'Winner')}</span><b data-noi18n>${E(nm)}</b>${BADGE[l.bd] ? `<span class="av-tag">${badgeTag(l.bd)}</span>` : ''}</div><span class="wc-skip">${T('Tap to continue')}</span>`;
+    ov.innerHTML = `<div class="wc-rays"></div><div class="wc-av"></div><div class="wc-txt"><span class="wc-tag">${T(mine ? 'Victory' : 'Winner')}</span><b data-noi18n>${E(nm)}</b>${BADGE[l.bd] ? `<span class="av-tag">${badgeTag(l.bd)}</span>` : ''}</div>${lose ? `<div class="wc-lose"><div class="wc-lav"></div><b data-noi18n>${E(sideName(1 - i))}</b></div>` : ''}<span class="wc-skip">${T('Tap to continue')}</span>`;
+    if (lose) ov.classList.add('duo');
     document.body.appendChild(ov);
-    const ctl = FLD3D.mount(ov.querySelector('.wc-av'), l, { kind: 'close', face: .25, cel: l.cel, loop: true, gap: 500, sway: true });
+    const ctl = FLD3D.mount(ov.querySelector('.wc-av'), l, { big: true, kind: 'close', face: .25, cel: l.cel, loop: true, gap: 500, sway: true });
+    const ctl2 = lose ? FLD3D.mount(ov.querySelector('.wc-lav'), lose, { ...SAD, big: true, face: -.4 }) : null;
     setTimeout(() => sparks(ov.querySelector('.wc-av'), l.cel), 500);
     try { APP().buzz && APP().buzz([30, 60, 90]); } catch (e) {}
-    let t = null; const close = () => { clearTimeout(t); ctl.stop(); ov.classList.add('out'); setTimeout(() => ov.remove(), 350); };
+    let t = null; const close = () => { clearTimeout(t); ctl.stop(); if (ctl2) ctl2.stop(); ov.classList.add('out'); setTimeout(() => ov.remove(), 350); };
     ov.onclick = close; t = setTimeout(close, 5200);
   }
   // Before kickoff (Dec 7): both avatars side by side, facing each other, so you see each other's look
@@ -1316,7 +1338,19 @@
     if (!a || !b) return '';
     const L = S.mode === 'online' && S.online ? S.online.slot : 0, R = 1 - L, lk = [a, b];
     const nm = i => E(APP().pname ? APP().pname(i) : '');
-    return `<div class="vs3"><div class="vs3-s">${a3(fix(lk[L]), { face: .4 })}<b data-noi18n>${nm(L)}</b></div><span class="vs3-vs">VS</span><div class="vs3-s">${a3(fix(lk[R]), { face: -.4 })}<b data-noi18n>${nm(R)}</b></div></div>`;
+    return `<div class="vs3" data-k="${E(JSON.stringify([lk, nm(0), nm(1)]))}"><div class="vs3-s">${a3(fix(lk[L]), { face: .4, room: .2 })}<b data-noi18n>${nm(L)}</b></div><span class="vs3-vs">VS</span><div class="vs3-s">${a3(fix(lk[R]), { face: -.4, room: .2 })}<b data-noi18n>${nm(R)}</b></div></div>`;
+  }
+  // The two of them take turns doing their own celebration (or the thing with the object they hold)
+  // old: the versus block shown just before (the screen is redrawn at each sync): kept as it is, so the moves don't restart
+  function faceOff(root, old) {
+    if (!window.FLD3D) return;
+    const now = (root || document).querySelector('.vs3');
+    if (now && old && old.dataset.k === now.dataset.k) { now.replaceWith(old); return; }
+    mountAll(root);
+    const av = [...(root || document).querySelectorAll('.vs3 .a3')].map(x => x._a3).filter(Boolean); if (av.length < 2) return;
+    let n = 0;
+    const turn = () => { if (!av[0].el.isConnected) return; if (!document.hidden) { const a = av[n % 2]; a.play(n % 4 > 1 && a.holding() ? 'ob' : ''); n++; } setTimeout(turn, 2900); };
+    setTimeout(turn, 700);
   }
   const mountAll = root => window.FLD3D && FLD3D.mountAll(root || document);
   // A held object's picture finished loading: draw the avatars that use it again
@@ -1590,5 +1624,5 @@
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { shopPage, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { faceOff, shopPage, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

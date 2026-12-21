@@ -141,7 +141,10 @@
       g.fillStyle = '#fff'; g.fillRect(19, ey + 3, 2, 2); g.fillRect(46, ey + 3, 2, 2);
       g.fillStyle = hood ? '#5b3a29' : hs === 'bald' || hs === 'mohawk' || hs === 'punk' ? '#5b3a29' : hc; g.fillRect(12, ey - 6, 13, 3); g.fillRect(39, ey - 6, 13, 3);
       g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(29, ey + 8, 6, 6);
-      g.fillStyle = '#7a3b2e'; g.fillRect(24, 50, 16, 3); g.fillRect(22, 48, 3, 3); g.fillRect(39, 48, 3, 3);
+      if (l.mood === 'sad') { // Dec 21: the loser at the end of a duel: mouth down, worried brows, a tear
+        g.fillStyle = l.sk === 6 ? '#7b8796' : skin; g.fillRect(10, ey - 7, 44, 5); g.strokeStyle = hood || ['bald', 'mohawk', 'punk'].includes(hs) ? '#5b3a29' : hc; g.lineWidth = 3; g.beginPath(); g.moveTo(12, ey - 2); g.lineTo(25, ey - 7); g.moveTo(52, ey - 2); g.lineTo(39, ey - 7); g.stroke();
+        g.fillStyle = '#7a3b2e'; g.fillRect(25, 49, 14, 3); g.fillRect(22, 51, 4, 4); g.fillRect(38, 51, 4, 4); g.fillStyle = '#7dd3fc'; g.fillRect(14, ey + 10, 4, 7); g.fillRect(13, ey + 13, 6, 4);
+      } else { g.fillStyle = '#7a3b2e'; g.fillRect(24, 50, 16, 3); g.fillRect(22, 48, 3, 3); g.fillRect(39, 48, 3, 3); }
       if (l.nk === 'grillz') { g.fillStyle = '#ffd54a'; g.fillRect(24, 49, 16, 4); g.fillStyle = '#fff8d6'; g.fillRect(26, 49, 2, 2); g.fillRect(33, 49, 2, 2); g.fillStyle = '#7a3b2e'; for (let x = 28; x < 40; x += 4) g.fillRect(x, 49, 1, 4); }
       g.fillStyle = 'rgba(232,90,90,.18)'; g.fillRect(8, 42, 9, 5); g.fillRect(47, 42, 9, 5);
       eyeWear(g, l, ey);
@@ -277,6 +280,34 @@
     knight: { t: (g, w, h, s) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#e2e8f0'); gr.addColorStop(1, '#64748b'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,.2)'; for (let y = 14; y < h; y += 16) g.fillRect(0, y, w, 2); if (s !== 's') { g.fillStyle = '#1d4ed8'; g.fillRect(w * .3, 0, w * .4, h); g.fillStyle = '#facc15'; g.fillRect(w * .46, h * .2, w * .08, h * .45); g.fillRect(w * .36, h * .32, w * .28, h * .08); } },
       sl: '#cbd5e1', fo: '#94a3b8', ha: '#64748b', sh: '#94a3b8', kn: '#cbd5e1', so: '#94a3b8', bo: '#475569',
       xb: (A) => { for (const sd of [-1, 1]) A(sd < 0 ? 'armR' : 'armL', [0, .1, 0], [3.4, 1.4, 3.4], '#94a3b8'); A('torso', [0, 7.2, 0], [5.6, 1, 4.6], '#94a3b8'); } },
+    // Dec 21: parade uniform. Our own design; the face and hair stay the player's (never based on a real person).
+    general: { t: (g, w, h, s) => { fillAll('#6a6248')(g, w, h); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(0, h * .9, w, h * .1);
+        if (s === 'f') {
+          g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(w / 2 + 3, 0, 1.5, h); // the jacket's front edge
+          g.fillStyle = '#b3202c'; g.beginPath(); g.moveTo(w * .3, 0); g.lineTo(w * .47, 0); g.lineTo(w * .4, h * .2); g.lineTo(w * .24, h * .1); g.moveTo(w * .7, 0); g.lineTo(w * .53, 0); g.lineTo(w * .6, h * .2); g.lineTo(w * .76, h * .1); g.fill();
+          g.fillStyle = '#f5c542'; for (const x of [.32, .38]) { g.fillRect(w * x, h * .07, 2.5, 2.5); g.fillRect(w * (1 - x) - 2.5, h * .07, 2.5, 2.5); }
+          for (const x of [.08, .64]) { g.fillStyle = '#5b543d'; g.fillRect(w * x, h * .47, w * .28, h * .26); g.fillStyle = '#4d4733'; g.fillRect(w * x, h * .47, w * .28, h * .07); g.fillStyle = '#f5c542'; g.fillRect(w * (x + .14) - 1.5, h * .52, 3, 3); }
+          g.fillStyle = '#f5c542'; for (let y = h * .27; y < h * .75; y += h * .15) { g.beginPath(); g.arc(w / 2, y, 2.4, 0, 7); g.fill(); }
+        }
+        if (s !== 's') { g.strokeStyle = '#5a3218'; g.lineWidth = 6; g.beginPath(); g.moveTo(s === 'f' ? w * .12 : w * .88, 0); g.lineTo(s === 'f' ? w * .9 : w * .1, h * .84); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.14)'; g.lineWidth = 1; g.stroke(); }
+        g.fillStyle = '#5a3218'; g.fillRect(0, h * .8, w, h * .14); if (s === 'f') { g.fillStyle = '#f5c542'; g.fillRect(w / 2 - 6, h * .79, 12, h * .16); g.fillStyle = '#5a3218'; g.fillRect(w / 2 - 3, h * .83, 6, h * .08); } },
+      sl: '#6a6248', fo: '#6a6248', ha: '#f8fafc', sh: '#5b543d', kn: '#5b543d', so: '#14161c', bo: '#14161c',
+      shine: [['medals', -.9, -1.6, .3], ['medals', .9, -1.6, .3], ['armL', .6, .9, 1.4]],
+      xb: (A) => {
+        for (const sd of [-1, 1]) { const a = sd < 0 ? 'armR' : 'armL', f = sd < 0 ? 'fringeR' : 'fringeL';
+          A(a, [0, .35, 0], [3.3, .6, 3.4], '#f5c542'); A(a, [0, .7, 0], [2.3, .2, 2.4], '#b3202c');
+          for (let i = 0; i < 4; i++) A(f, [0, -.6, -1.2 + i * .8], [.35, 1.3, .5], i % 2 ? '#f5c542' : '#d9a21f');
+          A(sd < 0 ? 'foreR' : 'foreL', [0, -2.9, 0], [2.4, .6, 2.5], '#b3202c');
+          const L = sd < 0 ? 'legR' : 'legL'; A(L, [sd * 1.72, -1.4, 0], [.15, 2.5, .8], '#b3202c'); A(L, [sd * 1.4, -3.4, 0], [.15, 1.6, .8], '#b3202c'); }
+        A('hips', [0, -.5, 0], [8, 2, 4.4], '#6a6248');
+        for (let i = 0; i < 4; i++) { const x = -1.2 + i * .8; A('medals', [x, -.5, 0], [.62, 1.1, .15], ['#b3202c', '#1d4ed8', '#b3202c', '#15803d'][i], 1.6); A('medals', [x, -1.45, .05], [.68, .7, .25], i % 2 ? '#e8edf5' : '#f5c542', 1.6); }
+        A('torso', [0, 7.05, 0], [7.7, .15, 4.2], '#6a6248'); A('torso', [0, 7.4, 0], [3.4, .8, 3.2], '#b3202c');
+      },
+      nodes: [['medals', 'torso', [1.9, 5.6, 2.15], ck => ({ z: Math.sin(ck * 2.6) * .07, x: -.05 - Math.abs(Math.sin(ck * 1.9)) * .1 })],
+        ['fringeL', 'armL', [1.75, .4, 0], ck => ({ z: Math.sin(ck * 3) * .16 + .08 })], ['fringeR', 'armR', [-1.75, .4, 0], ck => ({ z: -Math.sin(ck * 3 + .6) * .16 - .08 })]],
+      // Blue, white and red flag waving behind the avatar
+      back: (g, v, ck) => { const sc = v.sc, N = 24, w = 16.4 * sc, cw = w / N, x0 = v.cx - w / 2, top = v.cy - 26.6 * sc, h = 23.6 * sc;
+        for (let i = 0; i < N; i++) { const p = ck * 2.6 - i * .42, dy = Math.sin(p) * sc * .55, k = .84 + .16 * Math.cos(p); g.fillStyle = shadeOf(i < N / 3 ? '#1f3a93' : i < N * 2 / 3 ? '#f1f5f9' : '#cf2a35', k); g.fillRect(x0 + i * cw, top + dy, cw + .7, h); } } },
     overalls: { t: (g, w, h, s) => { fillAll('#f8fafc')(g, w, h); g.fillStyle = '#ef4444'; for (let y = 3; y < h * .4; y += 7) g.fillRect(0, y, w, 3); g.fillStyle = '#2563eb'; g.fillRect(0, h * .55, w, h * .45); if (s !== 's') { g.fillRect(w * .22, h * .3, w * .56, h * .3); g.fillRect(w * .18, 0, 6, h * .4); g.fillRect(w * .78, 0, 6, h * .4); g.fillStyle = '#facc15'; g.fillRect(w * .26, h * .33, 5, 5); g.fillRect(w * .66, h * .33, 5, 5); } },
       sl: '#f8fafc', fo: null, sh: '#2563eb', kn: '#2563eb', so: '#2563eb', bo: '#78350f' },
     tracksuit: { t: (g, w, h, s, l) => { fillAll(KC(l, 0))(g, w, h); const c2 = KC(l, 1) === KC(l, 0) ? '#ffffff' : KC(l, 1); if (s === 'f') { zip(g, w, h, c2); g.fillStyle = c2; g.fillRect(w * .1, 0, w * .1, h * .25); g.fillRect(w * .8, 0, w * .1, h * .25); } else if (s === 's') { g.fillStyle = c2; g.fillRect(w * .35, 0, w * .1, h); g.fillRect(w * .55, 0, w * .1, h); } g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h - 5, w, 5); },
@@ -311,7 +342,8 @@
     const B = []; // boxes: [node, cx, cy, cz, w, h, d, faces{f,b,l,r,t,u} colour or canvas, all]
     const NODES = []; // extra moving joints
     const box = (node, c, s, all, faces) => B.push({ node, c, s, all, faces: faces || {} });
-    const A = (node, c, s, col) => box(node, c, s, col);
+    // up: drawn a bit nearer than it is, for flat things worn on the chest (they would vanish into it when the avatar turns)
+    const A = (node, c, s, col, up) => { box(node, c, s, col); if (up) B[B.length - 1].up = up; };
     const nd = (n, parent, pv, rot) => { if (!NODES.some(x => x[0] === n)) NODES.push([n, parent, pv, rot]); };
     // legs (pivot at the hip)
     const bb = C && C.bigBoot || 1;
@@ -343,7 +375,7 @@
     if (C) { if (C.xb) C.xb(A, l, H); (C.nodes || []).forEach(x => nd(...x)); }
     if (hat && !(C && C.noHat)) { hat.b(A, l, k1, k2); (hat.nodes || []).forEach(x => nd(...x)); }
     neckBoxes(l, A, nd);
-    const fxOn = ['laser', 'googly', 'heartgl', 'stargl', 'cyber', 'pixel', 'monocle'].includes(l.ey) || ['antenna', 'unicorn', 'wizard', 'phones', 'crown'].includes(l.hd) || ['icechain', 'bling', 'cuban', 'studs', 'grillz', 'watch', 'medal'].includes(l.nk) || !!(C && (C.sparkle || C.blink || C.sleepy || C.ghost || l.of === 'astro'));
+    const fxOn = ['laser', 'googly', 'heartgl', 'stargl', 'cyber', 'pixel', 'monocle'].includes(l.ey) || ['antenna', 'unicorn', 'wizard', 'phones', 'crown'].includes(l.hd) || ['icechain', 'bling', 'cuban', 'studs', 'grillz', 'watch', 'medal'].includes(l.nk) || !!(C && (C.sparkle || C.blink || C.shine || C.sleepy || C.ghost || l.of === 'astro'));
     // How far above a normal head the tallest hat or hair goes
     let topY = 7.5; const hy = { head: 0 }; for (const [n, par, pv] of NODES) if (hy[par] != null) hy[n] = hy[par] + pv[1];
     for (const b2 of B) if (hy[b2.node] != null) topY = Math.max(topY, hy[b2.node] + b2.c[1] + b2.s[1] / 2);
@@ -561,13 +593,19 @@
       case 'salsa': { const s = wave(T1, 1.6), c2 = Math.cos(T1 * 1.6 * 2 * PI); P.root.x = s * 1.2; P.root.rz = -s * .08; P.torso.z = s * .12; P.legL.x = -.4 * Math.max(0, s); P.legR.x = -.4 * Math.max(0, -s); P.armL = { z: 1.2 + .6 * c2, x: -.3 }; P.armR = { z: -1.2 + .6 * c2, x: -.3 }; P.foreL = { x: -.8 }; P.foreR = { x: -.8 }; P.head = { x: -.1, y: -s * .2, z: 0 }; break; }
       case 'surf': { const s = wave(T1, .8); P.root.ry = 1.3 * k; P.root.y = -1.4 * k + s * .4; P.root.rz = s * .18; P.legL = { x: -.5 * k, z: .35 * k }; P.legR = { x: .3 * k, z: -.35 * k }; P.armL = { z: 1.4 * k, x: 0 }; P.armR = { z: -1.4 * k, x: 0 }; P.foreL.x = P.foreR.x = 0; P.torso.x = .25 * k; P.head = { x: -.1, y: -1 * k, z: 0 };
         P.efx = (g, c) => { g.strokeStyle = '#7dd3fc'; g.lineWidth = c.sc * .6; g.globalAlpha = .8 * k; g.beginPath(); for (let x = -12; x <= 12; x += 1) g.lineTo(c.ground[0] + x * c.sc, c.ground[1] + Math.sin(x * .6 + T1 * 5) * c.sc * .8); g.stroke(); g.globalAlpha = 1; }; break; }
+      // Dec 21: the loser at the end of a duel: head down, a little rain cloud above
+      case 'sad': { const s = wave(T1, .45); P.head = { x: .34 * k, y: s * .22 * k, z: .06 * s }; P.torso.x = .2 * k; P.armL = { z: .04, x: -.12 * k + s * .05 }; P.armR = { z: -.04, x: -.12 * k - s * .05 }; P.foreL.x = P.foreR.x = -.05; P.root.y = -Math.abs(Math.sin(T1 * 1.6)) * .3;
+        P.legR.x = -.3 * Math.max(0, wave(T1, .9)) * k;
+        P.efx = (g, c) => { const x = c.top[0] + s * c.sc, y = c.top[1] - c.sc * 3.2; g.strokeStyle = '#7dd3fc'; g.lineWidth = c.sc * .35; g.lineCap = 'round';
+          for (let i = 0; i < 7; i++) { const p = (T1 * 1.3 + rnd(i)) % 1, dx = (i - 3) * c.sc * 1.3; g.globalAlpha = k * (1 - p) * .9; g.beginPath(); g.moveTo(x + dx, y + c.sc + p * c.sc * 8); g.lineTo(x + dx - c.sc * .2, y + c.sc * 2 + p * c.sc * 8); g.stroke(); }
+          g.globalAlpha = k; dots(g, [[x - c.sc * 2.6, y + c.sc * .3, k], [x + c.sc * 2.7, y + c.sc * .3, k]], c.sc * 1.7, '#94a3b8'); dots(g, [[x - c.sc * .8, y - c.sc * .7, k], [x + c.sc * 1.2, y - c.sc * .3, k]], c.sc * 2.1, '#cbd5e1'); g.globalAlpha = k; g.fillStyle = '#94a3b8'; g.fillRect(x - c.sc * 2.6, y + c.sc * .6, c.sc * 5.3, c.sc * 1.4); g.globalAlpha = 1; }; break; }
       case 'boom': { const s = ease(T1 / .3); P.armL = { z: .3 * s, x: -1.9 * s }; P.armR = { z: -.3 * s, x: -1.9 * s }; P.foreL = { x: -1.9 * s }; P.foreR = { x: -1.9 * s }; P.head = { x: 0, y: wave(T1, 3) * .25, z: 0 }; P.root.y = T1 > .3 && T1 < .7 ? 1.5 : 0; break; }
     }
     if (cel === 'ob') obAct(P, hold, t);
     return P;
   }
   const CEL_LEN = { pump: 2.4, shush: 2.2, slide: 2.4, robot: 2.4, flip: 1.4, fireworks: 2.6, lightning: 2.2, heart: 2.4, spin: 1.8, rocketc: 2.4, dragon: 2.6, wave: 2, win: 3,
-    laugh: 2.2, thumbs: 2, cool: 2.4, shiver: 2.2, sleep: 2.6, cry: 2.4, point: 2, cross: 2.2, eat: 2.6, clown: 2.4, king: 2.2, ghost: 2.6, faint: 2.6, boom: 2.2,
+    laugh: 2.2, thumbs: 2, cool: 2.4, shiver: 2.2, sleep: 2.6, cry: 2.4, point: 2, cross: 2.2, eat: 2.6, clown: 2.4, king: 2.2, ghost: 2.6, faint: 2.6, boom: 2.2, sad: 60,
     baby: 2.6, shake: 2.8, splits: 2.8, spit: 2.4, loser: 2.6, yawn: 2.6, chicken: 2.6, hear: 2.4,
     six7: 2.6, sign67: 3.2, dab: 2.6, swing: 2.6, facepalm: 2.4, shrug: 2.2, kiss: 2.6, flex: 2.6, rain: 2.8, salute: 2.2, rage: 2.6, bow: 2.6, scared: 2.4, think: 2.8, sus: 2.6, micdrop: 2.8, cook: 2.8,
     plane: 3, cradle: 2.6, airgtr: 2.6, boxer: 2.4, phone: 2.4, heli: 2.4, salsa: 2.8, surf: 2.8 };
@@ -701,6 +739,8 @@
     const ck = o.ck || 0;
     for (const [n, par, pv, rot] of M.NODES || []) if (N[par]) N[n] = mul(N[par], joint(pv[0], pv[1], pv[2], rot(ck) || {}));
     const proj = p => [view.cx + p[0] * view.sc, view.cy - p[1] * view.sc, p[2]];
+    // Something behind the avatar (the General's flag)
+    { const C = COSTUME[l.of]; if (C && C.back) C.back(g, view, ck); }
     // ground: frame ring + soft shadow (stays on the ground)
     const ring = (r, z) => { const pts = []; for (let a = 0; a < 2 * PI; a += PI / 18) pts.push(proj(ap(V, Math.cos(a) * r, 0, Math.sin(a) * r * z))); return pts; };
     if (!o.noGround) {
@@ -725,7 +765,7 @@
         const nl = Math.hypot(nx, ny, nz) || 1;
         const lit = .62 + .38 * Math.max(0, (nx * L[0] + ny * L[1] + nz * L[2]) / nl);
         const p2 = [p1[0] + vx, p1[1] + vy, p1[2] + vz];
-        list.push({ z: (p0[2] + p2[2]) / 2, p: [p0, p1, p2, p3].map(proj), f: b.faces[fn] || b.all, all: b.all, lit });
+        list.push({ z: (p0[2] + p2[2]) / 2 + (b.up || 0), p: [p0, p1, p2, p3].map(proj), f: b.faces[fn] || b.all, all: b.all, lit });
       }
     }
     let fx = null;
@@ -814,6 +854,7 @@
     const C = COSTUME[l.of];
     if (C) {
       if (C.sparkle) for (let i = 0; i < 5; i++) { const p = at('torso', Math.sin(i * 2.3) * 3.5, 1 + i * 1.4, 2.6); twinkle(g, p, sc * .8, ck, i * 1.3, i % 2 ? C.sparkle : '#fff'); }
+      if (C.shine && c.chestOn) C.shine.forEach((q, i) => twinkle(g, at(...q), sc * .9, ck * .8, i * 1.7, i % 2 ? '#fff' : '#fff3c4'));
       if (C.blink) { const p = at(C.blink, 0, 2, 0); if (Math.sin(ck * 5) > 0) { const gl = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], sc * 1.6); gl.addColorStop(0, 'rgba(255,90,90,.9)'); gl.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = gl; g.beginPath(); g.arc(p[0], p[1], sc * 1.6, 0, 7); g.fill(); } }
       if (l.of === 'astro' && c.chestOn) { const p = at('torso', -1.5, 5.4, 2.1); if (Math.sin(ck * 4) > 0) dots(g, [[p[0], p[1], 1]], sc * .45, '#fef08a'); }
       if (C.sleepy && c.faceOn && Math.sin(ck * .7) > .2) { const p = (ck * .8) % 1, h = at('head', 2.6, 7.4, 0); g.fillStyle = '#e0f2fe'; g.globalAlpha = Math.sin(p * PI); g.font = `800 ${Math.round(sc * (1.6 + p))}px Arial`; g.textAlign = 'center'; g.fillText('z', h[0] + p * sc * 3, h[1] - p * sc * 4); g.globalAlpha = 1; }
@@ -875,7 +916,7 @@
 
   // ---------- snapshots (cached pictures) ----------
   const models = new Map(), snaps = new Map();
-  const keyOf = l => JSON.stringify([l.bt, l.sk, l.hs, l.hc, l.kp, l.k1, l.k2, l.n, l.hd, l.ey, l.nk, l.of, l.fr, l.ob]);
+  const keyOf = l => JSON.stringify([l.bt, l.sk, l.hs, l.hc, l.kp, l.k1, l.k2, l.n, l.hd, l.ey, l.nk, l.of, l.fr, l.ob, l.mood]);
   function model(l) {
     const k = keyOf(l); let m = models.get(k);
     if (!m) { m = build(l); models.set(k, m); if (models.size > 40) models.delete(models.keys().next().value); }
@@ -903,26 +944,30 @@
   let raf = 0;
   function tick(now) {
     raf = 0;
+    let big = false; for (const a of live) if (a.big && a.el.isConnected) big = true;
     for (const a of [...live]) {
       if (!a.el.isConnected) { live.delete(a); continue; }
+      // A full-screen moment (goal, versus, winner) is on: the avatars hidden behind it wait, so small phones stay smooth
+      if (big && !a.big) continue;
       a.draw(now);
     }
     if (live.size && !document.hidden) raf = requestAnimationFrame(tick);
   }
   const kick = () => { if (!raf && live.size && !document.hidden) raf = requestAnimationFrame(tick); };
   document.addEventListener('visibilitychange', kick);
-  // opt: {face, kind:'full'|'close'|'bust', cel (play once then idle), loop (repeat cel), drag (turn with a finger), spin (slow turn)}
+  // opt: {big: a full-screen moment, the others wait,
+  //       face, kind:'full'|'close'|'bust', cel (play once then idle), loop (repeat cel), drag (turn with a finger), spin (slow turn)}
   function mount(el, look, opt) {
     const o = opt || {};
     let l = fix(look), m = model(l), cel = o.cel || '', t0 = performance.now(), yaw0 = null, drag = 0, dragV = 0, last = 0;
     const c = document.createElement('canvas'); c.className = 'a3c'; c.style.cssText = 'width:100%;height:100%;display:block;touch-action:pan-y';
     el.innerHTML = ''; el.appendChild(c);
-    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    const dpr = Math.min(o.big ? 2 : 2.5, window.devicePixelRatio || 1);
     let W = 0, H = 0;
     const size = () => { const r = el.getBoundingClientRect(); W = r.width || 120; H = r.height || 190; c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); };
     size();
     const a = {
-      el,
+      el, big: !!o.big,
       draw(now) {
         if (now - last < (o.fps ? 1000 / o.fps - 4 : 15)) return; last = now;
         if (!W) size();

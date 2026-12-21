@@ -1536,7 +1536,7 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
         :(x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`:'')
         +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${!tradesLeft(L)?'disabled':tradeWhy(L)?'aria-disabled="true"':''}>${!tradesLeft(L)?'No trades left':(tradeKind(E)==='sub'?'Supersub':'Trade')+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
-  const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
+  const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar&&!window.FLD3D?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
 }
 function pbar(){
@@ -1935,11 +1935,12 @@ function viewReveal(){
   const note=f.kind==='sim'?'The 90 minutes play out in about a minute and a half. You can speed it up.'
     :replay?'This match has finished, so it replays minute by minute. Passes, tackles and other stats are added at full time.'
     :'Scores update about once a minute while the match is live. You can close the app and come back; the duel is saved on this phone.';
+  // Dec 21 (Lukas): only the two avatars, big and facing each other. The picks are on the next screen.
+  const vs=window.FLDAvatar?FLDAvatar.versus():'',oldVs=app.querySelector('.vs3');
   app.innerHTML=`<section class="screen">
-    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">Picks locked</div><h2>Lineups revealed</h2></div></div>
+    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">Picks locked</div><h2>${vs?'Face to face':'Lineups revealed'}</h2></div></div>
     ${mstrip()}
-    ${window.FLDAvatar?FLDAvatar.versus():''}
-    ${duelPanel(false)}
+    ${vs||duelPanel(false)}
     ${[0,1].filter(i=>FORFEITS&&S.dares&&S.dares[i]).map(i=>`<div class="dare">
       <span class="small muted">Forfeit from <b>${esc(pname(i))}</b> for <b>${esc(pname(1-i))}</b>, if they lose:</span>
       <q class="dq">${esc(S.dares[i])}</q>
@@ -1952,7 +1953,7 @@ function viewReveal(){
   </section>
   <div class="actionbar"><div><button class="btn" id="ko">${f.kind==='sim'?'Kick off':replay?'Start replay':'Follow live'}</button></div></div>`;
   document.getElementById('back').onclick=()=>go('home');
-  if(window.FLDAvatar)FLDAvatar.mountAll(app);
+  if(window.FLDAvatar)FLDAvatar.faceOff(app,oldVs)
   app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:true}).then(()=>viewReveal(),e=>toast(e.message));return}S.dareOk[+b.dataset.acc]=true;viewReveal()});
   app.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:false}).then(()=>viewReveal(),e=>toast(e.message));return}S.dares[+b.dataset.ref]='';viewReveal()});
   document.getElementById('ko').onclick=()=>{
@@ -2320,7 +2321,9 @@ function fx(kind,o){o=o||{};if(S.view!=='live')return;
   else if(kind==='f10'){sfx('whistle');big.textContent='🔥 FINAL 10′';sub.textContent='Every point ×2 · power-ups locked'}
   d.prepend(big);
   // The side that scored: its avatar plays its celebration (Dec 5)
-  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const a=FLDAvatar.goalAv(o.side,o.side===SIDES()[0]);if(a)d.appendChild(a);FLDAvatar.celebrateSide(o.side)}
+  // Dec 21: big moving avatar; if both players earn from the goal (one has the scorer, the other the assist), both celebrate
+  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const L=SIDES()[0],sd=o.both?[L,1-L]:[o.side],box=document.createElement('div');box.className='fx-duo';
+    sd.forEach(i=>{const a=FLDAvatar.goalAv(i,i===L,sd.length>1);if(a)box.appendChild(a);if(!window.FLD3D)FLDAvatar.celebrateSide(i)});d.appendChild(box)}
   d.appendChild(sub);document.body.appendChild(d);setTimeout(()=>d.remove(),kind==='goal'?2400:1800);
   if(kind==='goal'||kind==='f10'){const a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
 }
@@ -2765,6 +2768,36 @@ function reportLead(tot){
   const l=tot[0]-tot[1]>=5?0:tot[1]-tot[0]>=5?1:-1;const lk=S.online.code+':'+l;if(l<0||lk===S.leadSent)return;S.leadSent=lk;
   onlineFetch({body:{action:'lead',code:S.online.code,token:S.online.token,tot}}).catch(()=>{});
 }
+// iPhone Live Activity (Dec 14): an online 1v1 duel in progress shows both duel scores, the match minute and the score
+// on the Lock Screen and in the Dynamic Island. This phone moves it while the app is open, and tells the server ('la'),
+// which moves the other player's one (and this one once the app is closed) by push, with the paid Apple account.
+function laOn(){const E=S.eng;return !!(window.NATIVE&&NATIVE.la&&S.mode==='online'&&S.online&&!S.watch&&!multi()&&S.online.slot>=0&&S.online.slot<2&&E&&E.kind==='real'&&!E.replay)}
+const hexCol=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:'#5b6b7d';
+function laState(tot,end){
+  const E=S.eng,me=S.online.slot,t=E.tally(),c=E.clock(),d=tot[me]-tot[1-me],T=s=>window.FLDSettings?FLDSettings.t(s):s;
+  const note=end?T(end===1?'You won!':end===2?'You lost':'Draw'):d>0?T('You lead')+' · +'+d:d<0?T('Behind')+' · −'+(-d):T('All square');
+  return {me:tot[me],opp:tot[1-me],min:end?'FT':c.min,score:t.hs+' – '+t.as,note,live:!end&&!!c.live,end:end||0};
+}
+function laSync(tot){
+  if(!laOn())return;const E=S.eng,code=S.online.code;
+  if(E.done||!LIVE.has(E.status))return;
+  const st=laState(tot),js=JSON.stringify(st),L=S.la&&S.la.code===code?S.la:(S.la={code,last:'',at:0,rep:0,repAt:0,quiet:0});
+  if(js===L.last)return;L.last=js;
+  const me=S.online.slot,f=S.fixture,h=clubLook(f.home),a=clubLook(f.away);
+  if(!L.started){L.started=true;NATIVE.la.start({code,state:st,meName:pname(me),oppName:pname(1-me),home:h.ab,away:a.ab,homeColor:hexCol(h.c1),awayColor:hexCol(a.c1)}).then(r=>{if(!r||!r.ok)L.started=false})}
+  else NATIVE.la.update(code,st).then(r=>{if(r&&r.ok===false)L.started=false});
+  // Tell the server at most every 20 s (it pushes to the Live Activities of phones where the app is closed).
+  // When nobody has a Live Activity push address for this duel, the server says so and we ask again in 3 min.
+  const now=Date.now();if(now<L.quiet||now-L.repAt<20000)return;L.repAt=now;
+  onlineFetch({body:{action:'la',code,token:S.online.token,tot,min:st.min,score:st.score,live:st.live}}).then(b=>{if(b&&b.want===false)L.quiet=Date.now()+180000}).catch(()=>{});
+}
+function laEnd(tot,out){if(!laOn())return;NATIVE.la.end(S.online.code,laState(tot,out==='W'?1:out==='L'?2:3));S.la=null}
+// Quick actions on the app icon and taps on the Live Activity (native.js)
+addEventListener('fld-link',ev=>{const a=String(ev.detail||'');
+  if(a==='duels'){go('duels');return}
+  if(a==='find'){S.mode='seek';go('home');toast('Pick a match to find an opponent');return}
+  const m=a.match(/^duel:([a-z0-9]{8})$/);if(m){const h='#duel-'+m[1];if(S.online&&S.online.code===m[1]&&['live','result','draft','wait','reveal'].includes(S.view))return;if(location.hash===h)history.replaceState(null,'',location.pathname);location.hash=h}
+});
 function totals(){const t=S.eng.tally(),a=powerAdjust();return ALL().map(i=>sideScore(i,t,a).total)}
 // Online: the score the server saved at full time is the only official one. Both phones, the history, the ranking, the
 // duel of the day and the coins all use it (Dec 21, Lukas: 223-140 in one place and 227-142 in another).
@@ -2777,6 +2810,7 @@ function finishDuel(){
   if(S.watch){if(S.syncT){clearInterval(S.syncT);S.syncT=null}go('result');return}   // watching a friend's duel: nothing to save
   const t=E.tally(),tot=finalTots(),f=S.fixture;
   const me=S.online?S.online.slot:0;
+  laEnd(tot,outOf([tot[me],tot[1-me]]));
   if(S.online){store.del('fld.online');S.mine=(S.mine||[]).filter(x=>x.code!==S.online.code);if(S.syncT){clearInterval(S.syncT);S.syncT=null}
     // Dec 14 (simulator): the other phone may have made a trade or power-up a few seconds ago that this phone hasn't seen yet,
     // or a last trade may still be starting. Catch up first, so the saved result is the score both phones show.
@@ -3013,7 +3047,7 @@ function setHTML(el,h){if(el&&el._h!==h){el._h=h;el.innerHTML=h}}
 function updateLive(before){
   const E=S.eng;if(!document.getElementById('board'))return;
   activateSwaps();cpuPowers();reactToFeed();
-  const tot=totals();reportLead(tot);
+  const tot=totals();reportLead(tot);laSync(tot);
   setHTML(document.getElementById('mstrip'),mstrip());
   setHTML(document.getElementById('board'),duelPanel(true));
   if(before){SIDES().forEach((i,n)=>{if(before[i]!==tot[i]){const el=document.querySelectorAll('.duel .tot')[n];if(el)el.classList.add('bump')}})}
@@ -3333,6 +3367,20 @@ function inboxDots(){
   const ib=S.inbox||{},nI=(ib.invs||[]).length,nR=(ib.reqs||[]).length,on=signedIn();
   const dot=(el,show)=>{if(!el)return;let d=el.querySelector(':scope>.rdot');if(show&&!d){d=document.createElement('i');d.className='rdot';el.prepend(d)}else if(!show&&d)d.remove()};
   dot(document.getElementById('tab-duels'),on&&nI>0);dot(document.getElementById('homemenu'),on&&nR>0);dot(document.getElementById('menubtn'),on&&nR>0);
+  appBadge();
+}
+// iPhone app (Dec 14): red number on the app icon = friend requests + duel challenges you have not seen yet.
+// Challenges count as seen on Play / My duels (where they show), requests on Friends.
+function appBadge(){
+  if(!window.NATIVE||!NATIVE.badge)return;
+  if(!signedIn()){NATIVE.badge(0);return}
+  if(!S.inbox)return;
+  const ib=S.inbox,keys=[...(ib.reqs||[]).map(p=>'r:'+p.id),...(ib.invs||[]).map(x=>'i:'+x.code)];
+  let seen=store.get('fld.seen',[]);if(!Array.isArray(seen))seen=[];
+  const sees=k=>(k[0]==='i'&&['home','duels'].includes(S.view))||(k[0]==='r'&&S.view==='friends');
+  const nw=keys.filter(k=>seen.includes(k)||sees(k));
+  if(nw.join()!==seen.join())store.set('fld.seen',nw);
+  NATIVE.badge(keys.length-nw.length);
 }
 function inboxHtml(part){
   if(!signedIn())return '';const ib=S.inbox||{},invs=part==='reqs'?[]:ib.invs||[],reqs=part===false?[]:ib.reqs||[];
@@ -3403,7 +3451,7 @@ function reactToFeed(){
   const me=S.mode==='online'&&S.online?S.online.slot:0;let added=false;
   [...E.shown(),...pwFeedNow()].forEach(e=>{const k=evKey(e)+'|'+(e.ptype||'')+(e.owner??'');if(seen.has(k))return;seen.add(k);added=true;if(first)return;
     if(e.type==='goal'){const x2=!e.spread&&matchMin(e)>=F10?2:1,v=sideEvPts(me,e)*x2,oi=ALL().filter(j=>j!==me).find(j=>sideEvPts(j,e)>0),o=oi!=null?sideEvPts(oi,e)*x2:0;goalSound();buzz(v>0?[80,60,160]:o>0?[40]:[30]);
-      fx('goal',{side:(S.mode==='online'||S.mode==='cpu')&&!multi()?(v>0?me:o>0?oi:null):null,text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${isMe(me)?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
+      fx('goal',{side:(S.mode==='online'||S.mode==='cpu')&&!multi()?(v>0?me:o>0?oi:null):null,both:v>0&&o>0,text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${isMe(me)?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
     else if(e.type==='power'&&e.owner!==me&&(S.mode==='online'||S.mode==='cpu')){buzz([60,40,60]);fx('power',{type:e.ptype,owner:e.owner,target:e.player})}});
   if(added&&E.kind==='real'&&!E.replay)store.set(fk,[...seen].slice(-400));
 }
