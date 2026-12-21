@@ -3,6 +3,7 @@
 //   POST {action:'unregister', id, token, dev}       sign out / notifications turned off on this phone
 //   POST {action:'prefs', id, token, off, daily}     on/off for this account, and the daily "big games" message
 //   POST {action:'follow', id, token, fx, ko, title, on}  lineup alert for one match (fx = API-Football fixture id)
+//   POST {action:'latoken', id, token, code, lat, lang}   push address of this phone's Live Activity for an online duel (iPhone)
 //   GET  ?job=tick&key=<PUSH_CRON_KEY>               called every minute by a free timer (cron-job.org), see README
 // The tick sends: "kick-off in 15 min" for online duels, goals and assists of your players (from API-Football),
 // and once a day at 10:00 Paris time "big games today" (same big-match rule as the app's match list).
@@ -17,9 +18,10 @@
 //   pq:lu           sorted set: fixture id -> kickoff (ms), matches someone wants a lineup alert for
 //   lf:<fx>         set of profile ids that want the lineup alert for this fixture; lft:<fx> = "Home – Away"
 //   lfm:<pid>       set of fixture ids this account follows (so the app shows the bell on any phone)
+//   la:<code>, la:<code>:st   Live Activity push addresses per seat + last reported duel scores (see api/_push.js)
 import crypto from 'node:crypto';
 import { tokValid } from './_tok.js';
-import { notify, pushOn, apnsOn, fcmOn, FCM_TOKEN } from './_push.js';
+import { notify, pushOn, apnsOn, fcmOn, FCM_TOKEN, laPush } from './_push.js';
 import { competeTick } from './_compete.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -101,6 +103,7 @@ async function liveGoals(now, log) {
     log.fixtures++;
     const score = `${f.teams.home.name} ${f.goals.home ?? 0}–${f.goals.away ?? 0} ${f.teams.away.name}`;
     const goals = (f.events || []).filter(e => e.type === 'Goal' && e.detail !== 'Missed Penalty' && e.detail !== 'Own Goal' && e.player && e.player.id);
+    for (const { code } of duels) await laTick(code, f, log).catch(() => {});
     for (const { code, d } of duels) {
       const own = await holders(code, d.p);
       for (const e of goals) {
@@ -115,6 +118,32 @@ async function liveGoals(now, log) {
       }
     }
   }
+}
+
+// Live Activities (iPhone, Dec 14): move the match minute and score even when both apps are closed,
+// and end them at full time. The duel points are the last ones a phone reported (they are worked out on the phones).
+const FIN = new Set(['FT', 'AET', 'PEN']);
+async function laTick(code, f, log) {
+  const [n, sv, fin] = await redis([['HLEN', 'la:' + code], ['GET', 'la:' + code + ':st'], ['GET', 'duel:' + code + ':final']]);
+  if (!n) return;
+  let st = { tot: [0, 0] }; try { if (sv) st = JSON.parse(sv); } catch (e) {}
+  const s = f.fixture.status, score = `${f.goals.home ?? 0} – ${f.goals.away ?? 0}`;
+  if (fin || FIN.has(s.short)) {
+    // Give the phones 5 minutes to send the real final result first (api/duel.js 'final' ends them with it)
+    const [, ftAt] = await redis([['SET', 'pn:' + code + ':laft', String(Date.now()), 'EX', '86400', 'NX'], ['GET', 'pn:' + code + ':laft']]);
+    if (!fin && Date.now() - Number(ftAt || Date.now()) < 5 * 60e3) return;
+    const [first] = await redis([['SET', 'pn:' + code + ':laend', '1', 'EX', '86400', 'NX']]);
+    let tot = st.tot; try { if (fin) tot = JSON.parse(fin).tot; } catch (e) {}
+    if (first) log.la += await laPush(redis, code, { ...st, tot, score }, { end: true });
+    return;
+  }
+  const min = s.short === 'HT' ? 'HT' : (s.elapsed || 0) + (s.extra ? '+' + s.extra : '') + '′';
+  if (st.min === min && st.score === score) return;
+  // A phone with the app open reported less than 50 s ago: it already keeps them moving
+  if (st.at && Date.now() - st.at < 50e3) return;
+  const nst = { ...st, min, score, live: s.short !== 'HT', urgent: st.score !== score };
+  await redis([['SET', 'la:' + code + ':st', JSON.stringify({ ...nst, urgent: undefined }), 'EX', String(6 * 3600)]]);
+  log.la += await laPush(redis, code, nst);
 }
 
 // Lineup alert: when both official starting XIs are out for a followed match (usually about 1 h before kickoff).
@@ -177,7 +206,7 @@ export default async function handler(req, res) {
       // Tournaments move on and duel-of-the-day prizes are given even before notifications are set up
       await competeTick(redis).catch(() => {});
       if (!pushOn()) return res.status(200).json({ ok: true, off: 'APNs / FCM keys are not set yet.' });
-      const now = Date.now(), log = { soon: 0, goal: 0, assist: 0, daily: 0, fixtures: 0, lineup: 0, lineupChecks: 0 };
+      const now = Date.now(), log = { soon: 0, goal: 0, assist: 0, daily: 0, fixtures: 0, lineup: 0, lineupChecks: 0, la: 0 };
       await redis([['ZREMRANGEBYSCORE', 'pq:ko', '0', String(now - 4 * 3600e3)], ['ZREMRANGEBYSCORE', 'pq:lu', '0', String(now - 15 * 60e3)]]);
       await lineupAlerts(now, log).catch(e => { log.err4 = String(e.message || e); });
       await kickoffSoon(now, log).catch(e => { log.err1 = String(e.message || e); });
@@ -236,6 +265,17 @@ export default async function handler(req, res) {
         ['SADD', 'lfm:' + id, fx], ['EXPIRE', 'lfm:' + id, String(15 * 86400)]]);
       const [mine] = await redis([['SMEMBERS', 'lfm:' + id]]);
       return res.status(200).json({ ok: true, follows: mine || [], on: pushOn() });
+    }
+    if (b.action === 'latoken') {
+      // Only a player of this online duel can give a Live Activity address for it
+      const code = String(b.code || ''), lat = String(b.lat || '').toLowerCase();
+      if (!okId(code) || !/^[0-9a-f]{32,400}$/.test(lat)) return res.status(400).json({ error: 'Invalid.' });
+      const [p0, p1] = await redis([['GET', 'duel:' + code + ':p0'], ['GET', 'duel:' + code + ':p1']]);
+      const seat = [p0, p1].findIndex(x => { try { return x && JSON.parse(x).pid === id; } catch (e) { return false; } });
+      if (seat < 0) return res.status(403).json({ error: 'You are not a player in this duel.' });
+      const lang = ['fr', 'en', 'es'].includes(b.lang) ? b.lang : 'en';
+      await redis([['HSET', 'la:' + code, String(seat), lang + '|' + lat], ['EXPIRE', 'la:' + code, String(6 * 3600)]]);
+      return res.status(200).json({ ok: true, on: pushOn() });
     }
     if (b.action === 'follows') {
       const [mine] = await redis([['SMEMBERS', 'lfm:' + id]]);

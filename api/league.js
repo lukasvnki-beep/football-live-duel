@@ -35,6 +35,11 @@ async function getMany(ids) {
 const isAccount = p => !!(p && (p.email || p.google || p.apple));
 const INV_TTL = 3 * 24 * 3600;
 // Friend requests and duel invites waiting for this player. Invites whose duel expired or is already full are dropped.
+// The red number on the iPhone app icon: friend requests + duel challenges waiting (the app lowers it once seen)
+async function waiting(id) {
+  const [a, b] = await redis([['HLEN', 'frq:' + id], ['HLEN', 'inv:' + id]]).catch(() => [0, 0]);
+  return Math.min(99, (Number(a) || 0) + (Number(b) || 0));
+}
 async function inbox(id) {
   const [rq, iv] = await redis([['HGETALL', 'frq:' + id], ['HGETALL', 'inv:' + id]]);
   const pairs = a => { const o = []; for (let i = 0; a && i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
@@ -133,7 +138,7 @@ export default async function handler(req, res) {
       if (theyAsked) { await makeFriends(b.id, to); return res.status(200).json({ friends: true }); }
       if (n >= 100) return res.status(429).json({ error: 'This player has too many friend requests waiting.' });
       const [fresh] = await redis([['HSET', 'frq:' + to, b.id, String(Date.now())]]);
-      if (fresh) await notify(redis, [to], 'friend', { a: me.name || 'Player' }, { h: '#friends' }).catch(() => {});
+      if (fresh) await notify(redis, [to], 'friend', { a: me.name || 'Player' }, { h: '#friends' }, { badge: await waiting(to) }).catch(() => {});
       return res.status(200).json({ sent: true });
     }
     if (b.action === 'accept' || b.action === 'decline') {
@@ -155,7 +160,7 @@ export default async function handler(req, res) {
       const m = JSON.parse(meta), t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
       const inv = { from: b.id, name: me.name || 'Player', title: nm(m.fx.home) + ' vs ' + nm(m.fx.away), kickoff: m.fx.kickoff || '', at: Date.now() };
       await redis([['HSET', 'inv:' + to, dc, JSON.stringify(inv)], ['EXPIRE', 'inv:' + to, String(INV_TTL)]]);
-      await notify(redis, [to], 'invite', { a: inv.name, b: inv.title }, { h: '#duel-' + dc }).catch(() => {});
+      await notify(redis, [to], 'invite', { a: inv.name, b: inv.title }, { h: '#duel-' + dc }, { badge: await waiting(to) }).catch(() => {});
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'dropinv') {
