@@ -521,6 +521,7 @@ Hot dog|Hot-dog|Perrito caliente
 Superhero|Super-héros|Superhéroe
 Disco suit|Costume disco|Traje disco
 Knight|Chevalier|Caballero
+The General|Le Général|El General
 Dino suit|Costume de dino|Disfraz de dino
 Banana|Banane|Plátano
 Hearts|Cœurs|Corazones
@@ -1052,6 +1053,7 @@ Start replay|Lancer le replay|Empezar repetición
 Follow live|Suivre en direct|Seguir en directo
 Picks locked|Choix validés|Elecciones confirmadas
 Lineups revealed|Équipes révélées|Alineaciones reveladas
+Face to face|Face-à-face|Cara a cara
 No connection. Check your internet and try again.|Pas de connexion. Vérifie ta connexion internet et réessaie.|Sin conexión. Revisa tu internet e inténtalo de nuevo.
 Something went wrong.|Un problème est survenu.|Algo ha salido mal.
 Creating your duel…|Création de ton duel…|Creando tu duelo…
