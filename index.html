@@ -3799,12 +3799,12 @@ const outOf=t=>t[0]>t[1]?'W':t[0]<t[1]?'L':'D';
 function addHist(x){S.history=[x,...S.history.filter(y=>!sameDuel(x,y))].sort((a,b)=>b.at-a.at).slice(0,30);store.set('fld.history',S.history)}
 // Finished online duels, as saved on the server: corrects a score this phone had worked out by itself, and adds duels
 // that ended while the app was closed (Dec 21)
-function officialHist(done){let ch=false;const clr=store.get('fld.histclr',0);
+function officialHist(done){let ch=false;
   (done||[]).forEach(f=>{
     if(!S.online||S.online.code!==f.code)dropSeat(f.code); // over: no longer under Ongoing
     const x=S.history.find(y=>sameDuel(y,f))||S.history.find(y=>!y.code&&y.online&&y.names[1]===f.names[1]&&y.teams&&y.teams.join()===f.teams.join()&&Math.abs(y.at-f.at)<864e5);
     if(x){if(x.fin&&x.code)return;Object.assign(x,{code:f.code,fin:1,tot:f.tot,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot)},f.gu?{gu:f.gu}:{});ch=true}
-    else if(f.at>clr){S.history.push({at:f.at,code:f.code,fin:1,names:f.names,tot:f.tot,score:f.sc,teams:f.teams,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot),real:true,online:true,...(f.gu?{gu:f.gu}:{})});ch=true}});
+    else{S.history.push({at:f.at,code:f.code,fin:1,names:f.names,tot:f.tot,score:f.sc,teams:f.teams,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot),real:true,online:true,...(f.gu?{gu:f.gu}:{})});ch=true}});
   if(ch){S.history=S.history.sort((a,b)=>b.at-a.at).slice(0,30);store.set('fld.history',S.history);syncAccount()}}
 function applyAccount(b){
   if(window.FLDStats)FLDStats.step('signin');
@@ -4070,15 +4070,12 @@ function viewDuels(){
       <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
       <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
-    ${h.length?'<button class="linkbtn" id="clear">Clear history</button>':''}
   </section>`;
   const dr=document.getElementById('dresume');if(dr)dr.onclick=resumeDuel;bindInbox();
   {const gt=document.getElementById('gotours');if(gt)gt.onclick=()=>{buzz(8);S.tours=null;go('tours')}}
   app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openOnline(b.dataset.code));
   app.querySelectorAll('[data-past]').forEach(b=>b.onclick=()=>openPast(h[+b.dataset.past]));
   document.getElementById('jcform').onsubmit=e=>{e.preventDefault();const v=document.getElementById('jcin').value.trim();if(!v)return;buzz(8);openByJc(v)};
-  const cl=document.getElementById('clear');
-  if(cl)cl.onclick=()=>{if(cl.dataset.sure){S.history=[];store.set('fld.history',[]);store.set('fld.histclr',Date.now());const me=store.get('fld.me',null);if(me&&store.get('fld.acct',null))accFetch({action:'sync',id:me.id,token:me.token,data:{...localData(),clear:1}}).catch(()=>{});render()}else{cl.dataset.sure=1;cl.textContent='Tap again to clear all duels'}};
 }
 
 const hb=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(hb){store.set('fld.back',{code:hb[1],rs:hb[2],at:Date.now()});history.replaceState(null,'',location.pathname)}
