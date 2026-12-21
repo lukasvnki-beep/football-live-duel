@@ -64,6 +64,8 @@ export function addFixture(apiId, replayId, seed, kickoffMs, opts) {
   FX.set(apiId, f); return f;
 }
 const tl = new Map();
+let RPORT = 6390; const rds = async cmds => (await upstash(RPORT, cmds)).map(r => { if (r.error) throw new Error(r.error); return r.result; });
+import { frozenFixture, freezeFixture } from '../../api/_final.js';
 import { tlUpdate } from '../../api/_tl.js';
 function football(q) {
   const path_ = q.path;
@@ -72,6 +74,10 @@ function football(q) {
   const f = FX.get(Number(q.id || q.fixture)); if (!f) return [];
   const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff);
   if (path_ === 'fixtures/lineups') return x.lineups;
+  // After full time API-Football keeps correcting player stats for a while (Dec 21: 223-140 on one phone, 227-142 on the other)
+  if (f.k > f.P.FINAL) x.players.forEach(t => t.players.forEach((p, i) => { const s = p.statistics[0]; s.tackles = { ...s.tackles, total: (s.tackles.total || 0) + 1 + i % 3 }; }));
+  // Like production: from full time on, everyone gets the copy kept by the first call (api/_final.js)
+  if (['FT', 'AET', 'PEN'].includes(x.fixture.status.short)) return (async () => { const y = await frozenFixture(rds, f.apiId); if (y) return [y]; await rds([['SET', 'tl:' + f.apiId, JSON.stringify(tl.get(f.apiId) || {})]]); return [await freezeFixture(rds, f.apiId, x)]; })();
   // Like production: the shared stat timeline (api/_tl.js) goes with each live fixture answer
   const t = tl.get(f.apiId) || {}; tlUpdate(t, x); tl.set(f.apiId, t); x.tl = t.log || {};
   return [x];
@@ -98,6 +104,7 @@ export async function callApi(name, { method = 'GET', query = {}, body = null, h
 }
 
 export async function startServer({ port = 8790, redisPort = 6390 } = {}) {
+  RPORT = redisPort;
   process.env.KV_REST_API_URL = `http://127.0.0.1:${port}/upstash`;
   process.env.KV_REST_API_TOKEN = 'local-sim';
   process.env.SEAT_SECRET = 'local-sim-seat';
@@ -114,7 +121,7 @@ export async function startServer({ port = 8790, redisPort = 6390 } = {}) {
         footballCalls.n++;
         const q = Object.fromEntries(u.searchParams);
         res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-        return res.end(JSON.stringify({ errors: [], response: football(q), requestsLeftToday: 7000, preview: true }));
+        return res.end(JSON.stringify({ errors: [], response: await football(q), requestsLeftToday: 7000, preview: true }));
       }
       if (u.pathname.startsWith('/api/')) {
         const name = u.pathname.slice(5).replace(/\/$/, '');

@@ -24,3 +24,7 @@ turn, already taken, double taps), start, power-ups (double taps, a 3rd one at t
 late kick), chat, refreshes and a second phone on the same account (no duel key), the same email on two profiles,
 a second duel on the same match (refused), cancelling before the start, giving up (once, not after 80′), full time sent by both phones with different scores, Elo / wins / coins paid once, "My duels", and "Find an
 opponent" with 3-10 players searching the same match at once.
+
+After full time the simulator also changes some player stats, like API-Football does, and often opens the duel on the
+second phone only then: both phones, "My duels" and the server must still show the one score saved at full time
+(`api/_final.js`). `SIM_LATE_FT=1` = in every duel, `SIM_STEP=5` = jump 5 minutes at a time (about 1 min for 8 duels).
