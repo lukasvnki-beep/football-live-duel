@@ -108,6 +108,8 @@ const C = {
   gown: ['outfit', -1, 'legendary'], mummy: ['outfit', -1, 'legendary'], clownsuit: ['outfit', -1, 'legendary'], pirate: ['outfit', -1, 'legendary'],
   bunny: ['outfit', -1, 'legendary'], shark: ['outfit', -1, 'legendary'], hotdog: ['outfit', -1, 'legendary'], hero: ['outfit', -1, 'legendary'], disco: ['outfit', -1, 'legendary'], robotsuit: ['outfit', -1, 'legendary'], knight: ['outfit', -1, 'legendary'],
   dino: ['outfit', -1, 'legendary'], banana: ['outfit', -1, 'legendary'], kingrobe: ['outfit', -1, 'legendary'],
+  // Dec 21: parade uniform, our own design (no real person)
+  general: ['outfit', -1, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
   noob: ['hold', 0],
   flag: ['hold', -1, 'common'], scarf: ['hold', -1, 'common'], foam: ['hold', -1, 'common'], balloon: ['hold', -1, 'common'], whistle: ['hold', -1, 'common'], bucket: ['hold', -1, 'common'], bottle: ['hold', -1, 'common'],
@@ -214,8 +216,11 @@ export function nextParisMonday(t = Date.now()) { let m = nextParisDay(t); while
 // Costume of the week: one legendary costume sold straight for gems from Monday to Sunday (Paris), same for everyone.
 export const WEEKLY_GEMS = 250;
 const LEG_FITS = Object.keys(C).filter(id => C[id][0] === 'outfit' && rarOf(-1, C[id][2]) === 'legendary');
+// A new costume changes the draw below, so the week already on sale when it is added is written here: the offer never changes mid-week.
+const WEEK_FIXED = { '2026-12-27': 'pirate' };
 export function weeklyOffer(t = Date.now()) {
   const ends = nextParisMonday(t), key = new Date(ends).toISOString().slice(0, 10);
+  if (WEEK_FIXED[key]) return { id: WEEK_FIXED[key], gems: WEEKLY_GEMS, ends };
   let h = 2166136261; for (const ch of 'fld-week:' + key) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   return { id: LEG_FITS[h % LEG_FITS.length], gems: WEEKLY_GEMS, ends };
 }

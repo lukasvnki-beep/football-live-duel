@@ -1536,7 +1536,7 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
         :(x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`:'')
         +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${!tradesLeft(L)?'disabled':tradeWhy(L)?'aria-disabled="true"':''}>${!tradesLeft(L)?'No trades left':(tradeKind(E)==='sub'?'Supersub':'Trade')+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
-  const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
+  const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar&&!window.FLD3D?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
 }
 function pbar(){
@@ -1935,11 +1935,12 @@ function viewReveal(){
   const note=f.kind==='sim'?'The 90 minutes play out in about a minute and a half. You can speed it up.'
     :replay?'This match has finished, so it replays minute by minute. Passes, tackles and other stats are added at full time.'
     :'Scores update about once a minute while the match is live. You can close the app and come back; the duel is saved on this phone.';
+  // Dec 21 (Lukas): only the two avatars, big and facing each other. The picks are on the next screen.
+  const vs=window.FLDAvatar?FLDAvatar.versus():'',oldVs=app.querySelector('.vs3');
   app.innerHTML=`<section class="screen">
-    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">Picks locked</div><h2>Lineups revealed</h2></div></div>
+    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">Picks locked</div><h2>${vs?'Face to face':'Lineups revealed'}</h2></div></div>
     ${mstrip()}
-    ${window.FLDAvatar?FLDAvatar.versus():''}
-    ${duelPanel(false)}
+    ${vs||duelPanel(false)}
     ${[0,1].filter(i=>FORFEITS&&S.dares&&S.dares[i]).map(i=>`<div class="dare">
       <span class="small muted">Forfeit from <b>${esc(pname(i))}</b> for <b>${esc(pname(1-i))}</b>, if they lose:</span>
       <q class="dq">${esc(S.dares[i])}</q>
@@ -1952,7 +1953,7 @@ function viewReveal(){
   </section>
   <div class="actionbar"><div><button class="btn" id="ko">${f.kind==='sim'?'Kick off':replay?'Start replay':'Follow live'}</button></div></div>`;
   document.getElementById('back').onclick=()=>go('home');
-  if(window.FLDAvatar)FLDAvatar.mountAll(app);
+  if(window.FLDAvatar)FLDAvatar.faceOff(app,oldVs)
   app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:true}).then(()=>viewReveal(),e=>toast(e.message));return}S.dareOk[+b.dataset.acc]=true;viewReveal()});
   app.querySelectorAll('[data-ref]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:false}).then(()=>viewReveal(),e=>toast(e.message));return}S.dares[+b.dataset.ref]='';viewReveal()});
   document.getElementById('ko').onclick=()=>{
@@ -2316,7 +2317,9 @@ function fx(kind,o){o=o||{};if(S.view!=='live')return;
   else if(kind==='f10'){sfx('whistle');big.textContent='🔥 FINAL 10′';sub.textContent='Every point ×2 · power-ups locked'}
   d.prepend(big);
   // The side that scored: its avatar plays its celebration (Dec 5)
-  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const a=FLDAvatar.goalAv(o.side,o.side===SIDES()[0]);if(a)d.appendChild(a);FLDAvatar.celebrateSide(o.side)}
+  // Dec 21: big moving avatar; if both players earn from the goal (one has the scorer, the other the assist), both celebrate
+  if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const L=SIDES()[0],sd=o.both?[L,1-L]:[o.side],box=document.createElement('div');box.className='fx-duo';
+    sd.forEach(i=>{const a=FLDAvatar.goalAv(i,i===L,sd.length>1);if(a)box.appendChild(a);if(!window.FLD3D)FLDAvatar.celebrateSide(i)});d.appendChild(box)}
   d.appendChild(sub);document.body.appendChild(d);setTimeout(()=>d.remove(),kind==='goal'?2400:1800);
   if(kind==='goal'||kind==='f10'){const a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
 }
@@ -3357,7 +3360,7 @@ function reactToFeed(){
   const me=S.mode==='online'&&S.online?S.online.slot:0;let added=false;
   [...E.shown(),...pwFeedNow()].forEach(e=>{const k=evKey(e)+'|'+(e.ptype||'')+(e.owner??'');if(seen.has(k))return;seen.add(k);added=true;if(first)return;
     if(e.type==='goal'){const x2=!e.spread&&matchMin(e)>=F10?2:1,v=sideEvPts(me,e)*x2,oi=ALL().filter(j=>j!==me).find(j=>sideEvPts(j,e)>0),o=oi!=null?sideEvPts(oi,e)*x2:0;goalSound();buzz(v>0?[80,60,160]:o>0?[40]:[30]);
-      fx('goal',{side:(S.mode==='online'||S.mode==='cpu')&&!multi()?(v>0?me:o>0?oi:null):null,text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${isMe(me)?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
+      fx('goal',{side:(S.mode==='online'||S.mode==='cpu')&&!multi()?(v>0?me:o>0?oi:null):null,both:v>0&&o>0,text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${isMe(me)?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
     else if(e.type==='power'&&e.owner!==me&&(S.mode==='online'||S.mode==='cpu')){buzz([60,40,60]);fx('power',{type:e.ptype,owner:e.owner,target:e.player})}});
   if(added&&E.kind==='real'&&!E.replay)store.set(fk,[...seen].slice(-400));
 }
