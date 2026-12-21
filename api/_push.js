@@ -33,6 +33,7 @@ const T = {
   lead:   { en: ['🔥 You take the lead!', '{a} – {b} against {c}. Hold on!'], fr: ['🔥 Tu passes devant !', '{a} – {b} contre {c}. Tiens bon !'], es: ['🔥 ¡Te pones por delante!', '{a} – {b} contra {c}. ¡Aguanta!'] },
   won:    { en: ['🏆 You won!', '{a} – {b} against {c}'], fr: ['🏆 Tu as gagné !', '{a} – {b} contre {c}'], es: ['🏆 ¡Has ganado!', '{a} – {b} contra {c}'] },
   lost:   { en: ['Full time', '{c} won {b} – {a}. Revenge next match?'], fr: ['Fin du match', '{c} gagne {b} – {a}. Revanche au prochain match ?'], es: ['Final', '{c} gana {b} – {a}. ¿Revancha en el próximo partido?'] },
+  gaveup: { en: ['🏆 You win!', '{c} gave up. {a} – {b} for you, with 50 bonus points.'], fr: ['🏆 Tu gagnes !', '{c} a abandonné. {a} – {b} pour toi, avec 50 points de bonus.'], es: ['🏆 ¡Ganas!', '{c} ha abandonado. {a} – {b} para ti, con 50 puntos extra.'] },
   draw:   { en: ['🤝 Draw', '{a} – {b} against {c}'], fr: ['🤝 Match nul', '{a} – {b} contre {c}'], es: ['🤝 Empate', '{a} – {b} contra {c}'] },
   invite: { en: ['⚔️ {a} challenges you', '{b}. Tap to accept the duel.'], fr: ['⚔️ {a} te défie', '{b}. Touche pour accepter le duel.'], es: ['⚔️ {a} te reta', '{b}. Toca para aceptar el duelo.'] },
   found: { en: ['⚔️ Opponent found', 'You play {a}. Tap to start the draft.'], fr: ['⚔️ Adversaire trouvé', 'Tu joues contre {a}. Touche pour commencer le draft.'], es: ['⚔️ Rival encontrado', 'Juegas contra {a}. Toca para empezar el draft.'] },

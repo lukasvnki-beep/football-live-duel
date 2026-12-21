@@ -18,6 +18,39 @@ Behind|Derrière|Vas perdiendo
 All square|À égalité|Empatados
 You won!|Tu as gagné !|¡Has ganado!
 You lost|Tu as perdu|Has perdido
+Guest|Invité|Invitado
+Back to the shop|Retour à la boutique|Volver a la tienda
+You already have a duel on this match.|Tu as déjà un duel sur ce match.|Ya tienes un duelo en este partido.
+You already play the computer on this match. Give up that duel first.|Tu joues déjà contre l'ordinateur sur ce match. Abandonne d'abord ce duel.|Ya juegas contra el ordenador en este partido. Abandona antes ese duelo.
+Cancel this duel|Annuler ce duel|Cancelar este duelo
+Cancel this duel?|Annuler ce duel ?|¿Cancelar este duelo?
+It will be deleted for both of you. No result.|Il sera supprimé pour vous deux. Aucun résultat.|Se borrará para los dos. Sin resultado.
+Duel cancelled|Duel annulé|Duelo cancelado
+This duel was cancelled.|Ce duel a été annulé.|Este duelo se ha cancelado.
+Back|Retour|Volver
+Give up|Abandonner|Abandonar
+Give up this duel?|Abandonner ce duel ?|¿Abandonar este duelo?
+The duel against the computer stops here. It doesn't count.|Le duel contre l'ordinateur s'arrête ici. Il ne compte pas.|El duelo contra el ordenador termina aquí. No cuenta.
+Your opponent wins with a bonus of 50 points. You lose the duel and ranking points.|Ton adversaire gagne avec un bonus de 50 points. Tu perds le duel et des points au classement.|Tu rival gana con un bonus de 50 puntos. Pierdes el duelo y puntos de clasificación.
+Not possible in the last 10 minutes|Impossible dans les 10 dernières minutes|No es posible en los últimos 10 minutos
+You can't give up in the last 10 minutes.|Tu ne peux pas abandonner dans les 10 dernières minutes.|No puedes abandonar en los últimos 10 minutos.
+This duel is over.|Ce duel est terminé.|Este duelo ha terminado.
+The duel has already started.|Le duel a déjà commencé.|El duelo ya ha empezado.
+You gave up|Tu as abandonné|Has abandonado
+Bonus for you: +50 points|Bonus pour toi : +50 points|Bonus para ti: +50 puntos
+wins with a bonus of 50 points|gagne avec un bonus de 50 points|gana con un bonus de 50 puntos
+Turn sound on|Activer le son|Activar el sonido
+Turn sound off|Couper le son|Silenciar
+Points table|Barème des points|Tabla de puntos
+Back to the matches|Retour aux matchs|Volver a los partidos
+The duel goes on|Le duel continue|El duelo sigue
+Trade possible at half-time|Échange possible à la mi-temps|Cambio posible en el descanso
+Supersub between 75′ and 80′|Supersub entre 75′ et 80′|Supersub entre el 75′ y el 80′
+Paused for 3 min after a card or VAR|En pause 3 min après un carton ou la VAR|En pausa 3 min tras una tarjeta o el VAR
+You already used your supersub|Tu as déjà utilisé ton supersub|Ya has usado tu supersub
+Trades are closed after 80′|Plus d'échange après la 80′|No hay cambios después del 80′
+Only one power-up at a time.|Un seul bonus à la fois.|Solo un poder a la vez.
+Shootout won|Tirs au but gagnés|Penaltis ganados
 d|j|d
 Claim|Récupérer|Reclamar
 h|h|h
@@ -1416,6 +1449,9 @@ Last day|Dernier jour|Último día
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
   const PATTERNS = [
+    [/^One at a time · from (.+)$/g, 'Un seul à la fois · dès $1', 'Uno a la vez · desde el $1'],
+    [/^gave up at (\d+)′$/g, 'a abandonné à la $1′', 'abandonó en el $1′'],
+    [/^Your trade starts at (\d+)′$/g, 'Ton échange démarre à la $1′', 'Tu cambio empieza en el $1′'],
     [/Updated (\d+(?:s| min)) ago/g, 'Mis à jour il y a $1', 'Actualizado hace $1'],
     [/Form (\d) of 3/g, 'Forme $1 sur 3', 'Forma $1 de 3'],
     [/Goal, ([^!]+)!/g, 'But, $1 !', '¡Gol, $1!'],

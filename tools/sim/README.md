@@ -22,5 +22,5 @@ What the bots do: create / accept / double-tap Accept while a stranger opens the
 turn, already taken, double taps), start, power-ups (double taps, a 3rd one at the same time, final 10′), trades
 (3 max, one at a time, both phones sending the start stats), half-time penalties (both play, one never plays,
 late kick), chat, refreshes and a second phone on the same account (no duel key), the same email on two profiles,
-full time sent by both phones with different scores, Elo / wins / coins paid once, "My duels", and "Find an
+a second duel on the same match (refused), cancelling before the start, giving up (once, not after 80′), full time sent by both phones with different scores, Elo / wins / coins paid once, "My duels", and "Find an
 opponent" with 3-10 players searching the same match at once.

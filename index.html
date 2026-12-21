@@ -466,6 +466,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .ssobtn svg{width:20px;height:20px;flex:none}.ssobtn:disabled{opacity:.6}
 .ssoor{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.78rem}.ssoor::before,.ssoor::after{content:"";flex:1;height:1px;background:var(--line)}
 /* In the app: no text selection or long-press menus on buttons and cards, like a real app */
+html,body{overscroll-behavior-y:none}
 html.native body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
 html.native input,html.native textarea,html.native [data-noi18n].msg{-webkit-user-select:text;user-select:text}
 html.native input,html.native textarea{font-size:16px}
@@ -505,7 +506,7 @@ html.native input,html.native textarea{font-size:16px}
 .prow:disabled{cursor:default}
 .prow.busy{opacity:.6}
 @media (prefers-reduced-motion:reduce){.coin{animation-duration:.01s}}
-.toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.88rem;z-index:9}
+.toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.88rem;z-index:9}
 
 /* Profile */
 .record{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -582,6 +583,26 @@ html.native input,html.native textarea{font-size:16px}
 .obig .tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}
 .tradebtn{margin-top:4px;width:100%;border:0;border-radius:10px;padding:8px 4px;background:#7cc7ff;color:#06121f;font:inherit;font-weight:800;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;box-shadow:0 3px 0 #3f8fc4;cursor:pointer}
 .tradebtn:disabled{opacity:.4;cursor:default}
+.tradebtn[aria-disabled="true"],.swapbtn[aria-disabled="true"]{opacity:.45}
+.lvbtns{margin-left:auto;display:flex;gap:4px;flex:none}
+.lvb{width:40px;height:40px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:12px;padding:0}
+.lvb svg{width:22px;height:22px}
+.dmenu{display:flex;flex-direction:column;gap:8px}
+.dmenu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.dmenu svg{width:22px;height:22px;flex:none}
+.dmenu small{display:block;font-weight:500;color:var(--muted);font-size:.78rem}
+.dmenu .red{color:#ff8a8a}
+.dmenu button:disabled{opacity:.55;cursor:default}
+.btn.danger{background:var(--red);color:#fff}
+#backshop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));z-index:6;display:flex;align-items:center;gap:8px;background:var(--gold);color:#2a1c00;border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:800;font-size:.9rem;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}
+#backshop span:first-child{font-size:1.2rem;line-height:.8}
+#pwglow{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .5s;--g:255,215,124}
+#pwglow:before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px rgba(var(--g),.75),inset 0 0 26px 5px rgba(var(--g),.6),inset 0 0 80px 8px rgba(var(--g),.22)}
+#pwglow.on{opacity:1}
+#pwglow.on:before{animation:pwglow 1.8s ease-in-out infinite}
+#pwglow[data-pw="freeze"]{--g:160,222,255}#pwglow[data-pw="passer"]{--g:92,150,255}#pwglow[data-pw="wall"]{--g:255,146,64}#pwglow[data-pw="shot"]{--g:255,84,84}#pwglow[data-pw="pen"]{--g:100,239,176}
+@keyframes pwglow{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){#pwglow.on:before{animation:none}}
 .ghost{margin-top:4px;font-size:.68rem;color:var(--muted);background:rgba(0,0,0,.2);border-radius:10px;padding:5px 6px;width:100%}
 .ghost b{color:var(--text)}
 .fhead{display:grid;grid-template-columns:1fr 46px 1fr;gap:6px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
@@ -638,9 +659,9 @@ html.native input,html.native textarea{font-size:16px}
 @keyframes conf{to{transform:translate(var(--dx),105vh) rotate(720deg)}}
 .shake{animation:shake .45s}
 @keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
-.pen{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:linear-gradient(160deg,#123a33,var(--panel,#111f31));border:1px solid var(--accent,#64efb0)}
-.pen b{font-family:var(--display);font-size:1.15rem;text-transform:uppercase}.pen .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
-.pen .cd{font-family:var(--display);font-weight:800;font-size:1.2rem;color:var(--gold,#ffd77c)}
+div.pen:not(.pill){display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;background:linear-gradient(160deg,#123a33,var(--panel,#111f31));border:1px solid var(--accent,#64efb0)}
+div.pen:not(.pill) b{font-family:var(--display);font-size:1.15rem;text-transform:uppercase}div.pen:not(.pill) .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+div.pen:not(.pill) .cd{font-family:var(--display);font-weight:800;font-size:1.2rem;color:var(--gold,#ffd77c)}
 .boost{text-align:center;font-family:var(--display);font-weight:900;letter-spacing:1px;padding:9px 12px;border-radius:14px;color:#04261a;background:linear-gradient(90deg,#64efb0,#ffd77c,#64efb0)}
 #penov{position:fixed;inset:0;z-index:80;background:#08111e}#penov iframe{border:0;width:100%;height:100%}
 #penov .x{position:absolute;top:calc(8px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));right:10px;z-index:2;width:38px;height:38px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:1.1rem}
@@ -708,8 +729,10 @@ const STATDEF=[
   ['foulsDrawn','foul won','fouls won',2,''],
   ['fouls','foul committed','fouls committed',-3,''],
   ['offsides','offside','offsides',-2,''],
-  ['saves','save','saves',6,'def'],
-  ['conceded','goal conceded (keeper)','goals conceded (keeper)',-4,''],
+  // Keepers (Dec 18, Lukas: nobody picked them). Simulator, 149 real matches, starters: keeper average 29 -> 56 pts
+  // (outfield average ~61: DEF 65, MID 64, FWD 48). Was save +6, goal conceded -4.
+  ['saves','save','saves',14,'def'],
+  ['conceded','goal conceded (keeper)','goals conceded (keeper)',-2,''],
   ['penWon','penalty won','penalties won',10,''],
   ['penCommitted','penalty conceded','penalties conceded',-10,''],
   ['penMissed','penalty missed','penalties missed',-15,''],
@@ -909,7 +932,11 @@ const crest=(tid,cls='')=>{const L=clubLook(tid),id='cs'+hash(tid+L.c1+L.c2+cls)
   return `<span class="crest ${cls}" aria-hidden="true"><svg viewBox="0 0 40 46"><defs><clipPath id="${id}"><path d="M20 1.5 37.5 6v15c0 11-7.4 19.4-17.5 23.5C9.9 40.4 2.5 32 2.5 21V6Z"/></clipPath></defs>
     <g clip-path="url(#${id})"><rect width="40" height="46" fill="${L.c1}"/><path d="M0 33 40 25V46H0Z" fill="${L.c2}"/></g>
     <path d="M20 1.5 37.5 6v15c0 11-7.4 19.4-17.5 23.5C9.9 40.4 2.5 32 2.5 21V6Z" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/></svg><b style="color:${ink}">${esc(L.ab)}</b></span>`};
-const pname=i=>i>=2?(S.names[i]||'Player '+(i+1)):i===0?(S.names[0]||'You'):(S.mode==='cpu'?(window.FLDSettings?FLDSettings.t('Computer'):'Computer'):(S.names[1]||(S.mode==='online'?'your friend':'Friend')));
+// Your name (Dec 21, Lukas): your username when signed in, or a guest name ("Invité1234"). Nobody types a name any more.
+const myName=()=>{const n=store.get('fld.names',['You'])[0];return signedIn()?(store.get('fld.acct',null)||{}).uname||(n&&n!=='You'?n:'Player'):guestName()};
+// Is side i this phone's player?
+const isMe=i=>S.mode==='cpu'?i===0:S.mode==='online'?!!S.online&&S.online.slot===i:S.names[i]==='You';
+const pname=i=>i>=2?(S.names[i]||'Player '+(i+1)):i===0?(S.mode==='cpu'?myName():S.names[0]||'You'):(S.mode==='cpu'?(window.FLDSettings?FLDSettings.t('Computer'):'Computer'):(S.names[1]||(S.mode==='online'?'your friend':'Friend')));
 // Same phone with 3 or 4 players (online and computer stay 2 players)
 // Lukas (Nov 27): 1v1 only for now. Set to true to bring back 3-4 player games (same phone + online).
 const MULTI_ON=false;
@@ -927,10 +954,18 @@ function holderOf(id){return ALL().find(j=>segsOf(j).some(g=>g.id===id))}
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const backBtn=`<button class="back" id="back" aria-label="Back to matches"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>`;
 
-function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);if(S.watch&&!['live','result'].includes(view))endWatch();S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S.eng;S.reactSeen=null;S.reactInit=false}if(!['wait','reveal','live','join','flip','draft'].includes(view)&&S.syncT){clearInterval(S.syncT);S.syncT=null}
+function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);
+  // Dec 18: remember the live duel, so a page reload (Safari's own pull-to-refresh) reopens it
+  if(view==='live'&&!S.watch&&S.eng&&S.eng.kind==='real')store.set('fld.last',S.online?{code:S.online.code,at:Date.now()}:{cpu:1,at:Date.now()});else if(['home','result','duels'].includes(view))store.del('fld.last');
+  if(S.backShop!==view)S.backShop=null;
+  if(S.watch&&!['live','result'].includes(view))endWatch();S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S.eng;S.reactSeen=null;S.reactInit=false}if(!['wait','reveal','live','join','flip','draft'].includes(view)&&S.syncT){clearInterval(S.syncT);S.syncT=null}
   if(view==='home'&&S.mode==='online')S.names=store.get('fld.names',['You','Friend']);
   render();window.scrollTo(0,0);chatUI()}
+// Opened from the Shop ("Earn coins and gems"): a button at the bottom goes back there
+function backShopUI(){let b=document.getElementById('backshop');const on=S.backShop&&S.backShop===S.view;if(!on){if(b)b.remove();return}if(b)return;
+  b=document.createElement('button');b.id='backshop';b.innerHTML='<span aria-hidden="true">‹</span><span>Back to the shop</span>';b.onclick=()=>{buzz(8);S.backShop=null;FLDAvatar.toShop('earn')};document.body.appendChild(b)}
 function render(){
+  backShopUI();if(S.view!=='live')pwGlow(null);
   if(window.FLDStats)FLDStats.view(S.view);
   const TABS=['home','duels','shop','friends','ranking','profile','rules','settings','tours'];
   tabbar.hidden=!TABS.includes(S.view);
@@ -1052,7 +1087,7 @@ function viewHome(){
       :'<div class="empty">No big match on this day. Try another day, or play a practice match below.</div>';
   }
   app.innerHTML=`<section class="screen">
-    <div class="homehd2"><div class="hdlogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="hbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="hba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="hbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="hbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#hbbg)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#hbc)"><rect width="256" height="512" fill="url(#hba)"/><rect x="256" width="256" height="512" fill="url(#hbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><h1>Live <span>Duel</span></h1>
+    <div class="homehd2"><div class="hdlogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="hbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="hba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="hbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="hbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#hbbg)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#hbc)"><rect width="256" height="512" fill="url(#hba)"/><rect x="256" width="256" height="512" fill="url(#hbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><h1 data-noi18n>Live <span>Duel</span></h1>
       ${signedIn()?'<button class="sppill" id="sppill" aria-label="Season pass" hidden></button>':''}${window.FLDJuggle?FLDJuggle.button():''}<label class="calbtn" aria-label="Pick a day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="pickday" value="${day}"></label><button class="menubtn" id="homemenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div class="daytabs" id="daytabs" role="group" aria-label="Day">${days.some(d=>d.iso===day)?'':`<button data-day="${day}" aria-pressed="true">${new Date(day+'T12:00:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})}</button>`}${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}">${d.label}</button>`).join('')}</div>
     ${active?`<button class="resume" id="resume"><span><span class="eyebrow">Duel in progress</span><b>${esc(active.title)}</b><span class="small muted">${esc(active.names[0])} vs ${esc(active.names[1])}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
@@ -1084,8 +1119,20 @@ function viewHome(){
 }
 async function tapMatch(f,b){
   if(b.dataset.busy)return;b.dataset.busy='1';
-  try{if(await fxStillOpen(f))openModeSheet(f)}finally{delete b.dataset.busy}
+  try{
+    if(f.kind==='real'){if(signedIn()&&!S.mine)await fetchMine();if(openMyDuel(f))return}
+    if(await fxStillOpen(f))openModeSheet(f)
+  }finally{delete b.dataset.busy}
 }
+// One duel per match per player, online or against the computer (Dec 21, Lukas): Challenge opens the duel you already have
+function cpuDuelOn(f){const a=store.get('fld.active',null);return a&&f&&f.apiId&&a.fx&&a.fx.apiId===f.apiId&&Date.parse(a.fx.kickoff)===Date.parse(f.kickoff)?a:null}
+function openMyDuel(f){
+  if(cpuDuelOn(f)){toast('You already have a duel on this match.');resumeDuel();return true}
+  if(!signedIn())return false;
+  const l=Object.values(seatsAll()).find(x=>x.fx===f.apiId&&x.ko===Date.parse(f.kickoff)),m=(S.mine||[]).find(x=>x.fx===f.apiId)||l;
+  if(!m)return false;toast('You already have a duel on this match.');openOnline(m.code);return true}
+// The server found a duel this account already has on the match: open it
+function dupGo(e){if(!e.dup)return false;toast(e.message);openOnline(e.dup);return true}
 // After picking a match: choose who you play against
 function openModeSheet(f){
   if(window.FLDStats)FLDStats.step('match');
@@ -1108,11 +1155,11 @@ function openModeSheet(f){
         ${SAME_PHONE?opt('friend','🤝','Same phone','Pass the phone to pick players, then watch together.'):''}
         ${opt('cpu','🤖','Computer','Play solo against the computer.')}
       </div>
-      <div class="names">
-        <div class="field"><label for="mn1">${mode==='online'||mode==='cpu'||mode==='seek'?'Your name':'Player 1'}</label><input id="mn1" maxlength="14" value="${esc(S.names[0]==='You'?'':S.names[0])}" placeholder="You"></div>
-        ${mode==='friend'?`<div class="field"><label for="mn2">Player 2</label><input id="mn2" maxlength="14" value="${esc(S.names[1]==='Friend'?'':S.names[1])}" placeholder="Friend"></div>`:''}
-        ${mode==='friend'&&MULTI_ON?[2,3].filter(k=>k<np).map(k=>`<div class="field"><label for="mn${k+1}">Player ${k+1}</label><input id="mn${k+1}" maxlength="14" value="${esc(S.names[k]&&S.names[k]!=='Player '+(k+1)?S.names[k]:'')}" placeholder="Player ${k+1}"></div>`).join(''):''}
-      </div>
+      ${mode==='friend'?`<div class="names">
+        <div class="field"><label for="mn1">Player 1</label><input id="mn1" maxlength="14" value="${esc(S.names[0]==='You'?'':S.names[0])}" placeholder="You"></div>
+        <div class="field"><label for="mn2">Player 2</label><input id="mn2" maxlength="14" value="${esc(S.names[1]==='Friend'?'':S.names[1])}" placeholder="Friend"></div>
+        ${MULTI_ON?[2,3].filter(k=>k<np).map(k=>`<div class="field"><label for="mn${k+1}">Player ${k+1}</label><input id="mn${k+1}" maxlength="14" value="${esc(S.names[k]&&S.names[k]!=='Player '+(k+1)?S.names[k]:'')}" placeholder="Player ${k+1}"></div>`).join(''):''}
+      </div>`:''}
       ${MULTI_ON&&(mode==='friend'||mode==='online')?`<div class="npick" role="group" aria-label="Number of players"><span class="small muted">Players</span>${[2,3,4].map(k=>`<button data-np="${k}" aria-pressed="${np===k}">${k}</button>`).join('')}</div>`:''}
       <button class="btn" id="mgo" style="width:100%">${mode==='online'?'Create duel & invite':mode==='seek'?'Find an opponent':'Start duel'}</button>`;
     sh.querySelector('[data-close]').onclick=closeModeSheet;
@@ -1120,7 +1167,7 @@ function openModeSheet(f){
     sh.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{save();np=+b.dataset.np;buzz(8);draw()});
     sh.querySelector('#mgo').onclick=()=>{save();if(mode==='seek'){buzz(20);closeModeSheet();startSeek(f);return}S.mode=mode;S.np=MULTI_ON&&(mode==='friend'||mode==='online')?np:2;store.set('fld.np',S.np);store.set('fld.mode',mode);S.src=sim?'sim':'real';buzz(20);closeModeSheet();startDuel(f)};
   };
-  const save=()=>{const a=sh.querySelector('#mn1'),b=sh.querySelector('#mn2');if(a)S.names[0]=a.value.trim()||'You';if(b)S.names[1]=b.value.trim()||'Friend';[2,3].forEach(k=>{const c=sh.querySelector('#mn'+(k+1));if(c)S.names[k]=c.value.trim()||'Player '+(k+1)});store.set('fld.names',S.names)};
+  const save=()=>{if(mode!=='friend')return;const a=sh.querySelector('#mn1'),b=sh.querySelector('#mn2');if(a)S.names[0]=a.value.trim()||'You';if(b)S.names[1]=b.value.trim()||'Friend';[2,3].forEach(k=>{const c=sh.querySelector('#mn'+(k+1));if(c)S.names[k]=c.value.trim()||'Player '+(k+1)});store.set('fld.names',S.names)};
   draw();
 }
 function closeModeSheet(){clearInterval(S.lockT);S.lockT=null;document.getElementById('msheet')?.remove();document.getElementById('mscrim')?.remove()}
@@ -1308,8 +1355,9 @@ function viewDraftOnline(){
       <textarea id="dare" maxlength="120" rows="2" placeholder="Leave empty to play just for fun">${esc(S.dares[me]||'')}</textarea>
       <div class="dchips">${DARES.slice(0,4).map(x=>`<button class="dchip" data-dare="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     </div>`}
+    ${cancelLink()}
   </section>`;
-  document.getElementById('back').onclick=()=>go('home');
+  document.getElementById('back').onclick=()=>go('home');bindCancel();
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>loadPlayers(f);
   app.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.flt;viewDraft()});
   app.querySelectorAll('.prow').forEach(b=>b.onclick=async()=>{
@@ -1469,7 +1517,7 @@ function duelPanel(live){
         <b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
         ${live?`<div class="spts num">${v<0?'−'+(-v):v}<small> pts</small></div>`:''}
         ${tags?`<div class="tags">${tags}</div>`:''}${prev?`<span class="prev">${prev}</span>`:''}
-        ${live&&canControl(i)&&!swapUsed(i)&&!E.final?`<button class="swapbtn" data-swap="${i}:${k}" ${!tradeBlock(E)?'':'disabled'}>⇄ SWAP</button>`:''}
+        ${live&&canControl(i)&&!swapUsed(i)&&!E.final?`<button class="swapbtn" data-swap="${i}:${k}" ${!tradeBlock(E)?'':'aria-disabled="true"'}>⇄ SWAP</button>`:''}
       </div>`}).join('');
     return `<div class="side ${lead===i?'lead':''}"><div class="sh"><div class="who"${multi()?` style="color:${PCOL[i]}"`:''}>${multi()&&live?['🥇','🥈','🥉','4.'][tot.filter(x=>x>tot[i]).length]+' ':''}${esc(pname(i))}${addFrBtn(i)}</div><div class="tot num">${tot[i]<0?'−'+(-tot[i]):tot[i]}<small> pts</small></div></div>${cards}</div>`}).join('')}</div>`;
 }
@@ -1486,7 +1534,7 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
       <div class="opts num">${n(x.v)} <small>PTS</small></div>${x.tags?`<div class="tags">${x.tags}</div>`:''}
       ${x.w&&x.w.pend?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.in].name)}</b> <span>comes in at</span> <b class="num" data-noi18n>${x.w.from}′</b></div>`
         :(x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`:'')
-        +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${!tradeBlock(E)&&!swapUsed(L)?'':'disabled'}>${!tradesLeft(L)?'No trades left':(tradeKind(E)==='sub'?'Supersub':'Trade')+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
+        +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${!tradesLeft(L)?'disabled':tradeWhy(L)?'aria-disabled="true"':''}>${!tradesLeft(L)?'No trades left':(tradeKind(E)==='sub'?'Supersub':'Trade')+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
   const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
@@ -1495,13 +1543,21 @@ function pbar(){
   const E=S.eng,act=activePowers(),blk=blockedNegs(),sd=SIDES(),[L,R]=sd;
   let pills=i=>act.filter(x=>x.p.owner===i&&!blk.has(x.p)).map(x=>{const P=POWER[x.p.type];
     return `<div class="pill ${x.p.type}"><b>${P.icon} ${P.label}</b>${x.p.target?esc(PL[x.p.target].name)+' · ':''}${x.left>P.dur?`<span>starts in</span> ${x.left-P.dur}′`:x.left+'′'}<div class="bar"><i style="width:${Math.min(100,Math.round(100*x.left/P.dur))}%"></i></div></div>`}).join('');
-  const penPill=i=>boostOn(E)&&penWin()===i?`<div class="pill pen"><b>⚽ ×2</b><span>Penalties</span> · ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′<div class="bar"><i style="width:${Math.round(100*(PEN_FROM+PEN_DUR-nowMatchMin(E))/PEN_DUR)}%"></i></div></div>`:'';
+  const penPill=i=>boostOn(E)&&penWin()===i?`<div class="pill pen"><b>⚽ <span>×2 points</span></b><span>Shootout won</span><br><span>${PEN_FROM+PEN_DUR-nowMatchMin(E)}′ left</span><div class="bar"><i style="width:${Math.round(100*(PEN_FROM+PEN_DUR-nowMatchMin(E))/PEN_DUR)}%"></i></div></div>`:'';
   const pillsOld=pills;pills=i=>penPill(i)+pillsOld(i);
   const mine=S.mode==='friend'?S.powers.length:S.powers.filter(p=>p.owner===L).length,max=S.mode==='friend'?PW_MAX*NP():PW_MAX;
   const half=Math.ceil(sd.length/2),pl=a=>a.map(pills).join('');
   if(S.watch)return `<div class="pbar"><div class="pact">${pl(sd.slice(0,half))}</div><span class="pbtn watching"><span class="i">👀</span><span>Watching</span></span><div class="pact r">${pl(sd.slice(half))}</div></div>`;
   return `<div class="pbar"><div class="pact">${pl(sd.slice(0,half))}</div><button class="pbtn" id="pwopen" ${E.final||inF10(E)?'disabled':''}>${!inF10(E)&&x2Count(L)>1?'<em class="x2b" data-noi18n>×2 <b>2</b></em>':''}<span class="i">${inF10(E)?'🔒':'⚡'}</span><span>Power-ups</span><small>${inF10(E)?'Locked':mine+'/'+max+' used'}</small></button><div class="pact r">${pl(sd.slice(half))}</div></div>`;
 }
+// Edges of the screen glow in the colour of your power-up while it's running (Dec 21, Lukas)
+function pwGlow(type){let g=document.getElementById('pwglow');
+  if(!type){if(g)g.className='';return}
+  if(!g){g=document.createElement('div');g.id='pwglow';g.setAttribute('aria-hidden','true');document.body.appendChild(g);void g.offsetWidth}
+  if(g.className!=='on'||g.dataset.pw!==type){g.className='on';g.dataset.pw=type;buzz(30)}}
+function drawGlow(){const E=S.eng,me=SIDES()[0];if(S.watch||S.mode==='friend'||E.final||!inPlay(E)){pwGlow(null);return}
+  const a=activePowers().find(x=>x.p.owner===me&&x.left<=POWER[x.p.type].dur);
+  pwGlow(a?a.p.type:boostOn(E)&&penWin()===me?'pen':null)}
 function powersSheet(){
   const E=S.eng,now=nowMin(E);
   const sides=ALL().filter(canControl);
@@ -1530,6 +1586,7 @@ function drawSheet(){
     sh=document.createElement('div');sh.id='sheet';sh.className='sheet';sh.setAttribute('role','dialog');document.body.appendChild(sh);
     sh.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
       if(b.dataset.close){closeSheet();return}
+      if(b.dataset.dm){const k=b.dataset.dm;if(k==='pts'){S.sheet.kind='pts';drawSheet()}else if(k==='home')S.leaveLive();else askGiveUp();return}
       if(b.dataset.pw){const [o,tp]=b.dataset.pw.split(':');S.pwPick={owner:+o,type:tp};drawSheet();return}
       if(b.dataset.pwt){const pk=S.pwPick;activatePower(pk.owner,pk.type,b.dataset.pwt);buzz(40);closeSheet();return}
       if(b.dataset.pwx){S.pwPick=null;drawSheet();return}
@@ -1539,6 +1596,7 @@ function drawSheet(){
         setLag(f,lag);buzz(20);document.activeElement&&document.activeElement.blur&&document.activeElement.blur();drawSheet();return}}}
   const sw=S.sheet.kind==='swap',pt=S.sheet.kind==='pts',ed=S.sheet.kind==='ev',pd=S.sheet.kind==='pl';
   if(S.sheet.kind==='lag'){if(document.activeElement&&document.activeElement.id==='lagmin')return;setHTML(sh,`<div class="hd"><h3>📺 Sync with my stream</h3><button class="x" data-close="1">Close</button></div>${lagSheet()}`);return}
+  if(S.sheet.kind==='menu'){setHTML(sh,`<div class="hd"><h3>Menu</h3><button class="x" data-close="1">Close</button></div>${duelMenu()}`);return}
   if(ed||pd){const [h,b]=ed?evDetail(S.sheet.e):plDetail(S.sheet.id);setHTML(sh,`<div class="hd"><h3>${h}</h3><button class="x" data-close="1">Close</button></div>${b}`);return}
   setHTML(sh,`<div class="hd"><h3>${pt?'📋 Points table':sw?'⇄ Trade a player':'⚡ Power-ups'}</h3><button class="x" data-close="1">Close</button></div>${pt?`<div class="rules">${ptsTableHtml()}</div>`:sw?swapSheet(S.sheet.owner,S.sheet.k):powersSheet()}`);
 }
@@ -1587,6 +1645,9 @@ function tradeBlock(E){const k=tradeKind(E);if(!k)return '⇄ <span>Trades: 1 at
 const pwCount=i=>S.powers.filter(p=>p.owner===i&&POWER[p.type]).length;
 function pwBlock(i,E){if(!E)return 'Wait for play';if(inF10(E)||Math.max(nowMatchMin(E),liveMin(E))+PW_DELAY>=F10)return 'Locked in the final 10′';
   if(pwCount(i)>=PW_MAX)return `You used your ${PW_MAX} power-ups`;if(!inPlay(E))return 'Wait for play';
+  // Dec 21 (Lukas): one at a time. The next one can be tapped once the last one is over.
+  const m=Math.max(nowMin(E),liveMin(E)),p=S.powers.find(p=>p.owner===i&&POWER[p.type]&&p.from+POWER[p.type].dur>m);
+  if(p){const end=p.from+POWER[p.type].dur;return `One at a time · from ${E.lblAt?E.lblAt(end-1):end+'′'}`}
   if(quietNow(E))return quietWhy(E);return ''}
 const isBoost=t=>!!(POWER[t]&&POWER[t].m);
 // Points of one event for player id that belong to a group (pass / def / shot). Goals count for 'shot', assists for 'pass'.
@@ -1606,7 +1667,10 @@ resetPowers();
 function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;const el=E.elapsed||0;return el+(el>=90?E.extra||0:0)}
 // Stream delay, per phone and per match, in seconds (Lukas, Dec 5). 0 = show data as soon as it arrives.
 const LAG_MAX=900;
-const lagOf=f=>f&&f.apiId?Math.max(0,Math.min(LAG_MAX,+store.get('fld.lag.'+f.apiId,0)||0)):0;
+// Dec 18 (Lukas): 📺 removed, everyone sees the same match minute from the data. Code kept: set to true to bring it back.
+const STREAM_SYNC=false;
+if(!STREAM_SYNC)try{Object.keys(localStorage).filter(k=>k.startsWith('fld.lag.')).forEach(k=>localStorage.removeItem(k))}catch(e){}
+const lagOf=f=>STREAM_SYNC&&f&&f.apiId?Math.max(0,Math.min(LAG_MAX,+store.get('fld.lag.'+f.apiId,0)||0)):0;
 const fmtLag=s=>'−'+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 function setLag(f,sec){store.set('fld.lag.'+f.apiId,Math.max(0,Math.min(LAG_MAX,Math.round(sec))));const E=S.eng;
   if(E&&E.sync)E.sync().catch(()=>false).then(()=>{if(S.view==='live')updateLive()})}
@@ -1631,11 +1695,13 @@ function activatePower(owner,type,target){
   const shown=E.shown();const from=liveMin(E)+PW_DELAY;
   const ord=Math.max(from,...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0001;
   const pw={owner,type,target,from,ord,lbl:E.clock().min,seen:shown.filter(e=>!e.tl).map(e=>e.ord)};
-  S.powers.push(pw);rebuildPwFeed();fx('power',{type,owner,target:pw.target});
+  S.powers.push(pw);rebuildPwFeed();if(!(S.mode==='cpu'&&owner===1))fx('power',{type,owner,target:pw.target});
   if(S.mode==='online'){onlinePost({action:'power',type,target:pw.target,from,ord,lbl:pw.lbl,seen:pw.seen}).catch(e=>{S.powers=S.powers.filter(x=>x!==pw);rebuildPwFeed();toast(e.message);updateLive()})}
   else if(E.kind==='real'&&!E.replay)saveActive();
 }
-function rebuildPwFeed(){const blk=blockedNegs();S.pwFeed=[...S.powers.map(p=>({ord:p.ord,el:p.from,lbl:p.lbl,type:'power',owner:p.owner,ptype:p.type,player:p.target,blocked:blk.has(p),team:PL[p.target]?PL[p.target].team:'',pts:{}})),
+// Dec 21 (Lukas): a power-up shows in the feed at the minute it really starts (3 min after the tap), not before
+const pwFeedNow=()=>{const E=S.eng,n=E?nowMin(E):0;return S.pwFeed.filter(e=>e.type!=='power'||!E||E.final||n>=e.el)};
+function rebuildPwFeed(){const blk=blockedNegs();S.pwFeed=[...S.powers.map(p=>({ord:p.from-.0001,el:p.from,lbl:S.eng&&S.eng.lblAt?S.eng.lblAt(p.from-1):p.from+'′',type:'power',owner:p.owner,ptype:p.type,player:p.target,blocked:blk.has(p),team:PL[p.target]?PL[p.target].team:'',pts:{}})),
   ...S.swaps.map(w=>({ord:w.ord,el:w.from,lbl:w.lbl,type:'swap',owner:w.owner,player:w.in,out:w.out,pend:w.pend,from:w.from,team:PL[w.in]?PL[w.in].team:'',pts:{}}))]}
 // Negative Points and Shield are gone (Nov 27, Dec 1), so nothing is ever blocked any more. Kept so old code paths stay inert.
 function blockedNegs(){return new Set()}
@@ -1817,6 +1883,14 @@ function ghostPts(w,t){const E=S.eng;if(!E||!w)return 0;return segPts({id:w.out,
 const MAX_TRADES=2;
 const tradesLeft=i=>Math.max(0,MAX_TRADES-(S.swaps||[]).filter(w=>w.owner===i).length);
 function swapUsed(i){const k=tradeKind(S.eng);return !tradesLeft(i)||(S.swaps||[]).some(w=>w.owner===i&&(w.pend||(k&&w.tk===k)))}
+// Why a trade can't be made right now, in a few words (Dec 21, Lukas: say it when the button is tapped). '' = go
+function tradeWhy(i){
+  const E=S.eng,k=tradeKind(E),w=(S.swaps||[]).find(x=>x.owner===i&&x.pend);
+  if(!tradesLeft(i))return 'No trades left';
+  if(k&&!swapUsed(i))return tradeBlock(E)?'Paused for 3 min after a card or VAR':'';
+  if(k==='sub')return w?`Your trade starts at ${w.from}′`:'You already used your supersub';
+  if(k==='ht'||in2H(E))return Math.max(nowMatchMin(E),liveMin(E))>=SUB_TO?'Trades are closed after 80′':'Supersub between 75′ and 80′';
+  return 'Trade possible at half-time'}
 function doSwap(owner,k,inId){
   const E=S.eng;if(tradeBlock(E)||swapUsed(owner))return;
   const out=current(owner)[k];if(!out||out===inId)return;
@@ -1901,8 +1975,10 @@ function resumeDuel(){
   S.np=a.np||2;
   if(a.mode==='friend')S.names=a.names.slice();else S.names[0]=a.names[0];
   S.speed=1;S.paused=false;
-  S.eng=realEngine(S.fixture,FINAL.has(S.fixture.status)&&!a.start,a.start);go('live');S.eng.start();
+  ensureSquad(S.fixture);S.eng=realEngine(S.fixture,FINAL.has(S.fixture.status)&&!a.start,a.start);go('live');S.eng.start();
 }
+// Dec 18: a duel reopened after a reload had only the 4 picked players, so the trade list said "No players available"
+function ensureSquad(f){if(f&&f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f).catch(()=>{})}
 
 // ================= Online duels (two phones) =================
 const shareUrl=code=>location.origin+location.pathname+'#duel-'+code;
@@ -1913,14 +1989,14 @@ async function onlineFetch(opts){
   try{r=await fetch('/api/duel'+(opts.get?'?'+new URLSearchParams(opts.get):''),opts.body?{method:'POST',headers:{'Content-Type':'application/json',...hd},body:JSON.stringify(opts.body)}:{headers:hd});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(b&&b.signin&&me)store.del('fld.acct');
-  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),notMine:!!(b&&b.notMine),old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
+  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),notMine:!!(b&&b.notMine),dup:(b&&b.dup)||'',old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
   return b;
 }
 // Duel keys on this phone: one per duel (last 10), so opening an old link or another duel never loses a seat
 const seatsAll=()=>store.get('fld.duels',{});
 function seatFor(code){const s=seatsAll()[code];if(s)return s;const o=store.get('fld.online',null);return o&&o.code===code?o:null}
-function saveSeat(code,token,slot,title){
-  const m=seatsAll();m[code]={code,token,slot,title,at:Date.now()};
+function saveSeat(code,token,slot,title,fx){
+  const m=seatsAll(),p=m[code]||{};m[code]={code,token,slot,title,at:Date.now(),fx:fx?fx.apiId:p.fx,ko:fx?Date.parse(fx.kickoff):p.ko};
   const o={};Object.keys(m).sort((a,b)=>(m[b].at||0)-(m[a].at||0)).slice(0,10).forEach(c=>o[c]=m[c]);
   store.set('fld.duels',o);store.set('fld.online',{code,token,slot,title});
 }
@@ -1938,7 +2014,7 @@ async function onlinePost(body){
 }
 function applyOnline(st){
   if(!st)return;
-  if(st.seatTok&&S.online&&st.slot>=0&&st.code===S.online.code){S.online.token=st.seatTok;S.online.slot=st.slot;saveSeat(st.code,st.seatTok,st.slot,stTitle(st))}if(st.chatSame)st.chat=S.online.chat||[];S.online.state=st;S.online.penAt=Date.now();gotChat(st.chat||[]);
+  if(st.seatTok&&S.online&&st.slot>=0&&st.code===S.online.code){S.online.token=st.seatTok;S.online.slot=st.slot;saveSeat(st.code,st.seatTok,st.slot,stTitle(st),st.fx)}if(st.chatSame)st.chat=S.online.chat||[];S.online.state=st;S.online.penAt=Date.now();gotChat(st.chat||[]);
   Object.entries(st.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
   S.names=st.players.map((p,i)=>(p&&p.name)||(i===0?'Player 1':i===1?'':'Player '+(i+1)));
   st.players.forEach(p=>p&&(p.players||[]).forEach(x=>{if(!PL[x.id])PL[x.id]=x}));
@@ -1961,6 +2037,7 @@ async function syncOnce(){
   if(!S.online||document.hidden)return;
   try{const q={code:S.online.code,token:S.online.token};if(S.online.chatSeen!=null)q.since=S.online.chatSeen;
     const st=await onlineFetch({get:q});applyOnline(st);
+    if(st.ff){endForfeit();return}
     // During the match: every 15 s, or every 5 s while a half-time shootout is waiting for a result
     if(S.view==='live'&&S.syncT){const want=st.pen&&!st.pen.done?5000:Date.now()<(S.fastUntil||0)?4000:15000;if(S.syncMs!==want)startSync(want)}
     if(st.draft&&!st.both&&S.view==='wait'){go('flip')}
@@ -1969,7 +2046,7 @@ async function syncOnce(){
     else if(S.view==='reveal')viewReveal();
     else if(S.view==='live')updateLive();
     chatUI();
-  }catch(e){}
+  }catch(e){if(e.status===404&&S.online&&['wait','draft','flip'].includes(S.view)){duelGone(S.online.code);toast('This duel was cancelled.')}}
 }
 async function submitOnlinePicks(){
   if(!S.online&&!signedIn()){needAccount(submitOnlinePicks);return}
@@ -1991,7 +2068,7 @@ const fxBody=f=>({fx:{apiId:f.apiId,home:f.home,away:f.away,comp:f.comp,leagueId
 function stopSeek(){if(S.seekT){clearInterval(S.seekT);S.seekT=null}}
 async function startSeek(f){
   if(!signedIn()){needAccount(()=>startSeek(f));return}
-  stopSeek();S.fixture=f;S.names=[store.get('fld.names',['You'])[0]||'You',''];
+  stopSeek();S.fixture=f;S.names=[myName(),''];
   S.seek={f,since:Date.now(),busy:false,none:false,n:0};
   go('seek');seekTick();
   S.seekT=setInterval(()=>{const k=S.seek;if(!k||S.view!=='seek'){stopSeek();return}
@@ -2005,7 +2082,7 @@ async function seekTick(){
   try{const pr=await ensureProfile(S.names[0]);
     const b=await onlineFetch({body:{action:'seek',name:S.names[0],pid:pr&&pr.id,ptok:pr&&pr.token,since:k.since,blk:blockedList().map(x=>x.k).filter(x=>x.startsWith('b:')).map(x=>x.slice(2)),...fxBody(k.f)}});
     if(b.token&&S.seek===k)seekFound(b);
-  }catch(e){if(e.status&&S.seek===k){stopSeek();S.seek=null;if(e.status!==402)toast(e.message);go('home')}}
+  }catch(e){if(e.status&&S.seek===k){stopSeek();S.seek=null;if(dupGo(e))return;if(e.status!==402)toast(e.message);go('home')}}
   finally{k.busy=false}
 }
 // Leave the queue. If someone took us a second before, go to that duel instead (never leave them alone).
@@ -2017,7 +2094,7 @@ async function cancelSeek(home){
 function seekFound(b){
   stopSeek();S.seek=null;const st=b.state,sl=st.slot;
   S.mode='online';S.online={code:st.code,token:b.token,slot:sl};applyOnline(st);
-  saveSeat(st.code,b.token,sl,stTitle(st));
+  saveSeat(st.code,b.token,sl,stTitle(st),st.fx);
   S.fixture=st.fx;S.picks=[[],[]];S.capt=[0,0];S.swaps=[];S.dares=['',''];S.dareOk=[false,false];S.eng=null;S.filter='all';S.turn=sl;S.flipDone=false;
   buzz([60,40,60]);sfx('flip');toast('Opponent found!');
   go('flip');startSync(4000);loadPlayers(S.fixture);
@@ -2025,7 +2102,7 @@ function seekFound(b){
 function viewSeek(){
   const k=S.seek,f=S.fixture;if(!k){go('home');return}
   app.innerHTML=`<section class="screen">
-    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · Online duel</div><h2>${k.none?'No opponent yet':'Finding an opponent'}</h2></div></div>
+    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${k.none?'No opponent yet':'Finding an opponent'}</h2></div></div>
     <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
     ${k.none?'<div class="note" style="text-align:center"><p style="margin:0">Nobody else is looking for this match right now.</p></div>'
       :`<div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0"><span>Searching…</span> <b id="seekt" data-noi18n>${mmss(Date.now()-k.since)}</b></p></div>`}
@@ -2040,16 +2117,16 @@ function viewSeek(){
 async function startOnline(f){
   if(!signedIn()){needAccount(()=>startOnline(f));return}
   S.fixture=f;S.picks=[[],[]];S.capt=[0,0];S.swaps=[];S.dares=['',''];S.dareOk=[false,false];S.eng=null;S.filter='all';S.turn=0;S.flipDone=false;
-  S.names=[store.get('fld.names',['You'])[0]||'You',''];
+  S.names=[myName(),''];
   const tt=toast('Creating your duel…');
   try{
     const pr=await ensureProfile(S.names[0]);
     const b=await onlineFetch({body:{action:'create',max:MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2,name:S.names[0],pid:pr&&pr.id,ptok:pr&&pr.token,fx:{apiId:f.apiId,home:f.home,away:f.away,comp:f.comp,leagueId:f.leagueId,kickoff:f.kickoff,status:f.status,elapsed:f.elapsed,homeTeam:f.homeTeam,awayTeam:f.awayTeam},teams:{[f.home]:TEAMS[f.home],[f.away]:TEAMS[f.away]}}});
     S.online={code:b.state.code,token:b.token,slot:0};applyOnline(b.state);
-    saveSeat(S.online.code,S.online.token,0,`${TEAMS[f.home].name} vs ${TEAMS[f.away].name}`);
+    saveSeat(S.online.code,S.online.token,0,`${TEAMS[f.home].name} vs ${TEAMS[f.away].name}`,f);
     go('wait');startSync(4000);
     if(f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f);else loadOnPitch(f);
-  }catch(e){toast(e.message)}
+  }catch(e){if(!dupGo(e))toast(e.message)}
 }
 function viewFlip(){
   const st=S.online.state,d=st.draft,first=d?d.first:0,me=S.online.slot;
@@ -2064,7 +2141,7 @@ function viewFlip(){
     buzz([60,40,60]);sfx('flip');
     setTimeout(()=>{if(S.view==='flip'){S.flipDone=true;S.turn=me;go('draft')}},4500);return}
   app.innerHTML=`<section class="screen flipscr">
-    <div class="eyebrow" style="text-align:center">${esc(TEAMS[S.fixture.home].short)} vs ${esc(TEAMS[S.fixture.away].short)} · Online duel</div>
+    <div class="eyebrow" style="text-align:center">${esc(TEAMS[S.fixture.home].short)} vs ${esc(TEAMS[S.fixture.away].short)} · <span>Online duel</span></div>
     <h2 style="text-align:center;font-size:2.2rem;text-transform:uppercase">Coin toss</h2>
     <div class="vsnames"><b>${esc(nm(0))}</b><span>vs</span><b>${esc(nm(1))}</b></div>
     <div class="coinwrap"><div class="coin ${first===0?'h':'t'}" id="coin"><div class="face f0"><span>${esc(nm(0).slice(0,1).toUpperCase())}</span></div><div class="face f1"><span>${esc(nm(1).slice(0,1).toUpperCase())}</span></div></div></div>
@@ -2076,12 +2153,25 @@ function viewFlip(){
   setTimeout(()=>{if(S.view==='flip'){S.flipDone=true;S.turn=me;go('draft')}},4300);
 }
 
+// Cancel an online duel that hasn't started (nobody joined, or players not all picked): no result, and the match is free again
+const cancelLink=()=>S.online&&S.online.state&&!S.online.state.tour&&!multi()?'<button class="linkbtn" id="dcancel">Cancel this duel</button>':'';
+function bindCancel(){const b=document.getElementById('dcancel');if(b)b.onclick=()=>askBox('Cancel this duel?','It will be deleted for both of you. No result.','Cancel this duel',async()=>{
+  const o=S.online;await onlineFetch({body:{action:'cancel',code:o.code,token:o.token}});duelGone(o.code);toast('Duel cancelled')})}
+function duelGone(code){dropSeat(code);S.mine=(S.mine||[]).filter(x=>x.code!==code);S.online=null;go('home')}
+// Small "are you sure?" box. run() does the action; if it fails the box stays open.
+function askBox(title,text,ok,run){
+  document.getElementById('askbox')?.remove();
+  const w=document.createElement('div');w.id='askbox';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','asktitle');
+  w.innerHTML=`<div class="delbox"><h3 id="asktitle" style="margin:0">${title}</h3><p class="small muted" style="margin:0">${text}</p><button class="btn danger" id="askok">${ok}</button><button class="btn ghost" id="askno">Back</button></div>`;
+  document.body.appendChild(w);const no=()=>w.remove();w.onclick=e=>{if(e.target===w)no()};w.querySelector('#askno').onclick=no;
+  const b=w.querySelector('#askok');b.onclick=async()=>{b.disabled=true;try{await run();no()}catch(e){toast(e.message);b.disabled=false}}}
+
 function viewWait(){
   const o=S.online,st=o.state||{},f=S.fixture,mx=st.max||2,joined=(st.players||[]).filter(Boolean).length,full=mx>2?joined>=mx:!!(st.players&&st.players[1-o.slot]),other=mx>2?(full?{name:'Everyone'}:null):st.players&&st.players[1-o.slot];
   const url=shareUrl(o.code);
   const msg=`⚽ Duel me on ${TEAMS[f.home].name} vs ${TEAMS[f.away].name}! Join here and we draft our players: ${url}`;
   app.innerHTML=`<section class="screen">
-    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · Online duel</div><h2>${S.picks[o.slot]&&S.picks[o.slot].length?'Your picks are locked':'Invite your friend'}</h2></div></div>
+    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${S.picks[o.slot]&&S.picks[o.slot].length?'Your picks are locked':'Invite your friend'}</h2></div></div>
     ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>`}
     <div ${S.picks[o.slot]&&S.picks[o.slot].length?'':'hidden'} class="duel" style="grid-template-columns:1fr"><div class="side"><div class="sh"><div class="who">${esc(pname(o.slot))}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${S.picks[o.slot].map((id,k)=>`<div class="sc ${CAPTAIN&&(S.capt[o.slot]||0)===k?'cap':''}">${CAPTAIN&&(S.capt[o.slot]||0)===k?'<span class="cb">C</span>':''}${shirt(id)}<b class="nm">${esc(PL[id].name)}</b><span class="sub">${PL[id].pos||'–'} · ${esc(TEAMS[PL[id].team].short)}</span></div>`).join('')}</div></div></div>
     ${o.slot===0&&mx===2&&!full?friendInviteHtml():''}
@@ -2094,8 +2184,9 @@ function viewWait(){
     </div>`:''}
     <div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0">${mx>2&&!full?`<span>Waiting for players</span> ${joined}/${mx}`:other?`<b>${esc(other.name)}</b> joined and is picking players…`:'Waiting for your friend to join…'}</p></div>
     ${jcHtml()}
+    ${cancelLink()}
   </section>`;
-  document.getElementById('back').onclick=()=>go('home');
+  document.getElementById('back').onclick=()=>go('home');bindCancel();
   const sh=document.getElementById('ishare');
   if(sh)sh.onclick=async()=>{if(window.NATIVE){try{await NATIVE.share({text:msg})}catch(e){}return}try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied. Paste it in WhatsApp')}catch(e){document.getElementById('ilink').select()}};
@@ -2119,18 +2210,19 @@ async function openOnline0(code){
   catch(e){if(e.status===404)dropSeat(code);toast(e.message);go('home');return}
   if(st.slot>=0){
     const tok=st.seatTok||(saved&&saved.token);
-    if(!saved||saved.slot!==st.slot)toast('Welcome back: this is your seat');
-    saveSeat(code,tok,st.slot,stTitle(st));store.del('fld.pjoin');
+    if(!st.ff&&(!saved||saved.slot!==st.slot))toast('Welcome back: this is your seat');
+    saveSeat(code,tok,st.slot,stTitle(st),st.fx);store.del('fld.pjoin');
     S.online={code,token:tok,slot:st.slot};
     applyOnline(st);
     S.fixture=st.fx;
+    if(st.ff){S.eng=null;endForfeit();return}
     const sl=st.slot,me=st.players[sl];
     if(!st.both&&!st.draft&&(sl===0||st.max>2)&&!(me&&me.ready)){S.dares=['',''];S.dareOk=[false,false];go('wait');startSync(4000);return}
     if(st.draft&&!st.both){S.dares=['',''];S.dareOk=[false,false];S.turn=sl;S.filter='all';S.eng=null;S.flipDone=true;go('draft');startSync(4000);loadPlayers(S.fixture);return}
     if(!me||!me.ready){S.picks=[[],[]];S.dares=['',''];S.dareOk=[false,false];S.turn=sl;S.filter='all';S.eng=null;go('draft');loadPlayers(S.fixture);return}
     if(!st.both){go('wait');startSync(4000);return}
     const started=LIVE.has(st.fx.status)||Date.now()>Date.parse(st.fx.kickoff);
-    if(started){S.speed=1;S.paused=false;S.eng=realEngine(S.fixture,false,st.start);go('live');S.eng.start();startSync(15000)}else{go('reveal');startSync(5000)}
+    if(started){ensureSquad(S.fixture);S.speed=1;S.paused=false;S.eng=realEngine(S.fixture,false,st.start);go('live');S.eng.start();startSync(15000)}else{go('reveal');startSync(5000)}
     return;
   }
   if(saved)dropSeat(code);
@@ -2155,11 +2247,10 @@ function viewJoin(){
       :`<div class="note"><b>Already in this duel?</b> ${st.old?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc(who)}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((st.seats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(st.seats.join(', '))}</b>`:'')}${st.old?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}${(st.max||2)===2?'<div class="note"><b>Can\'t get back in?</b> Ask your opponent to tap 💬 then 🔗 Re-invite in the duel, and open the link they send you.</div>':''}`:`
     <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
       <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
-    <p style="margin:0;text-align:center"><b>${esc(host?host.name:'Your friend')}</b> challenged you to a duel on this match.${(st.max||2)>2?` <span>${st.max} players</span>`:''}</p>
-    <div class="field"><label for="jname">Your name</label><input id="jname" maxlength="14" value="${esc(store.get('fld.names',['',''])[0]||'')}"></div>`;
+    <p style="margin:0;text-align:center"><b>${esc(host?host.name:'Your friend')}</b> challenged you to a duel on this match.${(st.max||2)>2?` <span>${st.max} players</span>`:''}</p>`;
   }
   app.innerHTML=`<section class="screen">
-    <div class="hero"><div class="eyebrow">You've been challenged</div><h1>Football<br><span>Live</span> Duel</h1><p>Pick 2 players from a real match and beat your friend on goals, assists, tackles and more.</p></div>
+    <div class="hero"><div class="eyebrow">You've been challenged</div><h1 data-noi18n>Football<br><span>Live</span> Duel</h1><p>Pick 2 players from a real match and beat your friend on goals, assists, tackles and more.</p></div>
     ${body}
   </section>
   ${st&&!st.players.every(Boolean)&&!S.joinErr?'<div class="actionbar"><div><button class="btn ghost" id="jno">Not now</button><button class="btn" id="jgo">Accept the duel</button></div></div>':'<div class="actionbar"><div><button class="btn" id="jno">Go to the app</button></div></div>'}`;
@@ -2171,17 +2262,17 @@ function viewJoin(){
   const jg=document.getElementById('jgo');
   if(jg)jg.onclick=async()=>{
     if(!signedIn()){needAccount(()=>{const j=document.getElementById('jgo');if(j)j.click()});return}
-    const name=document.getElementById('jname').value.trim()||'Player 2';
-    const nm=store.get('fld.names',['You','Friend']);nm[0]=name;store.set('fld.names',nm);
+    const name=myName(),cp=cpuDuelOn(S.joinState&&S.joinState.fx);
+    if(cp){toast('You already play the computer on this match. Give up that duel first.');return}
     jg.disabled=true;jg.textContent='Joining…';
     try{const pr=await ensureProfile(name);const b=await onlineFetch({body:{action:'join',code:S.joinCode,name,draft:true,pid:pr&&pr.id,ptok:pr&&pr.token}});
       const sl=b.state.slot>=0?b.state.slot:1;S.online={code:S.joinCode,token:b.token,slot:sl};applyOnline(b.state);
-      saveSeat(S.joinCode,b.token,sl,stTitle(b.state));store.del('fld.pjoin');
+      saveSeat(S.joinCode,b.token,sl,stTitle(b.state),b.state.fx);store.del('fld.pjoin');
       history.replaceState(null,'',location.pathname);
       if(b.back){openOnline(S.joinCode);return}
       S.fixture=b.state.fx;S.dares=['',''];S.dareOk=[false,false];S.eng=null;S.filter='all';S.turn=sl;
       if(b.state.draft){go('flip');startSync(4000);loadPlayers(S.fixture)}else if((b.state.max||2)>2){S.picks=b.state.players.map(()=>[]);go('wait');startSync(4000);loadPlayers(S.fixture)}else{S.joining=true;startDuel(b.state.fx)}
-    }catch(e){toast(e.message);jg.disabled=false;jg.textContent='Accept the duel'}
+    }catch(e){if(e.dup){store.del('fld.pjoin');history.replaceState(null,'',location.pathname);dupGo(e);return}toast(e.message);jg.disabled=false;jg.textContent='Accept the duel'}
   };
 }
 
@@ -2371,7 +2462,7 @@ function simEngine(f){
     })}));
   events.sort((x,y)=>x.idx-y.idx||(x.type==='stats')-(y.type==='stats'));
   events.forEach((e,i)=>{e.el=e.idx+1;e.ord=e.idx+1+i/10000+(e.type==='stats'?0.5:0);const mm=minutes[e.idx];if(mm){e.min=mm.m;e.half=mm.half}});
-  const E={kind:'sim',cursor:-1,htWait:0,htIdx:45+st1-1,done:false,sentOff:new Set(),minAt:i=>minutes[i]?minutes[i].m:90,
+  const E={kind:'sim',cursor:-1,htWait:0,htIdx:45+st1-1,done:false,sentOff:new Set(),minAt:i=>minutes[i]?minutes[i].m:90,lblAt:i=>minutes[i]?label(minutes[i].half,minutes[i].m):'90′',
     shown(){return events.filter(e=>e.idx<=E.cursor)},all(){return events},
     clock(){const ht=E.cursor===45+st1-1&&E.htWait>0;return {min:E.cursor<0?'0′':minutes[E.cursor]?label(minutes[E.cursor].half,minutes[E.cursor].m):'FT',status:S.paused?'Paused':ht?'Half time':E.cursor<0?'Kickoff':E.cursor<=45+st1-1?'1st half':'2nd half',live:!S.paused&&!ht}},
     tally(){const pp={};let hs=0,as=0;E.shown().forEach(e=>{for(const k in e.pts)pp[k]=(pp[k]||0)+e.pts[k];if(e.type==='goal'||e.type==='og'){e.team===f.home?hs++:as++}if(e.type==='var'){e.team===f.home?hs--:as--}});return {pp,hs,as}},
@@ -2703,7 +2794,9 @@ addEventListener('fld-link',ev=>{const a=String(ev.detail||'');
 function totals(){const t=S.eng.tally(),a=powerAdjust();return ALL().map(i=>sideScore(i,t,a).total)}
 function finishDuel(){
   stopTimer();const E=S.eng;if(!E.done)E.finish();
-  if(E.saved)return;E.saved=true;E.stop();
+  if(E.saved)return;
+  if(S.online&&S.online.state&&S.online.state.ff&&!S.watch){endForfeit();return}
+  E.saved=true;E.stop();let H=null;
   if(S.watch){if(S.syncT){clearInterval(S.syncT);S.syncT=null}go('result');return}   // watching a friend's duel: nothing to save
   const t=E.tally(),tot=totals(),f=S.fixture;
   const me=S.online?S.online.slot:0;
@@ -2713,17 +2806,67 @@ function finishDuel(){
     // Dec 14 (simulator): the other phone may have made a trade or power-up a few seconds ago that this phone hasn't seen yet,
     // or a last trade may still be starting. Catch up first, so the saved result is the score both phones show.
     const o=S.online;(async()=>{let t2=tot;try{applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}));
+      if(o.state&&o.state.ff){if(S.online===o)endForfeit(H);return}
       for(let n=0;n<6&&(S.swaps||[]).some(w=>w.pend);n++){activateSwaps();await new Promise(r=>setTimeout(r,1000));applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}))}
       t2=totals()}catch(e){}
-      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2}}).then(r=>{S.league=null;gotReward(o,r,0);if(S.view==='result'&&(t2[0]!==tot[0]||t2[1]!==tot[1]))render()}).catch(()=>{})})()}
+      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2}}).then(r=>{if(r.state&&r.state.ff&&S.online===o){applyOnline(r.state);endForfeit(H);return}S.league=null;gotReward(o,r,0);if(S.view==='result'&&(t2[0]!==tot[0]||t2[1]!==tot[1]))render()}).catch(()=>{})})()}
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
   const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
-  S.history.unshift({at:Date.now(),names:[pname(me),pname(1-me)],tot:[tot[me],tot[1-me]],score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
+  S.history.unshift(H={at:Date.now(),names:[pname(me),pname(1-me)],tot:[tot[me],tot[1-me]],score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
     comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:(S.swaps||[]).some(w=>w.owner===me)});
   S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount();
   if(f.kind==='real')store.del('fld.active');
   if(S.mode==='cpu'&&f.kind==='real'&&window.FLDSeason){const E0=S.eng;FLDSeason.cpuDone(tot[0],f.apiId).then(r=>{if(r&&r.cpuCoins){S.cpuCoins={e:E0,n:r.cpuCoins};if(window.FLDAvatar)FLDAvatar.refresh();if(S.view==='result'&&S.eng===E0)render()}})}
   go('result');
+}
+
+// ================= Giving up (Dec 21, Lukas) =================
+// Online: the opponent wins with their points + 50, counts in the ranking like a normal loss, not from the 80th minute.
+// Against the computer (or the practice match): the duel just stops, nothing is saved.
+const gaveUp=()=>!S.watch&&S.mode==='online'&&S.online&&S.online.state&&S.online.state.ff||null;
+function giveUpBlock(E){return S.mode==='online'&&Math.max(nowMatchMin(E),liveMin(E))>=F10?'Not possible in the last 10 minutes':''}
+function askGiveUp(){
+  const E=S.eng;if(!E||E.final||giveUpBlock(E))return;closeSheet();
+  if(S.mode!=='online'){askBox('Give up this duel?','The duel against the computer stops here. It doesn\'t count.','Give up',()=>{
+    E.saved=E.done=true;stopTimer();E.stop();if(E.kind==='real')store.del('fld.active');go('home')});return}
+  askBox('Give up this duel?','Your opponent wins with a bonus of 50 points. You lose the duel and ranking points.','Give up',async()=>{
+    const b=giveUpBlock(E);if(b)throw new Error(b);
+    await onlinePost({action:'forfeit',tot:totals(),min:Math.max(nowMatchMin(E),liveMin(E))});endForfeit()})}
+// The duel was given up (by this player or the other one): stop everything and show the result. Safe to call twice.
+function endForfeit(old){
+  const o=S.online,st=o&&o.state,ff=st&&st.ff,E=S.eng;if(!ff)return;
+  const f=S.fixture=st.fx,me=o.slot;stopTimer();
+  const sc=E&&E.data?(t=>[t.hs,t.as])(E.tally()):f.goals?[f.goals.home||0,f.goals.away||0]:[0,0];
+  if(E){E.saved=E.done=true;E.stop()}
+  if(S.syncT){clearInterval(S.syncT);S.syncT=null}
+  document.getElementById('penov')?.remove();document.getElementById('askbox')?.remove();
+  S.view='result';closeSheet();dropSeat(o.code);S.mine=(S.mine||[]).filter(x=>x.code!==o.code);
+  if(old)S.history=S.history.filter(x=>x!==old);
+  if(!S.history.some(x=>x.at===ff.at)){
+    S.history.unshift({at:ff.at,names:[pname(me),pname(1-me)],tot:[ff.tot[me],ff.tot[1-me]],score:sc,teams:[TEAMS[f.home].short,TEAMS[f.away].short],out:ff.s===me?'L':'W',real:true,online:true});
+    S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount()}
+  S.league=null;go('result');if(ff.s!==me)gotReward(o,null,0);
+}
+function viewForfeit(ff){
+  const f=S.fixture,me=S.online.slot,win=ff.s!==me,w=1-ff.s,AV=window.FLDAvatar;
+  if(S.resSndFor!==ff.at){S.resSndFor=ff.at;sfx(win?'win':'lose')}
+  const av=i=>{const l=AV&&AV.lookOfSide(i);return l?`<span style="line-height:0">${AV.svg(l,{size:48,face:i===0?1:-1,num:false})}</span>`:''};
+  const RW=win&&S.reward&&S.reward.code===S.online.code?S.reward.r:null,RT=RW&&AV&&AV.duelTotal?AV.duelTotal(RW):null;
+  app.innerHTML=`<section class="screen">
+    <div class="result">
+      ${AV&&win?AV.winner(w,w===0):'<div class="trophy" aria-hidden="true">🏳️</div>'}
+      <div class="eyebrow" style="color:var(--gold)">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)}</div>
+      <h2>${win?'You win':'You gave up'}</h2>
+      <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${ff.tot[0]} : ${ff.tot[1]}</span>${av(1)}</div>
+      <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
+      ${RT&&RT.coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" data-rw="1">🪙 <span data-noi18n>+${RT.coins}</span></button>${RT.gems?`<button class="gempill" data-rw="1">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
+    </div>
+    <div class="note" style="text-align:center">${win?`<b data-noi18n>${esc(pname(ff.s))}</b> <span>gave up at ${ff.min}′</span><br><span>Bonus for you: +50 points</span>`:`<b data-noi18n>${esc(pname(w))}</b> <span>wins with a bonus of 50 points</span>`}</div>
+  </section>
+  <div class="actionbar"><div><button class="btn" id="home">New match</button></div></div>`;
+  document.getElementById('home').onclick=()=>go('home');
+  if(RW)app.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>AV.duelReward(RW));
+  if(AV&&win)AV.playWinner();
 }
 
 // ================= Live view =================
@@ -2749,10 +2892,21 @@ function chips(e){
   const c=[];ALL().forEach(i=>{const v=sideEvPts(i,e);if(v)c.push(`<span class="chip p${i+1}">${esc(pname(i))} ${sign(v)}</span>`)});
   return c.join('');
 }
+const muted=()=>!!(window.FLDSettings&&FLDSettings.opt().all);
+const muteIco=()=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/>${muted()?'<path d="M16 9.5l5 5M21 9.5l-5 5"/>':'<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'}</svg>`;
+function muteBtn(){const b=document.getElementById('lvmute');if(!b)return;b.innerHTML=muteIco();b.setAttribute('aria-label',muted()?'Turn sound on':'Turn sound off')}
+// ☰ inside a duel: points table, back to the matches, give up
+function duelMenu(){
+  const why=giveUpBlock(S.eng),ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  return `<div class="dmenu">
+    <button data-dm="pts">${ic('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>')}<span>Points table</span></button>
+    ${S.eng.kind==='sim'?'':`<button data-dm="home">${ic('<path d="M15 5l-7 7 7 7"/>')}<span>Back to the matches<small>The duel goes on</small></span></button>`}
+    ${S.watch||multi()||S.eng.final?'':`<button class="red" data-dm="quit" ${why?'disabled':''}>${ic('<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>')}<span>Give up${why?`<small>${why}</small>`:''}</span></button>`}
+  </div>`}
 function viewLive(){
   const E=S.eng,timed=E.kind==='sim'||E.replay;
   app.innerHTML=`<section class="screen">
-    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${E.kind==='sim'?'Practice match':S.watch?'👀 Watching':S.online&&S.online.state&&S.online.state.tour?'🏟 '+RNAMES[S.online.state.tour.r]:S.mode==='online'?'Online duel':'Duel'}${S.preview&&E.kind==='real'?' · preview (fake match)':''}</div></div></div>
+    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${E.kind==='sim'?'Practice match':S.watch?'👀 Watching':S.online&&S.online.state&&S.online.state.tour?'🏟 '+RNAMES[S.online.state.tour.r]:S.mode==='online'?'Online duel':'Duel'}${S.preview&&E.kind==='real'?' · preview (fake match)':''}</div></div>${S.tut?'':`<div class="lvbtns"><button class="lvb" id="lvmute">${muteIco()}</button><button class="lvb" id="lvmenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>`}</div>
     <div id="mstrip"></div>
     <div id="banner"></div>
     <div id="lv3"></div>
@@ -2762,12 +2916,14 @@ function viewLive(){
       <button class="ctl" id="pause">${S.paused?'Play':'Pause'}</button>
       <div class="speed" role="group" aria-label="Speed">${[1,2,4].map(s=>`<button data-s="${s}" aria-pressed="${S.speed===s}">${s}×</button>`).join('')}</div>
       <button class="ctl" id="skip">Full time</button></div>`
-    :`<div class="livebar"><span id="fresh">Loading…</span><button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button><button class="ctl" id="refresh">Refresh now</button></div>`}
+    :`<div class="livebar"><span id="fresh">Loading…</span>${STREAM_SYNC?`<button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button>`:''}<button class="ctl" id="refresh">Refresh now</button></div>`}
     <div id="errbox"></div>
     <div class="section-title"><div class="ftabs" role="group"><button id="tabfeed" aria-pressed="${S.ftab!=='all'}">Match feed</button><button id="taball" aria-pressed="${S.ftab==='all'}">All players</button></div><button class="linkbtn" id="ptsopen" style="padding:4px 0">📋 Points</button></div>
     <div class="tl" id="feed"></div>
   </section>`;
-  document.getElementById('back').onclick=()=>{stopTimer();closeSheet();if(E.kind==='real'&&!E.replay){E.stop()}go('home')};
+  const leave=()=>{stopTimer();closeSheet();if(E.kind==='real'&&!E.replay){E.stop()}go('home')};
+  document.getElementById('back').onclick=leave;S.leaveLive=leave;
+  {const m=document.getElementById('lvmute'),n=document.getElementById('lvmenu');muteBtn();if(m)m.onclick=()=>{FLDSettings.setOpt('all',!muted());buzz(8);muteBtn()};if(n)n.onclick=()=>{buzz(8);openSheet('menu')}}
   if(window.FLDAvatar&&!multi())FLDAvatar.liveStrip(document.getElementById('lv3'));
   if(timed){
     document.getElementById('pause').onclick=ev=>{S.paused=!S.paused;ev.target.textContent=S.paused?'Play':'Pause';updateLive()};
@@ -2783,7 +2939,7 @@ function viewLive(){
     if(S.watch&&(b.id==='pwopen'||b.dataset.swap))return;
     if(b.id==='pwopen')openSheet('pw');
     else if(b.id==='ptsopen')openSheet('pts');
-    else if(b.dataset.swap){const [o,k]=b.dataset.swap.split(':').map(Number);openSheet('swap',{owner:o,k})}};
+    else if(b.dataset.swap){const [o,k]=b.dataset.swap.split(':').map(Number),why=tradeWhy(o);if(why){toast(why,2000);return}openSheet('swap',{owner:o,k})}};
   updateLive();
 }
 // Full detail of one feed line (tap a line in the feed)
@@ -2882,7 +3038,7 @@ function updateLive(before){
   setHTML(document.getElementById('mstrip'),mstrip());
   setHTML(document.getElementById('board'),duelPanel(true));
   if(before){SIDES().forEach((i,n)=>{if(before[i]!==tot[i]){const el=document.querySelectorAll('.duel .tot')[n];if(el)el.classList.add('bump')}})}
-  setHTML(document.getElementById('pbar'),pbar());
+  setHTML(document.getElementById('pbar'),pbar());drawGlow();
   // Half-time totals (for the comeback badge), Final 10' banner
   if(!S.htTot&&nowMatchMin(E)>=46)S.htTot=tot.slice();
   const f10=inF10(E);if(f10&&!S.f10Seen){S.f10Seen=true;buzz([100,50,100]);fx('f10');toast('🔥 Final 10 minutes: every point counts ×2, power-ups are locked')}
@@ -2893,7 +3049,7 @@ function updateLive(before){
   const eb=document.getElementById('errbox');
   setHTML(eb,E.err?`<div class="note err"><b>Update failed.</b> ${esc(E.err)} The score shown is from the last good update.</div>`:'');
   const [L,R]=SIDES();
-  const ev=[...E.shown().filter(e=>e.type!=='stats'||ALL().some(i=>sideEvPts(i,e)||sideHas(i,e))),...S.pwFeed].sort((x,y)=>y.ord-x.ord);
+  const ev=[...E.shown().filter(e=>e.type!=='stats'||ALL().some(i=>sideEvPts(i,e)||sideHas(i,e))),...pwFeedNow()].sort((x,y)=>y.ord-x.ord);
   const cell=(e,i,cls)=>{const v=e.type==='power'||e.type==='swap'?null:sideEvPts(i,e)*evMult(i,e);const [h,w]=evShort(e,i);
     return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${v?`<span class="pt ${v>0?'p':'n'}">${sign(v)}</span>`:''}</div>`};
   S.feedEv=ev;const fi=(j,h)=>h.replace('<div class="tr','<div data-fi="'+j+'" class="tr');
@@ -2968,6 +3124,7 @@ function gotReward(o,r,n){
   setTimeout(()=>onlineFetch({body:{action:'reward',code:o.code,token:o.token}}).then(x=>gotReward(o,x,n+1)).catch(()=>{}),2500*(n+1));
 }
 function viewResult(){
+  {const ff=gaveUp();if(ff)return viewForfeit(ff)}
   if(multi())return viewResultMulti();
   const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),tot=totals();
   const w=tot[0]>tot[1]?0:tot[1]>tot[0]?1:-1;
@@ -2990,12 +3147,12 @@ function viewResult(){
     +(sc[i].f10?`<div class="brow pwr"><span>🔥 Final 10′ (×2)</span><b class="num">${sign(sc[i].f10)}</b><span class="why">Points scored from the 80th minute count double</span></div>`:'')
     +(sc[i].pen?`<div class="brow pwr"><span>⚽ Penalty shootout (×2)</span><b class="num">${sign(sc[i].pen)}</b><span class="why">Won the half-time shootout: points from 46′ to 50′ count double</span></div>`:'')
     +(sc[i].cap?`<div class="brow pwr"><span>Ⓒ Captain bonus (×1.5)</span><b class="num">${sign(sc[i].cap)}</b><span class="why">Half of the captain's points added on top</span></div>`:'')
-    +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′ for ${POWER[p.type].dur} min${p.type==='freeze'?`, taken off ${pname(1-i)==='You'?'your':esc(pname(1-i))+'\'s'} score`:''}</span></div>`).join('');
+    +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′ for ${POWER[p.type].dur} min${p.type==='freeze'?`, taken off ${isMe(1-i)?'your':esc(pname(1-i))+'\'s'} score`:''}</span></div>`).join('');
   app.innerHTML=`<section class="screen">
     <div class="result">
       ${AV&&w!==-1?AV.winner(w,w===0):`<div class="trophy" aria-hidden="true">${w===-1?'🤝':'🏆'}</div>`}
       <div class="eyebrow" style="color:var(--gold)">Full time · ${esc(TEAMS[f.home].short)} ${t.hs}–${t.as} ${esc(TEAMS[f.away].short)}</div>
-      <h2>${w===-1?'It\'s a draw':(pname(w)==='You'||(S.online&&S.online.slot===w))?'You win':esc(pname(w))+' wins'}</h2>
+      <h2>${w===-1?'It\'s a draw':isMe(w)?'You win':esc(pname(w))+' wins'}</h2>
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
       ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span>${cpuC?' <small>(½)</small>':''}</button>${RT&&RT.gems?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
@@ -3243,10 +3400,10 @@ function reactToFeed(){
   const fk='fld.fx.'+(S.fixture&&(S.fixture.apiId||S.fixture.id)||'x');
   const seen=S.reactSeen||(S.reactSeen=new Set(E.kind==='real'&&!E.replay?store.get(fk,[]):[]));const first=!S.reactInit&&!seen.size;S.reactInit=true;
   const me=S.mode==='online'&&S.online?S.online.slot:0;let added=false;
-  [...E.shown(),...S.pwFeed].forEach(e=>{const k=evKey(e)+'|'+(e.ptype||'')+(e.owner??'');if(seen.has(k))return;seen.add(k);added=true;if(first)return;
+  [...E.shown(),...pwFeedNow()].forEach(e=>{const k=evKey(e)+'|'+(e.ptype||'')+(e.owner??'');if(seen.has(k))return;seen.add(k);added=true;if(first)return;
     if(e.type==='goal'){const x2=!e.spread&&matchMin(e)>=F10?2:1,v=sideEvPts(me,e)*x2,oi=ALL().filter(j=>j!==me).find(j=>sideEvPts(j,e)>0),o=oi!=null?sideEvPts(oi,e)*x2:0;goalSound();buzz(v>0?[80,60,160]:o>0?[40]:[30]);
-      fx('goal',{side:(S.mode==='online'||S.mode==='cpu')&&!multi()?(v>0?me:o>0?oi:null):null,text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${pname(me)==='You'?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
-    else if(e.type==='power'&&e.owner!==me&&S.mode==='online'){buzz([60,40,60]);fx('power',{type:e.ptype,owner:e.owner,target:e.player})}});
+      fx('goal',{side:(S.mode==='online'||S.mode==='cpu')&&!multi()?(v>0?me:o>0?oi:null):null,text:(PL[e.player]?PL[e.player].name:'')+(v>0?` · +${v} for ${isMe(me)?'you':pname(me)}`:o>0?` · +${o} for ${pname(oi)}`:''),bad:o>0&&!(v>0)})}
+    else if(e.type==='power'&&e.owner!==me&&(S.mode==='online'||S.mode==='cpu')){buzz([60,40,60]);fx('power',{type:e.ptype,owner:e.owner,target:e.player})}});
   if(added&&E.kind==='real'&&!E.replay)store.set(fk,[...seen].slice(-400));
 }
 // Pull down at the top of the app to refresh (Lukas, Nov 30). Dec 7: only on the match list and the live duel,
@@ -3605,7 +3762,7 @@ async function shareCard(btn){
   }catch(e){toast('Could not make the image')}
   btn.disabled=false;btn.textContent=old;
 }
-function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function toast(msg,ms){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
 
 // ================= Profile =================
 const BADGES=[
@@ -3661,8 +3818,9 @@ function accountHtml(bare){
     :`${sso}${cfg&&cfg.google&&!N?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}${sso||(cfg&&cfg.google&&!N)?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
     <p class="small muted" style="margin:0">By signing in you accept our <a href="/terms.html" style="color:inherit">terms of use</a> and our <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
 }
-// Not signed in: shown as a guest, e.g. guest433562 (same-phone and vs computer only)
-function guestName(){let g=store.get('fld.guest','');if(!/^guest\d{6}$/.test(g)){g='guest'+String(Math.floor(100000+Math.random()*900000));store.set('fld.guest',g)}return g}
+// Not signed in: shown as a guest, e.g. Guest1234 / Invité1234 (vs computer only)
+function guestName(){let g=store.get('fld.guest','');if(!/^guest\d{4,6}$/.test(g)){g='guest'+String(Math.floor(1000+Math.random()*9000));store.set('fld.guest',g)}
+  return (window.FLDSettings?FLDSettings.t('Guest'):'Guest')+g.slice(-4)}
 function setMyName(u){const nm=store.get('fld.names',['You','Friend']);if(nm[0]!==u){nm[0]=u;store.set('fld.names',nm)}S.names[0]=u}
 // Unique username (Dec 10): every account picks one (4 to 14 letters, numbers or _). Accounts from before are asked once.
 function openUname(then,change){
@@ -3866,20 +4024,16 @@ function viewProfile(){
     <div id="league">${leagueHtml('card')}</div>
     <div id="spcard"></div>
     <div id="pkcard"></div>
-    ${accountHtml()}
     <div class="record"><div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div></div>
     <div id="plan"></div>
     <div id="badges">${badgesHtml()}</div>
-    <button class="linkbtn" id="rename" style="text-align:left;padding:0">Change your player name</button>
     <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b><span>Duels played</span> <span data-noi18n>· ${h.length}</span></b><span class="small muted">Ongoing and finished duels</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
+    ${accountHtml()}
     <a class="linkbtn" href="/terms.html">Terms of use</a>
     <a class="linkbtn" href="/privacy.html">Privacy policy</a>
     <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;
   bindLeague();bindAccount();if(window.FLDPremium)FLDPremium.card();if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(window.FLDSeason)FLDSeason.paint();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
-  document.getElementById('rename').onclick=async()=>{const me=store.get('fld.me',null);const n=(prompt('Your player name',S.names[0])||'').trim().slice(0,14);if(!n)return;
-    S.names[0]=n;const nm=store.get('fld.names',['You','Friend']);nm[0]=n;store.set('fld.names',nm);
-    if(me){try{await leagueFetch({body:{action:'rename',id:me.id,token:me.token,name:n}});S.league=null}catch(e){toast(e.message)}}viewProfile()};
   document.getElementById('seeduels').onclick=()=>{buzz(8);go('duels')};
 }
 // My duels: ongoing duels on top (same phone / computer, and online duels of the last 12 h), finished ones below
@@ -3915,8 +4069,9 @@ const bk=store.get('fld.back',null),bkOk=bk&&Date.now()-(bk.at||0)<2*3600e3;if(b
 const hm=location.hash.match(/^#duel-([a-z0-9]{8})$/),hf=location.hash.match(/^#friend-([a-z0-9]{8})$/),ht=location.hash.match(/^#tour-([a-z0-9]{8})$/);
 addEventListener('hashchange',()=>{const b2=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(b2){history.replaceState(null,'',location.pathname);store.set('fld.back',{code:b2[1],rs:b2[2],at:Date.now()});claimBack(b2[1],b2[2]);return}const m=location.hash.match(/^#duel-([a-z0-9]{8})$/);if(m&&S.joinCode!==m[1])openOnline(m[1]);const t=TOURS&&location.hash.match(/^#tour-([a-z0-9]{8})$/);if(t){history.replaceState(null,'',location.pathname);openTour(t[1])}});
 const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!seatFor(pj.code);if(pj&&!pjOk)store.del('fld.pjoin');
+const lastD=store.get('fld.last',null),lastOk=!!(lastD&&Date.now()-(lastD.at||0)<4*3600e3&&!location.hash);if(lastD&&!lastOk)store.del('fld.last');
 fetchMine();
-if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht&&TOURS){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
+if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht&&TOURS){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(lastOk&&lastD.code)openOnline(lastD.code);else if(lastOk&&lastD.cpu&&store.get('fld.active',null))resumeDuel();else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
 setTimeout(hideSplash,900);
 setTimeout(checkUname,1500);
 // Welcome-back gift and free daily pack status (Dec 16): ask the shop once at start when signed in
