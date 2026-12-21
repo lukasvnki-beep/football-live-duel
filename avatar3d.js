@@ -443,7 +443,7 @@
       armL: { z: .12 + br, x: 0 }, armR: { z: -.12 - br, x: 0 }, foreL: { x: -.15 }, foreR: { x: -.15 }, legL: { x: 0, z: .02 }, legR: { x: 0, z: -.02 } };
     if (hold && (!cel || cel === 'ob')) { P.armL = { z: 2.5, x: -.2 }; P.foreL = { x: -.25 }; }
     if (!cel) return P;
-    const T1 = t; // 0..~3 s
+    const T1 = Math.max(0, t); // 0..~3 s (the first frame can come a few ms "before" the start)
     const k = ease(T1 / .25);
     switch (cel) {
       case 'pump': { const j = Math.abs(Math.sin(T1 * 2 * PI * 1.1)); P.root.y = j * 2.2; P.armR = { z: -PI + .35 * k, x: -.2 }; P.foreR = { x: -.9 * (1 - j) }; P.armL = { z: .5, x: .2 }; P.foreL = { x: -1.5 }; P.head.x = -.2; break; }

@@ -58,8 +58,8 @@ const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Pari
 const parisHour = () => Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hour12: false }).format(new Date()));
 
 async function teamNames(code) {
-  const [meta, p0, p1] = await redis([['MGET', 'duel:' + code + ':meta', 'duel:' + code + ':p0', 'duel:' + code + ':p1']]).then(r => r[0]);
-  if (!meta) return null;
+  const [meta, p0, p1, ff] = await redis([['MGET', 'duel:' + code + ':meta', 'duel:' + code + ':p0', 'duel:' + code + ':p1', 'duel:' + code + ':ff']]).then(r => r[0]);
+  if (!meta || ff) return null; // gone, or abandoned: no more messages about it
   const m = JSON.parse(meta), t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
   return { m, title: nm(m.fx.home) + ' – ' + nm(m.fx.away), p: [p0, p1].map(x => x ? JSON.parse(x) : null) };
 }

@@ -109,12 +109,12 @@
     if (G && G.st === 'ready') { G.x = W / 2; G.y = ground() - P(0).r; }
   }
 
-  function open() {
+  function open(src) {
     if (ov) return;
     buzz(8);
     ov = document.createElement('div'); ov.className = 'jg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Keep-ups');
     ov.innerHTML = `<canvas class="jg-cv"></canvas>
-      <div class="jg-hd"><h2>Keep-ups</h2><span class="jg-best" id="jg-best" data-noi18n>🏆 ${num(best())}</span><button class="jg-x" id="jg-x">Close</button></div>
+      <div class="jg-hd">${src === 'shop' ? '<button class="jg-x" id="jg-x">‹ <span>Shop</span></button>' : ''}<h2>Keep-ups</h2><span class="jg-best" id="jg-best" data-noi18n>🏆 ${num(best())}</span>${src === 'shop' ? '' : '<button class="jg-x" id="jg-x">Close</button>'}</div>
       <div class="jg-card" id="jg-card"></div>`;
     document.body.appendChild(ov);
     cv = ov.querySelector('canvas'); cx = cv.getContext('2d');

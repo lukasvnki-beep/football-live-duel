@@ -1542,10 +1542,10 @@
       const g = b.dataset.go; try { APP().buzz && APP().buzz(8); } catch (e) {}
       if (g === 'free') return openPack('free', 'free', 1);
       if (g === 'daily') return run({ action: 'daily' }, '☀️ +' + data.dailyN + ' 🪙');
-      if (g === 'pass' && window.FLDSeason) return FLDSeason.openPass();
-      if (g === 'ref' && window.FLDSeason) return FLDSeason.openRef();
-      if (g === 'jug' && window.FLDJuggle) return FLDJuggle.open();
-      if (APP().go) APP().go(g);
+      if (g === 'pass' && window.FLDSeason) return FLDSeason.openPass('shop');
+      if (g === 'ref' && window.FLDSeason) return FLDSeason.openRef('shop');
+      if (g === 'jug' && window.FLDJuggle) return FLDJuggle.open('shop');
+      if (APP().go) { APP().S.backShop = g; APP().go(g); }
     });
   }
   async function spBuy(id) {
