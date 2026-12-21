@@ -12,6 +12,7 @@
 
 import { mock } from './_mock.js';
 import { tlUpdate } from './_tl.js';
+import { isFinal, frozenFixture, freezeFixture } from './_final.js';
 
 // Stat timeline shared by every phone (see _tl.js). Kept in Redis; without Redis (preview links), in this function's memory.
 const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -138,6 +139,17 @@ export default async function handler(req, res) {
     return res.status(200).json(hit.body);
   }
 
+  // Match already over: everyone gets the full-time data kept the first time, never a later correction (no API call spent)
+  const oneMatch = path === 'fixtures' && picked.id && R_URL && R_TOK;
+  if (oneMatch) {
+    const x = await frozenFixture(redis, picked.id).catch(() => null);
+    if (x) {
+      const body = { errors: [], response: [x], ...(quotaLeft != null ? { requestsLeftToday: quotaLeft } : {}) };
+      memo.set(cacheKey, { until: Date.now() + ttl * 1000, body });
+      return res.status(200).json(body);
+    }
+  }
+
   // Account blocked at API-Football: answer straight away, and let the CDN absorb repeats
   if (blockedUntil > Date.now()) {
     res.setHeader('Cache-Control', 'public, s-maxage=300');
@@ -181,7 +193,11 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'public, s-maxage=300');
       return res.status(503).json({ errors: { account: UNAVAILABLE }, unavailable: true });
     }
-    if (r.ok && !errs && path === 'fixtures' && picked.id) await addTimeline(picked.id, body);
+    if (r.ok && !errs && path === 'fixtures' && picked.id) {
+      const x = Array.isArray(body.response) && body.response[0];
+      const fz = oneMatch && isFinal(x) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
+      if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
+    }
     if (r.ok && !errs) memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body });
     else res.setHeader('Cache-Control', 'no-store');
     return res.status(r.ok ? 200 : r.status).json(body);

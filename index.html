@@ -514,7 +514,7 @@ html.native input,html.native textarea{font-size:16px}
 .record b{display:block;font-family:var(--display);font-size:2.2rem;font-weight:800;line-height:1}
 .record span{font-size:.72rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
 .hist{display:flex;flex-direction:column;gap:8px}
-.hrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.hrow{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .res{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-family:var(--display);font-weight:800}
 .res.W{background:rgba(100,239,176,.18);color:var(--accent)}
 .res.L{background:rgba(255,107,107,.16);color:var(--red)}
@@ -799,7 +799,7 @@ const POSMAP={G:'GK',D:'DEF',M:'MID',F:'FWD',Goalkeeper:'GK',Defender:'DEF',Midf
 function regPlayer(p,tkey){
   if(!p||(!p.id&&!p.name))return null;
   const id=p.id?'p'+p.id:'n'+hash(tkey+'|'+p.name); // some smaller leagues send id 0
-  if(!PL[id])PL[id]={id,team:tkey,name:p.name||'Unknown player',pos:POSMAP[p.pos||p.position]||'',num:p.number};
+  if(!PL[id]||PL[id].stub)PL[id]={id,team:tkey,name:p.name||'Unknown player',pos:POSMAP[p.pos||p.position]||'',num:p.number};
   else{if(p.name&&PL[id].name==='Unknown player')PL[id].name=p.name;if(!PL[id].pos&&(p.pos||p.position))PL[id].pos=POSMAP[p.pos||p.position]||'';if(PL[id].num==null&&p.number!=null)PL[id].num=p.number}
   return id;
 }
@@ -972,7 +972,7 @@ function render(){
   tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
   acBadge(TABS.includes(S.view));if(TABS.includes(S.view))fetchInbox();
   if(['friends','ranking','profile','shop','tours','tnew','tour'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
-  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour,shop:viewShop})[S.view]();
+  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour,shop:viewShop,past:viewPast})[S.view]();
   const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();if(window.FLDAvatar&&FLDAvatar.shopDot)FLDAvatar.shopDot();
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
@@ -2007,7 +2007,7 @@ const stTitle=st=>{const f=st.fx||{},t=st.teams||{};return `${(t[f.home]||TEAMS[
 // even when this one lost its local data (app closed by the phone, other browser, link opened inside another app)
 async function fetchMine(){
   const me=store.get('fld.me',null);if(!me||!signedIn()||Date.now()-(S.mineAt||0)<20000)return;S.mineAt=Date.now();
-  try{const b=await onlineFetch({body:{action:'mine',pid:me.id,ptok:me.token}});S.mine=b.duels||[];if(S.view==='home'||S.view==='duels')render()}catch(e){}
+  try{const b=await onlineFetch({body:{action:'mine',pid:me.id,ptok:me.token}});S.mine=b.duels||[];officialHist(b.done);if(S.view==='home'||S.view==='duels')render()}catch(e){}
 }
 async function onlinePost(body){
   const o=S.online;const b=await onlineFetch({body:{...body,code:o.code,token:o.token}});
@@ -2025,7 +2025,11 @@ function applyOnline(st){
     S.dares=st.players.map(p=>p.dare||'');S.dareOk=st.players.map(p=>p.dareOk);
     S.capt=st.players.map(p=>p.capt||0);
     const all=st.powers||[];S.powers=all.filter(p=>p.type!=='swap'&&POWER[p.type]);S.swaps=all.filter(p=>p.type==='swap');
-    S.swaps.forEach(w=>{if(w.pl&&!PL[w.in])PL[w.in]=w.pl});rebuildPwFeed();
+    S.swaps.forEach(w=>{if(w.pl&&(!PL[w.in]||PL[w.in].stub))PL[w.in]=w.pl});
+    // Dec 21 (simulator): after a refresh, a player who came on as a sub and was then traded or boosted is not known until
+    // the squads are loaded. The live screen crashed and stayed stuck. Use a placeholder until his name arrives.
+    all.forEach(p=>[p.target,p.in,p.out].forEach(id=>{if(id&&!PL[id])PL[id]={id,team:st.fx.home,name:'…',pos:'',stub:1}}));
+    rebuildPwFeed();
   }
 }
 function startSync(ms){
@@ -2795,16 +2799,18 @@ addEventListener('fld-link',ev=>{const a=String(ev.detail||'');
   const m=a.match(/^duel:([a-z0-9]{8})$/);if(m){const h='#duel-'+m[1];if(S.online&&S.online.code===m[1]&&['live','result','draft','wait','reveal'].includes(S.view))return;if(location.hash===h)history.replaceState(null,'',location.pathname);location.hash=h}
 });
 function totals(){const t=S.eng.tally(),a=powerAdjust();return ALL().map(i=>sideScore(i,t,a).total)}
+// Online: the score the server saved at full time is the only official one. Both phones, the history, the ranking, the
+// duel of the day and the coins all use it (Dec 21, Lukas: 223-140 in one place and 227-142 in another).
+function finalTots(){const st=S.mode==='online'&&S.online&&S.online.state;return st&&st.final&&S.eng&&S.eng.final&&Array.isArray(st.final.tot)?st.final.tot:totals()}
 function finishDuel(){
   stopTimer();const E=S.eng;if(!E.done)E.finish();
   if(E.saved)return;
   if(S.online&&S.online.state&&S.online.state.ff&&!S.watch){endForfeit();return}
   E.saved=true;E.stop();let H=null;
   if(S.watch){if(S.syncT){clearInterval(S.syncT);S.syncT=null}go('result');return}   // watching a friend's duel: nothing to save
-  const t=E.tally(),tot=totals(),f=S.fixture;
+  const t=E.tally(),tot=finalTots(),f=S.fixture;
   const me=S.online?S.online.slot:0;
-  const out=tot[me]>tot[1-me]?'W':tot[me]<tot[1-me]?'L':'D';
-  laEnd(tot,out);
+  laEnd(tot,outOf([tot[me],tot[1-me]]));
   if(S.online){store.del('fld.online');S.mine=(S.mine||[]).filter(x=>x.code!==S.online.code);if(S.syncT){clearInterval(S.syncT);S.syncT=null}
     // Dec 14 (simulator): the other phone may have made a trade or power-up a few seconds ago that this phone hasn't seen yet,
     // or a last trade may still be starting. Catch up first, so the saved result is the score both phones show.
@@ -2812,12 +2818,16 @@ function finishDuel(){
       if(o.state&&o.state.ff){if(S.online===o)endForfeit(H);return}
       for(let n=0;n<6&&(S.swaps||[]).some(w=>w.pend);n++){activateSwaps();await new Promise(r=>setTimeout(r,1000));applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}))}
       t2=totals()}catch(e){}
-      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2}}).then(r=>{if(r.state&&r.state.ff&&S.online===o){applyOnline(r.state);endForfeit(H);return}S.league=null;gotReward(o,r,0);if(S.view==='result'&&(t2[0]!==tot[0]||t2[1]!==tot[1]))render()}).catch(()=>{})})()}
+      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2,sc:[t.hs,t.as]}}).then(r=>{if(r.state&&r.state.ff&&S.online===o){applyOnline(r.state);endForfeit(H);return}S.league=null;
+        const F=r.state&&r.state.final;if(F){if(S.online===o)applyOnline(r.state);
+          if(H){const x=S.history.find(y=>sameDuel(y,H))||H,T=[F.tot[me],F.tot[1-me]];addHist(Object.assign({},x,{at:F.at,fin:1,tot:T,out:outOf(T),d:S.online===o&&S.eng===E?pastRows(me):x.d}))}}
+        syncAccount();gotReward(o,r,0);const T=finalTots();if(S.view==='result'&&S.eng===E&&(T[0]!==tot[0]||T[1]!==tot[1]))render()}).catch(()=>syncAccount())})()}
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
   const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
-  S.history.unshift(H={at:Date.now(),names:[pname(me),pname(1-me)],tot:[tot[me],tot[1-me]],score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
+  const mt=[tot[me],tot[1-me]],out=outOf(mt),F0=S.online&&S.online.state&&S.online.state.final;
+  addHist(H={at:F0?F0.at:Date.now(),...(S.online?{code:S.online.code}:{}),...(F0?{fin:1}:{}),d:pastRows(me),names:[pname(me),pname(1-me)],tot:mt,score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
     comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:(S.swaps||[]).some(w=>w.owner===me)});
-  S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount();
+  if(!S.online)syncAccount(); // online: once the official score is known (above)
   if(f.kind==='real')store.del('fld.active');
   if(S.mode==='cpu'&&f.kind==='real'&&window.FLDSeason){const E0=S.eng;FLDSeason.cpuDone(tot[0],f.apiId).then(r=>{if(r&&r.cpuCoins){S.cpuCoins={e:E0,n:r.cpuCoins};if(window.FLDAvatar)FLDAvatar.refresh();if(S.view==='result'&&S.eng===E0)render()}})}
   go('result');
@@ -2845,9 +2855,9 @@ function endForfeit(old){
   document.getElementById('penov')?.remove();document.getElementById('askbox')?.remove();
   S.view='result';closeSheet();dropSeat(o.code);S.mine=(S.mine||[]).filter(x=>x.code!==o.code);
   if(old)S.history=S.history.filter(x=>x!==old);
-  if(!S.history.some(x=>x.at===ff.at)){
-    S.history.unshift({at:ff.at,names:[pname(me),pname(1-me)],tot:[ff.tot[me],ff.tot[1-me]],score:sc,teams:[TEAMS[f.home].short,TEAMS[f.away].short],out:ff.s===me?'L':'W',real:true,online:true});
-    S.history=S.history.slice(0,30);store.set('fld.history',S.history);syncAccount()}
+  if(!S.history.some(x=>x.at===ff.at||x.code===o.code)){
+    addHist({at:ff.at,code:o.code,fin:1,gu:ff.s===me?'me':'op',names:[pname(me),pname(1-me)],tot:[ff.tot[me],ff.tot[1-me]],score:sc,teams:[TEAMS[f.home].short,TEAMS[f.away].short],out:ff.s===me?'L':'W',real:true,online:true});
+    syncAccount()}
   S.league=null;go('result');if(ff.s!==me)gotReward(o,null,0);
 }
 function viewForfeit(ff){
@@ -3126,10 +3136,54 @@ function gotReward(o,r,n){
   if(r&&r.rwDone||n>=4||!signedIn())return;
   setTimeout(()=>onlineFetch({body:{action:'reward',code:o.code,token:o.token}}).then(x=>gotReward(o,x,n+1)).catch(()=>{}),2500*(n+1));
 }
+// Where the points of one side come from: [name or bonus, team, points, details, 1 = bonus line]
+function resultRows(i,sc,a,official){
+  const rows=sc.rows.map((g,n)=>{const p=PL[g.id]||{},first=sc.rows.findIndex(r=>r.id===g.id)===n,adj=first?sc.adjOf(g.id):0;
+    let why;if(!g.startKeys&&!g.endKeys){why=S.eng.why(g.id);if(adj)why.push(`power-ups ${sign(adj)}`)}else why=[];
+    if(g.how==='sub')why.unshift(`came on ${g.fromLbl}`);if(g.how==='swap')why.unshift(`swapped in at ${g.fromLbl}`);
+    if(g.endHow==='sub')why.push(`subbed off ${g.to}`);if(g.endHow==='swap')why.push(`swapped out at ${g.to}`);
+    return [(CAPTAIN&&(S.capt[i]||0)===g.k?'Ⓒ ':'')+(p.name||'?'),(TEAMS[p.team]||{}).short||'',g.pts+adj,why.length?why.join(' · '):'No scoring events']});
+  if(sc.f10)rows.push(['🔥 Final 10′ (×2)','',sc.f10,'Points scored from the 80th minute count double',1]);
+  if(sc.pen)rows.push(['⚽ Penalty shootout (×2)','',sc.pen,'Won the half-time shootout: points from 46′ to 50′ count double',1]);
+  if(sc.cap)rows.push(['Ⓒ Captain bonus (×1.5)','',sc.cap,"Half of the captain's points added on top",1]);
+  S.powers.forEach((p,k)=>{if(p.owner!==i)return;
+    rows.push([`${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+((PL[p.target]||{}).name||'?'):''}`,'',a.per[k]||0,`Used at ${p.from}′ for ${POWER[p.type].dur} min${p.type==='freeze'?`, taken off ${isMe(1-i)?'your':pname(1-i)+"'s"} score`:''}`,1])});
+  // Stats corrected after the result was saved (duels from before Dec 21): say why the lines don't add up to the score
+  if(official!=null&&official!==sc.total)rows.push(['Correction after full time','',official-sc.total,'The score saved at full time is the official one',1]);
+  return rows}
+const rowsHtml=rows=>rows.map(([n,s,p,w,x])=>x?`<div class="brow pwr"><span>${esc(n)}</span><b class="num">${p?sign(p):'0'}</b><span class="why">${esc(w)}</span></div>`
+  :`<div class="brow"><span>${esc(n)} <span class="muted small">${esc(s)}</span></span><b class="num">${esc(p)}</b><span class="why">${esc(w)}</span></div>`).join('');
+// The same lines for both sides (mine first), kept with the duel in 'My duels'
+function pastRows(me){try{const t=S.eng.tally(),a=powerAdjust(),T=finalTots();return [me,1-me].map(i=>resultRows(i,sideScore(i,t,a),a,T[i]))}catch(e){return null}}
+
+// ================= A finished duel, opened from My duels (Dec 21, Lukas) =================
+function openPast(x){
+  buzz(8);
+  // Without details on this phone (other phone, duel ended while the app was closed): rebuild the real end screen while the server still has it
+  if(!x.d&&x.code&&Date.now()-x.at<2*864e5&&signedIn()){openOnline(x.code);return}
+  S.past=x;go('past')}
+function viewPast(){
+  const x=S.past;if(!x){go('duels');return}
+  const tm=x.teams||['',''],n=v=>v<0?'−'+(-v):v,w=x.out==='W'?'You win':x.out==='D'?"It's a draw":x.gu==='me'?'You gave up':'You lose';
+  app.innerHTML=`<section class="screen">
+    <div>${backBtn.replace('Back to matches','Back')}</div>
+    <div class="result">
+      <div class="trophy" aria-hidden="true">${x.out==='W'?'🏆':x.out==='D'?'🤝':x.gu==='me'?'🏳️':'⚔️'}</div>
+      <div class="eyebrow" style="color:var(--gold)">Full time · ${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])}</div>
+      <h2>${w}</h2>
+      <div class="final num">${n(x.tot[0])} : ${n(x.tot[1])}</div>
+      <div class="small muted"><span data-noi18n>${esc(x.names[0])} vs ${esc(x.names[1])} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'long'})}</span></div>
+    </div>
+    ${x.gu?`<div class="note" style="text-align:center">${x.gu==='me'?'Your opponent wins with a bonus of 50 points':'Your opponent gave up. Bonus for you: +50 points'}</div>`
+      :Array.isArray(x.d)?x.d.slice(0,2).map((r,i)=>`<div class="breakdown"><h3>${esc(x.names[i])} · ${n(x.tot[i])} pts</h3>${rowsHtml(r)}</div>`).join('')
+      :'<div class="note" style="text-align:center">The point-by-point details of this duel were not kept.</div>'}
+  </section>`;
+  document.getElementById('back').onclick=()=>go('duels');
+}
 function viewResult(){
   {const ff=gaveUp();if(ff)return viewForfeit(ff)}
   if(multi())return viewResultMulti();
-  const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),tot=totals();
+  const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),tot=finalTots();
   const w=tot[0]>tot[1]?0:tot[1]>tot[0]?1:-1;
   if(S.resSndFor!==E){S.resSndFor=E;const me=S.mode==='online'&&S.online?S.online.slot:0;sfx(w<0?'draw':(w===me||S.mode==='friend')?'win':'lose')}
   const sc=[0,1].map(i=>sideScore(i,t,a));
@@ -3142,15 +3196,7 @@ function viewResult(){
   const cpuC=S.mode==='cpu'&&S.cpuCoins&&S.cpuCoins.e===E?S.cpuCoins.n:0;
   const coins=cpuC||(AV&&S.mode==='online'&&signedIn()&&E.final?(RT?RT.coins:AV.duelPay(tot[mySide],tot[1-mySide])):0);
   if(coins&&S.coinsFor!==E){S.coinsFor=E;setTimeout(()=>AV.refresh(),4000)}
-  const lines=i=>sc[i].rows.map((g,n)=>{const p=PL[g.id];const first=sc[i].rows.findIndex(r=>r.id===g.id)===n;const adj=first?sc[i].adjOf(g.id):0;
-    let why;if(!g.startKeys&&!g.endKeys){why=E.why(g.id);if(adj)why.push(`power-ups ${sign(adj)}`)}else why=[];
-    if(g.how==='sub')why.unshift(`came on ${g.fromLbl}`);if(g.how==='swap')why.unshift(`swapped in at ${g.fromLbl}`);
-    if(g.endHow==='sub')why.push(`subbed off ${g.to}`);if(g.endHow==='swap')why.push(`swapped out at ${g.to}`);
-    return `<div class="brow"><span>${CAPTAIN&&(S.capt[i]||0)===g.k?'Ⓒ ':''}${esc(p.name)} <span class="muted small">${esc(TEAMS[p.team].short)}</span></span><b class="num">${g.pts+adj}</b><span class="why">${why.length?esc(why.join(' · ')):'No scoring events'}</span></div>`}).join('')
-    +(sc[i].f10?`<div class="brow pwr"><span>🔥 Final 10′ (×2)</span><b class="num">${sign(sc[i].f10)}</b><span class="why">Points scored from the 80th minute count double</span></div>`:'')
-    +(sc[i].pen?`<div class="brow pwr"><span>⚽ Penalty shootout (×2)</span><b class="num">${sign(sc[i].pen)}</b><span class="why">Won the half-time shootout: points from 46′ to 50′ count double</span></div>`:'')
-    +(sc[i].cap?`<div class="brow pwr"><span>Ⓒ Captain bonus (×1.5)</span><b class="num">${sign(sc[i].cap)}</b><span class="why">Half of the captain's points added on top</span></div>`:'')
-    +S.powers.map((p,k)=>p.owner!==i?'':`<div class="brow pwr"><span>${POWER[p.type].icon} ${POWER[p.type].label}${p.target?' on '+esc(PL[p.target].name):''}</span><b class="num">${a.per[k]?sign(a.per[k]):'0'}</b><span class="why">Used at ${p.from}′ for ${POWER[p.type].dur} min${p.type==='freeze'?`, taken off ${isMe(1-i)?'your':esc(pname(1-i))+'\'s'} score`:''}</span></div>`).join('');
+  const lines=i=>rowsHtml(resultRows(i,sc[i],a,tot[i]));
   app.innerHTML=`<section class="screen">
     <div class="result">
       ${AV&&w!==-1?AV.winner(w,w===0):`<div class="trophy" aria-hidden="true">${w===-1?'🤝':'🏆'}</div>`}
@@ -3252,7 +3298,7 @@ async function loadLeague(){
   S.leagueLoading=true;
   try{S.league=await leagueFetch({get:{id:me.id,token:me.token}});S.leagueAt=Date.now();S.leagueErr=null;if(S.league.reqs&&signedIn()){S.inboxAt=Date.now();setInbox(S.league)}
     if(S.league.email||S.league.google||S.league.apple){store.set('fld.acct',{...(store.get('fld.acct',null)||{}),email:S.league.email,google:S.league.google,apple:!!S.league.apple,uname:S.league.uname||''});if(S.league.uname)setMyName(S.league.uname);if(!S.league.uname||!(store.get('fld.acct',null)||{}).age)checkUname(true);const sv=(S.league.data&&S.league.data.history)||[],m=mergeHist(sv,S.history);
-      if(m.length!==S.history.length){S.history=m;store.set('fld.history',m)}if(m.length!==sv.length)syncAccount()}}
+      if(m.length!==S.history.length||m.some((x,i)=>x.fin&&!S.history[i].fin)){S.history=m;store.set('fld.history',m)}if(m.length!==sv.length)syncAccount()}}
   catch(e){S.leagueErr=e.message;if(/not found/i.test(e.message)){store.del('fld.me');store.del('fld.acct');S.league=null;S.leagueErr=null;rerenderAccount()}}
   S.leagueLoading=false;
   const part={profile:'card',friends:'friends',ranking:S.rscope==='friends'?'franks':'top'}[S.view];
@@ -3707,7 +3753,7 @@ function viewOnboard(){
 
 // ================= Share card (1080×1920 story image) =================
 async function resultCard(){
-  const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),sc=[0,1].map(i=>sideScore(i,t,a)),tot=sc.map(x=>x.total);
+  const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),sc=[0,1].map(i=>sideScore(i,t,a)),tot=finalTots();
   const w=tot[0]>tot[1]?0:tot[1]>tot[0]?1:-1;
   try{await document.fonts.load('800 100px "Barlow Condensed"');await document.fonts.load('600 40px Inter')}catch(e){}
   const W=1080,H=1920,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
@@ -3791,12 +3837,27 @@ async function accFetch(body){
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(!r.ok||b.error)throw new Error(b.error||'Something went wrong.');return b;
 }
-const localData=()=>({name:S.names[0]&&S.names[0]!=='You'?S.names[0]:'',history:S.history});
-function mergeHist(a,b){const seen=new Set(),out=[];[...(a||[]),...(b||[])].sort((x,y)=>(y.at||0)-(x.at||0)).forEach(x=>{if(x&&x.at&&!seen.has(x.at)){seen.add(x.at);out.push(x)}});return out.slice(0,30)}
+const localData=()=>({name:S.names[0]&&S.names[0]!=='You'?S.names[0]:'',history:S.history.map(({d,...x})=>x)}); // the point-by-point details (d) stay on this phone
+// Each duel once (same online code, or same time). The copy with the official score wins; the details kept on this phone stay.
+const sameDuel=(x,y)=>x.at===y.at||!!(x.code&&x.code===y.code);
+function mergeHist(a,b){const out=[];
+  [...(a||[]),...(b||[])].filter(x=>x&&x.at).sort((x,y)=>(y.fin?1:0)-(x.fin?1:0)).forEach(x=>{const o=out.find(y=>sameDuel(x,y));if(!o)out.push({...x});else if(x.d&&!o.d)o.d=x.d});
+  return out.sort((x,y)=>y.at-x.at).slice(0,30)}
+const outOf=t=>t[0]>t[1]?'W':t[0]<t[1]?'L':'D';
+function addHist(x){S.history=[x,...S.history.filter(y=>!sameDuel(x,y))].sort((a,b)=>b.at-a.at).slice(0,30);store.set('fld.history',S.history)}
+// Finished online duels, as saved on the server: corrects a score this phone had worked out by itself, and adds duels
+// that ended while the app was closed (Dec 21)
+function officialHist(done){let ch=false;
+  (done||[]).forEach(f=>{
+    if(!S.online||S.online.code!==f.code)dropSeat(f.code); // over: no longer under Ongoing
+    const x=S.history.find(y=>sameDuel(y,f))||S.history.find(y=>!y.code&&y.online&&y.names[1]===f.names[1]&&y.teams&&y.teams.join()===f.teams.join()&&Math.abs(y.at-f.at)<864e5);
+    if(x){if(x.fin&&x.code)return;Object.assign(x,{code:f.code,fin:1,tot:f.tot,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot)},f.gu?{gu:f.gu}:{});ch=true}
+    else{S.history.push({at:f.at,code:f.code,fin:1,names:f.names,tot:f.tot,score:f.sc,teams:f.teams,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot),real:true,online:true,...(f.gu?{gu:f.gu}:{})});ch=true}});
+  if(ch){S.history=S.history.sort((a,b)=>b.at-a.at).slice(0,30);store.set('fld.history',S.history);syncAccount()}}
 function applyAccount(b){
   if(window.FLDStats)FLDStats.step('signin');
   store.set('fld.me',{id:b.id,token:b.token});store.set('fld.acct',{email:b.email||'',google:!!b.google,apple:!!b.apple,uname:b.uname||'',age:!!b.age,teen:!!b.teen,news:!!b.news});
-  if(b.data){S.history=mergeHist(b.data.history,[]);store.set('fld.history',S.history)}
+  if(b.data){S.history=mergeHist(b.data.history,S.history.filter(x=>x.d&&(b.data.history||[]).some(y=>sameDuel(x,y))));store.set('fld.history',S.history)}
   const nm=store.get('fld.names',['You','Friend']);nm[0]=b.uname||(b.me&&b.me.name)||nm[0];store.set('fld.names',nm);S.names[0]=nm[0];
   store.set('fld.onboarded',1);S.acct={};S.league=null;
   if(window.FLDSeason)FLDSeason.signedIn(b);
@@ -4053,18 +4114,16 @@ function viewDuels(){
     ${ongoing||'<div class="empty">No duel in progress. Pick a match on the Play tab.</div>'}
     <form class="addf" id="jcform"><input id="jcin" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Duel code (6 characters)" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" style="padding:10px 14px;flex:none;width:auto">Open</button></form>
     <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2><span class="small muted">${store.get('fld.acct',null)?'Saved in your account':'Saved on this phone'}</span></div>
-    <div class="hist">${h.length?h.map(x=>{const tm=x.teams||['',''];return `<div class="hrow"><span class="res ${x.out}">${x.out}</span>
-      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score[0]}–${x.score[1]} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
-      <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b></div>`}).join('')
+    <div class="hist">${h.length?h.map((x,k)=>{const tm=x.teams||['',''];return `<button class="hrow" data-past="${k}"><span class="res ${x.out}">${x.out}</span>
+      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
+      <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
-    ${h.length?'<button class="linkbtn" id="clear">Clear history</button>':''}
   </section>`;
   const dr=document.getElementById('dresume');if(dr)dr.onclick=resumeDuel;bindInbox();
   {const gt=document.getElementById('gotours');if(gt)gt.onclick=()=>{buzz(8);S.tours=null;go('tours')}}
   app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openOnline(b.dataset.code));
+  app.querySelectorAll('[data-past]').forEach(b=>b.onclick=()=>openPast(h[+b.dataset.past]));
   document.getElementById('jcform').onsubmit=e=>{e.preventDefault();const v=document.getElementById('jcin').value.trim();if(!v)return;buzz(8);openByJc(v)};
-  const cl=document.getElementById('clear');
-  if(cl)cl.onclick=()=>{if(cl.dataset.sure){S.history=[];store.set('fld.history',[]);const me=store.get('fld.me',null);if(me&&store.get('fld.acct',null))accFetch({action:'sync',id:me.id,token:me.token,data:{...localData(),clear:1}}).catch(()=>{});render()}else{cl.dataset.sure=1;cl.textContent='Tap again to clear all duels'}};
 }
 
 const hb=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(hb){store.set('fld.back',{code:hb[1],rs:hb[2],at:Date.now()});history.replaceState(null,'',location.pathname)}

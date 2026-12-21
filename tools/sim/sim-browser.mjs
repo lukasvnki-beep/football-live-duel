@@ -4,6 +4,10 @@
 // or open the duel on a second phone signed in with the same account.
 // At full time, both phones must show exactly the same score, and the server must have saved that score.
 //
+// In half of the duels (always with SIM_LATE_FT=1) one phone is closed just before full time and only comes back after
+// API-Football has corrected the final stats: it must still show the score saved at full time.
+// SIM_STEP=5 jumps 5 minutes at a time (quick check).
+//
 // Usage: node tools/sim/sim-browser.mjs [duels=12] [parallel=4] [seed=1] [ms per minute=900]
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -33,6 +37,7 @@ async function account() {
 async function phone(a, tag) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, extraHTTPHeaders: { 'x-forwarded-for': '10.9.' + (a.n % 250) + '.' + Math.floor(rand() * 250) } });
   await ctx.addInitScript(([a]) => {
+    if (location.protocol === 'about:') return;
     if (sessionStorage.getItem('simInit')) return; sessionStorage.setItem('simInit', '1');
     if (localStorage.getItem('fld.me')) return;
     const s = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -41,7 +46,7 @@ async function phone(a, tag) {
   }, [a]);
   const page = await ctx.newPage();
   page.errs = [];
-  page.on('pageerror', e => { page.errs.push(String(e.message)); bug('JavaScript error in the app', tag + ': ' + String(e.message).slice(0, 160) + (process.env.SIMDEBUG ? '\n' + String(e.stack).split('\n').slice(1, 4).join(' / ') : '')); });
+  page.on('pageerror', e => { page.errs.push(String(e.message)); bug('JavaScript error in the app', tag + ': ' + String(e.message).slice(0, 160) + (process.env.SIMDEBUG ? '\n' + String(e.stack).split('\n').slice(1, 7).join(' / ') : '')); });
   page.on('dialog', d => d.dismiss().catch(() => {}));
   return { ctx, page, a };
 }
@@ -82,8 +87,10 @@ async function oneDuel(n) {
       bug('draft did not finish on both phones', tag + ' views ' + (await Promise.all(phones.map(view))).join(',')); return; }
     for (const p of phones) await p.page.click('#ko');
     let reloaded = false;
+    const STEP = Number(process.env.SIM_STEP) || 1, late = process.env.SIM_LATE_FT || chance(0.5) ? (chance(0.5) ? 0 : 1) : -1;
     // Match: one minute per step
-    for (let k = 1; k <= f.P.FINAL; k++) {
+    for (let k = 1; k <= f.P.FINAL; k = k < f.P.FINAL ? Math.min(k + STEP, f.P.FINAL) : k + 1) {
+      if (k === f.P.FINAL && late >= 0) { stats.lateFT = (stats.lateFT || 0) + 1; await sleep(1500); await phones[late].page.goto('about:blank'); }
       f.k = k; const fr = f.P.frames[k];
       await Promise.all(phones.map(p => ev(p, () => { const s = window.__sim; if (s.S.eng && s.S.eng.refresh && !s.S.eng.done) s.S.eng.refresh(); s.syncOnce(); }).catch(() => {})));
       await sleep(MS);
@@ -123,10 +130,15 @@ async function oneDuel(n) {
         if (!await waitFor(phones[i], () => window.__sim.S.view === 'live', null, 20000)) bug('back in the duel after refresh failed', tag + ' view ' + await view(phones[i]));
       }
     }
+    if (late >= 0) { // the first phone finishes, the stats get corrected, then the other one opens the duel
+      await waitFor(phones[1 - late], () => window.__sim.S.view === 'result', null, 30000); await sleep(2500);
+      f.k = f.P.FINAL + 1;
+      await phones[late].page.goto(BASE + '/'); await waitFor(phones[late], () => !!window.__sim); await ev(phones[late], c => window.__sim.openOnline(c), code).catch(() => {});
+    }
     // Full time
     const ok = await Promise.all(phones.map(p => waitFor(p, () => window.__sim.S.view === 'result', null, 30000)));
     if (!ok.every(Boolean)) { bug('result screen not reached at full time', tag + ' views ' + (await Promise.all(phones.map(view))).join(',')); }
-    const tots = await Promise.all(phones.map(p => ev(p, () => { const s = window.__sim; return { slot: s.S.online.slot, tot: s.totals() }; }).catch(e => ({ err: String(e) }))));
+    const tots = await Promise.all(phones.map(p => ev(p, () => { const s = window.__sim; const t = document.querySelector('.result .final span:not([style])').textContent.replace(/−/g, '-').split(' : ').map(Number); return { slot: s.S.online.slot, tot: t }; }).catch(e => ({ err: String(e) }))));
     // Each goal of a held player has its shot on target at the goal's minute (stat timeline)
     const pin = await ev(phones[0], () => { const E = window.__sim.S.eng; if (!E || !E.tlX) return null; let goals = 0, ok = 0; const held = new Set(E.statFeed.map(l => l.player));
       E.events.filter(e => e.type === 'goal' && held.has(e.player)).forEach(e => { goals++; if (E.statFeed.some(l => l.tl && l.player === e.player && l.el === e.el && Math.floor((l.ord - l.el) * 100) === Math.floor((e.ord - e.el) * 100 + 1e-6) && l.d.shotsOn > 0)) ok++; }); return { goals, ok }; }).catch(() => null);
@@ -143,6 +155,16 @@ async function oneDuel(n) {
     else if (tA && (fin.tot[0] !== tA[0] || fin.tot[1] !== tA[1])) {
       bug('server saved a different score than the phones show', `${tag}: saved ${fin.tot.join('-')} vs phone ${tA.join('-')}`);
       if (process.env.SIMDEBUG) { const [pw] = await R([['LRANGE', 'duel:' + code + ':powers', '0', '-1']]); console.log(tag, 'final by', fin.by, 'at', fin.at, JSON.stringify(pw.map(x => JSON.parse(x)).filter(x => x.type === 'swap').map(x => ({ o: x.owner, from: x.from, lbl: x.lbl, lbl2: x.lbl2, pend: x.pend, at: x.at })))); }
+    }
+    // The duel is in My duels on both phones with the official score, and a tap opens its details
+    for (const [i, p] of phones.entries()) {
+      const h = await ev(p, async c => { const S = window.__sim.S, xs = S.history.filter(x => x.code === c); S.mineAt = 0; document.querySelector('#home').click(); await new Promise(r => setTimeout(r, 300)); document.querySelector('[data-tab="duels"]').click(); await new Promise(r => setTimeout(r, 900));
+        const b = document.querySelector('[data-past]'); if (b) b.click(); await new Promise(r => setTimeout(r, 300));
+        return { n: xs.length, x: xs[0] && { tot: xs[0].tot, fin: xs[0].fin, d: !!xs[0].d }, v: S.view, txt: (document.querySelector('.result .final') || {}).textContent, br: document.querySelectorAll('.breakdown .brow').length, sums: (xs[0] && xs[0].d || []).map(r => r.reduce((a, y) => a + (/^Used at/.test(y[3]) ? 0 : y[2]), 0)), corr: (xs[0] && xs[0].d || []).flat().some(y => /^Correction/.test(y[0])) }; }, code).catch(e => ({ err: String(e) }));
+      const me = tots[i].slot, want = fin ? [fin.tot[me], fin.tot[1 - me]] : [];
+      if (h.err || h.n !== 1 || !h.x.fin || h.x.tot.join() !== want.join() || h.v !== 'past' || h.br < 4 || h.sums.join() !== want.join()) bug('My duels does not show the official score or details', tag + ' ' + JSON.stringify({ ...h, want }));
+      if (h.corr) bug('points lines do not add up to the score', tag + ' ' + JSON.stringify(h));
+      if (process.env.SIM_SHOT) { await ev(p, () => document.querySelectorAll(".rwp").forEach(x => x.remove())); await p.page.screenshot({ path: process.env.SIM_SHOT + '/past-' + n + '-' + i + '.png' }); } // SIM_SHOT=<folder>: screenshots of My duels details
     }
     stats.finished++;
     process.stderr.write(`${tag}: ${tA && tA.join('-')} | ${tB && tB.join('-')} | saved ${fin && fin.tot.join('-')}\n`);
