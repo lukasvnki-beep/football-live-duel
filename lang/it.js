@@ -390,7 +390,7 @@ Rocket|Razzo
 Ghost|Fantasma
 Beast|Bestia
 G.O.A.T.|G.O.A.T.
-Heart hands|Cuore con le mani
+Giant heart|Cuore gigante
 Tornado|Tornado
 Lift-off|Decollo
 Dragon|Drago
@@ -545,8 +545,8 @@ Rock the baby|Culla il bebè
 Boxer|Pugile
 Call me|Chiamami
 Airplane|Aeroplano
-Air guitar|Air guitar
-Surfer|Surfista
+Guitar solo|Assolo di chitarra
+Crowd surf|Portato dal pubblico
 Windmill|Mulinello
 Salute|Saluto militare
 Whatever|Boh
@@ -1367,4 +1367,41 @@ One of your opponent's players earns them no points for 3 min|Un giocatore del t
 Wins|Vittorie
 Plus 1 coin every 15 points|Più 1 moneta ogni 15 punti
 Nothing received? Check your spam folder.|Non hai ricevuto niente? Guarda nello spam.
+The Diver|Il Tuffatore
+Mister VAR|Mister VAR
+The Furious Coach|Il Mister furioso
+The Cyborg Striker|Il Bomber cyborg
+The Sandpit King|Il Re della sabbiera
+Grandpa Golden Ball|Nonno Palla Dorata
+Candyfloss|Zucchero filato
+Claw machine|Macchina con l'artiglio
+Juggling octopus|Polpo giocoliere
+Toaster|Tostapane
+Disco ball|Palla da discoteca
+Dancing cactus|Cactus ballerino
+Mini stadium|Mini stadio
+Mini galaxy|Mini galassia
+Failed flip|Capriola fallita
+Pitch nap|Pisolino sul prato
+Photo with the crowd|Foto con il pubblico
+Done already?|Già finito?
+Slow clap|Applauso lento
+So boring…|Che noia…
+Need a tissue?|Un fazzoletto?
+What a movie|Che film
+Where's your score?|Dov'è il tuo punteggio?
+This doesn't go with your costume.|Non va con il tuo costume.
+Hidden by this costume|Nascosto da questo costume
+Report a bug|Segnala un bug
+Help and contact|Aiuto e contatti
+By email, with the details already filled in|Via email, con i dettagli già inseriti
+Phone|Telefono
+App version|Versione dell'app
+Bug in Live Duel|Bug in Live Duel
+What happened? One sentence is enough, and a screenshot helps a lot.|Cosa è successo? Basta una frase, e uno screenshot aiuta molto.
+Please keep these lines, they help us find the problem:|Lascia queste righe, ci aiutano a trovare il problema:
+Nothing opens? Write to liveduelfootball@gmail.com|Non si apre nulla? Scrivi a liveduelfootball@gmail.com
+Match|Partita
+The Grand Maestro|Il Gran Maestro
+Date|Data
 `;

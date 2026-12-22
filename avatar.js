@@ -44,7 +44,7 @@
     flare: 'Flare', goldboot: 'Golden boot', sparkler: 'Sparkler', orb: 'Crystal ball', trophy: 'Trophy', goldball: 'Golden ball', wand: 'Magic wand', comet: 'Comet ball',
     emerald: 'Emerald', ruby: 'Ruby', shadow: 'Shadow', plasma: 'Plasma', rainbow: 'Rainbow',
     star: 'Rising star', rocketb: 'Rocket', ghostb: 'Ghost', beast: 'Beast', goatb: 'G.O.A.T.',
-    heart: 'Heart hands', spin: 'Tornado', rocketc: 'Lift-off', dragon: 'Dragon',
+    heart: 'Giant heart', spin: 'Tornado', rocketc: 'Lift-off', dragon: 'Dragon',
     ghost: 'Ghost', skull: 'Dead', rocket: 'Rocket', alien: 'Alien', crystal: 'Prophecy',
     // Dec 7: 💎 gem exclusives
     royal: 'Royal', prism: 'Prism', gemfr: 'Gem', jewel: 'Jewel', starry: 'Starstruck', mind: 'Mind blown',
@@ -72,12 +72,18 @@
     heartsfr: 'Hearts', bubblefr: 'Bubbles', starsfr: 'Stars', laurel: 'Laurel', boltfr: 'Thunder', cashfr: 'Cash',
     bruh: 'Bruh', npc: 'NPC', nocap: 'No cap', tryhard: 'Tryhard', cooked: 'Cooked', sigma: 'Sigma', aura: '+1000 Aura', lagking: 'Lag king', ratio: 'Ratio', delulu: 'Delulu', glazer: 'Glazer', mammamia: 'Mamma mia',
     rizz: 'Rizz king', maincha: 'Main character', pizzag: 'Pizza keeper', tortel: 'Turbo Tortellini', squalo: 'Squalo Spaghetto', bandito: 'Banana Bandito', croco: 'Croco Turbo', six7: '67 Master',
-    cradle: 'Rock the baby', boxer: 'Boxer', phone: 'Call me', salsa: 'Salsa', plane: 'Airplane', airgtr: 'Air guitar', surf: 'Surfer', heli: 'Windmill',
+    cradle: 'Rock the baby', boxer: 'Boxer', phone: 'Call me', salsa: 'Salsa', plane: 'Airplane', airgtr: 'Guitar solo', surf: 'Crowd surf', heli: 'Windmill',
     salute: 'Salute', shrug: 'Whatever', think: 'Hmm', facepalm: 'Facepalm', bow: 'Bow', kiss: 'Kiss', flex: 'Flex', scared: 'Scared', dab: 'Dab', rage: 'Rage', sus: 'Sus', swing: 'Swing it', cook: 'Let him cook', sx7: '6-7', rain: 'Make it rain', micdrop: 'Mic drop', sign67: '67 sign', moonwalk: 'Moonwalk',
+    // Dec 22: 8 objects, 7 characters, 3 celebrations, 7 teasing emotes (drawn in avatar3d-extra.js)
+    candyfl: 'Candyfloss', claw: 'Claw machine', octopus: 'Juggling octopus', toaster: 'Toaster', discoball: 'Disco ball', dancact: 'Dancing cactus', stadium: 'Mini stadium', minigal: 'Mini galaxy',
+    conductor: 'The Grand Maestro', diver: 'The Diver', mrvar: 'Mister VAR', furycoach: 'The Furious Coach', cyborg: 'The Cyborg Striker', sandking: 'The Sandpit King', grandpa: 'Grandpa Golden Ball',
+    failflip: 'Failed flip', nap: 'Pitch nap', crowdpic: 'Photo with the crowd',
+    donewt: 'Done already?', slowclap: 'Slow clap', snooze: 'So boring…', tissue: 'Need a tissue?', cinema: 'What a movie', tomorrow: 'Come back tomorrow', magnify: "Where's your score?",
   };
   const EMO = { hi: '👋', gg: '🤝', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯',
     easy: '🥱', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵', splits: '🤸', shake: '🕺',
-    salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲', rain: '💸', micdrop: '🎤', sign67: '🪧', moonwalk: '🌙' };
+    salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲', rain: '💸', micdrop: '🎤', sign67: '🪧', moonwalk: '🌙',
+    donewt: '⌚', slowclap: '👏', snooze: '😪', tissue: '🤧', cinema: '🎬', tomorrow: '🚪', magnify: '🔍' };
   const EMO_TXT = { gg: 'GG', called: 'Called it', easy: 'EZ', loser: 'L', sx7: '6-7', sign67: '67' };
   // Dec 16: each emote makes its own little sound (Settings > Sound effects / Mute all turn it off)
   const emoSound = id => { try { window.FLDSettings && FLDSettings.sfx('em_' + id); } catch (e) {} };
@@ -86,7 +92,10 @@
   // Dec 20: every badge moves a little (CSS, costs nothing). Default: a soft bounce.
   const BADGE_ANIM = { six7: 'sx7', aura: 'glow', sigma: 'tilt', npc: 'blink', rizz: 'wink', croco: 'fly', bandito: 'spin', squalo: 'swim', tortel: 'wobble', pizzag: 'bounce', mammamia: 'shake', nocap: 'flip', cooked: 'shake', delulu: 'float', ratio: 'drop', glazer: 'spin', lagking: 'blink', tryhard: 'shake', maincha: 'glow', bruh: 'tilt', legend: 'glow', goatb: 'glow', jewel: 'glow', star: 'spin', rocketb: 'fly', ghostb: 'float', beast: 'shake' };
   const badgeTag = id => BADGE[id] ? `<i class="bdg b-${BADGE_ANIM[id] || 'bob'}">${BADGE[id]}</i> ${E(T(NAMES[id] || ''))}` : '';
-  const CEL = { pump: '✊', shush: '🤫', slide: '💨', robot: '🤖', flip: '🤸', fireworks: '🎆', lightning: '⚡', heart: '💖', spin: '🌀', rocketc: '🚀', dragon: '🐉', cradle: '👶', boxer: '🥊', phone: '📞', salsa: '💃', plane: '✈️', airgtr: '🎸', surf: '🏄', heli: '🌪️' };
+  const CEL = { pump: '✊', shush: '🤫', slide: '💨', robot: '🤖', flip: '🤸', fireworks: '🎆', lightning: '⚡', heart: '💖', spin: '🌀', rocketc: '🚀', dragon: '🐉', cradle: '👶', boxer: '🥊', phone: '📞', salsa: '💃', plane: '✈️', airgtr: '🎸', surf: '🙌', heli: '🌪️', failflip: '🤕', nap: '😴', crowdpic: '🤳' };
+  // The moment that shows each celebration best, for its picture in the Changing room
+  const CEL_AT = { pump: 1.72, shush: 1.75, slide: 1, robot: .5, flip: .98, fireworks: 2.55, lightning: 1.1, heart: 1.45, spin: 1.1, rocketc: 1, dragon: 1.3, cradle: 1.3, boxer: 2, phone: 1.6, salsa: 1.35, plane: 1.4, airgtr: 1.6, surf: 1.5, heli: 1.3, failflip: 1.45, nap: 1.8, crowdpic: 1.3 };
+  const celArt = (id, h) => window.FLD3D ? `<img class="lk-cel" alt="" src="${FLD3D.snap({ ...draft, ob: 'noob', st: 0 }, { w: Math.round(h * .92), h, pose: id, t: CEL_AT[id] || 1, face: .35 })}">` : `<span class="em">${CEL[id] || '✨'}</span>`;
   const FREE = new Set(['plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob', 'easy', 'nofit']);
   const RAR = ['common', 'rare', 'epic', 'legendary'];
   const RARC = { common: '#9aa7b8', rare: '#3b82f6', epic: '#a855f7', legendary: '#f5b301' };
@@ -106,6 +115,11 @@
   let uid = 0;
 
   // ---------- Objects held in one hand (Dec 6, from packs) ----------
+  const clawBox = k1 => `<rect x="-17" y="-56" width="34" height="9" rx="3" fill="${k1}"/><rect x="-15" y="-48" width="30" height="30" fill="#bae6fd" opacity=".3"/><path d="M-15 -48V-18M15 -48V-18" stroke="${k1}" stroke-width="3"/><path d="M-11 -45L-11 -30M-7 -45V-38" stroke="#fff" stroke-width="1.4" opacity=".7"/><circle cx="-9" cy="-22" r="4.5" fill="#f472b6"/><circle cx="0" cy="-21.5" r="4.5" fill="#facc15"/><circle cx="9" cy="-22" r="4.5" fill="#4ade80"/><rect x="-17" y="-19" width="34" height="19" rx="3" fill="${k1}"/><rect x="-12" y="-14" width="11" height="10" rx="1.5" fill="#0f172a"/><circle cx="6" cy="-10" r="2.6" fill="#ef4444"/><path d="M11 -9V-15" stroke="#0f172a" stroke-width="1.6"/><circle cx="11" cy="-15" r="2" fill="#0f172a"/>`;
+  const octoHead = `<path d="M-13 -20Q-16 -46 0 -46Q16 -46 13 -20Q6 -14 0 -17Q-6 -14 -13 -20Z" fill="#a855f7"/><path d="M-9 -36Q-7 -43 -1 -43" stroke="#e9d5ff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-5" cy="-29" r="4.2" fill="#fff"/><circle cx="6" cy="-29" r="4.2" fill="#fff"/><circle cx="-4.4" cy="-30.4" r="2" fill="#1e1b4b"/><circle cx="6.6" cy="-30.4" r="2" fill="#1e1b4b"/><path d="M-3 -22Q.5 -19 4 -22" stroke="#581c87" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="-10" cy="-24" r="1.7" fill="#f472b6"/><circle cx="11" cy="-24" r="1.7" fill="#f472b6"/>`;
+  const toastBox = k1 => `<rect x="-17" y="-26" width="34" height="24" rx="7" fill="#e2e8f0"/><rect x="-17" y="-12" width="34" height="10" rx="4" fill="${k1}"/><rect x="-12" y="-27" width="11" height="3" rx="1.5" fill="#1f2937"/><rect x="1" y="-27" width="11" height="3" rx="1.5" fill="#1f2937"/><path d="M17 -20h4v5h-4z" fill="#1f2937"/><circle cx="-9" cy="-7" r="2.2" fill="#f8fafc"/><path d="M-13 -21Q-12 -23 -9 -23" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M-10 -2v3M10 -2v3" stroke="#1f2937" stroke-width="3"/>`;
+  const cactPot = k1 => `<path d="M-10 -12H10L7 4H-7Z" fill="${k1}"/><rect x="-12" y="-15" width="24" height="5" rx="1.5" fill="#92400e"/>`;
+  const cactBody = `<path d="M-7 -28H-13Q-17 -28 -17 -33V-38" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 -24H13Q17 -24 17 -29V-34" stroke="#16a34a" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="-8.5" y="-50" width="17" height="38" rx="8.5" fill="#22c55e"/><path d="M-3 -47V-15M3 -47V-15" stroke="#15803d" stroke-width="1.1"/><path d="M-9 -41H9" stroke="#0f172a" stroke-width="1.4"/><rect x="-8" y="-42" width="7" height="5" rx="2" fill="#0f172a"/><rect x="1" y="-42" width="7" height="5" rx="2" fill="#0f172a"/><path d="M-3.5 -32Q0 -28.5 3.5 -32" stroke="#0f172a" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="0" cy="-51" r="4" fill="#f472b6"/><circle cx="0" cy="-51" r="1.6" fill="#fde047"/>`;
   // Drawn around the hand: (0,0) is the grip, up is negative y. Original drawings only.
   function holdArt(ob, k1, k2, id) {
     const g = `<linearGradient id="${id}o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1a8"/><stop offset=".5" stop-color="#e2a81f"/><stop offset="1" stop-color="#9a6200"/></linearGradient>`;
@@ -161,6 +175,21 @@
       case 'popsnake': return `<rect x="-8" y="-24" width="16" height="28" rx="2" fill="#b45309"/><rect x="-8" y="-19" width="16" height="16" fill="#fde68a"/><rect x="-9" y="-27" width="18" height="5" rx="1.5" fill="#94a3b8"/><g fill="#92400e"><ellipse cx="-3" cy="-12" rx="3" ry="4"/><ellipse cx="3" cy="-10" rx="3" ry="4"/></g>`;
       case 'opencan': return `<rect x="-8" y="-24" width="16" height="28" rx="2" fill="#b45309"/><rect x="-8" y="-19" width="16" height="16" fill="#fde68a"/><ellipse cx="0" cy="-24" rx="8" ry="2.5" fill="#451a03"/><g fill="#92400e"><ellipse cx="-3" cy="-12" rx="3" ry="4"/><ellipse cx="3" cy="-10" rx="3" ry="4"/></g>`;
       case 'rubchick': return `<path d="M-2 2L-5 7M2 2L5 7" stroke="#f97316" stroke-width="2"/><path d="M0 4Q-11 -4 -7 -18Q-4 -26 -4 -36Q-4 -46 2 -46Q8 -46 7 -36Q5 -26 7 -18Q10 -4 0 4Z" fill="#fde047"/><path d="M-7 -16Q-14 -10 -11 -3L-6 -8Z" fill="#facc15"/><path d="M-2 -45Q-4 -52 0 -50Q1 -55 4 -50Q8 -52 7 -45Z" fill="#dc2626"/><path d="M7 -41L15 -39L7 -36Z" fill="#f97316"/><path d="M6 -36Q9 -32 6 -30Z" fill="#dc2626"/><circle cx="3" cy="-41" r="2.2" fill="#fff"/><circle cx="3.6" cy="-41" r="1" fill="#111827"/>`;
+      // Dec 22: 8 more, each from its own little world. The moving parts (claw, tentacles, toasts, stars...) are drawn in avatar3d-extra.js
+      case 'candyfl': return `<path d="M0 6V-20" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/><g fill="#f9a8d4"><circle cx="-9" cy="-24" r="8"/><circle cx="9" cy="-24" r="8"/><circle cx="-10" cy="-36" r="9"/><circle cx="10" cy="-36" r="9"/><circle cx="0" cy="-44" r="9"/></g><circle cx="0" cy="-31" r="12" fill="#fbcfe8"/><path d="M-7 -30Q0 -40 7 -31Q3 -23 -3 -28Q-1 -33 3 -31" stroke="#f472b6" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+      case 'claw': return `${clawBox(k1)}<path d="M-2 -47V-36" stroke="#e2e8f0" stroke-width="1.4"/><path d="M-2 -36L-6 -32L-4 -28M-2 -36L2 -32L0 -28" stroke="#e2e8f0" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      case 'clawbox': return clawBox(k1);
+      case 'octopus': return `<path d="M-9 -20Q-20 -20 -18 -8M-5 -18Q-12 -6 -14 2M5 -18Q12 -6 14 2M9 -20Q20 -20 18 -8" stroke="#a855f7" stroke-width="4" fill="none" stroke-linecap="round"/>${octoHead}<circle cx="-19" cy="-46" r="4" fill="#facc15"/><circle cx="0" cy="-53" r="3" fill="#22d3ee"/><circle cx="19" cy="-46" r="4" fill="#ef4444"/>`;
+      case 'octohead': return octoHead;
+      case 'toaster': return `<rect x="-10" y="-40" width="8" height="16" rx="3" fill="#b45309"/><rect x="-8.6" y="-38.6" width="5.2" height="13" rx="2" fill="#fcd9a0"/><rect x="2" y="-44" width="8" height="20" rx="3" fill="#b45309"/><rect x="3.4" y="-42.6" width="5.2" height="17" rx="2" fill="#fcd9a0"/>${toastBox(k1)}`;
+      case 'toastbox': return toastBox(k1);
+      case 'toast': return `<path d="M-8 -16Q-13 -26 -4 -27H4Q13 -26 8 -16V-6H-8Z" fill="#b45309"/><path d="M-6 -17Q-10 -24.5 -3.6 -25H3.6Q10 -24.5 6 -17V-8H-6Z" fill="#fcd9a0"/><circle cx="-2.6" cy="-17" r="1.2" fill="#451a03"/><circle cx="2.6" cy="-17" r="1.2" fill="#451a03"/><path d="M-2.6 -13.5Q0 -11 2.6 -13.5" stroke="#451a03" stroke-width="1.2" fill="none"/>`;
+      case 'discoball': return `<path d="M0 6V-16" stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/><path d="M-6 -15H6L3 -19H-3Z" fill="#64748b"/><circle cx="0" cy="-34" r="16" fill="#94a3b8"/><g stroke="#e2e8f0" stroke-width=".9" fill="none"><path d="M-14.5 -41H14.5M-16 -34H16M-14.5 -27H14.5M0 -50V-18"/><ellipse cx="0" cy="-34" rx="6" ry="16"/><ellipse cx="0" cy="-34" rx="11.5" ry="16"/></g><g fill="#fff"><rect x="-10" y="-41" width="5" height="6.5"/><rect x="1" y="-33.5" width="5" height="6"/></g><rect x="6.5" y="-41" width="4.5" height="6.5" fill="#f472b6"/><rect x="-5.5" y="-33.5" width="5" height="6" fill="#22d3ee"/><rect x="-11" y="-26.5" width="5" height="4" fill="#fde047"/>`;
+      case 'dancact': return `${cactPot(k1)}${cactBody}`;
+      case 'cactpot': return cactPot(k1);
+      case 'cactbody': return cactBody;
+      case 'stadium': return `<path d="M-22 -14Q-24 -4 0 0Q24 -4 22 -14L20 -8Q0 0 -20 -8Z" fill="#334155"/><ellipse cx="0" cy="-15" rx="23" ry="12" fill="#64748b"/><ellipse cx="0" cy="-15" rx="20.5" ry="10.2" fill="${k1}"/><ellipse cx="0" cy="-14.5" rx="16" ry="7.6" fill="${k2 === k1 ? '#f8fafc' : k2}"/><ellipse cx="0" cy="-14" rx="12.5" ry="5.6" fill="#16a34a"/><path d="M0 -19.5V-8.5" stroke="#fff" stroke-width=".7"/><ellipse cx="0" cy="-14" rx="3" ry="1.5" fill="none" stroke="#fff" stroke-width=".7"/><path d="M-20 -20V-38M20 -20V-38" stroke="#94a3b8" stroke-width="1.6"/><rect x="-24" y="-43" width="8" height="6" rx="1" fill="#fef9c3"/><rect x="16" y="-43" width="8" height="6" rx="1" fill="#fef9c3"/>`;
+      case 'minigal': return `<defs><radialGradient id="${id}y"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fde68a"/><stop offset=".6" stop-color="#c084fc" stop-opacity=".7"/><stop offset="1" stop-color="#1e3a8a" stop-opacity="0"/></radialGradient></defs><ellipse cx="0" cy="-26" rx="24" ry="13" fill="url(#${id}y)"/><path d="M0 -26Q12 -36 20 -28Q22 -20 8 -16M0 -26Q-12 -16 -20 -24Q-22 -32 -8 -36" stroke="#a5f3fc" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/><g fill="#fff"><circle cx="-14" cy="-40" r="1.3"/><circle cx="15" cy="-42" r="1.6"/><circle cx="17" cy="-12" r="1.2"/><circle cx="-16" cy="-11" r="1.5"/></g>`;
       case 'yoyodisc': return `<circle cx="0" cy="-30" r="10" fill="${k1}"/><circle cx="0" cy="-30" r="7" fill="${k2 === k1 ? '#fff' : k2}"/><path d="M0 -36l1.7 3.6 4 .5-3 2.7.8 4L0 -27.2l-3.5 2 .8-4-3-2.7 4-.5z" fill="${k1}"/>`;
     }
     return '';
@@ -646,6 +675,8 @@
 .lk-it.arm{border-color:var(--gold);background:rgba(255,215,124,.12)}
 .lk-it.arm .pr{color:var(--bg);background:var(--gold);border-radius:999px;padding:1px 8px}
 .lk-it.no{animation:cshake .08s linear 4}
+.lk-it.nofit>:not(.lk-nf){opacity:.32;filter:grayscale(1)}.lk-nf{position:absolute;top:50%;left:50%;transform:translate(-50%,-80%);font-style:normal;font-size:1.5rem;line-height:1;z-index:1}
+.lk-cel{display:block;margin:-4px auto 0;max-width:100%}.lk-it.lock .lk-cel{opacity:.75}
 .lk-sw{display:flex;flex-wrap:wrap;gap:8px}
 .lk-sw button{width:38px;height:38px;border-radius:50%;border:3px solid var(--panel2);cursor:pointer;position:relative;padding:0}
 .lk-sw button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--bg) inset}
@@ -804,6 +835,7 @@
     setTimeout(() => { f.remove(); el.style.visibility = ''; }, 1700);
   }
   function sparks(el, cel) {
+    if (window.FLD3D) return; // Dec 22: each celebration draws its own effects, no more flying emojis
     const r = el.getBoundingClientRect(), sym = CEL[cel] || '✨';
     const n = cel === 'fireworks' ? 9 : cel === 'lightning' ? 6 : 4;
     for (let k = 0; k < n; k++) {
@@ -822,6 +854,7 @@
     const d = document.createElement('div'); d.className = 'fx-av';
     if (window.FLD3D) {
       d.className = 'fx-av fx-av3' + (duo ? ' duo' : '');
+      d.dataset.ms = Math.min(3200, Math.round((FLD3D.CEL_LEN[fix(l).cel] || 2.4) * 1000));
       // mounted once it is on the page (it needs its size)
       setTimeout(() => { if (!d.isConnected) return; const lk = fix(l); FLD3D.mount(d, lk, { big: true, face: left ? .3 : -.3, cel: lk.cel, room: .14 }); setTimeout(() => d.isConnected && sparks(d, lk.cel), 250); }, 0);
       return d;
@@ -835,6 +868,8 @@
   // Live duel (Dec 7): both 3D avatars above the players. They breathe and sway a little (30 fps, only while on screen),
   // celebrate when one of their players scores or assists, and now and then do a small emote by themselves.
   // Tap yours for emotes, tap the other one to see their look (same as the small avatars).
+  // Same scale for both players (Dec 22): a tall hat or a big object on one side doesn't make that player look smaller
+  const sameSize = (a, b) => { const x = FLD3D.size(a), y = FLD3D.size(b); return { tall: Math.max(x.tall, y.tall), wide: Math.max(x.wide, y.wide) }; };
   function liveStrip(el) {
     if (!el || !window.FLD3D) return;
     const S = St(); if (!S || !(S.mode === 'online' || S.mode === 'cpu')) { el.innerHTML = ''; return; }
@@ -843,8 +878,9 @@
     el.className = 'lv3';
     el.innerHTML = `<button class="oav lv3a" data-av="${L}" aria-label="Emotes"></button><span class="lv3vs">VS</span><button class="oav lv3a" data-av="${R}" aria-label="Opponent"></button>`;
     const [bl, br] = el.querySelectorAll('.lv3a');
-    bl._a3 = FLD3D.mount(bl, fix(a), { face: .38, fps: 30, room: .04 }); br._a3 = FLD3D.mount(br, fix(b), { face: -.38, fps: 30, room: .04 });
-    const idle = ['wave', 'pump', 'heart', 'shush'];
+    const o = { fps: 30, room: .04, ...sameSize(a, b) };
+    bl._a3 = FLD3D.mount(bl, fix(a), { face: .38, ...o }); br._a3 = FLD3D.mount(br, fix(b), { face: -.38, ...o });
+    const idle = ['wave', 'e_hot', 'e_starry', 'e_shh'];
     const tick = () => { if (!el.isConnected || !bl.isConnected) return; if (!document.hidden) { const t = Math.random() < .5 ? bl : br; const ls = t._a3.holding() ? [...idle, 'ob', 'ob'] : idle; t._a3.play(ls[Math.floor(Math.random() * ls.length)]); } setTimeout(tick, 25000 + Math.random() * 20000); };
     setTimeout(tick, 9000 + Math.random() * 6000);
   }
@@ -1003,7 +1039,9 @@
     draw();
   }
   function setLook(k, v, light) {
-    draft = { ...draft, [k]: v, ...(k === 'kp' ? { of: 'nofit' } : {}) };
+    // Wearing something won in a pack that the costume would hide: back to the kit, so it can be seen
+    const hid = ['hd', 'ey', 'nk'].includes(k) && window.FLD3D && FLD3D.fits && !FLD3D.fits(draft.of, k, v);
+    draft = { ...draft, [k]: v, ...(k === 'kp' || hid ? { of: 'nofit' } : {}) };
     if (tryOn) { const t = { ...tryOn }; delete t[k]; if (k === 'kp') delete t.of; if (k === 'of') delete t.kp; tryOn = Object.keys(t).length ? t : null; }
     // Outside the changing room (an item won in a pack, "Wear"): saved at once
     if (!inLocker()) { if (data) data.look = draft; LS.set('fld.av', draft); if (saveT) clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save().catch(() => {}); }, 700); }
@@ -1027,10 +1065,16 @@
   const clampN = v => Math.max(1, Math.min(99, Math.round(Number(v)) || 1));
 
   function tile(id, inner, field) {
-    const own = owned(), has = own.has(id), on = field && shown()[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
+    const nf = !fitsNow(field, id), own = owned(), has = own.has(id), on = field && shown()[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
     const tag = has ? '' : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}${appStoreOn() ? `<small class="eur">${gemEur(gp)}</small>` : ''}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
-    return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}" data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${has && newSet().has(id) ? `<span class="nwi">${T('New')}</span>` : ''}${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
+    return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}${nf ? ' nofit' : ''}"${nf ? ' data-nf aria-disabled="true"' : ''} data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${has && newSet().has(id) ? `<span class="nwi">${T('New')}</span>` : ''}${nf ? '<i class="lk-nf" aria-hidden="true">🚫</i>' : ''}${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
   }
+  // Dec 22: an accessory that doesn't go with the costume being worn (hat on a helmet, glasses on a screen...): greyed with 🚫
+  const NOFIT = 'This doesn\'t go with your costume.';
+  const fitsNow = (f, id) => !window.FLD3D || !FLD3D.fits || !['hd', 'ey', 'nk'].includes(f) || FLD3D.fits(shown().of, f, id);
+  // Accessories the look wears but its costume hides
+  const hiddenBy = l => window.FLD3D && FLD3D.fits ? ['hd', 'ey', 'nk'].filter(f => l[f] && l[f] !== 'none' && !FLD3D.fits(l.of, f, l[f])).map(f => T(NAMES[l[f]] || l[f])) : [];
+  const hidMsg = () => { const h = hiddenBy(shown()); return h.length ? '🚫 ' + T('Hidden by this costume') + ': ' + h.join(', ') : ''; };
   const ids = type => data ? data.catalog.filter(x => x.type === type).map(x => x.id) : [];
   // "12/30": how many of this kind you own (your collection)
   const count = type => { const all = ids(type), own = owned(); return all.length ? `<p class="lk-cnt" data-noi18n>${T('Collection')} ${all.filter(x => own.has(x)).length}/${all.length} · ${T('Tap to preview')}</p>` : ''; };
@@ -1076,7 +1120,7 @@
       // their price, nothing random, and the season pass premium track. Never packs, never points or power-ups.
       const gl = data.catalog.filter(x => x.gems), art = x => x.type === 'kit' ? svg({ ...draft, kp: x.id }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : `<span class="em">${(x.type === 'badge' ? BADGE : EMO)[x.id] || '💎'}</span>`;
       const sp = LS.get('fld.sp', null), hrs = Math.max(1, Math.ceil(((data.shopNext || 0) - Date.now()) / 3600e3));
-      const dsArt = x => { const f = FIELD[x.type] || ''; return x.type === 'outfit' ? svg({ ...draft, of: x.id, st: 0 }, { size: 52, full: true }) : x.type === 'hold' ? holdSvg(x.id, draft, 56) : x.type === 'kit' ? svg({ ...draft, kp: x.id, of: 'nofit' }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : x.type === 'badge' ? `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id]}</i></span>` : x.type === 'emote' ? `<span class="em">${EMO[x.id]}</span>` : x.type === 'cel' ? `<span class="em">${CEL[x.id]}</span>` : f ? mini({ [f]: x.id, ...(f === 'hs' || f === 'hd' ? { of: 'nofit' } : {}) }) : `<span class="em">🎁</span>`; };
+      const dsArt = x => { const f = FIELD[x.type] || ''; return x.type === 'outfit' ? svg({ ...draft, of: x.id, st: 0 }, { size: 52, full: true }) : x.type === 'hold' ? holdSvg(x.id, draft, 56) : x.type === 'kit' ? svg({ ...draft, kp: x.id, of: 'nofit' }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : x.type === 'badge' ? `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id]}</i></span>` : x.type === 'emote' ? `<span class="em">${EMO[x.id]}</span>` : x.type === 'cel' ? celArt(x.id, 60) : f ? mini({ [f]: x.id, ...(f === 'hs' || f === 'hd' ? { of: 'nofit' } : {}) }) : `<span class="em">🎁</span>`; };
       const ds = (data.shop || []).map(d => ({ ...d, ...(data.catalog.find(x => x.id === d.id) || {}) }));
       const fOf = x => x.type === 'emote' ? '' : FIELD[x.type] || (window.FLDAvatar && FLDAvatar.slotOf ? FLDAvatar.slotOf(x.id) : '');
       return `${ds.length ? `<div class="ds-h"><h4>${T("Today's shop")}</h4><span class="ds-t">⏱ ${T('New items in')} <b data-noi18n>${hrs} h</b></span></div>
@@ -1095,7 +1139,7 @@
     // Dec 20: Accessories = 3 slots you wear together: headwear, glasses, jewellery
     if (tab === 'acc') {
       const S = [['head', 'Headwear', 'hd'], ['eyes', 'Glasses', 'ey'], ['neck', 'Jewellery', 'nk']], cur = S.find(x => x[0] === sub) || S[0];
-      const art = id => cur[0] === 'neck' && window.FLD3D ? `<img class="lk-chest" alt="" src="${FLD3D.snap({ ...draft, nk: id, of: 'nofit', st: 0 }, { size: 64, chest: true, face: .3 })}">` : mini({ [cur[2]]: id, of: cur[0] === 'head' ? 'nofit' : draft.of });
+      const art = id => cur[0] === 'neck' && window.FLD3D ? `<img class="lk-chest" alt="" src="${FLD3D.snap({ ...draft, nk: id, of: 'nofit', st: 0 }, { size: 64, chest: true, face: .3 })}">` : mini({ [cur[2]]: id, of: cur[0] === 'head' || !fitsNow(cur[2], id) ? 'nofit' : shown().of });
       return `<div class="lk-sub">${S.map(([k, t]) => `<button aria-pressed="${k === cur[0]}" data-sub="${k}">${T(t)}</button>`).join('')}</div>${count(cur[0])}
         <div class="lk-grid">${tile('none', `<span class="em">🚫</span>`, cur[2])}${ids(cur[0]).map(id => tile(id, art(id), cur[2])).join('')}</div>`;
     }
@@ -1107,7 +1151,7 @@
       <input type="range" class="lk-nr" id="lk-nr" min="1" max="99" step="1" value="${clampN(draft.n)}" aria-label="Number">`;
     if (tab === 'frame') return `${count('frame')}<div class="lk-grid">${ids('frame').map(id => tile(id, mini({ fr: id }), 'fr')).join('')}</div>`;
     if (tab === 'badge') return `${count('badge')}<div class="lk-grid">${ids('badge').map(id => tile(id, `<span class="em"><i class="bdg b-${BADGE_ANIM[id] || 'bob'}">${BADGE[id]}</i></span>`, 'bd')).join('')}</div>`;
-    if (tab === 'cel') return `${count('cel')}<div class="lk-grid">${ids('cel').map(id => tile(id, `<span class="em">${CEL[id]}</span>`, 'cel')).join('')}</div>`;
+    if (tab === 'cel') return `${count('cel')}<div class="lk-grid">${ids('cel').map(id => tile(id, celArt(id, 84), 'cel')).join('')}</div>`;
     if (tab === 'emote') return `${count('emote')}<div class="lk-grid">${ids('emote').map(id => tile(id, `<span class="em">${EMO[id]}</span>`, '')).join('')}</div>`;
     // Coins: earn, buy (only once Apple purchases are on), history
     const p = data.pay;
@@ -1181,10 +1225,12 @@
     });
     ov.querySelectorAll('[data-it]').forEach(b => b.onclick = () => {
       const id = b.dataset.it, f = b.dataset.f; if (newSet().has(id)) { seenNew(id); const n = b.querySelector('.nwi'); if (n) n.remove(); }
+      if (b.hasAttribute('data-nf')) { arm = null; msg = '🚫 ' + T(NOFIT); draw(); const t = ov.querySelector(`[data-it="${id}"]`); if (t) t.classList.add('no'); return; }
       if (!owned().has(id)) return preview(id, f, b);
       arm = null; msg = '';
       if (f === 'cel') { setLook(f, id); celebratePreview(ov.querySelector('#lk-av'), id); return; }
       if (!f) { previewEmote(id); return; }
+      if (f === 'of') { draft = { ...draft, of: id }; if (tryOn) { tryOn = { ...tryOn }; delete tryOn.of; } msg = hidMsg(); }
       setLook(f, id);
       if (f === 'ob') playOb();
     });
@@ -1198,6 +1244,7 @@
     arm = sale ? id : null;
     if (f) { tryOn = { ...(tryOn || {}), [f]: id }; if (f === 'kp') tryOn.of = 'nofit'; if (f === 'of') delete tryOn.kp; }
     msg = sale ? T('Tap again to buy') : '📦 ' + T('Only in packs') + ' · ' + T(cap(rarOf(id) || 'common')) + ' · ' + T('Shop tab');
+    if (f === 'of' && hidMsg()) msg += ' · ' + hidMsg();
     draw();
     try { APP().buzz && APP().buzz(8); } catch (e) {}
     if (!f) previewEmote(id);
@@ -1274,7 +1321,8 @@
       if (g.type === 'outfit' || g.type === 'neck') return svg({ ...draft, [f]: g.id, st: 0 }, { size: 46, full: true, num: false });
       if (['hair', 'hc', 'head', 'eyes', 'frame'].includes(g.type)) return svg({ ...draft, [f]: g.id, st: 0 }, { size: 64, num: false });
       if (g.type === 'badge') return `<span class="em"><i class="bdg b-${BADGE_ANIM[g.id] || 'bob'}">${BADGE[g.id] || '✨'}</i></span>`;
-      return `<span class="em">${(g.type === 'badge' ? BADGE : g.type === 'cel' ? CEL : EMO)[g.id] || '✨'}</span>`;
+      if (g.type === 'cel') return celArt(g.id, 78);
+      return `<span class="em">${EMO[g.id] || '✨'}</span>`;
     };
     let shown = 0, timer = null; const many = b.got.length > 3;
     const flipSfx = ['flip', 'pick', 'power', 'win'];
@@ -1472,7 +1520,8 @@
     if (!a || !b) return '';
     const L = S.mode === 'online' && S.online ? S.online.slot : 0, R = 1 - L, lk = [a, b];
     const nm = i => E(APP().pname ? APP().pname(i) : '');
-    return `<div class="vs3" data-k="${E(JSON.stringify([lk, nm(0), nm(1)]))}"><div class="vs3-s">${a3(fix(lk[L]), { face: .4, room: .2 })}<b data-noi18n>${nm(L)}</b></div><span class="vs3-vs">VS</span><div class="vs3-s">${a3(fix(lk[R]), { face: -.4, room: .2 })}<b data-noi18n>${nm(R)}</b></div></div>`;
+    const A = fix(lk[L]), B = fix(lk[R]), same = { room: .2, ...sameSize(A, B) };
+    return `<div class="vs3" data-k="${E(JSON.stringify([lk, nm(0), nm(1)]))}"><div class="vs3-s">${a3(A, { face: .4, ...same })}<b data-noi18n>${nm(L)}</b></div><span class="vs3-vs">VS</span><div class="vs3-s">${a3(B, { face: -.4, ...same })}<b data-noi18n>${nm(R)}</b></div></div>`;
   }
   // The two of them take turns doing their own celebration (or the thing with the object they hold)
   // old: the versus block shown just before (the screen is redrawn at each sync): kept as it is, so the moves don't restart
@@ -1603,7 +1652,7 @@
     if (x.type === 'frame') return mini({ fr: x.id }, size);
     if (x.type === 'badge') return `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id] || '🏅'}</i></span>`;
     if (x.type === 'emote') return `<span class="em">${EMO[x.id] || '💬'}</span>`;
-    if (x.type === 'cel') return `<span class="em">${CEL[x.id] || '🎉'}</span>`;
+    if (x.type === 'cel') return celArt(x.id, Math.round(size * 1.1));
     if (x.type === 'neck' && window.FLD3D) return `<img class="lk-chest" alt="" src="${FLD3D.snap({ ...draft, nk: x.id, of: 'nofit', st: 0 }, { size, chest: true, face: .3 })}">`;
     if (f) return mini({ [f]: x.id, ...(f === 'hs' || f === 'hd' ? { of: 'nofit' } : {}) }, size);
     return '<span class="em">🎁</span>';
@@ -1792,7 +1841,7 @@
     } catch (e) { msg = e.message; spPaint(); }
   }
   async function spWear(id, f, quiet) {
-    draft = { ...fix(myLook()), [f]: id, ...(f === 'kp' ? { of: 'nofit' } : {}) };
+    draft = { ...fix(myLook()), [f]: id }; if (f === 'kp' || window.FLD3D && FLD3D.fits && !FLD3D.fits(draft.of, f, id)) draft.of = 'nofit';
     if (data) data.look = draft;
     if (!quiet) msg = '✓ ' + T('Worn');
     spPaint(); card();

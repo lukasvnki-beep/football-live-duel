@@ -404,8 +404,8 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .tabbar button{padding:6px 2px;border-radius:12px;font-weight:600;font-size:.68rem;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .tabbar svg{width:22px;height:22px}
 /* Home: match list (Dec 1) */
-.homehd2{display:flex;align-items:center;gap:10px}.homehd2 .hdlogo{width:40px;height:40px;border-radius:11px}
-.homehd2 h1{flex:1;font-size:1.45rem;font-weight:800;text-transform:uppercase;margin:0;line-height:1}.homehd2 h1 span{color:var(--accent)}
+.homehd2{display:flex;align-items:center;gap:7px}.homehd2 .hdlogo{width:34px;height:34px;border-radius:10px}
+.homehd2 h1{flex:1;min-width:0;white-space:nowrap;font-size:min(1.4rem,5.4vw);font-weight:800;text-transform:uppercase;margin:0;line-height:1}.homehd2 h1 span{color:var(--accent)}@media (max-width:340px){.homehd2 h1{font-size:1rem}}
 .calbtn{position:relative;flex:none;width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);display:grid;place-items:center;overflow:hidden}
 .calbtn svg{width:20px;height:20px}.calbtn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .daytabs{display:flex;overflow-x:auto;gap:2px;border-bottom:1px solid var(--line);margin:0 calc(-1*max(16px,max(env(safe-area-inset-left,0px),var(--safe-area-inset-left,0px))));padding:0 16px;scrollbar-width:none;scroll-behavior:smooth}
@@ -593,7 +593,7 @@ html.native input,html.native textarea{font-size:16px}
 .lvb{width:40px;height:40px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:12px;padding:0}
 .lvb svg{width:22px;height:22px}
 .dmenu{display:flex;flex-direction:column;gap:8px}
-.dmenu button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.dmenu button,.dmenu a{text-decoration:none;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:13px 14px;color:var(--text);font:inherit;font-weight:700;cursor:pointer}
 .dmenu svg{width:22px;height:22px;flex:none}
 .dmenu small{display:block;font-weight:500;color:var(--muted);font-size:.78rem}
 .dmenu .red{color:#ff8a8a}
@@ -719,6 +719,7 @@ body{overflow-x:clip}
 <script src="/native.js"></script>
 <script src="/settings.js"></script>
 <script src="/avatar3d.js"></script>
+<script src="/avatar3d-extra.js"></script>
 <script src="/avatar.js"></script>
 <script src="/season.js"></script>
 <script src="/juggle.js"></script>
@@ -817,6 +818,23 @@ function teamKey(t){
   }
   return k;
 }
+// National teams come in English ("Germany", "France U21"): shown in the app's language. Only the display changes, the data keeps
+// the English name. The phone knows every country's name (Intl); the few names written differently by the data provider are below.
+const NAT_ALIAS={'USA':'US','South Korea':'KR','Korea Republic':'KR','North Korea':'KP','Ivory Coast':'CI','Czech Republic':'CZ','Turkey':'TR','Türkiye':'TR','Bosnia & Herzegovina':'BA','Bosnia and Herzegovina':'BA','Congo DR':'CD','Congo':'CG','Cape Verde Islands':'CV','Cape Verde':'CV','North Macedonia':'MK','FYR Macedonia':'MK','Republic of Ireland':'IE','Rep. Of Ireland':'IE','UAE':'AE','Curacao':'CW','Trinidad and Tobago':'TT','Hong Kong':'HK','China PR':'CN','Palestine':'PS'};
+const NAT_UK={England:['Angleterre','Inglaterra','England','Inghilterra'],Scotland:['Écosse','Escocia','Schottland','Scozia'],Wales:['Pays de Galles','Gales','Wales','Galles'],'Northern Ireland':['Irlande du Nord','Irlanda del Norte','Nordirland','Irlanda del Nord']};
+let natMap=null;
+function natName(name){
+  if(!name)return '';
+  const l=LOC(),col=['fr','es','de','it'].indexOf(l);if(col<0)return name;
+  const m=/^(.+?)( W| U\d\d(?: W)?)?$/.exec(name),base=m[1],end=m[2]||'';
+  if(NAT_UK[base])return NAT_UK[base][col]+end;
+  try{
+    if(!natMap){natMap={...NAT_ALIAS};const en=new Intl.DisplayNames(['en'],{type:'region',fallback:'none'});
+      const A=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];A.forEach(a=>A.forEach(b=>{const x=en.of(a+b);if(x&&!natMap[x])natMap[x]=a+b}))}
+    return natMap[base]?new Intl.DisplayNames([l],{type:'region'}).of(natMap[base])+end:name;
+  }catch(e){return name}
+}
+const tn=k=>TEAMS[k]?natName(TEAMS[k].name):'';
 const POSMAP={G:'GK',D:'DEF',M:'MID',F:'FWD',Goalkeeper:'GK',Defender:'DEF',Midfielder:'MID',Attacker:'FWD'};
 function regPlayer(p,tkey){
   if(!p||(!p.id&&!p.name))return null;
@@ -1087,7 +1105,7 @@ function matchRow(f){
     :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Opens 45 min before kickoff">🔒</span>':'<span></span>';
   const cta=can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock">🔒 <span>Opens at ${hhmm(opensAt(f))}</span></span>`:'';
   const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
-  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm${lg(TEAMS[f.home].name)}" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm${lg(TEAMS[f.away].name)}" data-noi18n>${esc(TEAMS[f.away].name)}</span></span>${cta}</button>`;
+  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm${lg(tn(f.home))}" data-noi18n>${esc(tn(f.home))}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm${lg(tn(f.away))}" data-noi18n>${esc(tn(f.away))}</span></span>${cta}</button>`;
 }
 const CUP_ICO='<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
@@ -1175,7 +1193,7 @@ function openModeSheet(f){
   const draw=()=>{
     const opt=(k,ic,t,d,ok=true)=>`<button class="modeopt" data-mode="${k}" aria-pressed="${mode===k}" ${ok?'':'disabled'}><span class="mi">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
     sh.innerHTML=`<div class="hd"><h3>How do you want to play?</h3><button class="x" data-close="1">Close</button></div>
-      <div class="mmatch">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b><span class="vs">vs</span><b>${esc(TEAMS[f.away].name)}</b>${crest(f.away)}</div>
+      <div class="mmatch">${crest(f.home)}<b>${esc(tn(f.home))}</b><span class="vs">vs</span><b>${esc(tn(f.away))}</b>${crest(f.away)}</div>
       <div class="modes">
         ${opt('online','📲','Friend online',onlineOk?'You each play on your own phone. Send them a link.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
         ${opt('seek','🎲','Find an opponent',onlineOk?'Play someone online who picked this match.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
@@ -1206,7 +1224,7 @@ function openLockSheet(f){
   const draw=()=>{
     if(!notOpenYet(f)){closeModeSheet();openModeSheet(f);return}
     sh.innerHTML=`<div class="hd"><h3>🔒 Not open yet</h3><button class="x" data-close="1">Close</button></div>
-      <div class="mmatch">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b><span class="vs">vs</span><b>${esc(TEAMS[f.away].name)}</b>${crest(f.away)}</div>
+      <div class="mmatch">${crest(f.home)}<b>${esc(tn(f.home))}</b><span class="vs">vs</span><b>${esc(tn(f.away))}</b>${crest(f.away)}</div>
       <p style="text-align:center;margin:6px 0 0"><span class="small muted">Duel opens in</span><br><b style="font-size:2rem">${untilTxt(opensAt(f)-Date.now())}</b></p>
       <p class="small muted" style="text-align:center;margin:0">Opens at ${hhmm(opensAt(f))}, 45 min before kickoff, so you pick from the official starting XI.</p>
       ${window.FLDSeason?FLDSeason.bell(f):''}
@@ -1219,7 +1237,7 @@ function openLockSheet(f){
 function fixtureRow(f){
   const right=f.kind==='sim'?`<span class="small muted">${esc(f.comp)}</span>`:fxStatus(f);
   const off=f.kind!=='sim'&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
-  return `<button class="frow" data-f="${f.id}" ${off?'disabled style="opacity:.5"':''}>${crest(f.home)}<span class="fn"><b>${esc(TEAMS[f.home].name)}</b><b>${esc(TEAMS[f.away].name)}</b></span>${crest(f.away)}<span class="fr">${right}</span></button>`;
+  return `<button class="frow" data-f="${f.id}" ${off?'disabled style="opacity:.5"':''}>${crest(f.home)}<span class="fn"><b>${esc(tn(f.home))}</b><b>${esc(tn(f.away))}</b></span>${crest(f.away)}<span class="fr">${right}</span></button>`;
 }
 function fixtureCard(f){
   const right=f.kind==='sim'?`<span>${f.when}</span>`:fxStatus(f);
@@ -1227,9 +1245,9 @@ function fixtureCard(f){
   const cta=f.kind==='sim'?'Play':FINAL.has(f.status)?'Replay as a duel':LIVE.has(f.status)?'Play live now':notOpenYet(f)?`🔒 Opens at ${hhmm(opensAt(f))}`:'Play this match';
   return `<button class="fixture" data-f="${f.id}" ${canPlay?'':'disabled style="opacity:.5"'}>
     <div class="comp"><span>${esc(f.comp)}</span>${right}</div>
-    <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div>
+    <div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div>
     <div class="vs">VS</div>
-    <div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div>
+    <div class="team">${crest(f.away)}<b>${esc(tn(f.away))}</b></div>
     ${canPlay?`<span class="go">${cta}</span>`:''}
   </button>`;
 }
@@ -1519,9 +1537,9 @@ function shirt(id){const p=PL[id]||{},c=TEAMS[p.team]?TEAMS[p.team].color:'#8899
 function mstrip(){
   const f=S.fixture,E=S.eng,c=E?E.clock():null,t=E?E.tally():null;
   const g=t?[t.hs,t.as]:['',''];
-  return `<div class="mstrip"><div class="tm"><span>${esc(TEAMS[f.home].name)}</span><b class="g">${g[0]}</b></div>
+  return `<div class="mstrip"><div class="tm"><span>${esc(tn(f.home))}</span><b class="g">${g[0]}</b></div>
     <div class="ck"><b>${c?esc(c.min):LIVE.has(f.status)?(f.status==='HT'?'HT':(f.elapsed||'')+'′'):new Date(f.kickoff||Date.now()).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}</b><span class="${(c&&c.live)||(!c&&LIVE.has(f.status))?'live':''}">${(c&&c.live)||(!c&&LIVE.has(f.status))?'<i class="dot"></i>':''}${c?esc(c.status):LIVE.has(f.status)?'Live':'Kickoff'}</span></div>
-    <div class="tm r"><b class="g">${g[1]}</b><span>${esc(TEAMS[f.away].name)}</span></div></div>`;
+    <div class="tm r"><b class="g">${g[1]}</b><span>${esc(tn(f.away))}</span></div></div>`;
 }
 function duelPanel(live){
   const E=S.eng,t=live?E.tally():null,a=live?powerAdjust():null;
@@ -2029,7 +2047,7 @@ function saveSeat(code,token,slot,title,fx){
   store.set('fld.duels',o);store.set('fld.online',{code,token,slot,title});
 }
 function dropSeat(code){const m=seatsAll();delete m[code];store.set('fld.duels',m);const o=store.get('fld.online',null);if(o&&o.code===code)store.del('fld.online')}
-const stTitle=st=>{const f=st.fx||{},t=st.teams||{};return `${(t[f.home]||TEAMS[f.home]||{}).name||''} vs ${(t[f.away]||TEAMS[f.away]||{}).name||''}`};
+const stTitle=st=>{const f=st.fx||{},t=st.teams||{};return `${natName((t[f.home]||TEAMS[f.home]||{}).name)} vs ${natName((t[f.away]||TEAMS[f.away]||{}).name)}`};
 // The account's own list of online duels (kept on the server): found again on any phone or browser,
 // even when this one lost its local data (app closed by the phone, other browser, link opened inside another app)
 async function fetchMine(){
@@ -2089,7 +2107,7 @@ async function submitOnlinePicks(){
       const b=await onlineFetch({body:{action:'create',max:MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2,name:S.names[0],pid:pr&&pr.id,ptok:pr&&pr.token,fx:{apiId:f.apiId,home:f.home,away:f.away,comp:f.comp,leagueId:f.leagueId,kickoff:f.kickoff,status:f.status,elapsed:f.elapsed,homeTeam:f.homeTeam,awayTeam:f.awayTeam},teams:{[f.home]:TEAMS[f.home],[f.away]:TEAMS[f.away]}}});
       S.online={code:b.state.code,token:b.token,slot:0};
     }
-    saveSeat(S.online.code,S.online.token,S.online.slot,`${TEAMS[f.home].name} vs ${TEAMS[f.away].name}`);
+    saveSeat(S.online.code,S.online.token,S.online.slot,`${tn(f.home)} vs ${tn(f.away)}`);
     await onlinePost({action:'picks',picks:S.picks[i],players:S.picks[i].map(id=>({...PL[id],num:PL[id].num!=null?String(PL[id].num):''})),dare:S.dares[i]||'',capt:S.capt[i]||0});
     if(S.online.state.both){go('reveal');startSync(5000)}else{go('wait');startSync(4000)}
   }catch(e){toast(e.message);if(btn){btn.disabled=false;btn.textContent='Lock in picks'}}
@@ -2135,7 +2153,7 @@ function viewSeek(){
   const k=S.seek,f=S.fixture;if(!k){go('home');return}
   app.innerHTML=`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${k.none?'No opponent yet':'Finding an opponent'}</h2></div></div>
-    <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
+    <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(tn(f.away))}</b></div></div>
     ${k.none?'<div class="note" style="text-align:center"><p style="margin:0">Nobody else is looking for this match right now.</p></div>'
       :`<div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0"><span>Searching…</span> <b id="seekt" data-noi18n>${mmss(Date.now()-k.since)}</b></p></div>`}
   </section>
@@ -2155,7 +2173,7 @@ async function startOnline(f){
     const pr=await ensureProfile(S.names[0]);
     const b=await onlineFetch({body:{action:'create',max:MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2,name:S.names[0],pid:pr&&pr.id,ptok:pr&&pr.token,fx:{apiId:f.apiId,home:f.home,away:f.away,comp:f.comp,leagueId:f.leagueId,kickoff:f.kickoff,status:f.status,elapsed:f.elapsed,homeTeam:f.homeTeam,awayTeam:f.awayTeam},teams:{[f.home]:TEAMS[f.home],[f.away]:TEAMS[f.away]}}});
     S.online={code:b.state.code,token:b.token,slot:0};applyOnline(b.state);
-    saveSeat(S.online.code,S.online.token,0,`${TEAMS[f.home].name} vs ${TEAMS[f.away].name}`,f);
+    saveSeat(S.online.code,S.online.token,0,`${tn(f.home)} vs ${tn(f.away)}`,f);
     go('wait');startSync(4000);
     if(f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f);else loadOnPitch(f);
   }catch(e){if(!dupGo(e))toast(e.message)}
@@ -2201,10 +2219,10 @@ function askBox(title,text,ok,run){
 function viewWait(){
   const o=S.online,st=o.state||{},f=S.fixture,mx=st.max||2,joined=(st.players||[]).filter(Boolean).length,full=mx>2?joined>=mx:!!(st.players&&st.players[1-o.slot]),other=mx>2?(full?{name:'Everyone'}:null):st.players&&st.players[1-o.slot];
   const url=shareUrl(o.code);
-  const msg=`⚽ Duel me on ${TEAMS[f.home].name} vs ${TEAMS[f.away].name}! Join here and we draft our players: ${url}`;
+  const msg=`⚽ Duel me on ${tn(f.home)} vs ${tn(f.away)}! Join here and we draft our players: ${url}`;
   app.innerHTML=`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${S.picks[o.slot]&&S.picks[o.slot].length?'Your picks are locked':'Invite your friend'}</h2></div></div>
-    ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>`}
+    ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(tn(f.away))}</b></div></div>`}
     <div ${S.picks[o.slot]&&S.picks[o.slot].length?'':'hidden'} class="duel" style="grid-template-columns:1fr"><div class="side"><div class="sh"><div class="who">${esc(pname(o.slot))}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${S.picks[o.slot].map((id,k)=>`<div class="sc ${CAPTAIN&&(S.capt[o.slot]||0)===k?'cap':''}">${CAPTAIN&&(S.capt[o.slot]||0)===k?'<span class="cb">C</span>':''}${shirt(id)}<b class="nm">${esc(PL[id].name)}</b><span class="sub">${PL[id].pos||'–'} · ${esc(TEAMS[PL[id].team].short)}</span></div>`).join('')}</div></div></div>
     ${o.slot===0&&mx===2&&!full?friendInviteHtml():''}
     ${(o.slot===0||mx>2)&&!full?`<div class="invite">
@@ -2278,7 +2296,7 @@ function viewJoin(){
     body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
       :`<div class="note"><b>Already in this duel?</b> ${st.old?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc(who)}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((st.seats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(st.seats.join(', '))}</b>`:'')}${st.old?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}${(st.max||2)===2?'<div class="note"><b>Can\'t get back in?</b> Ask your opponent to tap 💬 then 🔗 Re-invite in the duel, and open the link they send you.</div>':''}`:`
     <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
-      <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
+      <div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(tn(f.away))}</b></div></div>
     <p style="margin:0;text-align:center"><b>${esc(host?host.name:'Your friend')}</b> challenged you to a duel on this match.${(st.max||2)>2?` <span>${st.max} players</span>`:''}</p>`;
   }
   app.innerHTML=`<section class="screen">
@@ -2351,7 +2369,8 @@ function fx(kind,o){o=o||{};if(S.view!=='live')return;
   // Dec 21: big moving avatar; if both players earn from the goal (one has the scorer, the other the assist), both celebrate
   if(kind==='goal'&&o.side!=null&&window.FLDAvatar){const L=SIDES()[0],sd=o.both?[L,1-L]:[o.side],box=document.createElement('div');box.className='fx-duo';
     sd.forEach(i=>{const a=FLDAvatar.goalAv(i,i===L,sd.length>1);if(a)box.appendChild(a);if(!window.FLD3D)FLDAvatar.celebrateSide(i)});d.appendChild(box)}
-  d.appendChild(sub);document.body.appendChild(d);setTimeout(()=>d.remove(),kind==='goal'?2400:1800);
+  d.appendChild(sub);document.body.appendChild(d);// Dec 22: a goal stays as long as the celebration it shows (2.4 to 3.2 s)
+  const ms=kind==='goal'?Math.max(2400,...[...d.querySelectorAll('.fx-av')].map(x=>Number(x.dataset.ms)||0)):1800;if(ms>2400)d.style.animationDuration=ms+'ms';setTimeout(()=>d.remove(),ms);
   if(kind==='goal'||kind==='f10'){const a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
 }
 function burst(emoji,who){const d=document.createElement('div');d.className='burst';d.textContent=emoji;const l=document.createElement('span');l.textContent=who;d.appendChild(l);document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}
@@ -2941,12 +2960,31 @@ function chips(e){
 const muted=()=>!!(window.FLDSettings&&FLDSettings.opt().all);
 const muteIco=()=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/>${muted()?'<path d="M16 9.5l5 5M21 9.5l-5 5"/>':'<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'}</svg>`;
 function muteBtn(){const b=document.getElementById('lvmute');if(!b)return;b.innerHTML=muteIco();b.setAttribute('aria-label',muted()?'Turn sound on':'Turn sound off')}
+// "Report a bug" (Dec 22): opens the player's mail app with everything we need to find the problem already written
+const SUPPORT='liveduelfootball@gmail.com';
+let phoneModel='';
+try{navigator.userAgentData.getHighEntropyValues(['model','platformVersion']).then(x=>{phoneModel=[x.model,x.platform||navigator.userAgentData.platform,x.platformVersion].filter(Boolean).join(' ')}).catch(()=>{})}catch(e){}
+function phoneInfo(){
+  const u=navigator.userAgent,i=/(iPhone|iPad)[^)]*? OS (\d+(?:_\d+)*)/.exec(u),a=/Android ([\d.]+)(?:; ([^;)]+))?/.exec(u);
+  return i?`${i[1]} iOS ${i[2].replace(/_/g,'.')}`:phoneModel?phoneModel:a?`${a[2]||''} Android ${a[1]}`.trim():(/Mac OS X|Windows|Linux|CrOS/.exec(u)||['?'])[0];
+}
+function bugMail(){
+  const t=window.FLDSettings?FLDSettings.t:x=>x,me=store.get('fld.acct',null)||{},duel=S.view==='live'||S.view==='draft',jc=duel&&S.online&&S.online.state&&S.online.state.jc;
+  const row=(k,v)=>t(k)+': '+v;
+  const info=[row('Username',me.uname?'@'+me.uname:'–'),row('Phone',phoneInfo()+` (${innerWidth}×${innerHeight})`),row('App version',(window.FLD_VER||'–')+(window.NATIVE?' · app':' · web')),
+    ...(jc?[row('Duel code',jc)]:[]),...(duel&&S.fixture?[row('Match',tn(S.fixture.home)+' – '+tn(S.fixture.away))]:[]),row('Date',new Date().toLocaleString(LOC()))];
+  const body=[t('What happened? One sentence is enough, and a screenshot helps a lot.'),'','','','– – –',t('Please keep these lines, they help us find the problem:'),...info].join('\r\n');
+  return `mailto:${SUPPORT}?subject=${encodeURIComponent(t('Bug in Live Duel'))}&body=${encodeURIComponent(body)}`;
+}
+// Fresh details at the moment of the tap. No mail app on this phone: the address is shown.
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-bug]');if(!a)return;a.href=bugMail();setTimeout(()=>{if(!document.hidden)toast('Nothing opens? Write to '+SUPPORT)},1500)},true);
 // ☰ inside a duel: points table, back to the matches, give up
 function duelMenu(){
   const why=giveUpBlock(S.eng),ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   return `<div class="dmenu">
     <button data-dm="pts">${ic('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>')}<span>Points table</span></button>
     ${S.eng.kind==='sim'?'':`<button data-dm="home">${ic('<path d="M15 5l-7 7 7 7"/>')}<span>Back to the matches<small>The duel goes on</small></span></button>`}
+    <a href="${bugMail()}" data-bug="1">${ic('<path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM12 9v10M4 7l4 3M20 7l-4 3M3 14h5M16 14h5M4 21l4-4M20 21l-4-4M9 5L7.5 3M15 5l1.5-2"/>')}<span>Report a bug<small>By email, with the details already filled in</small></span></a>
     ${S.watch||multi()||S.eng.final?'':`<button class="red" data-dm="quit" ${why?'disabled':''}>${ic('<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>')}<span>Give up${why?`<small>${why}</small>`:''}</span></button>`}
   </div>`}
 function viewLive(){
@@ -3156,7 +3194,7 @@ function viewResultMulti(){
   document.getElementById('home').onclick=()=>go('home');
   document.getElementById('again').onclick=()=>startDuel(f);
   document.getElementById('copy').onclick=()=>{
-    const txt=`Football Live Duel (${TEAMS[f.home].name} ${t.hs}–${t.as} ${TEAMS[f.away].name}): `+rank.map((i,k)=>`${k+1}. ${pname(i)} ${tot[i]}`).join(', ');
+    const txt=`Football Live Duel (${tn(f.home)} ${t.hs}–${t.as} ${tn(f.away)}): `+rank.map((i,k)=>`${k+1}. ${pname(i)} ${tot[i]}`).join(', ');
     try{navigator.clipboard.writeText(txt).then(()=>toast('Copied'),()=>toast(txt))}catch(e){toast(txt)}
   };
 }
@@ -3265,7 +3303,7 @@ function viewResult(){
   };
   document.getElementById('card').onclick=ev=>shareCard(ev.currentTarget);
   document.getElementById('copy').onclick=()=>{
-    const txt=`Football Live Duel: ${pname(0)} ${tot[0]} – ${tot[1]} ${pname(1)} (${TEAMS[f.home].name} ${t.hs}–${t.as} ${TEAMS[f.away].name}). ${w===-1?'Draw!':pname(w)+' wins!'}${w!==-1&&S.dares&&S.dares[w]&&S.dareOk[w]?` Forfeit for ${pname(1-w)}: ${S.dares[w]}`:''}`;
+    const txt=`Football Live Duel: ${pname(0)} ${tot[0]} – ${tot[1]} ${pname(1)} (${tn(f.home)} ${t.hs}–${t.as} ${tn(f.away)}). ${w===-1?'Draw!':pname(w)+' wins!'}${w!==-1&&S.dares&&S.dares[w]&&S.dareOk[w]?` Forfeit for ${pname(1-w)}: ${S.dares[w]}`:''}`;
     try{navigator.clipboard.writeText(txt).then(()=>toast('Copied'),()=>toast(txt))}catch(e){toast(txt)}
   };
 }
@@ -3680,7 +3718,7 @@ async function loadWeekend(){
 }
 function viewTnew(){
   if(!S.tnew)loadWeekend();const N=S.tnew||{loading:true},nm=S.names[0]&&S.names[0]!=='You'?S.names[0]:'';
-  const opt=(f,sel)=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(dayTime(f.kickoff))} · ${esc(TEAMS[f.home].name)} – ${esc(TEAMS[f.away].name)}</option>`;
+  const opt=(f,sel)=>`<option value="${f.id}" ${f.id===sel?'selected':''}>${esc(dayTime(f.kickoff))} · ${esc(tn(f.home))} – ${esc(tn(f.away))}</option>`;
   let body;
   if(N.loading)body='<div class="spin"></div>';
   else if(N.err)body=`<div class="note err">${esc(N.err)}</div>`;
@@ -3713,7 +3751,7 @@ function viewTour(){
   const P=Object.fromEntries(T.players.map(p=>[p.id,p])),who=id=>id?`<b data-noi18n class="${id===me?'meb':''}">${esc((P[id]||{}).name||'Player')}</b>`:'<span class="muted">Bye</span>';
   const ent=r=>r===0?T.bracket:T.win&&T.win[r-1];
   const rounds=T.rounds.map((R,r)=>{
-    const e=ent(r),title=`${esc(TEAMS[R.fx.home].name)} – ${esc(TEAMS[R.fx.away].name)}`;
+    const e=ent(r),title=`${esc(tn(R.fx.home))} – ${esc(tn(R.fx.away))}`;
     const pairs=e?[...Array(e.length/2).keys()].map(i=>{const a=e[2*i],b=e[2*i+1];if(!a&&!b)return '';const code=T.duels&&T.duels[r][i],tot=code&&T.tot&&T.tot[code],w=T.win&&T.win[r][i];
       const btn=code&&!w?([a,b].includes(me)?`<button class="btn" style="padding:6px 12px" data-play="${esc(code)}">Play</button>`:`<button class="addfr live" data-watch="${esc(code)}">🔴 <span>Watch</span></button>`):'';
       return `<div class="tpair ${w?'done':''}"><span class="${w&&w===a?'w':''}">${who(a)}</span><span class="tsc" data-noi18n>${tot?tot[0]+'–'+tot[1]:'vs'}</span><span class="${w&&w===b?'w':''}">${who(b)}</span>${btn}</div>`}).join('')
@@ -3803,7 +3841,7 @@ async function resultCard(){
   x.font=`800 92px ${D}`;const lw=x.measureText('LIVE').width+52,dw=x.measureText('DUEL').width,sx=W/2-(lw+dw)/2;
   txt('LIVE',sx,280,`800 92px ${D}`,ACC,'left',6);txt('DUEL',sx+lw,280,`800 92px ${D}`,TXT,'left',6);
   // Match
-  const ms=`${TEAMS[f.home].name}  ${t.hs} – ${t.as}  ${TEAMS[f.away].name}`;
+  const ms=`${tn(f.home)}  ${t.hs} – ${t.as}  ${tn(f.away)}`;
   x.fillStyle='rgba(255,255,255,.07)';x.beginPath();x.roundRect?x.roundRect(90,340,W-180,92,46):x.rect(90,340,W-180,92);x.fill();
   txt(ms,W/2,402,fit(ms,W-240,40,'600',I),TXT);
   // Verdict
@@ -4065,7 +4103,7 @@ function viewSettings(){
     ${sSec('App',sSel('s-lang','Language',[['fr','Français'],['en','English'],['es','Español'],['de','Deutsch'],['it','Italiano']].map(([c,n])=>`<option value="${c}" ${L===c?'selected':''}>${n}</option>`).join(''))
       +sTog('s-music',o.music&&!o.all,'Music')+sTog('s-sfx',o.sfx&&!o.all,'Sound effects')+sTog('s-vib',vib,'Vibration'))}
     ${blk.length?sSec('Blocked players',blk.map((x,i)=>`<div class="srow"><span data-noi18n>${esc(x.name||'Player')}</span><button class="linkbtn" data-unblock="${i}">Unblock</button></div>`).join('')):''}
-    ${sSec('Help and legal',sRow('Rules','',{id:'s-rules'})+sRow('Contact us','',{href:'mailto:liveduelfootball@gmail.com'})+sRow('Privacy policy','',{href:'/privacy.html'})+sRow('Terms of use','',{href:'/terms.html'})+(hasAcc?sRow('Download my data','',{id:'acdata'}):''))}
+    ${sSec('Help and legal',sRow('Rules','',{id:'s-rules'})+sRow('Report a bug','',{href:bugMail(),attr:'data-bug="1"'})+sRow('Help and contact','',{href:'/support.html'})+sRow('Privacy policy','',{href:'/privacy.html'})+sRow('Terms of use','',{href:'/terms.html'})+(hasAcc?sRow('Download my data','',{id:'acdata'}):''))}
     ${hasAcc?`<div class="ssec"><div class="slist">${sRow('Sign out','',{id:'acout'})}${sRow('Delete my account','',{id:'acdel',red:1})}</div></div>`:''}
     <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;
@@ -4162,7 +4200,7 @@ setTimeout(()=>{if(signedIn()&&window.FLDAvatar)FLDAvatar.refresh()},3000);
 // New version of the site (Dec 10): the iPhone app or a tab left open keeps running old code until it reloads.
 // Check when the app comes back on screen; reload when a new version is live and nothing is being typed or played live.
 (()=>{let v0=null,at=0;const chk=async()=>{if(Date.now()-at<60000)return;at=Date.now();
-  try{const r=await fetch('/api/ping',{cache:'no-store'});const b=await r.json();if(!b.v)return;if(v0==null){v0=b.v;return}
+  try{const r=await fetch('/api/ping',{cache:'no-store'});const b=await r.json();if(!b.v)return;if(v0==null){v0=window.FLD_VER=b.v;return}
     if(b.v!==v0){const busy=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)||document.getElementById('signsheet')||document.getElementById('unsheet')||['live','draft','flip','pen'].includes(S.view);
       if(!busy){sessionStorage.setItem('fld.updated','1');location.reload()}}}catch(e){}};
   chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(!document.hidden)chk()},10*60000)})();

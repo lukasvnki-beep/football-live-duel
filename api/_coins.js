@@ -121,6 +121,8 @@ const C = {
   // Dec 21: 14 one-of-a-kind costumes, all our own designs (no film, manga or game character, no real person)
   goldwar: ['outfit', -1, 'legendary'], popstar: ['outfit', -1, 'legendary'], darklord: ['outfit', -1, 'legendary'], genie: ['outfit', -1, 'legendary'], samurai: ['outfit', -1, 'legendary'],
   ghostpir: ['outfit', -1, 'legendary'], vikingw: ['outfit', -1, 'legendary'], ufo: ['outfit', -1, 'legendary'], neonbot: ['outfit', -1, 'legendary'], cactus: ['outfit', -1, 'legendary'],
+  // Dec 22: 7 clichés of the pitch, all our own (never a real player, coach or club)
+  conductor: ['outfit', -1, 'legendary'], diver: ['outfit', -1, 'legendary'], mrvar: ['outfit', -1, 'legendary'], furycoach: ['outfit', -1, 'legendary'], cyborg: ['outfit', -1, 'legendary'], sandking: ['outfit', -1, 'legendary'], grandpa: ['outfit', -1, 'legendary'],
   snowman: ['outfit', -1, 'legendary'], golem: ['outfit', -1, 'legendary'], jelly: ['outfit', -1, 'legendary'], phoenix: ['outfit', -1, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
   noob: ['hold', 0],
@@ -133,6 +135,9 @@ const C = {
   realball: ['hold', -1, 'rare'], watergun: ['hold', -1, 'rare'], fishy: ['hold', -1, 'rare'], boomer: ['hold', -1, 'rare'], lasso: ['hold', -1, 'rare'], jugballs: ['hold', -1, 'rare'], cards: ['hold', -1, 'rare'],
   surfb: ['hold', -1, 'epic'], bigpizza: ['hold', -1, 'epic'], umbrella: ['hold', -1, 'epic'], skate: ['hold', -1, 'epic'], drone: ['hold', -1, 'epic'], boombox: ['hold', -1, 'epic'], cloudpet: ['hold', -1, 'epic'],
   carpet: ['hold', -1, 'legendary'], babydrag: ['hold', -1, 'legendary'], blackhole: ['hold', -1, 'legendary'],
+  // Dec 22: 8 more, each from its own little world
+  toaster: ['hold', -1, 'common'], candyfl: ['hold', -1, 'rare'], dancact: ['hold', -1, 'rare'], claw: ['hold', -1, 'epic'], discoball: ['hold', -1, 'epic'],
+  octopus: ['hold', -1, 'legendary'], stadium: ['hold', -1, 'legendary'], minigal: ['hold', -1, 'legendary'],
   // Frames around the avatar
   nofr: ['frame', 0], silver: ['frame', 300], goldfr: ['frame', 800], neonfr: ['frame', 900], fire: ['frame', 1200], icefr: ['frame', 1200], diamond: ['frame', 2500],
   copperfr: ['frame', -1, 'common'], mintfr: ['frame', -1, 'common'], skyfr: ['frame', -1, 'common'], rosefr: ['frame', -1, 'common'],
@@ -152,6 +157,8 @@ const C = {
   heart: ['cel', -1, 'common'], spin: ['cel', -1, 'rare'], rocketc: ['cel', -1, 'epic'], dragon: ['cel', -1, 'legendary'],
   // Dec 20
   cradle: ['cel', 400], boxer: ['cel', 500], phone: ['cel', 600], salsa: ['cel', -1, 'common'], plane: ['cel', -1, 'rare'], airgtr: ['cel', -1, 'rare'], surf: ['cel', -1, 'epic'], heli: ['cel', -1, 'epic'],
+  // Dec 22: every celebration got its own full-body move; 3 new ones
+  failflip: ['cel', -1, 'rare'], nap: ['cel', -1, 'epic'], crowdpic: ['cel', -1, 'legendary'],
   // Emotes (tap your avatar during a duel; your opponent sees it)
   hi: ['emote', 0], gg: ['emote', 0], lol: ['emote', 0], hot: ['emote', 0],
   cool: ['emote', 100], cold: ['emote', 150], shh: ['emote', 150], sleep: ['emote', 150], cry: ['emote', 150], called: ['emote', 200], brick: ['emote', 200], popcorn: ['emote', 200], clown: ['emote', 250], king: ['emote', 300], goat: ['emote', 500],
@@ -162,6 +169,8 @@ const C = {
   salute: ['emote', 100], shrug: ['emote', 100], think: ['emote', 150], facepalm: ['emote', 150], bow: ['emote', 200], kiss: ['emote', 200], flex: ['emote', 250], scared: ['emote', 250], dab: ['emote', 300], rage: ['emote', 300],
   sus: ['emote', -1, 'common'], swing: ['emote', -1, 'common'], cook: ['emote', -1, 'rare'], sx7: ['emote', -1, 'rare'], rain: ['emote', -1, 'epic'], micdrop: ['emote', -1, 'epic'],
   sign67: ['emote', -1, 'legendary'], moonwalk: ['emote', -1, 'epic'],
+  // Dec 22: teasing emotes, never an insult
+  slowclap: ['emote', -1, 'common'], snooze: ['emote', -1, 'common'], donewt: ['emote', -1, 'rare'], tissue: ['emote', -1, 'rare'], cinema: ['emote', -1, 'epic'], magnify: ['emote', -1, 'epic'], tomorrow: ['emote', -1, 'legendary'],
   // 💎 Gem exclusives (Dec 7): only with gems, shown with their price, nothing random
   royal: ['kit', -2, 'legendary', 300], prism: ['kit', -2, 'legendary', 300], gemfr: ['frame', -2, 'epic', 200],
   jewel: ['badge', -2, 'epic', 150], starry: ['emote', -2, 'rare', 80], mind: ['emote', -2, 'rare', 80],
@@ -175,7 +184,8 @@ export const CATALOG = Object.entries(C).map(([id, [type, price, r, gems]]) => (
 export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0, val: C[id][4] || 0 } : null;
 // Text shown in chat for an emote (older app versions show this)
 export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺',
-  salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲 6-7', rain: '💸', micdrop: '🎤', sign67: '🪧 67', moonwalk: '🌙 Moonwalk' };
+  salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲 6-7', rain: '💸', micdrop: '🎤', sign67: '🪧 67', moonwalk: '🌙 Moonwalk',
+  donewt: '⌚ …?', slowclap: '👏 … 👏', snooze: '😪', tissue: '🤧', cinema: '🎬🍿', tomorrow: '🚪👋', magnify: '🔍 0' };
 
 // ---------- Packs (Dec 6) ----------
 // Opened with coins won by playing, or (Dec 7, behind GEM_PACKS) with 💎 gems where the law allows it: see lootRule() below.
@@ -209,13 +219,15 @@ export const POOL_N = Object.fromEntries(RARS.map(r => [r, POOL[r].length]));
 // Gems are also earned by playing (duels, levels, tiers), so the shop never needs real money.
 // Dec 20: a chosen item costs a bit more than the same rarity's share of a pack (packs stay the better deal, the shop is the sure one)
 export const DAILY_GEMS = { common: 30, rare: 60, epic: 120, legendary: 250 };
+// The Dec 22 items join the daily shop from this day on, so a shop that players already saw today doesn't change under them
+const LATE = new Set('conductor diver mrvar furycoach cyborg sandking grandpa toaster candyfl dancact claw discoball octopus stadium minigal failflip nap crowdpic slowclap snooze donewt tissue cinema magnify tomorrow'.split(' ')), LATE_FROM = '2026-12-26';
 const DAILY_SKIP = new Set(['hc']); // hair colour swatches have no tile
 export function dailyShop(day) {
   let h = 2166136261; for (const ch of 'fld-shop:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   const rnd = n => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0; return h % n; };
   const big = rnd(3) === 0 ? 'legendary' : 'epic', out = [], types = new Set();
   for (const r of ['common', 'common', 'rare', big]) {
-    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !out.includes(id));
+    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !(day < LATE_FROM && LATE.has(id)) && !out.includes(id));
     // try to show 4 different kinds of things (a hat, an emote, a costume...)
     const fresh = pool.filter(id => !types.has(C[id][0])), pick = (fresh.length ? fresh : pool)[rnd((fresh.length ? fresh : pool).length)];
     out.push(pick); types.add(C[pick][0]);
