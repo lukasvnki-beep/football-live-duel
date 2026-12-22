@@ -16,6 +16,8 @@ node tools/sim/sim-server.mjs 2000 40    # 2000 duels against the server code (a
 node tools/sim/sim-browser.mjs 12 4      # 12 duels with the real app on 2 headless phones each (about 2-3 min per duel; SIM_MOVE=1 = always switch phone, SIM_LATE_TRADE=1 = trades in the last minutes)
 node tools/sim/compare.mjs 200 2 1        # is the server's final score exactly the one the phones show? Runs the page's own code without a browser (about 2 min; several seeds can run at once). Add origin/main at the end to compare with the page that is live now
 node tools/sim/crowd.mjs spam             # crowd and abuse tests, under a minute each: spam, cheat, access, keepups, sameip, finish 500, seek 300, feed 2000
+node tools/sim/live.mjs                   # instant chat and emotes on 2 phones: speed, server cut, spam, block, report, wrong tickets (about 1.5 min)
+node tools/sim/live-load.mjs 9000 max     # 9000 phones writing as fast as the spam limit allows, chat server behind Caddy (needs caddy; see the top of the file)
 node tools/sim/sources.mjs                # API-Football / Sportmonks comparison and translation, with two fake servers (under a minute)
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)
@@ -39,3 +41,10 @@ second phone only then: both phones, "My duels" and the server must still show t
 
 The points of a duel are in one file, `score.js`, used by the app and by the server (`api/_score.js`). After any change
 to the points, power-ups, trades or ×2 rules, run `compare.mjs`: it must end with `BUGS FOUND: none`.
+
+Instant chat, measured Dec 22 (chat server and Caddy held on 2 processors, like the Hetzner CX23 but probably faster ones):
+9000 phones at the spam limit (3000 messages/s): all arrived, 95% under 8 ms, 57% of the processors, 1.9 GB of memory.
+9900 phones writing every 30 s: 15% of the processors, 1.6 GB; after a restart all were back in 15 s. Above 9900, this
+computer's limit of 20,000 open files is reached (Caddy needs 2 per phone), so 9900 at the spam limit lost 1.6%.
+relay/live.mjs refuses more than 12,000 lines (4 GB of memory on the server): the other phones ask every few seconds.
+The next limit is the database: Upstash accepts 10,000 commands/s. A message costs 4 (13 before), a look at the duel 3.
