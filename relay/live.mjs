@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 
 const KEY = process.env.API_FOOTBALL_KEY || '', PORT = Number(process.env.LIVE_PORT) || 8081;
 const SECRET = crypto.createHmac('sha256', KEY).update('live-v1').digest('hex');
-const MAX = Number(process.env.LIVE_MAX) || 20000;  // open lines in total: above that, phones keep asking like before
+const MAX = Number(process.env.LIVE_MAX) || 12000;  // open lines in total (Caddy takes about 180 KB each, the server has 4 GB): above that, phones keep asking like before
 const PER_SEAT = 4;      // the same player on several phones or tabs: the oldest line is closed
 const BEAT = 25;         // seconds between two "still here" signals
 const SLOW = 64 * 1024;  // a phone that no longer reads is dropped instead of filling the memory
