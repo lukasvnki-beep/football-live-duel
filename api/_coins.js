@@ -124,6 +124,8 @@ const C = {
   // Dec 22: 7 clichés of the pitch, all our own (never a real player, coach or club)
   conductor: ['outfit', -1, 'legendary'], diver: ['outfit', -1, 'legendary'], mrvar: ['outfit', -1, 'legendary'], furycoach: ['outfit', -1, 'legendary'], cyborg: ['outfit', -1, 'legendary'], sandking: ['outfit', -1, 'legendary'], grandpa: ['outfit', -1, 'legendary'],
   snowman: ['outfit', -1, 'legendary'], golem: ['outfit', -1, 'legendary'], jelly: ['outfit', -1, 'legendary'], phoenix: ['outfit', -1, 'legendary'],
+  // Dec 22: creators' skins. Price -3 = only with a creator's code (api/_creators.js): never in packs, never in the shop
+  crstream: ['outfit', -3, 'legendary'], crvlog: ['outfit', -3, 'legendary'], crmic: ['outfit', -3, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
   noob: ['hold', 0],
   flag: ['hold', -1, 'common'], scarf: ['hold', -1, 'common'], foam: ['hold', -1, 'common'], balloon: ['hold', -1, 'common'], whistle: ['hold', -1, 'common'], bucket: ['hold', -1, 'common'], bottle: ['hold', -1, 'common'],
@@ -181,6 +183,7 @@ const rarOf = (price, r) => r || (price <= 200 ? 'common' : price <= 600 ? 'rare
 // what players already own stays theirs (own:<pid> is untouched). The old price is kept as `val` (coins for a duplicate reward).
 for (const [id, [type, price, r]] of Object.entries(C)) if (price > 0) C[id] = [type, -1, rarOf(price, r), 0, price];
 export const CATALOG = Object.entries(C).map(([id, [type, price, r, gems]]) => ({ id, type, price, rar: price === 0 ? 'free' : rarOf(price, r), ...(gems ? { gems } : {}) }));
+export const CREATOR_SKINS = Object.keys(C).filter(id => C[id][1] === -3);
 export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, type: C[id][0], price: C[id][1], rar: C[id][1] === 0 ? 'free' : rarOf(C[id][1], C[id][2]), gems: C[id][3] || 0, val: C[id][4] || 0 } : null;
 // Text shown in chat for an emote (older app versions show this)
 export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺',
@@ -211,7 +214,7 @@ export const WELCOME_BACK = { days: 3, coins: 150, gems: 3 };
 // Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 100, silver 3x80 < 300).
 export const DUP_BACK = { common: 10, rare: 20, epic: 40, legendary: 80 };
 // Gem exclusives are never in packs
-const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems).map(x => x.id);
+const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems && x.price !== -3).map(x => x.id);
 // How many items each rarity holds, so the app can show the exact chance of every single item (South Korea / China style disclosure)
 export const POOL_N = Object.fromEntries(RARS.map(r => [r, POOL[r].length]));
 // ---------- Daily shop (Dec 20) ----------
@@ -250,7 +253,7 @@ const parisWd = t => parisParts(t).weekday; // 'Mon' .. 'Sun'
 export function nextParisMonday(t = Date.now()) { let m = nextParisDay(t); while (parisWd(m + 3600e3) !== 'Mon') m = nextParisDay(m + 3600e3); return m; }
 // Costume of the week: one legendary costume sold straight for gems from Monday to Sunday (Paris), same for everyone.
 export const WEEKLY_GEMS = 250;
-const LEG_FITS = Object.keys(C).filter(id => C[id][0] === 'outfit' && rarOf(-1, C[id][2]) === 'legendary');
+const LEG_FITS = Object.keys(C).filter(id => C[id][0] === 'outfit' && C[id][1] !== -3 && rarOf(-1, C[id][2]) === 'legendary');
 // A new costume changes the draw below, so the week already on sale when it is added is written here: the offer never changes mid-week.
 const WEEK_FIXED = { '2026-12-27': 'pirate', '2027-01-03': 'banana' };
 export function weeklyOffer(t = Date.now()) {

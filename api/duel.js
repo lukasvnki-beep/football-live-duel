@@ -26,6 +26,7 @@
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
+import { guardChat } from './_chatguard.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify, laPush } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
@@ -651,7 +652,9 @@ export default async function handler(req, res) {
       // Emote (Dec 5): shown as a bubble next to the sender's avatar. Free emotes or ones bought in the shop.
       const em = b.em ? String(b.em) : '';
       if (em && !(await canEmote(redis, me.pid, em))) return res.status(403).json({ error: 'Get this emote in the shop first.' });
-      const text = em ? EMOTE_TXT[em] : filterText(clean(b.text, 200));
+      const gd = em ? { text: EMOTE_TXT[em] } : await guardChat(redis, me.pid, clean(b.text, 200)); // insults, links, 24 h mute
+      if (gd.error) return res.status(403).json(gd);
+      const text = gd.text;
       if (!text) return res.status(400).json({ error: 'Empty message.' });
       const lk = code + ':' + slot, now = Date.now();
       if (now - (lastSay.get(lk) || 0) < (em ? 1500 : 300)) return res.status(429).json({ error: 'Slow down a little.' });
