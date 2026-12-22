@@ -1,0 +1,113 @@
+// Crowd and abuse tests (local only, like sim-server.mjs): many players at the same moment, and players who misbehave.
+//   node tools/sim/crowd.mjs spam       someone floods the chat and emotes of a duel
+//   node tools/sim/crowd.mjs cheat      results sent before the match is over, impossible scores
+//   node tools/sim/crowd.mjs sameip     60 friends behind one internet connection (bar, 4G operator) each start a duel
+//   node tools/sim/crowd.mjs finish 500 500 duels (1000 phones): everybody polls, then all of them finish at once
+//   node tools/sim/crowd.mjs seek 300   300 players press "Find an opponent" on the same match
+//   node tools/sim/crowd.mjs feed 2000  2000 phones ask for the same live match at once (production path, fake API-Football)
+// Each prints what happened and `FAIL` lines; exit code 1 if something broke.
+import crypto from 'node:crypto';
+import http from 'node:http';
+import { startRedis, startServer, callApi, redisPipeline } from './server.mjs';
+
+const mode = process.argv[2] || 'spam', N = Number(process.argv[3]) || 0;
+const PORT = { spam: 8801, cheat: 8802, sameip: 8803, finish: 8804, seek: 8805, feed: 8806 }[mode], REDIS = PORT - 2000;
+const rd = await startRedis(REDIS), srv = await startServer({ port: PORT, redisPort: REDIS });
+const R = c => redisPipeline(REDIS, c);
+let fails = 0;
+const ok = (c, m) => { if (!c) fails++; console.log((c ? 'ok    ' : 'FAIL  ') + m); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pct = (a, p) => a.slice().sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(a.length * p))];
+// Date.now can be moved forward to jump over a match
+const realNow = Date.now; let shift = 0; Date.now = () => realNow() + shift;
+
+let n = 0;
+async function account() {
+  const id = crypto.randomBytes(4).toString('hex'), token = crypto.randomBytes(16).toString('hex');
+  n++;
+  await R([['SET', 'pl:' + id, JSON.stringify({ id, name: 'Bot' + n, email: `b${n}@sim.local`, uname: 'bot' + n, elo: 1000 + (n * 37) % 600 - 300 })], ['SADD', 'tk:' + id, crypto.createHash('sha256').update(token).digest('hex')]]);
+  return { id, token, ip: `10.${n >> 16}.${(n >> 8) & 255}.${n & 255}` };
+}
+const lat = [];
+async function duel(a, body, ip) { const t = performance.now(); const r = await callApi('duel', { method: 'POST', body: { ...body, pid: a.id, ptok: a.token }, headers: { 'x-forwarded-for': ip || a.ip } }); lat.push(performance.now() - t); return r; }
+const look = (code, token, since) => callApi('duel', { query: { code, token, ...(since ? { since } : {}) } });
+const fxOf = (apiId, koIn = 20) => ({ fx: { apiId, home: 't1', away: 't2', kickoff: new Date(Date.now() + koIn * 60e3).toISOString(), status: 'NS', homeTeam: { id: 1, name: 'Home' }, awayTeam: { id: 2, name: 'Away' } }, teams: { t1: { name: 'Home', short: 'HOM', color: '#fff' }, t2: { name: 'Away', short: 'AWA', color: '#000' } } });
+async function ready(apiId, koIn) { // a duel with its draft done
+  const [A, B] = [await account(), await account()];
+  const c = await duel(A, { action: 'create', ...fxOf(apiId, koIn) }); if (c.status !== 200) throw new Error('create ' + c.status + ' ' + c.body.error);
+  const code = c.body.state.code, j = await duel(B, { action: 'join', code, draft: true }), P = [A, B], tok = [c.body.token, j.body.token];
+  let first = j.body.state.draft.first;
+  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 - first : first; const r = await duel(P[s], { action: 'pick', code, token: tok[s], id: 'p' + (i + 1), pl: { name: 'P' + i } }); if (r.status !== 200) throw new Error('pick ' + r.body.error); }
+  return { code, P, tok };
+}
+
+if (mode === 'spam') {
+  const { code, P, tok } = await ready(1);
+  const say = (s, b) => duel(P[s], { action: 'say', code, token: tok[s], ...b });
+  let sent = 0, refused = 0; const t0 = realNow();
+  while (realNow() - t0 < 20e3) { const r = await say(0, { text: 'spam ' + sent }); if (r.status === 200) sent++; else refused++; await sleep(50); }
+  console.log(`20 s of hammering "Send": ${sent} messages got through, ${refused} refused`);
+  ok(sent <= 15, 'a flood of messages is slowed down');
+  const g = await say(1, { text: 'hello' }); ok(g.status === 200, 'the other player can still write normally');
+  await sleep(11e3);
+  const v = await say(0, { text: 'sorry' }); ok(v.status === 200, 'the spammer can write again after a short pause');
+  await sleep(11e3);
+  let em = 0; const t1 = realNow();
+  while (realNow() - t1 < 15e3) { if ((await say(0, { em: 'gg' })).status === 200) em++; await sleep(100); }
+  console.log(`15 s of hammering an emote: ${em} got through`); ok(em >= 1 && em <= 9, 'a flood of emotes is slowed down');
+  await say(1, { text: 'x'.repeat(200), emoji: true });
+  const last = (await look(code, tok[0])).body.chat.pop(); ok(!(last.e && last.t.length > 8), 'a long text can\'t be shown full screen as an emoji');
+  const st = (await look(code, tok[0])).body; ok(st.both && st.chat.length <= 60, 'the duel itself is intact, chat stays short (' + st.chat.length + ' lines, ' + Buffer.byteLength(JSON.stringify(st)) + ' bytes)');
+}
+if (mode === 'cheat') {
+  const d = await ready(1), e = await duel(d.P[0], { action: 'final', code: d.code, token: d.tok[0], tot: [9999, 0] });
+  const [f] = await R([['GET', 'duel:' + d.code + ':final']]);
+  ok(e.status !== 200 && !f, `"I won 9999-0" sent before kickoff is refused (answer ${e.status}${f ? ', result saved, coins paid' : ''})`);
+  const o = await ready(2, -200), q = await duel(o.P[0], { action: 'final', code: o.code, token: o.tok[0], tot: [500, 0] });
+  ok(q.status !== 200, 'same with an invented kickoff time in the past (answer ' + q.status + ')');
+  shift = 130 * 60e3;
+  const g = await duel(d.P[1], { action: 'final', code: d.code, token: d.tok[1], tot: [50, 80] }); ok(g.status === 200 && g.body.state.final.tot[1] === 80, 'the real result after the match still counts');
+}
+if (mode === 'sameip') {
+  let good = 0, msg = ''; for (let i = 0; i < 60; i++) { const a = await account(), r = await duel(a, { action: 'create', ...fxOf(1) }, '92.1.1.1'); if (r.status === 200) good++; else msg = r.body.error; }
+  ok(good === 60, `${good} of 60 players on the same connection could start a duel ${msg}`);
+  const a = await account(); let made = 0; for (let i = 0; i < 100; i++) if ((await duel(a, { action: 'create', ...fxOf(100 + i) })).status === 200) made++;
+  ok(made <= 40, `one account making duels in a loop is stopped (${made} of 100)`);
+}
+if (mode === 'finish') {
+  const D = []; const M = N || 500;
+  for (let i = 0; i < M; i += 25) D.push(...await Promise.all(Array.from({ length: Math.min(25, M - i) }, (_, j) => ready(1 + (i + j) % 10))));
+  lat.length = 0; let bad = 0; const t = performance.now(), pl = [];
+  await Promise.all(D.flatMap(d => [0, 1].map(async s => { const a = performance.now(); const r = await look(d.code, d.tok[s]); pl.push(performance.now() - a); if (r.status !== 200 || r.body.slot !== s) bad++; })));
+  console.log(`${2 * M} phones refresh at the same instant: ${(performance.now() - t).toFixed(0)} ms for all on this small computer`); ok(!bad, 'every phone got its own duel');
+  shift = 130 * 60e3; const t2 = performance.now(); let no = 0;
+  const tot = D.map((_, i) => [i % 90, (i * 7) % 90]);
+  await Promise.all(D.flatMap((d, i) => [0, 1].map(async s => { const r = await duel(d.P[s], { action: 'final', code: d.code, token: d.tok[s], tot: tot[i] }); if (r.status !== 200) no++; })));
+  console.log(`${2 * M} phones send the final result at the same instant: ${(performance.now() - t2).toFixed(0)} ms for all`); ok(!no, 'no result refused (' + no + ')');
+  let w = 0; for (const d of D) { const v = await R(d.P.flatMap(p => [['GET', 'pl:' + p.id]])); const p = v.map(x => JSON.parse(x)); if (p.some(x => x.games !== 1) || p[0].eloLast + p[1].eloLast !== 0) w++; } ok(!w, 'each result counted exactly once (' + w + ' wrong)');
+}
+if (mode === 'seek') {
+  const M = N || 300, bots = []; for (let i = 0; i < M; i++) bots.push(await account());
+  const found = new Map(), since = Date.now(); let err = 0; const hist = [];
+  for (let k = 0; k < 40 && found.size < M; k++) {
+    const t = performance.now();
+    await Promise.all(bots.filter(b => !found.has(b.id)).map(async b => { const r = await duel(b, { action: 'seek', since, ...fxOf(7) }); if (r.status !== 200) err++; else if (r.body.token) found.set(b.id, r.body.state.code); }));
+    hist.push(found.size); if (performance.now() - t > 30e3) break; shift += 3000;
+  }
+  console.log(`players matched after each 3 s: ${hist.join(', ')}`);
+  const c = {}; found.forEach(x => c[x] = (c[x] || 0) + 1);
+  ok(!err, 'no error (' + err + ')'); ok(Object.values(c).every(x => x === 2), 'everybody is in a duel of exactly 2'); ok(found.size >= M - 1, `${found.size} of ${M} found an opponent`);
+}
+if (mode === 'feed') {
+  let calls = 0, lim = false;
+  const api = http.createServer(async (q, s) => { calls++; await sleep(150); s.setHeader('content-type', 'application/json'); s.end(JSON.stringify(lim ? { errors: { rateLimit: 'Too many requests. You have exceeded the limit of requests per minute of your subscription.' }, response: [] } : { errors: [], response: [{ fixture: { id: 5, date: new Date().toISOString(), status: { short: '1H', elapsed: 20 } }, players: [], events: [] }] })); });
+  await new Promise(r => api.listen(PORT + 100, '127.0.0.1', r));
+  process.env.VERCEL_ENV = 'production'; process.env.API_FOOTBALL_KEY = 'fake'; process.env.API_RELAY_URL = `http://127.0.0.1:${PORT + 100}/`;
+  const ask = i => callApi('football', { query: { path: 'fixtures', id: '5' }, headers: { 'x-forwarded-for': '10.9.' + (i >> 8) + '.' + (i & 255) } });
+  const M = N || 2000; let r = await Promise.all(Array.from({ length: M }, (_, i) => ask(i)));
+  ok(r.every(x => x.status === 200), 'everybody got the match'); ok(calls <= 2, `${M} phones at once cost ${calls} API-Football request(s)`);
+  shift += 40e3; lim = true; calls = 0; r = await Promise.all(Array.from({ length: 50 }, (_, i) => ask(i)));
+  ok(r.every(x => x.status === 200), `API-Football says "too many requests" for a moment: phones keep the last data (answers ${[...new Set(r.map(x => x.status))]})`);
+  lim = false; shift += 40e3; r = [await ask(1)]; ok(r[0].status === 200, `40 s later live data is back (answer ${r[0].status})`);
+}
+console.log(fails ? `\n${fails} FAILED` : '\nall good'); srv.close(); rd.kill(); process.exit(fails ? 1 : 0);

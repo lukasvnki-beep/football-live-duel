@@ -55,12 +55,33 @@ const okCode = c => /^[a-z0-9]{8}$/.test(String(c || ''));
 
 const creates = new Map();
 const lastSay = new Map();
-function limited(ip) {
-  const now = Date.now(); let v = creates.get(ip);
-  if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; creates.set(ip, v); }
+function limited(who, max) {
+  const now = Date.now(); let v = creates.get(who);
+  if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; creates.set(who, v); }
   v.count++; if (creates.size > 5000) creates.clear();
-  return v.count > 30;
+  return v.count > max;
 }
+// Chat flood limit (Dec 22): counted in the database, so it holds whatever server answers.
+// Per player and duel: 5 messages per 10 s (3 of them emotes at most) and 20 per minute.
+async function flooding(code, slot, em) {
+  const now = Date.now(), k = 'duel:' + code + ':fl:' + slot + ':', a = k + Math.floor(now / 10e3), m = k + 'm' + Math.floor(now / 60e3), e = k + 'e' + Math.floor(now / 10e3);
+  const r = await redis([['INCR', a], ['EXPIRE', a, '20'], ['INCR', m], ['EXPIRE', m, '120'], ...(em ? [['INCR', e], ['EXPIRE', e, '20']] : [])]);
+  const no = r[0] > 5 || r[2] > 20 || (em && r[4] > 3);
+  // A refused message doesn't count, so tapping nervously doesn't make the wait longer
+  if (no) await redis([['DECR', a], ['DECR', m], ...(em ? [['DECR', e]] : [])]);
+  return no;
+}
+// Is this duel's match over? (Dec 22) The phones send the result, so a result sent before the end must be refused.
+// Yes once the full-time data of the match is kept (api/_final.js), or 95 min after kickoff. The kickoff time comes from
+// the phone that made the duel, so the duel itself must be that old too (duels are made before kickoff).
+async function matchOver(d) {
+  if (process.env.VERCEL_ENV === 'preview') return true; // fake matches replayed in a loop
+  if (Date.now() > Math.max(Date.parse(d.meta.fx.kickoff) || 0, d.meta.created || 0) + 95 * 60e3) return true;
+  const [x] = await redis([['EXISTS', 'fxf:' + d.meta.fx.apiId]]);
+  return !!x;
+}
+const MAX_PTS = 600; // more than any real duel score: an invented 9999 can't fill the coin account
+const totOf = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(x => Math.max(-MAX_PTS, Math.min(MAX_PTS, Math.round(Number(x) || 0))));
 
 const GMAIL_USER = (process.env.GMAIL_USER || '').trim(), GMAIL_PASS = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
 async function mailReport(r) {
@@ -329,11 +350,13 @@ export default async function handler(req, res) {
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 
     if (b.action === 'create') {
-      if (limited(ip)) return res.status(429).json({ error: 'Too many new duels. Try again later.' });
+      // Many players can share one address (4G operators, a bar's wifi): the strict limit is per account (Dec 22)
+      if (limited('ip:' + ip, 600)) return res.status(429).json({ error: 'Too many new duels. Try again later.' });
       const bad = fxCheck(b.fx || {});
       if (bad) return res.status(400).json({ error: bad });
       const pl = await player(b.pid, b.ptok, ip);
       if (!isAccount(pl.p)) return res.status(401).json(SIGNIN);
+      if (limited('a:' + pl.id, 30)) return res.status(429).json({ error: 'Too many new duels. Try again later.' });
       const stop = await checkGame(redis, pl.who, pl.p);
       if (stop) return res.status(LIMIT).json({ error: stop, limit: true });
       const meta = buildMeta(b);
@@ -618,7 +641,9 @@ export default async function handler(req, res) {
       const lk = code + ':' + slot, now = Date.now();
       if (now - (lastSay.get(lk) || 0) < (em ? 1500 : 300)) return res.status(429).json({ error: 'Slow down a little.' });
       lastSay.set(lk, now); if (lastSay.size > 5000) lastSay.clear();
-      const m = { s: slot, t: text, e: b.emoji || em ? 1 : 0, at: now, id: crypto.randomBytes(4).toString('hex') };
+      if (await flooding(code, slot, !!em)) return res.status(429).json({ error: 'Slow down a little.' });
+      // Shown big on screen only if it really is an emoji, not a long text sent as one
+      const m = { s: slot, t: text, e: em || (b.emoji && text.length <= 8) ? 1 : 0, at: now, id: crypto.randomBytes(4).toString('hex') };
       if (em) m.em = em;
       await redis([['RPUSH', k + ':chat', JSON.stringify(m)], ['LTRIM', k + ':chat', '-200', '-1'], ['EXPIRE', k + ':chat', String(TTL)]]);
     } else if (b.action === 'report') {
@@ -629,7 +654,9 @@ export default async function handler(req, res) {
           about: d.p[o] && d.p[o].name, aboutPid: d.p[o] && d.p[o].pid || null, reason: clean(b.reason, 200),
           chat: d.chat.slice(-30).map(m => ({ who: d.p[m.s] && d.p[m.s].name, t: m.t, at: m.at })) };
         await redis([['LPUSH', 'reports', JSON.stringify(rep)], ['LTRIM', 'reports', '0', '499']]);
-        await mailReport(rep).catch(() => {});
+        // At most 40 report emails a day: the same mailbox also sends the sign-in codes. Every report stays in the list.
+        const mk = 'repmail:' + parisDay(), [nm] = await redis([['INCR', mk], ['EXPIRE', mk, '172800']]);
+        if (nm <= 40) await mailReport(rep).catch(() => {});
       }
     } else if (b.action === 'final' || b.action === 'forfeit') {
       // Give up (Dec 21, Lukas): the opponent wins with their points + 50, whoever gives up counts 0 points.
@@ -637,17 +664,18 @@ export default async function handler(req, res) {
       const gave = b.action === 'forfeit';
       if (gave && d.max > 2) return res.status(409).json({ error: 'Only in 2-player duels.' });
       if (gave && Number(b.min) >= 80) return res.status(409).json({ error: 'You can\'t give up in the last 10 minutes.' });
+      if (!gave && !(await matchOver(d))) return res.status(409).json({ error: 'The match is not over yet.' });
       // First phone to reach full time records the result; it counts once for both profiles
       if (d.max > 2) {
         if (!d.p.every(p => p && p.ready)) return res.status(409).json({ error: 'The game has not started.' });
-        const tot = (Array.isArray(b.tot) ? b.tot : []).slice(0, d.max).map(v => Math.max(-9999, Math.min(9999, Math.round(Number(v) || 0))));
+        const tot = totOf(b.tot, d.max);
         await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now() }), 'EX', String(TTL), 'NX']]);
         const d4 = await load(code);
         return res.status(200).json({ state: view(d4, slot) });
       }
       const other = d.p[1 - slot];
       if (!me.ready || !other || !other.ready) return res.status(409).json({ error: 'The duel has not started.' });
-      const tot = (Array.isArray(b.tot) ? b.tot : []).slice(0, 2).map(v => Math.max(-9999, Math.min(9999, Math.round(Number(v) || 0))));
+      const tot = totOf(b.tot, 2);
       if (tot.length !== 2) return res.status(400).json({ error: 'Invalid result.' });
       const board = tot.slice(); // duel of the day board: real points only, without the 50 bonus
       if (gave) { board[slot] = 0; tot[slot] = 0; tot[1 - slot] = Math.max(0, tot[1 - slot]) + 50; }

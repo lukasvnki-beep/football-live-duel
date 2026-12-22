@@ -127,6 +127,7 @@ async function oneDuel(n) {
   const before = { A: await snap(A), B: await snap(B) };
   let penDone = false;
   if ((await duel(A, { action: 'cancel', code, token: tok.A })).status === 200) bug('a started duel could be cancelled', tag);
+  clk().T += 20 * 60e3; // kickoff
   const ffAt = chance(0.15) ? 2 + Math.floor(rand() * 85) : 0; // someone gives up at this minute
   for (let k = 1; k <= f.P.FINAL; k++) {
     f.k = k; clk().T += 60e3;

@@ -2817,7 +2817,9 @@ function finishDuel(){
       if(o.state&&o.state.ff){if(S.online===o)endForfeit(H);return}
       for(let n=0;n<6&&(S.swaps||[]).some(w=>w.pend);n++){activateSwaps();await new Promise(r=>setTimeout(r,1000));applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}))}
       t2=totals()}catch(e){}
-      onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2,sc:[t.hs,t.as]}}).then(r=>{if(r.state&&r.state.ff&&S.online===o){applyOnline(r.state);endForfeit(H);return}S.league=null;
+      // Dec 22: everybody finishes at the same second, so if the server is too busy or the connection drops, try again a bit later
+      const sendFinal=async n=>{try{return await onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2,sc:[t.hs,t.as]}})}catch(e){if(n>3||(e.status&&e.status<500))throw e;await new Promise(r=>setTimeout(r,2000*2**n+Math.random()*2000));return sendFinal(n+1)}};
+      sendFinal(0).then(r=>{if(r.state&&r.state.ff&&S.online===o){applyOnline(r.state);endForfeit(H);return}S.league=null;
         const F=r.state&&r.state.final;if(F){if(S.online===o)applyOnline(r.state);
           if(H){const x=S.history.find(y=>sameDuel(y,H))||H,T=[F.tot[me],F.tot[1-me]];addHist(Object.assign({},x,{at:F.at,fin:1,tot:T,out:outOf(T),d:S.online===o&&S.eng===E?pastRows(me):x.d}))}}
         syncAccount();gotReward(o,r,0);const T=finalTots();if(S.view==='result'&&S.eng===E&&(T[0]!==tot[0]||T[1]!==tot[1]))render()}).catch(()=>syncAccount())})()}
