@@ -95,13 +95,16 @@ export const matchOk = m => m.starters >= 22 && m.found === m.starters && m.doub
 
 // ---------- Translation ----------
 // Ids of the player stats: docs.sportmonks.com > Definitions > Types > Statistics > Player statistics
-const T = { offsides: 51, fouls: 56, saves: 57, shots: 42, tackles: 78, passes: 80, shotsOn: 86, conceded: 88, foulsDrawn: 96, blocks: 97, interceptions: 100,
+const T = { offsides: 51, fouls: 56, saves: 57, shots: 42, shotsBlocked: 58, tackles: 78, passes: 80, shotsOn: 86, conceded: 88, foulsDrawn: 96, blocks: 97, interceptions: 100,
   duelsWon: 106, dribbleTry: 108, dribbles: 109, dribbledPast: 110, passesOk: 116, keyPasses: 117, minutes: 119, gkConceded: 1535 };
 export function smValues(entry) {
   const v = {}; (entry.details || []).forEach(d => { const n = Number(d.data && typeof d.data === 'object' ? d.data.value : d.data); if (Number.isFinite(n)) v[d.type_id] = n; });
   const o = {}; for (const k in T) if (v[T[k]] != null) o[k] = v[T[k]];
   if (o.gkConceded != null) o.conceded = o.gkConceded;
   delete o.gkConceded;
+  // Sportmonks counts a shot blocked by a defender as a shot, API-Football doesn't (Man City - Hull, Dec 19: 22 off target against 10, 12 of them blocked)
+  if (o.shots != null) o.shots = Math.max(0, o.shots - (o.shotsBlocked || 0));
+  delete o.shotsBlocked;
   return o;
 }
 // Totals in the API-Football format. old = the player's API-Football stats: goals, assists, cards, penalties stay his.
