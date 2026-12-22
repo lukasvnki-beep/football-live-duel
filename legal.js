@@ -1,10 +1,10 @@
 // Shows privacy.html / terms.html in the app's language (Settings), or the one picked on the page.
 (function(){
-  var ok={fr:1,en:1,es:1},h=location.hash.slice(1),l=null;
+  var ok={fr:1,en:1,es:1,de:1,it:1},h=location.hash.slice(1),l=null;
   var titles=JSON.parse(document.body.dataset.titles||'{}');
   try{l=JSON.parse(localStorage.getItem('fld.lang'))}catch(e){}
   if(!ok[l])l=(navigator.language||'en').slice(0,2).toLowerCase();
-  function show(x){if(!ok[x])x='en';['fr','en','es'].forEach(function(k){document.getElementById(k).hidden=k!==x});
+  function show(x){if(!ok[x])x='en';['fr','en','es','de','it'].forEach(function(k){document.getElementById(k).hidden=k!==x});
     document.documentElement.lang=x;document.querySelectorAll('.lang a').forEach(function(a){a.setAttribute('aria-current',a.dataset.l===x?'true':'false')});
     document.querySelectorAll('.other a').forEach(function(a){a.href=a.getAttribute('href').split('#')[0]+'#'+x});
     if(titles[x])document.title=titles[x]+' · Football Live Duel'}

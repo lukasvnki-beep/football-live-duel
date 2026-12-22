@@ -190,7 +190,7 @@ async function dailyBigGames(log) {
   const names = big.slice(0, 3).map(f => f.teams.home.name + '–' + f.teams.away.name);
   const [pids] = await redis([['SMEMBERS', 'pall']]);
   const n = big.length - names.length;
-  const more = { en: ` and ${n} more`, fr: ` et ${n} autres`, es: ` y ${n} más` };
+  const more = { en: ` and ${n} more`, fr: ` et ${n} autres`, es: ` y ${n} más`, de: ` und ${n} weitere`, it: ` e altre ${n}` };
   for (let i = 0; i < (pids || []).length; i += 50) {
     log.daily += await notify(redis, pids.slice(i, i + 50), 'daily', (pid, lang) => ({ a: names.join(', ') + (n > 0 ? (more[lang] || more.en) : '') }), { h: '#home' }, { daily: true });
   }
@@ -236,7 +236,7 @@ export default async function handler(req, res) {
     const id = String(b.id);
     if (b.action === 'register') {
       if (!okDev(dev)) return res.status(400).json({ error: 'Invalid device.' });
-      const lang = ['fr', 'en', 'es'].includes(b.lang) ? b.lang : 'en';
+      const lang = ['fr', 'en', 'es', 'de', 'it'].includes(b.lang) ? b.lang : 'en';
       // The same phone may have been registered by another account before (sign out, sign in as someone else): that's fine,
       // the old account loses it when Apple reports it, and this account keeps max 5 phones.
       const [mem] = await redis([['SMEMBERS', 'pt:' + id]]);
@@ -273,7 +273,7 @@ export default async function handler(req, res) {
       const [p0, p1] = await redis([['GET', 'duel:' + code + ':p0'], ['GET', 'duel:' + code + ':p1']]);
       const seat = [p0, p1].findIndex(x => { try { return x && JSON.parse(x).pid === id; } catch (e) { return false; } });
       if (seat < 0) return res.status(403).json({ error: 'You are not a player in this duel.' });
-      const lang = ['fr', 'en', 'es'].includes(b.lang) ? b.lang : 'en';
+      const lang = ['fr', 'en', 'es', 'de', 'it'].includes(b.lang) ? b.lang : 'en';
       await redis([['HSET', 'la:' + code, String(seat), lang + '|' + lat], ['EXPIRE', 'la:' + code, String(6 * 3600)]]);
       return res.status(200).json({ ok: true, on: pushOn() });
     }

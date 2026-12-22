@@ -40,7 +40,7 @@
     const dots = `<div class="dots">${[0, 1].map(i => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`;
     if (step === 0) {
       ov.innerHTML = `${dots}<div class="mid"><img class="ball" src="/icon.svg" alt=""><h1>Football Live Duel</h1><p class="sub">${T('Pick 2 players. Watch live. Beat your friends.')}</p>
-        <div class="langs">${[['fr', '🇫🇷', 'Français'], ['en', '🇬🇧', 'English'], ['es', '🇪🇸', 'Español']]
+        <div class="langs">${[['fr', '🇫🇷', 'Français'], ['en', '🇬🇧', 'English'], ['es', '🇪🇸', 'Español'], ['de', '🇩🇪', 'Deutsch'], ['it', '🇮🇹', 'Italiano']]
         .map(([k, f, n]) => `<button data-l="${k}" class="${lang === k ? 'on' : ''}" data-noi18n><span style="font-size:1.6rem">${f}</span>${n}</button>`).join('')}</div></div>`;
     } else {
       const S = starters(), c = S[pick] || S[0];
@@ -50,13 +50,12 @@
         <button class="go" id="itgo">${T("Let's go")}</button>`;
       if (c && window.FLD3D) { big = FLD3D.mount(ov.querySelector('#itbig'), c.look, { face: .4, drag: true, cel: 'wave' }); }
     }
-    ov.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { lang = b.dataset.l; if (window.FLDSettings) FLDSettings.setLang(lang); next(); });
+    ov.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { lang = b.dataset.l; if (window.FLDSettings) await FLDSettings.setLang(lang); if (step === 0) next(); });
     ov.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { pick = Number(b.dataset.c); paint(); if (big) big.play('pump'); });
     const go = ov.querySelector('#itgo'); if (go) go.onclick = next;
   }
   function next() {
     try { window.FLDApp && FLDApp.buzz && FLDApp.buzz(15); } catch (e) {}
-    if (step === 0 && window.FLDSettings) FLDSettings.setLang(lang);
     if (step < 1) { step++; paint(); return; }
     finish();
   }

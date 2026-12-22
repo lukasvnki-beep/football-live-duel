@@ -1,9 +1,10 @@
 // Keep-ups (jongles) mini-game, Dec 10, reworked Dec 16 to be quicker and more fun (Lukas: "boring", too long).
 // Tap the ball to keep it in the air. Where you touch it decides where it goes (touch the left side, it goes right).
 // Score = points: a touch in the middle of the ball builds a combo (x1..x5 points per keep-up), off-centre goes back to x1.
+// The middle gets narrower at each level (midOf); the zone that keeps the ball up stays the same (Lukas, Dec 22: x5 was too easy).
 // Stars pop up in the air: hit one with the ball for +5. The ball speeds up a little every touch; wind from 40 keep-ups.
-// Coin steps at 10, 25, 50, 100, 150 points, then every 50.
-// Each step pays coins once per run, only for signed-in accounts, with a daily limit. The server checks every run:
+// Levels at 10, 25, 50, 100, 150 points, then every 50. The first five pay coins the first time each day, and every run
+// also pays 1 coin per 15 points. Only for signed-in accounts. The server checks every run:
 // api/shop.js (jstart, jend, jtop) -> api/_juggle.js. Coins only buy looks.
 (function () {
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -19,7 +20,8 @@
   // Same steps and coins as the server (api/_juggle.js)
   const tiersUpTo = n => { const t = [10, 25, 50, 100, 150]; for (let x = 200; x <= n; x += 50) t.push(x); return t; };
   const nextTier = n => { const t = [10, 25, 50, 100, 150]; for (const x of t) if (n < x) return x; return Math.floor(n / 50) * 50 + 50; };
-  const tierCoins = t => t === 10 ? 2 : t === 25 ? 5 : t === 50 ? 10 : t === 100 ? 20 : 25;
+  const tierCoins = t => ({ 10: 2, 25: 5, 50: 10, 100: 20, 150: 25 })[t] || 0;
+  const wonToday = t => !!(top && (top.done || []).includes(t));   // steps already paid today
   const levelOf = n => 1 + tiersUpTo(n).filter(t => t <= n).length;
 
   async function shop(body) {
@@ -99,6 +101,8 @@
     const r = Math.min(W * 0.14, H * Math.max(0.05, 0.074 - 0.00018 * n));
     return { r, g: H * Math.min(7.5, 3.4 + 0.035 * n), rise: H * 0.4, side: W * (0.9 + Math.min(0.8, n * 0.006)), rand: n >= 10 ? W * Math.min(0.2, 0.06 + n * 0.0015) : 0, wind: n >= 40 ? Math.min(0.5, 0.15 + (n - 40) * 0.004) : 0 };
   }
+  // Half-width of the middle (share of the ball's radius): 0.24 at the start, a bit less each level, never under 0.15
+  const midOf = lvl => Math.max(0.15, 0.24 - 0.015 * (lvl - 1));
   const comboCol = m => ['#edf5ff', '#edf5ff', '#64efb0', '#4fc3ff', '#ffd77c', '#ff7a59'][Math.min(5, m)];
 
   function size() {
@@ -143,7 +147,7 @@
     const t = tiersUpTo(G.score).filter(x => x > before && x <= G.score).pop();
     if (t) {
       G.lvl = levelOf(G.score);
-      G.flash = { txt: T('Level') + ' ' + G.lvl, sub: isIn() ? '+' + tierCoins(t) + ' 🪙' : '', life: 1.4 };
+      G.flash = { txt: T('Level') + ' ' + G.lvl, sub: isIn() && tierCoins(t) && !wonToday(t) ? '+' + tierCoins(t) + ' 🪙' : '', life: 1.4 };
       sfx('power'); buzz(30);
     }
   }
@@ -162,7 +166,7 @@
       if (isIn()) G.start = shop({ action: 'jstart' }).then(r => { if (G) G.rid = r.rid; return r; }).catch(() => null);
     }
     // Touch the left of the ball and it goes right, like a real foot. The middle sends it straight up and builds the combo.
-    const off = Math.max(-1, Math.min(1, dx / p.r)), perfect = Math.abs(off) < 0.36;
+    const off = Math.max(-1, Math.min(1, dx / p.r)), perfect = Math.abs(off) < midOf(G.lvl);
     G.combo = perfect ? Math.min(MAXC, G.combo + 1) : 1;
     G.maxCombo = Math.max(G.maxCombo, G.combo);
     G.n++; G.starTaken = false;
@@ -330,7 +334,7 @@
       if (!st || !g.rid) throw new Error('This run could not be checked.');
       const r = await shop({ action: 'jend', rid: g.rid, score, t: g.taps, p: g.pts });
       g.res = { ...g.res, ...r, wait: false };
-      if (top) { top.best = r.best; top.left = r.left; const mine = (top.friends || []).find(f => f.me); if (mine) mine.best = r.best; top.friends && top.friends.sort((a, b) => b.best - a.best); }
+      if (top) { top.best = r.best; top.done = r.done; const mine = (top.friends || []).find(f => f.me); if (mine) mine.best = r.best; top.friends && top.friends.sort((a, b) => b.best - a.best); }
       if (r.got && window.FLDAvatar && FLDAvatar.refresh) try { FLDAvatar.refresh(); } catch (e) {}
     } catch (e) { g.res = { ...g.res, wait: false, err: e.message }; }
     if (G === g && g.cardShown) card('over');
@@ -360,23 +364,21 @@
     if (!kind) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false; el.classList.toggle('top', kind === 'start');
     if (G) G.cardShown = kind === 'over';
-    const steps = [10, 25, 50, 100, 150].map(t => `<span class="${G && G.res && G.res.score >= t ? 'ok' : ''}" data-noi18n>${t}${isIn() ? ' · +' + tierCoins(t) + '🪙' : ''}</span>`).join('');
+    const steps = [10, 25, 50, 100, 150].map(t => `<span class="${wonToday(t) || (G && G.res && G.res.score >= t) ? 'ok' : ''}" data-noi18n>${t}${!isIn() ? '' : wonToday(t) ? ' ✓' : ' · +' + tierCoins(t) + '🪙'}</span>`).join('');
     const ranking = isIn() ? `<div class="jg-tabs"><button data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">Friends</button><button data-tab="world" class="${tab === 'world' ? 'on' : ''}">World</button></div><div class="jg-list" id="jg-list">${list()}</div>` : '';
-    const left = top && isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Step coins left today')} <b data-noi18n>${num(top.left)}/${num(top.cap)} 🪙</b></p>` : '';
     if (kind === 'start') {
-      el.innerHTML = `<div class="jg-steps">${steps}</div>${left}${isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Plus 1 coin every 5 keep-ups')}</p>` : ''}${ranking}
+      el.innerHTML = `<div class="jg-steps">${steps}</div>${isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Plus 1 coin every 15 points')}</p>` : ''}${ranking}
         ${isIn() ? '' : `<button class="btn ghost" id="jg-sign">Sign in to win coins</button>`}`;
     } else {
       const r = G.res || {};
       const gain = !isIn() ? '' : r.wait ? `<p class="jg-sub">…</p>`
         : r.err ? `<p class="jg-sub">${E(T(r.err))}</p>`
         : r.got ? `<p class="jg-gain" data-noi18n>+${num(r.got + (r.adGot || 0))} 🪙${r.xp ? ' · +' + num(r.xp) + ' XP' : ''}</p>${r.adGot || r.adBusy || (window.NATIVE && !NATIVE.rewardedAd) ? '' : `<button class="btn ghost" id="jg-ad" style="margin:0 auto;width:auto;padding:9px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`}`
-        : r.xp ? `<p class="jg-gain" data-noi18n>+${num(r.xp)} XP</p>`
-        : r.earned ? `<p class="jg-sub">${T('Daily coin limit reached. Come back tomorrow.')}</p>` : '';
+        : r.xp ? `<p class="jg-gain" data-noi18n>+${num(r.xp)} XP</p>` : '';
       el.innerHTML = `<p class="jg-big" data-noi18n>${num(r.score)}</p>
         <p class="jg-sub">${r.isBest ? '🏆 ' + T('New record!') : T('Best score') + ' <span data-noi18n>' + num(best()) + '</span>'}</p>
         <p class="jg-sub small">${T('Best combo')} <b data-noi18n>×${r.maxCombo || 1}</b> · ⭐ <b data-noi18n>${r.stars || 0}</b></p>
-        ${gain}<div class="jg-steps">${steps}</div>${left}
+        ${gain}<div class="jg-steps">${steps}</div>
         <div class="jg-row">${isIn() ? '' : `<button class="btn ghost" id="jg-sign">Sign in to win coins</button>`}<button class="btn" id="jg-again" style="${isIn() ? 'grid-column:1/-1' : ''}">Play again</button></div>${ranking}`;
       el.querySelector('#jg-again').onclick = again;
       const ad = el.querySelector('#jg-ad');

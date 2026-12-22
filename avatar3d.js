@@ -163,7 +163,7 @@
       case 'shades': g.fillStyle = '#0b0f17'; g.fillRect(10, ey - 1, 17, 12); g.fillRect(37, ey - 1, 17, 12); g.fillRect(26, ey + 1, 12, 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(12, ey + 1, 6, 2); g.fillRect(39, ey + 1, 6, 2); break;
       case 'visor': g.fillStyle = 'rgba(14,165,233,.85)'; g.fillRect(4, ey - 3, 56, 15); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(8, ey - 1, 48, 2); break;
       case 'round': ring(L, 7.5, '#1f2937', 2); ring(R, 7.5, '#1f2937', 2); g.fillRect(26, ey + 3, 12, 2); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(13, ey + 1, 4, 2); g.fillRect(40, ey + 1, 4, 2); break;
-      case 'nerd': g.strokeStyle = '#111827'; g.lineWidth = 3.5; g.strokeRect(10.5, ey - 1.5, 16, 13); g.strokeRect(37.5, ey - 1.5, 16, 13); g.fillStyle = '#111827'; g.fillRect(26, ey + 2, 12, 3); g.fillStyle = '#f8fafc'; g.fillRect(29, ey + 1, 6, 5); break;
+      case 'nerdgl': g.strokeStyle = '#111827'; g.lineWidth = 3.5; g.strokeRect(10.5, ey - 1.5, 16, 13); g.strokeRect(37.5, ey - 1.5, 16, 13); g.fillStyle = '#111827'; g.fillRect(26, ey + 2, 12, 3); g.fillStyle = '#f8fafc'; g.fillRect(29, ey + 1, 6, 5); break;
       case 'heartgl': heart([L[0], L[1] + 1], 8.5, '#f43f5e'); heart([R[0], R[1] + 1], 8.5, '#f43f5e'); g.fillStyle = '#f43f5e'; g.fillRect(26, ey + 2, 12, 2); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(13, ey, 3, 3); g.fillRect(40, ey, 3, 3); break;
       case 'stargl': star5(L, 10, '#facc15'); star5(R, 10, '#facc15'); g.fillStyle = '#facc15'; g.fillRect(26, ey + 3, 12, 2); star5(L, 5, '#fde68a'); star5(R, 5, '#fde68a'); break;
       case 'pixel': g.fillStyle = '#0b0f17'; g.fillRect(8, ey, 48, 4); g.fillRect(10, ey + 4, 16, 4); g.fillRect(38, ey + 4, 16, 4); g.fillRect(12, ey + 8, 12, 3); g.fillRect(40, ey + 8, 12, 3); g.fillStyle = '#fff'; g.fillRect(12, ey + 4, 3, 2); g.fillRect(15, ey + 6, 3, 2); g.fillRect(40, ey + 4, 3, 2); g.fillRect(43, ey + 6, 3, 2); break;
@@ -185,7 +185,7 @@
       if (cover) { g.fillStyle = hc; g.globalAlpha = hs === 'buzz' ? .8 : 1; g.fillRect(0, 0, w, cover * h); if (!back && cover < 1) g.fillRect(back ? 0 : w * .55, 0, w * .45, cover * h + 4); g.globalAlpha = 1; }
       if (!back && !hood) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(w * .38, h * .45, w * .2, h * .22); }
       if (l.hd === 'headband') { g.fillStyle = KIT[l.k1] === '#ffffff' ? KIT[l.k2] : KIT[l.k1] || '#e63946'; g.fillRect(0, h * .2, w, h * .1); }
-      if ((l.ey === 'shades' || l.ey === 'nerd' || l.ey === 'round' || l.ey === 'gl3d' || l.ey === 'pixel') && !back) { g.fillStyle = '#0b0f17'; g.fillRect(w * .55, h * .4, w * .45, 2); }
+      if ((l.ey === 'shades' || l.ey === 'nerdgl' || l.ey === 'round' || l.ey === 'gl3d' || l.ey === 'pixel') && !back) { g.fillStyle = '#0b0f17'; g.fillRect(w * .55, h * .4, w * .45, 2); }
       if ((l.ey === 'goggles' || l.ey === 'cyber' || l.ey === 'mask' || l.ey === 'patch')) { g.fillStyle = l.ey === 'goggles' ? KC(l, 0) : l.ey === 'cyber' ? '#0f172a' : '#111827'; g.fillRect(0, h * .42, w, l.ey === 'patch' ? 2 : h * .14); }
     });
   }
@@ -596,7 +596,7 @@
     halo: { b: A => { A('halo', [0, 0, 3], [6, .5, .8], '#ffe14a'); A('halo', [0, 0, -3], [6, .5, .8], '#ffe14a'); A('halo', [3, 0, 0], [.8, .5, 6], '#ffe14a'); A('halo', [-3, 0, 0], [.8, .5, 6], '#ffe14a'); }, nodes: [['halo', 'head', [0, 10.6, 0], ck => ({ y: ck * .8, x: Math.sin(ck * 2) * .06 })]] },
     headband: { b: () => {} },
     beanie: { b: (A, l, k1, k2) => { A('head', [0, 7.6, 0], [7.9, 2.4, 7.9], k1); A('head', [0, 6.5, 0], [8.1, 1.2, 8.1], k2 === k1 ? '#f8fafc' : k2); A('bob', [0, .4, 0], [1.9, 1.9, 1.9], k2 === k1 ? '#f8fafc' : k2); }, cover: 1, nodes: [['bob', 'head', [0, 9, 0], ck => ({ z: Math.sin(ck * 3) * .25 })]] },
-    bucket: { b: A => { A('head', [0, 8.3, 0], [6.8, 2.2, 6.8], '#d6c7a1'); A('head', [0, 7.1, 0], [9.6, .5, 9.6], '#c8b78d'); A('head', [0, 7.6, 0], [7, .5, 7], '#92400e'); }, cover: 1 },
+    buckethat: { b: A => { A('head', [0, 8.3, 0], [6.8, 2.2, 6.8], '#d6c7a1'); A('head', [0, 7.1, 0], [9.6, .5, 9.6], '#c8b78d'); A('head', [0, 7.6, 0], [7, .5, 7], '#92400e'); }, cover: 1 },
     backcap: { b: (A, l, k1, k2) => { A('head', [0, 7.9, 0], [7.8, 1.8, 7.8], k1); A('head', [0, 7.2, -4.9], [6, .45, 3.2], k2 === k1 ? '#111827' : k2); A('head', [0, 7.4, -3.95], [2.4, .8, .2], '#f8fafc'); }, cover: 1 },
     cowboy: { b: A => { A('head', [0, 8.9, 0], [5.8, 2.8, 5.4], '#8b5a2b'); A('head', [0, 9.9, 0], [1.4, .8, 5.5], '#6b4423'); A('head', [0, 7.9, 0], [6, .6, 5.6], '#3f2a14'); A('head', [0, 7.4, 0], [11, .45, 9], '#8b5a2b'); A('head', [5.3, 7.9, 0], [1, .9, 9], '#8b5a2b'); A('head', [-5.3, 7.9, 0], [1, .9, 9], '#8b5a2b'); }, cover: 1 },
     tophat: { b: A => { A('head', [0, 10.4, 0], [5.4, 5, 5.4], '#111827'); A('head', [0, 8.4, 0], [5.6, .9, 5.6], '#b91c1c'); A('head', [0, 7.7, 0], [8.6, .45, 8.6], '#111827'); A('head', [0, 12.95, 0], [5.6, .2, 5.6], '#1f2937'); }, cover: 1 },

@@ -93,13 +93,13 @@ const C = {
   none: ['acc', 0],
   // Headwear (couvre-chefs)
   headband: ['head', 150], crown: ['head', 2500], cap: ['head', -1, 'rare'], horns: ['head', -1, 'epic'], halo: ['head', -1, 'legendary'],
-  beanie: ['head', 150], backcap: ['head', 200], bucket: ['head', 250], santahat: ['head', 400], phones: ['head', 500], tophat: ['head', 600],
+  beanie: ['head', 150], backcap: ['head', 200], buckethat: ['head', 250], santahat: ['head', 400], phones: ['head', 500], tophat: ['head', 600],
   chef: ['head', -1, 'common'], party: ['head', -1, 'common'], catear: ['head', -1, 'common'], flowers: ['head', -1, 'common'],
   cowboy: ['head', -1, 'rare'], viking: ['head', -1, 'rare'], pirhat: ['head', -1, 'rare'], bunnyear: ['head', -1, 'rare'],
   propel: ['head', -1, 'epic'], antenna: ['head', -1, 'epic'], wizard: ['head', -1, 'epic'], cone: ['head', -1, 'epic'],
   chickhat: ['head', -1, 'legendary'], unicorn: ['head', -1, 'legendary'],
   // Glasses (lunettes)
-  shades: ['eyes', 400], visor: ['eyes', -1, 'epic'], round: ['eyes', 150], nerd: ['eyes', 200], goggles: ['eyes', 300],
+  shades: ['eyes', 400], visor: ['eyes', -1, 'epic'], round: ['eyes', 150], nerdgl: ['eyes', 200], goggles: ['eyes', 300],
   gl3d: ['eyes', -1, 'common'], patch: ['eyes', -1, 'common'], mask: ['eyes', -1, 'common'], heartgl: ['eyes', -1, 'rare'], stargl: ['eyes', -1, 'rare'], monocle: ['eyes', -1, 'rare'],
   pixel: ['eyes', -1, 'epic'], cyber: ['eyes', -1, 'epic'], googly: ['eyes', -1, 'epic'], laser: ['eyes', -1, 'legendary'],
   // Jewellery (bijoux)

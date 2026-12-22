@@ -33,7 +33,7 @@ const parisDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { t
 const okName = s => typeof s === 'string' && /^[a-z0-9_]{1,24}$/.test(s);
 export const STEPS = ['open', 'intro_done', 'match', 'mode', 'draft', 'live', 'result', 'signin', 'tut_start', 'tut_done', 'online', 'seek'];
 const PLATFORMS = ['ios', 'android', 'pwa', 'web'];
-const LANGS = ['en', 'fr', 'es', 'other'];
+const LANGS = ['en', 'fr', 'es', 'de', 'it', 'other'];
 
 // Small per-instance limits so one phone (or a bot) can't flood the counters or the inbox.
 const hits = new Map();

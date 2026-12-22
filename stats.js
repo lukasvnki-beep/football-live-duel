@@ -56,6 +56,6 @@
   });
 
   let lang = 'en'; try { lang = (JSON.parse(localStorage.getItem('fld.lang') || 'null') || (navigator.language || 'en')).slice(0, 2); } catch (e) {}
-  push(['open', plat, ['en', 'fr', 'es'].includes(lang) ? lang : 'other']);
+  push(['open', plat, ['en', 'fr', 'es', 'de', 'it'].includes(lang) ? lang : 'other']);
   window.FLDStats = { view: onView, step, report };
 })();

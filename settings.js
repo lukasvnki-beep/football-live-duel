@@ -1,4 +1,4 @@
-// Settings: language (English / French / Spanish), background music and sound effects.
+// Settings: language (English / French / Spanish / German / Italian), background music and sound effects.
 // Everything is saved on this device (localStorage). All sounds and music are made in code
 // with the Web Audio API, so there are no audio files and no licences to worry about.
 // Translation works on the page itself: every English text that appears on screen is swapped
@@ -10,8 +10,11 @@
   };
 
   // ================= Languages =================
-  // One line per text: English | French | Spanish
+  // One line per text: English | French | Spanish. German and Italian are in lang/de.js and lang/it.js (loaded only when
+  // needed): a new text needs a line there too. tools/check-lang.mjs finds what is missing.
   const DICT = `
+Plus 1 coin every 15 points|Et 1 pièce tous les 15 points|Y 1 moneda cada 15 puntos
+Nothing received? Check your spam folder.|Rien reçu ? Regarde dans tes spams.|¿No ha llegado nada? Mira en tu carpeta de spam.
 Pick a match to find an opponent|Choisis un match pour trouver un adversaire|Elige un partido para buscar un rival
 You lead|Tu mènes|Vas ganando
 Behind|Derrière|Vas perdiendo
@@ -131,15 +134,12 @@ Wind|Vent|Viento
 Best score|Record|Récord
 Next step|Prochain palier|Siguiente nivel
 Perfect!|Parfait !|¡Perfecto!
-Step coins left today|Pièces de paliers restantes aujourd'hui|Monedas de niveles restantes hoy
-Plus 1 coin every 5 keep-ups|Et 1 pièce toutes les 5 jongles|Y 1 moneda cada 5 toques
 No coins to double.|Pas de pièces à doubler.|No hay monedas que duplicar.
 Star|Étoile|Estrella
 Best combo|Meilleur combo|Mejor combo
 Tap the middle for combos|Touche le centre pour enchaîner les combos|Toca el centro para hacer combos
 New record!|Nouveau record !|¡Nuevo récord!
 Sign in to win coins|Connecte-toi pour gagner des pièces|Inicia sesión para ganar monedas
-Coins left today|Pièces restantes aujourd'hui|Monedas restantes hoy
 Daily coin limit reached. Come back tomorrow.|Limite de pièces du jour atteinte. Reviens demain.|Límite diario de monedas alcanzado. Vuelve mañana.
 This run could not be checked.|Cette partie n'a pas pu être vérifiée.|No se pudo comprobar esta partida.
 No records yet.|Pas encore de records.|Aún no hay récords.
@@ -150,8 +150,6 @@ Duel code (6 characters)|Code du duel (6 caractères)|Código del duelo (6 carac
 Guest. Sign in to play online, open packs and dress your player, and keep your stats on every phone.|Invité. Connecte-toi pour jouer en ligne, ouvrir des packs, habiller ton joueur et garder tes stats sur tous tes téléphones.|Invitado. Inicia sesión para jugar online, abrir sobres, vestir a tu jugador y guardar tus estadísticas en todos tus teléfonos.
 Choose your username|Choisis ton pseudo|Elige tu nombre de usuario
 Change your username|Change ton pseudo|Cambia tu nombre de usuario
-Change username|Changer de pseudo|Cambiar nombre de usuario
-It's your name in every duel and in the rankings, and how friends find you. Nobody else can have it.|C'est ton nom dans chaque duel et dans les classements, et c'est comme ça que tes amis te trouvent. Personne d'autre ne peut l'avoir.|Es tu nombre en cada duelo y en las clasificaciones, y así te encuentran tus amigos. Nadie más puede tenerlo.
 Username|Pseudo|Nombre de usuario
 4 to 14 letters, numbers or _ (no spaces).|4 à 14 lettres, chiffres ou _ (sans espace).|De 4 a 14 letras, números o _ (sin espacios).
 Available|Disponible|Disponible
@@ -165,12 +163,10 @@ Too many tries. Try again later.|Trop d'essais. Réessaie plus tard.|Demasiados 
 Sign in first.|Connecte-toi d'abord.|Inicia sesión primero.
 Gems|Gemmes|Gemas
 gems|gemmes|gemas
-Add gems|Ajouter des gemmes|Añadir gemas
 Best value|Meilleure offre|Mejor oferta
 Show all|Tout révéler|Mostrar todo
 Popular|Populaire|Popular
 Thank you!|Merci !|¡Gracias!
-Gems can be bought in the iPhone and Android app.|Les gemmes s'achètent dans l'app iPhone et Android.|Las gemas se compran en la app de iPhone y Android.
 Buy gems|Acheter des gemmes|Comprar gemas
 Gems bought|Gemmes achetées|Gemas compradas
 Not enough gems yet.|Pas encore assez de gemmes.|Aún no tienes suficientes gemas.
@@ -189,7 +185,6 @@ Your birth year|Ton année de naissance|Tu año de nacimiento
 Asked once to protect younger players. You cannot change it later.|Demandée une seule fois pour protéger les plus jeunes. Tu ne pourras plus la modifier.|Se pide una sola vez para proteger a los más jóvenes. No podrás cambiarlo después.
 Confirm|Confirmer|Confirmar
 Online duels|Duels en ligne|Duelos online
-Practice and same-phone games stay free and unlimited.|Les matchs d'entraînement et sur le même téléphone restent gratuits et illimités.|Los partidos de práctica y en el mismo teléfono siguen siendo gratis e ilimitados.
 Tell us your birth year first.|Indique d'abord ton année de naissance.|Indica primero tu año de nacimiento.
 Check your birth year.|Vérifie ton année de naissance.|Revisa tu año de nacimiento.
 Under 18: monthly gem limit reached. Ask a parent, and try again next month.|Moins de 18 ans : limite mensuelle de gemmes atteinte. Demande à un parent, et réessaie le mois prochain.|Menor de 18: límite mensual de gemas alcanzado. Pregunta a un padre o madre y vuelve a intentarlo el mes que viene.
@@ -212,23 +207,12 @@ Gem|Gemme|Gema
 Jewel|Joyau|Joya
 Starstruck|Ébloui|Deslumbrado
 Mind blown|Choqué|Alucinado
-Pick 2 players for your team|Choisis 2 joueurs pour ton équipe|Elige 2 jugadores para tu equipo
 One more player|Encore un joueur|Un jugador más
-Confirm your 2 players|Valide tes 2 joueurs|Confirma tus 2 jugadores
 Start the match|Lance le match|Empieza el partido
-Your players score points with every action: passes, shots, goals…|Tes joueurs marquent des points à chaque action : passes, tirs, buts…|Tus jugadores suman puntos con cada acción: pases, tiros, goles…
-Use a power-up to score more|Utilise un bonus pour marquer plus|Usa un poder para sumar más
-Take ×2 points|Prends Points ×2|Elige Puntos ×2
-On this player|Sur ce joueur|En este jugador
-Nice! The match now runs fast to the end.|Bravo ! Le match va vite jusqu'à la fin.|¡Bien! El partido va rápido hasta el final.
 Lock in|Valider|Confirmar
 One more|Encore un|Uno más
-Kick off!|Coup d'envoi !|¡A jugar!
-+ points live|+ points en direct|+ puntos en directo
 Power-up|Bonus|Poder
-This one|Celui-là|Este
 ×2 points|Points ×2|Puntos ×2
-Play for real|Jouer pour de vrai|Jugar de verdad
 Guided duel|Duel guidé|Duelo guiado
 Season pass|Pass de saison|Pase de temporada
 Invite friends|Inviter des amis|Invitar amigos
@@ -241,7 +225,6 @@ Collect|Récupérer|Recoger
 coins|pièces|monedas
 new looks|nouveaux looks|looks nuevos
 Gold frame|Cadre or|Marco dorado
-Unlock the premium track|Débloquer la voie premium|Desbloquear la vía premium
 Share|Partager|Compartir
 Invited|Invités|Invitados
 Coins won|Pièces gagnées|Monedas ganadas
@@ -250,7 +233,6 @@ Join me on Football Live Duel: we both get 500 coins after your first online due
 Lineup alert on|Alerte compos activée|Alerta de alineaciones activada
 Alert me when lineups are out|Préviens-moi quand les compos sortent|Avísame cuando salgan las alineaciones
 Play your first online duel: you and your friend get 500 coins|Joue ton premier duel en ligne : toi et ton ami gagnez 500 pièces|Juega tu primer duelo online: tú y tu amigo ganáis 500 monedas
-Add coins|Ajouter des pièces|Añadir monedas
 Coin code|Code pièces|Código de monedas
 Duel of the day|Duel du jour|Duelo del día
 Leaderboard and prizes|Classement et prix|Clasificación y premios
@@ -320,7 +302,6 @@ Changing room|Vestiaire|Vestuario
 Outfit|Tenue|Equipación
 Characters|Personnages|Personajes
 Boots|Crampons|Botas
-Start from a character, then change anything you like.|Pars d'un personnage, puis change ce que tu veux.|Empieza con un personaje y luego cambia lo que quieras.
 The Striker|Le Buteur|El Goleador
 The Maestro|Le Maestro|El Maestro
 The Rock|Le Roc|La Roca
@@ -332,12 +313,8 @@ Tap to continue|Touche pour continuer|Toca para continuar
 Each point you score in an online duel|Chaque point marqué en duel en ligne|Cada punto que marcas en un duelo en línea
 Welcome|Bienvenue|Bienvenido
 Pick 2 players from a real match|Choisis 2 joueurs d'un vrai match|Elige 2 jugadores de un partido real
-They score points live: goals, passes, tackles…|Ils marquent des points en direct : buts, passes, tacles…|Suman puntos en directo: goles, pases, entradas…
-Every point you score = 1 coin|Chaque point marqué = 1 pièce|Cada punto que marcas = 1 moneda
-Choose your language|Choisis ta langue|Elige tu idioma
 Choose your character|Choisis ton personnage|Elige tu personaje
 You can change everything later in the changing room.|Tu pourras tout changer plus tard au vestiaire.|Podrás cambiarlo todo luego en el vestuario.
-Where are you from?|Tu viens d'où ?|¿De dónde eres?
 Search|Rechercher|Buscar
 Choose|Choisir|Elegir
 Let's go|C'est parti|¡Vamos!
@@ -403,7 +380,6 @@ Scarf|Écharpe|Bufanda
 Foam hand|Main en mousse|Mano de espuma
 Balloon|Ballon de baudruche|Globo
 Whistle|Sifflet|Silbato
-Snack bucket|Seau de pop-corn|Cubo de palomitas
 Water bottle|Gourde|Botella de agua
 Megaphone|Mégaphone|Megáfono
 Drum|Tambour|Tambor
@@ -447,7 +423,6 @@ Coins|Pièces|Monedas
 Skin|Peau|Piel
 Hair|Cheveux|Pelo
 Hair colour|Couleur des cheveux|Color de pelo
-Extras|Accessoires|Accesorios
 Ponytail|Queue de cheval|Coleta
 Pigtails|Couettes|Coletas
 Dreads|Dreads|Rastas
@@ -633,10 +608,6 @@ Preview|Aperçu|Vista previa
 Tap to preview|Touche pour essayer|Toca para probar
 Tap again to buy|Touche encore pour acheter|Toca otra vez para comprar
 Kits|Maillots|Equipaciones
-No outfit|Sans costume|Sin disfraz
-Clown suit|Costume de clown|Disfraz de payaso
-Robot suit|Costume de robot|Disfraz de robot
-Royal robe|Robe royale|Manto real
 Main colour|Couleur principale|Color principal
 Second colour|Deuxième couleur|Segundo color
 Number|Numéro|Número
@@ -647,14 +618,8 @@ welcome coins|pièces de bienvenue|monedas de bienvenida
 per online duel|par duel en ligne|por duelo en línea
 for a win|pour une victoire|por una victoria
 daily bonus|bonus du jour|bono diario
-Every online duel|Chaque duel en ligne|Cada duelo en línea
-Win bonus|Bonus victoire|Bono por victoria
-Draw bonus|Bonus nul|Bono por empate
 Daily bonus|Bonus du jour|Bono diario
-Buy coins|Acheter des pièces|Comprar monedas
-Coins bought|Pièces achetées|Monedas compradas
 Welcome gift|Cadeau de bienvenue|Regalo de bienvenida
-Test coins|Pièces de test|Monedas de prueba
 Celebrate|Célébrer|Celebrar
 More emotes|Plus d’emotes|Más emotes
 Opponent|Adversaire|Rival
@@ -739,8 +704,6 @@ GOAT|GOAT|GOAT
 Sign in to use the shop.|Connecte-toi pour utiliser la boutique.|Inicia sesión para usar la tienda.
 Come back tomorrow for your next bonus.|Reviens demain pour ton prochain bonus.|Vuelve mañana para tu próximo bono.
 Get this emote in the shop first.|Achète d’abord cette emote dans la boutique.|Consigue primero este emote en la tienda.
-Buying coins is coming soon.|L’achat de pièces arrive bientôt.|La compra de monedas llega pronto.
-This item is not for sale.|Cet objet n’est pas en vente.|Este objeto no está a la venta.
 Accept|Accepter|Aceptar
 Decline|Refuser|Rechazar
 Friend request|Demande d’ami|Solicitud de amistad
@@ -771,9 +734,7 @@ Your duels|Tes duels|Tus duelos
 Ongoing|En cours|En curso
 Finished|Terminés|Terminados
 Vs computer|Contre l’ordi|Contra la máquina
-Ongoing and finished duels|Duels en cours et terminés|Duelos en curso y terminados
 fake match, runs fast|faux match, va vite|partido ficticio, va rápido
-Sign in to keep your stats, friends, ranking and badges, on every phone.|Connecte-toi pour garder tes stats, tes amis, ton classement et tes badges sur tous tes téléphones.|Inicia sesión para guardar tus estadísticas, amigos, clasificación e insignias en todos tus móviles.
 No duel in progress. Pick a match on the Play tab.|Aucun duel en cours. Choisis un match dans l’onglet Jouer.|Ningún duelo en curso. Elige un partido en la pestaña Jugar.
 Opens 45 min before kickoff|Ouvre 45 min avant le coup d’envoi|Abre 45 min antes del inicio
 VAR check|Vérification VAR|Revisión VAR
@@ -812,7 +773,6 @@ Counted in the duel|Compté dans le duel|Cuenta en el duelo
 Active power-ups are added on the player's card.|Les bonus actifs s’ajoutent sur la carte du joueur.|Los poderes activos se suman en la tarjeta del jugador.
 The new player scores from|Le nouveau joueur marque des points à partir de|El nuevo jugador puntúa desde
 comes in at|entre à|entra en el
-Paused: card, penalty or VAR just now|En pause : carton, penalty ou VAR à l’instant|En pausa: tarjeta, penalti o VAR ahora mismo
 Play|Jouer|Jugar
 ⚽ Penalty shootout|⚽ Tirs au but|⚽ Penaltis
 ⚽ Half-time penalty shootout|⚽ Tirs au but de la mi-temps|⚽ Penaltis del descanso
@@ -852,11 +812,6 @@ Mute everything|Tout couper|Silenciar todo
 Music|Musique|Música
 Sound effects|Effets sonores|Efectos de sonido
 Vibration|Vibration|Vibración
-Background music, like in games|Musique de fond, comme dans les jeux|Música de fondo, como en los juegos
-Goals, picks, power-ups and taps|Buts, choix, bonus et clics|Goles, elecciones, poderes y toques
-Vibrate on goals and power-ups|Vibrer sur les buts et les bonus|Vibrar con goles y poderes
-Turns off music and sound effects|Coupe la musique et les effets sonores|Apaga la música y los efectos
-Music starts after your first tap.|La musique démarre après ton premier toucher.|La música empieza tras tu primer toque.
 Unknown player|Joueur inconnu|Jugador desconocido
 No connection to the app server. Check your internet and try again.|Pas de connexion au serveur. Vérifie ta connexion internet et réessaie.|Sin conexión con el servidor. Revisa tu internet e inténtalo de nuevo.
 Live football data is unavailable right now. Practice matches still work.|Les données foot en direct sont indisponibles pour le moment. Les matchs d'entraînement marchent toujours.|Los datos de fútbol en directo no están disponibles ahora. Los partidos de práctica siguen funcionando.
@@ -877,26 +832,14 @@ Tomorrow|Demain|Mañana
 Our live football data isn't available right now. Practice matches below still work, so you can play a duel anyway.|Nos données foot en direct ne sont pas disponibles pour le moment. Les matchs d'entraînement ci-dessous marchent toujours, tu peux donc jouer un duel quand même.|Nuestros datos de fútbol en directo no están disponibles ahora. Los partidos de práctica de abajo siguen funcionando, así que puedes jugar un duelo igualmente.
 Try again|Réessayer|Reintentar
 Couldn't load matches.|Impossible de charger les matchs.|No se pudieron cargar los partidos.
-No matches on this day. Try another day, or play a practice match below.|Aucun match ce jour-là. Essaie un autre jour, ou joue un match d'entraînement ci-dessous.|No hay partidos este día. Prueba otro día o juega un partido de práctica abajo.
-Hide other matches|Masquer les autres matchs|Ocultar otros partidos
-More matches (|Plus de matchs (|Más partidos (
-No other top-league matches. Untick "Top leagues only".|Aucun autre match des grands championnats. Décoche « Grands championnats seulement ».|No hay más partidos de las grandes ligas. Desmarca «Solo grandes ligas».
-Top leagues only|Grands championnats seulement|Solo grandes ligas
 Duel in progress|Duel en cours|Duelo en curso
 Open|Ouvrir|Abrir
 Your duel|Ton duel|Tu duelo
 Online duel|Duel en ligne|Duelo en línea
-Tap to open|Touche pour ouvrir|Toca para abrir
 🧪 Preview version: these are fake matches, so no API requests are used.|🧪 Version test : ce sont de faux matchs, aucune requête API n'est utilisée.|🧪 Versión de prueba: son partidos falsos, no se usan peticiones a la API.
-data requests left today on your API plan|requêtes restantes aujourd'hui sur ton forfait API|peticiones restantes hoy en tu plan de API
-1v1 live football duels|Duels de foot en direct 1 contre 1|Duelos de fútbol en directo 1 contra 1
 Practice|Entraînement|Práctica
-Derby day|Jour de derby|Día de derbi
-Cup · Quarter-final|Coupe · Quart de finale|Copa · Cuartos de final
 Other|Autres|Otros
 ⭐ Top matches ·|⭐ Grands matchs ·|⭐ Grandes partidos ·
-Tap one to play|Touche un match pour jouer|Toca uno para jugar
-Fake match, runs fast|Faux match, en accéléré|Partido falso, va rápido
 Day|Jour|Día
 How do you want to play?|Comment veux-tu jouer ?|¿Cómo quieres jugar?
 Friend online|Ami en ligne|Amigo en línea
@@ -972,6 +915,8 @@ Both|Les deux|Ambos
 of 2 picked|sur 2 choisis|de 2 elegidos
 Filter by team|Filtrer par équipe|Filtrar por equipo
 Your friend|Ton ami|Tu amigo
+EVERY POINT ×2|CHAQUE POINT ×2|CADA PUNTO ×2
+Pick before kickoff.|Choisis avant le coup d'envoi.|Elige antes del inicio.
 Your pick|Ton choix|Tu elección
 Picked by|Choisi par|Elegido por
 Draft complete|Draft terminé|Draft completo
@@ -1005,15 +950,10 @@ Used|Utilisé|Usado
 Locked in the final 10′|Bloqué dans les 10 dernières′|Bloqueado en los 10′ finales
 Tap to use|Touche pour utiliser|Toca para usar
 Wait for play|Attends que le jeu reprenne|Espera a que se juegue
-Double the points of which of your players?|Doubler les points de quel joueur ?|¿Doblar los puntos de cuál de tus jugadores?
 Flip the points of which of their players?|Inverser les points de quel joueur adverse ?|¿Invertir los puntos de cuál de sus jugadores?
 Cancel|Annuler|Cancelar
-Each power-up works once per match, and not from the 80th minute. Timing is in match minutes.|Chaque bonus marche une fois par match, et pas à partir de la 80e minute. Le temps est en minutes de match.|Cada poder funciona una vez por partido, y no desde el minuto 80. El tiempo va en minutos de partido.
 No players available.|Aucun joueur disponible.|No hay jugadores disponibles.
 Take|Sortir|Saca a
-out. Points he already earned stay; the new player only scores from now. One swap per match.|. Ses points déjà gagnés restent ; le nouveau joueur marque à partir de maintenant. Un échange par match.|. Sus puntos ya ganados se quedan; el nuevo jugador puntúa desde ahora. Un cambio por partido.
-⇄ Swap a player|⇄ Échanger un joueur|⇄ Cambiar un jugador
-out. Points already earned stay; the new player only scores from now. One trade per match, and you keep seeing what|. Les points déjà gagnés restent ; le nouveau joueur marque à partir de maintenant. Un seul échange par match, et tu continues de voir ce que|. Los puntos ya ganados se quedan; el nuevo jugador puntúa desde ahora. Un cambio por partido, y sigues viendo lo que
 out. Points already earned stay. Half-time trade: the new player scores from the start of the 2nd half. 2 trades per match: 1 at half-time, 1 supersub between 75′ and 80′. You keep seeing what|. Les points déjà gagnés restent. Échange de la mi-temps : le nouveau joueur marque à partir du début de la 2e mi-temps. 2 échanges par match : 1 à la mi-temps, 1 supersub entre la 75′ et la 80′. Tu continues de voir ce que|. Los puntos ya ganados se quedan. Cambio del descanso: el nuevo jugador puntúa desde el inicio de la 2.ª parte. 2 cambios por partido: 1 en el descanso, 1 supersub entre el 75′ y el 80′. Sigues viendo lo que
 out. Points already earned stay. Supersub: the new player scores from now. 2 trades per match: 1 at half-time, 1 supersub between 75′ and 80′. You keep seeing what|. Les points déjà gagnés restent. Supersub : le nouveau joueur marque à partir de maintenant. 2 échanges par match : 1 à la mi-temps, 1 supersub entre la 75′ et la 80′. Tu continues de voir ce que|. Los puntos ya ganados se quedan. Supersub: el nuevo jugador puntúa desde ahora. 2 cambios por partido: 1 en el descanso, 1 supersub entre el 75′ y el 80′. Sigues viendo lo que
 Trades: 1 at half-time, 1 supersub between 75′ and 80′.|Échanges : 1 à la mi-temps, 1 supersub entre la 75′ et la 80′.|Cambios: 1 en el descanso, 1 supersub entre el 75′ y el 80′.
@@ -1056,8 +996,8 @@ Freeze|Gel|Congelar
 Block a rival player|Bloque un joueur adverse|Bloquea a un jugador rival
 Freeze which of their players?|Quel joueur adverse veux-tu geler ?|¿Qué jugador rival quieres congelar?
 one of your opponent's players earns them no points (minus points still count)|un joueur de ton adversaire ne lui rapporte aucun point (les points négatifs comptent quand même)|un jugador de tu rival no le da puntos (los puntos negativos sí cuentan)
-Each of you chooses 2 power-ups per match. A power-up starts 3 minutes after you tap it, and you can't tap one within 3 minutes of a card or VAR check, so nobody can use one just before a penalty. You also get 2 ⇄ Trades: one at half-time (the new player scores from the 2nd half) and one supersub between 75′ and 80′ (he scores at once). Take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Timing is in match minutes.|Chacun choisit 2 power-ups par match. Un power-up démarre 3 minutes après avoir appuyé, et tu ne peux pas en lancer un dans les 3 minutes après un carton ou une VAR, donc personne ne peut l’utiliser juste avant un penalty. Tu as aussi 2 ⇄ Échanges : un à la mi-temps (le nouveau joueur marque à partir de la 2e mi-temps) et un supersub entre la 75′ et la 80′ (il marque tout de suite). Sors un de tes joueurs et fais entrer n’importe qui sur le terrain. Les points déjà gagnés restent. Si ton joueur est remplacé, celui qui entre prend sa place automatiquement. Le temps est en minutes de match.|Cada uno elige 2 poderes por partido. Un poder empieza 3 minutos después de pulsarlo, y no puedes usar uno en los 3 minutos después de una tarjeta o del VAR, así nadie puede usarlo justo antes de un penalti. También tienes 2 ⇄ Cambios: uno en el descanso (el nuevo jugador puntúa desde la 2.ª parte) y un supersub entre el 75′ y el 80′ (puntúa al momento). Saca a uno de tus jugadores y mete a cualquiera que esté en el campo. Los puntos ya ganados se quedan. Si cambian a tu jugador, el que entra ocupa su lugar automáticamente. El tiempo va en minutos de partido.
-Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nobody can use one just before a penalty. Not from the 80th minute.|Choisis 2 power-ups par match. Chacun démarre 3 minutes après avoir appuyé, donc personne ne peut l’utiliser juste avant un penalty. Pas à partir de la 80e minute.|Elige 2 poderes por partido. Cada uno empieza 3 minutos después de pulsarlo, así nadie puede usarlo justo antes de un penalti. No desde el minuto 80.
+Each of you chooses 2 power-ups per match. A power-up starts 3 minutes after you tap it, and you can't tap one within 3 minutes of a card or VAR check, so nobody can use one just before a penalty. You also get 2 ⇄ Trades: one at half-time (the new player scores from the 2nd half) and one supersub between 75′ and 80′ (he scores at once). Take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Timing is in match minutes.|Chacun choisit 2 bonus par match. Un bonus démarre 3 minutes après avoir appuyé, et tu ne peux pas en lancer un dans les 3 minutes après un carton ou une VAR, donc personne ne peut l’utiliser juste avant un penalty. Tu as aussi 2 ⇄ Échanges : un à la mi-temps (le nouveau joueur marque à partir de la 2e mi-temps) et un supersub entre la 75′ et la 80′ (il marque tout de suite). Sors un de tes joueurs et fais entrer n’importe qui sur le terrain. Les points déjà gagnés restent. Si ton joueur est remplacé, celui qui entre prend sa place automatiquement. Le temps est en minutes de match.|Cada uno elige 2 poderes por partido. Un poder empieza 3 minutos después de pulsarlo, y no puedes usar uno en los 3 minutos después de una tarjeta o del VAR, así nadie puede usarlo justo antes de un penalti. También tienes 2 ⇄ Cambios: uno en el descanso (el nuevo jugador puntúa desde la 2.ª parte) y un supersub entre el 75′ y el 80′ (puntúa al momento). Saca a uno de tus jugadores y mete a cualquiera que esté en el campo. Los puntos ya ganados se quedan. Si cambian a tu jugador, el que entra ocupa su lugar automáticamente. El tiempo va en minutos de partido.
+Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nobody can use one just before a penalty. Not from the 80th minute.|Choisis 2 bonus par match. Chacun démarre 3 minutes après avoir appuyé, donc personne ne peut l’utiliser juste avant un penalty. Pas à partir de la 80e minute.|Elige 2 poderes por partido. Cada uno empieza 3 minutos después de pulsarlo, así nadie puede usarlo justo antes de un penalti. No desde el minuto 80.
 ×2 on one player|×2 sur un joueur|×2 en un jugador
 ×3 on passing|×3 sur les passes|×3 en pases
 ×3 on defending|×3 en défense|×3 en defensa
@@ -1068,7 +1008,7 @@ Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nob
 💥 Sniper: ×3 on shots and goals|💥 Sniper : ×3 sur les tirs et les buts|💥 Francotirador: ×3 en tiros y goles
 starts in|démarre dans|empieza en
 Paused: card or VAR just now|En pause : carton ou VAR à l’instant|En pausa: tarjeta o VAR ahora mismo
-You used your 2 power-ups|Tu as utilisé tes 2 power-ups|Ya usaste tus 2 poderes
+You used your 2 power-ups|Tu as utilisé tes 2 bonus|Ya usaste tus 2 poderes
 Practice match|Match d’entraînement|Partido de práctica
 🎯 Metronome|🎯 Métronome|🎯 Metrónomo
 🧱 The Wall|🧱 Le Mur|🧱 El Muro
@@ -1144,7 +1084,6 @@ This duel is full.|Ce duel est complet.|Este duelo está completo.
 Two players have already joined.|Deux joueurs ont déjà rejoint.|Ya se han unido dos jugadores.
 Sign in to play online|Connecte-toi pour jouer en ligne|Inicia sesión para jugar online
 Sign in to play online.|Connecte-toi pour jouer en ligne.|Inicia sesión para jugar online.
-Your seat in each duel belongs to your account. If you get disconnected or change phone, sign in again and you're back in your seat. Nobody else can take it.|Ta place dans chaque duel est liée à ton compte. Si tu es déconnecté ou si tu changes de téléphone, reconnecte-toi et tu retrouves ta place. Personne d'autre ne peut la prendre.|Tu sitio en cada duelo está ligado a tu cuenta. Si te desconectas o cambias de móvil, vuelve a iniciar sesión y recuperas tu sitio. Nadie más puede ocuparlo.
 Welcome back: this is your seat|Re-bonjour : tu as retrouvé ta place|Bienvenido de nuevo: has recuperado tu sitio
 Already in this duel?|Tu es déjà dans ce duel ?|¿Ya estás en este duelo?
 Sign in with the same account to get your seat back.|Connecte-toi avec le même compte pour retrouver ta place.|Inicia sesión con la misma cuenta para recuperar tu sitio.
@@ -1165,13 +1104,10 @@ Report this player|Signaler ce joueur|Denunciar a este jugador
 Close chat|Fermer le chat|Cerrar chat
 Say something…|Dis quelque chose…|Di algo…
 Chat with|Discuter avec|Chatear con
-Unmute|Réactiver|Reactivar
 Mute|Masquer|Silenciar
-You muted|Tu as masqué|Has silenciado a
 Talk trash, celebrate goals. Only you and|Chambre, fête les buts. Seuls toi et|Pica, celebra los goles. Solo tú y
 see this.|voyez ceci.|veis esto.
 Tap to confirm|Touche pour confirmer|Toca para confirmar
-Thanks. We got your report and muted|Merci. On a reçu ton signalement et masqué|Gracias. Hemos recibido tu denuncia y silenciado a
 Paused|En pause|En pausa
 1st half|1re mi-temps|1.ª parte
 2nd half|2e mi-temps|2.ª parte
@@ -1191,7 +1127,6 @@ Not started|Pas commencé|No empezado
 Full-match stats:|Stats du match complet :|Estadísticas del partido:
 , assist|, passe décisive|, asistencia
 Own goal|But contre son camp|Gol en propia
-. No points.|. Pas de points.|. Sin puntos.
 Missed penalty,|Penalty raté,|Penalti fallado,
 Yellow card,|Carton jaune,|Tarjeta amarilla,
 Second yellow|Deuxième jaune|Segunda amarilla
@@ -1217,7 +1152,6 @@ Penalty missed|Penalty raté|Penalti fallado
 Yellow card|Carton jaune|Tarjeta amarilla
 Red card|Carton rouge|Tarjeta roja
 VAR: goal cancelled|VAR : but annulé|VAR: gol anulado
-· blocked 🛡|· bloqué 🛡|· bloqueado 🛡
 ⇄ Swap|⇄ Échange|⇄ Cambio
 🔥 Final 10 minutes: every point counts ×2, power-ups are locked|🔥 10 dernières minutes : chaque point compte ×2, les bonus sont bloqués|🔥 10 minutos finales: cada punto cuenta ×2, los poderes están bloqueados
 Update failed.|La mise à jour a échoué.|Falló la actualización.
@@ -1226,7 +1160,6 @@ Loading the match…|Chargement du match…|Cargando el partido…
 Waiting for kickoff. Your players' actions will show up here.|En attente du coup d'envoi. Les actions de tes joueurs apparaîtront ici.|Esperando el inicio. Las acciones de tus jugadores aparecerán aquí.
 Goals, assists and cards will show up here as they happen.|Les buts, passes décisives et cartons apparaîtront ici en direct.|Goles, asistencias y tarjetas aparecerán aquí al momento.
 Not updated yet|Pas encore mis à jour|Aún sin actualizar
-requests left|requêtes restantes|peticiones restantes
 came on|entré|entró
 swapped in at|échangé à|cambiado en el
 subbed off|remplacé|sustituido
@@ -1236,7 +1169,6 @@ No scoring events|Aucune action qui rapporte des points|Sin acciones con puntos
 Points scored from the 80th minute count double|Les points marqués à partir de la 80e minute comptent double|Los puntos desde el minuto 80 cuentan doble
 Ⓒ Captain bonus (×1.5)|Ⓒ Bonus capitaine (×1,5)|Ⓒ Bonus de capitán (×1,5)
 Half of the captain's points added on top|La moitié des points du capitaine en plus|La mitad de los puntos del capitán, de extra
-, changed|, a changé|, cambió
 Used at|Utilisé à|Usado en el
 It's a draw|Match nul|Es un empate
 You win|Tu gagnes|Ganas
@@ -1253,7 +1185,6 @@ Chosen by|Choisi par|Elegida por
 must:|doit :|tiene que:
 won but didn't set a forfeit.|a gagné mais n'avait pas mis de gage.|ganó pero no puso prenda.
 got lucky.|a eu de la chance.|ha tenido suerte.
-Final points use the official full-match stats from API-Football.|Les points finaux utilisent les stats officielles du match complet d'API-Football.|Los puntos finales usan las estadísticas oficiales del partido de API-Football.
 Full time ·|Fin du match ·|Final ·
 📸 Share result card|📸 Partager la carte du résultat|📸 Compartir tarjeta del resultado
 Copy result as text|Copier le résultat en texte|Copiar resultado como texto
@@ -1287,8 +1218,6 @@ Red card (second yellow: −25 in total)|Carton rouge (deuxième jaune : −25 a
 ⚡ Double Points: everything your chosen player earns counts double|⚡ Points doublés : tout ce que gagne ton joueur choisi compte double|⚡ Puntos dobles: todo lo que gana tu jugador elegido cuenta doble
 🧊 Freeze: one of your opponent's players earns them no points (minus points still count)|🧊 Gel : un joueur de ton adversaire ne lui rapporte aucun point (les points négatifs comptent quand même)|🧊 Congelar: un jugador de tu rival no le da puntos (los puntos negativos sí cuentan)
 ⚽ Half-time penalties: the winner scores ×2 on both players|⚽ Tirs au but de la mi-temps : le gagnant marque ×2 sur ses deux joueurs|⚽ Penaltis del descanso: el ganador puntúa ×2 con sus dos jugadores
-Each of you gets one of each per match, plus one ⇄ Swap: take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Use them while the ball is in play. Timing is in match minutes.|Chacun en a un de chaque par match, plus un ⇄ Échange : sors un de tes joueurs et fais entrer n'importe qui sur le terrain. Les points déjà gagnés restent. Si ton joueur est remplacé, le joueur qui entre prend sa place automatiquement. Utilise-les quand le ballon est en jeu. Le temps est en minutes de match.|Cada uno tiene uno de cada por partido, más un ⇄ Cambio: saca a uno de tus jugadores y mete a cualquiera del campo. Los puntos ya ganados se quedan. Si sustituyen a tu jugador, el que entra ocupa su lugar automáticamente. Úsalos con el balón en juego. El tiempo va en minutos de partido.
-Both of you can pick the same player. Pick before kickoff. Practice matches score goals, assists and cards only. Finished real matches are replayed minute by minute.|Vous pouvez choisir le même joueur tous les deux. Choisis avant le coup d'envoi. Les matchs d'entraînement comptent seulement les buts, passes décisives et cartons. Les vrais matchs terminés sont rejoués minute par minute.|Podéis elegir los dos al mismo jugador. Elige antes del inicio. Los partidos de práctica solo cuentan goles, asistencias y tarjetas. Los partidos reales terminados se repiten minuto a minuto.
 Your league|Ta ligue|Tu liga
 Top players|Meilleurs joueurs|Mejores jugadores
 🏆 Friends league|🏆 Ligue entre amis|🏆 Liga de amigos
@@ -1306,15 +1235,12 @@ Elo|Elo|Elo
 Rank|Rang|Puesto
 Last duel|Dernier duel|Último duelo
 You:|Toi :|Tú:
-wins. Win online duels to enter the top 20.|victoires. Gagne des duels en ligne pour entrer dans le top 20.|victorias. Gana duelos en línea para entrar en el top 20.
 No ranked players yet. Play an online duel to be first.|Personne au classement pour l'instant. Joue un duel en ligne pour être le premier.|Aún no hay nadie en el ranking. Juega un duelo en línea para ser el primero.
 Add a friend or play an online duel to start your league.|Ajoute un ami ou joue un duel en ligne pour lancer ta ligue.|Añade un amigo o juega un duelo en línea para empezar tu liga.
 Add|Ajouter|Añadir
 Invite|Inviter|Invitar
-Friends you duel online are added automatically.|Les amis que tu affrontes en ligne sont ajoutés automatiquement.|Los amigos contra los que juegas en línea se añaden automáticamente.
 Friends ranking|Classement des amis|Ranking de amigos
 Pick a name first|Choisis d'abord un nom|Elige primero un nombre
-Could not create your card. Try again.|Impossible de créer ta carte. Réessaie.|No se pudo crear tu tarjeta. Inténtalo de nuevo.
 Friend added|Ami ajouté|Amigo añadido
 Add me on Football Live Duel and let's duel on the next match ⚽|Ajoute-moi sur Football Live Duel et affrontons-nous sur le prochain match ⚽|Añádeme en Football Live Duel y nos retamos en el próximo partido ⚽
 Invite copied|Invitation copiée|Invitación copiada
@@ -1338,28 +1264,10 @@ Making your card…|Création de ta carte…|Creando tu tarjeta…
 Image saved|Image enregistrée|Imagen guardada
 Could not make the image|Impossible de créer l'image|No se pudo crear la imagen
 First win|Première victoire|Primera victoria
-Win a duel|Gagne un duel|Gana un duelo
-Comeback king|Roi de la remontada|Rey de la remontada
-Win after trailing at half time|Gagne en étant mené à la mi-temps|Gana yendo por detrás al descanso
-Power-up master|Maître des bonus|Maestro de los poderes
-Gain 50+ pts from power-ups in one duel|Gagne 50+ pts grâce aux bonus dans un duel|Gana 50+ pts con poderes en un duelo
 On fire|En feu|En racha
-Win 3 in a row|Gagne 3 fois d'affilée|Gana 3 seguidas
-Unstoppable|Inarrêtable|Imparable
-Win 5 in a row|Gagne 5 fois d'affilée|Gana 5 seguidas
-Clean sweep|Carton plein|Paliza
-Win by 100+ pts|Gagne avec 100+ pts d'écart|Gana por 100+ pts
-No swap needed|Pas besoin d'échange|Sin cambios
-Win a real match without swapping|Gagne un vrai match sans échange|Gana un partido real sin cambiar
 Online|En ligne|En línea
-Play a duel on two phones|Joue un duel sur deux téléphones|Juega un duelo en dos móviles
-Social|Social|Social
-Have 3 friends|Aie 3 amis|Ten 3 amigos
-Regular|Habitué|Habitual
-Play 10 duels|Joue 10 duels|Juega 10 duelos
 Badges|Badges|Insignias
 with Google|avec Google|con Google
-Tap again to delete your account for good|Touche encore pour supprimer ton compte définitivement|Toca otra vez para borrar tu cuenta para siempre
 Delete my account|Supprimer mon compte|Borrar mi cuenta
 Your birth year|Ton année de naissance|Tu año de nacimiento
 Birth year|Année de naissance|Año de nacimiento
@@ -1370,7 +1278,6 @@ You need to be 13 or older to have an account. You can still play vs the compute
 Choose your birth year|Choisis ton année de naissance|Elige tu año de nacimiento
 Under 15, a parent or guardian must agree. Tick the box.|En dessous de 15 ans, un parent ou tuteur doit être d'accord. Coche la case.|Con menos de 15 años, un padre, madre o tutor debe estar de acuerdo. Marca la casilla.
 News and offers by email|News et offres par email|Novedades y ofertas por email
-New features, events and offers. You can stop at any time.|Nouveautés, événements et offres. Tu peux arrêter à tout moment.|Novedades, eventos y ofertas. Puedes parar cuando quieras.
 You will get news by email|Tu recevras les news par email|Recibirás las novedades por email
 No more news emails|Plus d'emails de news|No más emails de novedades
 News emails are for players aged 15 and over.|Les emails de news sont réservés aux 15 ans et plus.|Los emails de novedades son para mayores de 15 años.
@@ -1384,45 +1291,30 @@ Reported. Thanks, we check every report.|Signalé. Merci, nous vérifions chaque
 Unknown player.|Joueur inconnu.|Jugador desconocido.
 Account|Compte|Cuenta
 Signed in|Connecté|Sesión iniciada
-. Your stats, friends and badges are saved on every phone where you sign in.|. Tes stats, amis et badges sont sauvegardés sur chaque téléphone où tu te connectes.|. Tus estadísticas, amigos e insignias se guardan en cada móvil donde inicies sesión.
 Sign out|Se déconnecter|Cerrar sesión
 Not signed in|Pas connecté|Sin sesión
 This duel was made before accounts, so a lost seat can't be given back. Start a new duel.|Ce duel a été créé avant les comptes, on ne peut pas rendre une place perdue. Lance un nouveau duel.|Este duelo se creó antes de las cuentas, no se puede devolver un sitio perdido. Empieza un duelo nuevo.
 You're signed in as|Tu es connecté avec|Has iniciado sesión con
-, but this account is not in this duel. Sign in with the account you joined with.|, mais ce compte ne joue pas dans ce duel. Connecte-toi avec le compte que tu as utilisé pour rejoindre.|, pero esta cuenta no juega en este duelo. Inicia sesión con la cuenta con la que te uniste.
 but this account is not in this duel. Sign in with the account you joined with.|mais ce compte ne joue pas dans ce duel. Connecte-toi avec le compte que tu as utilisé pour rejoindre.|pero esta cuenta no juega en este duelo. Inicia sesión con la cuenta con la que te uniste.
 Use another account|Utiliser un autre compte|Usar otra cuenta
 No connection.|Pas de connexion.|Sin conexión.
-We could not check your seat.|On n'a pas pu vérifier ta place.|No hemos podido comprobar tu sitio.
 Sign in to see this|Connecte-toi pour voir ça|Inicia sesión para ver esto
-With an account you keep your stats, friends, ranking and badges, on every phone.|Avec un compte, tu gardes tes stats, amis, classement et badges, sur tous tes téléphones.|Con una cuenta guardas tus estadísticas, amigos, clasificación e insignias en todos tus móviles.
 Your profile|Ton profil|Tu perfil
-Your stats, friends and badges are saved on every phone where you sign in.|Tes stats, amis et badges sont sauvegardés sur chaque téléphone où tu te connectes.|Tus estadísticas, amigos e insignias se guardan en cada móvil donde inicies sesión.
-You're not signed in. Sign in to play online and keep your stats, friends and badges on every phone.|Tu n'es pas connecté. Connecte-toi pour jouer en ligne et garder tes stats, amis et badges sur tous tes téléphones.|No has iniciado sesión. Inicia sesión para jugar online y guardar tus estadísticas, amigos e insignias en todos tus móviles.
 Preview test code:|Code de test :|Código de prueba:
-We sent a 6-digit code to|On a envoyé un code à 6 chiffres à|Hemos enviado un código de 6 cifras a
 Sign in|Se connecter|Iniciar sesión
 Use another email|Utiliser un autre e-mail|Usar otro correo
-Get code|Recevoir le code|Recibir código
 Your email|Ton e-mail|Tu correo
-Save your profile|Sauvegarde ton profil|Guarda tu perfil
-Sign in to keep your stats, friends and badges, and play on any phone. Your duels on this phone come with you.|Connecte-toi pour garder tes stats, amis et badges, et jouer sur n'importe quel téléphone. Tes duels sur ce téléphone te suivent.|Inicia sesión para guardar tus estadísticas, amigos e insignias, y jugar en cualquier móvil. Tus duelos de este móvil vienen contigo.
-By signing in you accept the|En te connectant tu acceptes la|Al iniciar sesión aceptas la
 privacy policy|politique de confidentialité|política de privacidad
 Signed in. Your stats were added to your account|Connecté. Tes stats ont été ajoutées à ton compte|Sesión iniciada. Tus estadísticas se han añadido a tu cuenta
 Enter your email|Entre ton e-mail|Escribe tu correo
 Enter the 6-digit code|Entre le code à 6 chiffres|Escribe el código de 6 cifras
 Signed out|Déconnecté|Sesión cerrada
 Your account and data are deleted|Ton compte et tes données sont supprimés|Tu cuenta y tus datos se han borrado
-Saved in your account|Sauvegardé dans ton compte|Guardado en tu cuenta
 Saved on this phone|Sauvegardé sur ce téléphone|Guardado en este móvil
 Real match|Vrai match|Partido real
 Won|Gagnés|Ganados
 Drawn|Nuls|Empates
 Lost|Perdus|Perdidos
-Goal sound|Son des buts|Sonido de gol
-Change your player name|Changer ton nom de joueur|Cambiar tu nombre de jugador
-Recent duels|Duels récents|Duelos recientes
 No duels yet. Pick a match on the Play tab to play your first one.|Pas encore de duel. Choisis un match dans l'onglet Jouer pour jouer ton premier.|Aún no hay duelos. Elige un partido en la pestaña Jugar para jugar el primero.
 Privacy policy|Politique de confidentialité|Política de privacidad
 Terms of use|Conditions d’utilisation|Condiciones de uso
@@ -1430,8 +1322,6 @@ terms of use|conditions d’utilisation|condiciones de uso
 By signing in you accept our|En te connectant tu acceptes nos|Al iniciar sesión aceptas nuestras
 and our|et notre|y nuestra
 Main|Principal|Principal
-Coming soon|Bientôt|Próximamente
-Sign in to use a promo code.|Connecte-toi pour utiliser un code promo.|Inicia sesión para usar un código promocional.
 Use|Valider|Usar
 Your welcome pack|Ton pack de bienvenue|Tu pack de bienvenida
 Create my account to keep it|Créer mon compte pour le garder|Crear mi cuenta para guardarlo
@@ -1475,16 +1365,12 @@ You won't see their messages, in this duel or later ones.|Tu ne verras plus ses 
 You won't see their messages.|Tu ne verras plus ses messages.|No verás sus mensajes.
 Thanks. We got your report and blocked|Merci. On a reçu ton signalement et bloqué|Gracias. Hemos recibido tu denuncia y bloqueado a
 Blocked players|Joueurs bloqués|Jugadores bloqueados
-You don't see their chat messages.|Tu ne vois pas leurs messages dans le chat.|No ves sus mensajes en el chat.
 Delete your account?|Supprimer ton compte ?|¿Borrar tu cuenta?
 This erases your account, email, friends, stats, ranking and duel history, on every phone. It can't be undone.|Cela efface ton compte, ton email, tes amis, tes stats, ton classement et ton historique de duels, sur tous tes téléphones. C'est définitif.|Esto borra tu cuenta, tu email, tus amigos, tus estadísticas, tu ranking y tu historial de duelos, en todos tus móviles. No se puede deshacer.
 Delete for good|Supprimer définitivement|Borrar para siempre
 Deleting…|Suppression…|Borrando…
-Erase your account and all its data, on every phone.|Efface ton compte et toutes ses données, sur tous tes téléphones.|Borra tu cuenta y todos sus datos, en todos tus móviles.
-Erase your player profile and all data saved on this phone.|Efface ton profil joueur et toutes les données de ce téléphone.|Borra tu perfil de jugador y todos los datos de este móvil.
 Not affiliated with any club or player.|Sans lien avec aucun club ni joueur.|Sin relación con ningún club ni jugador.
 No big match on this day. Try another day, or play a practice match below.|Aucun gros match ce jour-là. Essaie un autre jour, ou joue le match d'entraînement ci-dessous.|No hay partidos grandes este día. Prueba otro día o juega el partido de práctica abajo.
-Games of the top 6 teams in England, Spain, Italy, Germany and France, plus their national cups. A duel opens 45 min before kickoff.|Les matchs des 6 premiers d'Angleterre, d'Espagne, d'Italie, d'Allemagne et de France, plus leurs coupes nationales. Un duel ouvre 45 min avant le coup d'envoi.|Partidos de los 6 primeros de Inglaterra, España, Italia, Alemania y Francia, más sus copas nacionales. Un duelo abre 45 min antes del inicio.
 🔒 Not open yet|🔒 Pas encore ouvert|🔒 Aún no está abierto
 Duel not open yet|Duel pas encore ouvert|Duelo aún no abierto
 Duel opens in|Le duel ouvre dans|El duelo abre en
@@ -1495,18 +1381,12 @@ Official starting XI. Only players who start the match can be picked.|Le 11 de d
 This duel opens 45 minutes before kickoff.|Ce duel ouvre 45 minutes avant le coup d'envoi.|Este duelo abre 45 minutos antes del inicio.
 Continue with Apple|Continuer avec Apple|Continuar con Apple
 Continue with Google|Continuer avec Google|Continuar con Google
-or with your email|ou avec ton email|o con tu email
 Your account|Ton compte|Tu cuenta
-Play online with friends and keep your stats, friends and badges on every phone.|Joue en ligne avec tes amis et garde tes stats, tes amis et tes badges sur tous tes téléphones.|Juega online con tus amigos y conserva tus estadísticas, amigos e insignias en todos tus móviles.
 No connection|Pas de connexion|Sin conexión
 Apple sign-in did not work. Try again.|La connexion avec Apple n'a pas marché. Réessaie.|El inicio de sesión con Apple no ha funcionado. Inténtalo de nuevo.
 Google sign-in did not work. Try again.|La connexion avec Google n'a pas marché. Réessaie.|El inicio de sesión con Google no ha funcionado. Inténtalo de nuevo.
 Notifications|Notifications|Notificaciones
-Duel invites, kick-off in 15 min, goals of your players, lead changes and the final result|Invitations, coup d'envoi dans 15 min, buts de tes joueurs, changements de leader et résultat final|Invitaciones, inicio en 15 min, goles de tus jugadores, cambios de líder y resultado final
 Big games every day|Gros matchs chaque jour|Grandes partidos cada día
-A message in the morning when big games are on|Un message le matin quand il y a des gros matchs|Un mensaje por la mañana cuando hay grandes partidos
-Notifications are off in your iPhone settings. Turn them on in Settings > Live Duel > Notifications.|Les notifications sont désactivées dans les réglages de l'iPhone. Active-les dans Réglages > Live Duel > Notifications.|Las notificaciones están desactivadas en los ajustes del iPhone. Actívalas en Ajustes > Live Duel > Notificaciones.
-Unlimited online duels.|Duels en ligne illimités.|Duelos online ilimitados.
 First win of the day|1re victoire du jour|1.ª victoria del día
 Weekly missions|Missions de la semaine|Misiones de la semana
 Play 3 online duels|Joue 3 duels en ligne|Juega 3 duelos online
@@ -1520,62 +1400,84 @@ Last day|Dernier jour|Último día
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
   const PATTERNS = [
-    [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min'],
-    ...[['Double', 'Double', 'Doble'], ['Metronome', 'Métronome', 'Metrónomo'], ['The Wall', 'Le Mur', 'El Muro'], ['Sniper', 'Sniper', 'Francotirador'], ['Freeze', 'Gel', 'Congelar']]
-      .map(([en, fr, es]) => [new RegExp('^(\\S+) ' + en + ' on (.+)$', 'g'), '$1 ' + fr + ' sur $2', '$1 ' + es + ' en $2']),
-    [/^One at a time · from (.+)$/g, 'Un seul à la fois · dès $1', 'Uno a la vez · desde el $1'],
-    [/^gave up at (\d+)′$/g, 'a abandonné à la $1′', 'abandonó en el $1′'],
-    [/^Your trade starts at (\d+)′$/g, 'Ton échange démarre à la $1′', 'Tu cambio empieza en el $1′'],
-    [/Updated (\d+(?:s| min)) ago/g, 'Mis à jour il y a $1', 'Actualizado hace $1'],
-    [/Form (\d) of 3/g, 'Forme $1 sur 3', 'Forma $1 de 3'],
-    [/Goal, ([^!]+)!/g, 'But, $1 !', '¡Gol, $1!'],
-    [/^Used (.+) on (.+) for (\d+) min$/g, 'A utilisé $1 sur $2 pendant $3 min', 'Usó $1 en $2 durante $3 min'],
-    [/ used $/g, ' a utilisé ', ' usó '],
-    [/^ on (.+) for (\d+) min$/g, ' sur $1 pendant $2 min', ' en $1 durante $2 min'],
-    [/^(?!.*shots? on target)(.+) · (.+) on (.+)$/g, '$1 · $2 sur $3', '$1 · $2 en $3'],
-    [/^⭐ Top matches · (.+)$/g, '⭐ Grands matchs · $1', '⭐ Grandes partidos · $1'],
-    [/^Opens at (\d.*)$/g, 'Ouvre à $1', 'Abre a las $1'],
-    [/^🔒 Opens at (.+)$/g, '🔒 Ouvre à $1', '🔒 Abre a las $1'],
-    [/^Opens at (.+), 45 min before kickoff, so you pick from the official starting XI\.$/g, 'Ouvre à $1, 45 min avant le coup d’envoi, pour choisir dans le 11 de départ officiel.', 'Abre a las $1, 45 min antes del inicio, para elegir del once inicial oficial.'],
-    [/^(\d+) h (\d+)$/g, '$1 h $2', '$1 h $2'],
-    [/^Used at (\d+)′ for (\d+) min, taken off your score$/g, 'Utilisé à $1′ pendant $2 min, retiré de ton score', 'Usado en el $1′ durante $2 min, restado de tu puntuación'],
-    [/^Used at (\d+)′ for (\d+) min, taken off (.+)'s score$/g, 'Utilisé à $1′ pendant $2 min, retiré du score de $3', 'Usado en el $1′ durante $2 min, restado de la puntuación de $3'],
-    [/^Used at (\d+)′, taken off (.+)'s score$/g, 'Utilisé à $1′, retiré du score de $2', 'Usado en el $1′, restado de la puntuación de $2'],
-    [/^FLIP (\d+)′$/g, 'INVERSÉ $1′', 'INVERTIDO $1′'],
-    [/^(\d)\/(\d) used$/g, '$1/$2 utilisés', '$1/$2 usados'],
-    [/^vs (.+)$/g, 'contre $1', 'contra $1'],
-    [/ · \+(\d+) for you$/g, ' · +$1 pour toi', ' · +$1 para ti'],
-    [/ · \+(\d+) for (.+)$/g, ' · +$1 pour $2', ' · +$1 para $2'],
-    [/ (\d+) of (\d+)$/g, ' $1 sur $2', ' $1 de $2'],
-    [/(\d+)W (\d+)D (\d+)L/g, '$1V $2N $3D', '$1G $2E $3P'],
-    [/ \(you\)$/g, ' (toi)', ' (tú)'],
-    [/^(.+) wins!?$/g, '$1 gagne', '$1 gana'],
-    [/^(.+) vs (.+)$/g, '$1 contre $2', '$1 contra $2'],
-    [/(\d+)′ (goal|assist|yellow|red|own goal|stats|VAR cancel|2nd yellow) /g, (l, m, w) => ({ fr: { goal: 'but', assist: 'passe déc.', yellow: 'jaune', red: 'rouge', 'own goal': 'csc', stats: 'stats', 'VAR cancel': 'VAR annulé', '2nd yellow': '2e jaune' }, es: { goal: 'gol', assist: 'asist.', yellow: 'amarilla', red: 'roja', 'own goal': 'p. propia', stats: 'stats', 'VAR cancel': 'VAR anulado', '2nd yellow': '2.ª amarilla' } })[l][w]],
-    [/ · next in (\S+)/g, ' · suivante dans $1', ' · siguiente en $1'],
-    [/^Tap to use · (\d+) min$/g, 'Appuie pour utiliser · $1 min', 'Pulsa para usar · $1 min'],
-    [/^Starts in (\d+)′$/g, 'Démarre dans $1′', 'Empieza en $1′'],
-    [/^Pick (\d) more$/g, 'Encore $1 à choisir', 'Elige $1 más'],
-    [/^(\d+)\/(\d+) unlocked$/g, '$1/$2 débloqués', '$1/$2 desbloqueadas']
+    [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min', 'Eingesetzt bei $1′ für $2 Min.', 'Usato al $1′ per $2 min'],
+    ...[['Double', 'Double', 'Doble', 'Doppelt', 'Doppi'], ['Metronome', 'Métronome', 'Metrónomo', 'Metronom', 'Metronomo'], ['The Wall', 'Le Mur', 'El Muro', 'Die Mauer', 'Il Muro'], ['Sniper', 'Sniper', 'Francotirador', 'Scharfschütze', 'Cecchino'], ['Freeze', 'Gel', 'Congelar', 'Frost', 'Gelo']]
+      .map(([en, fr, es, de, it]) => [new RegExp('^(\\S+) ' + en + ' on (.+)$', 'g'), '$1 ' + fr + ' sur $2', '$1 ' + es + ' en $2', '$1 ' + de + ' bei $2', '$1 ' + it + ' su $2']),
+    [/^One at a time · from (.+)$/g, 'Un seul à la fois · dès $1', 'Uno a la vez · desde el $1', 'Nur eins auf einmal · ab $1', 'Uno alla volta · dal $1'],
+    [/^gave up at (\d+)′$/g, 'a abandonné à la $1′', 'abandonó en el $1′', 'hat bei $1′ aufgegeben', 'ha abbandonato al $1′'],
+    [/^Your trade starts at (\d+)′$/g, 'Ton échange démarre à la $1′', 'Tu cambio empieza en el $1′', 'Dein Tausch startet bei $1′', 'Il tuo scambio inizia al $1′'],
+    [/Updated (\d+(?:s| min)) ago/g, 'Mis à jour il y a $1', 'Actualizado hace $1', 'Vor $1 aktualisiert', 'Aggiornato $1 fa'],
+    [/Form (\d) of 3/g, 'Forme $1 sur 3', 'Forma $1 de 3', 'Form $1 von 3', 'Forma $1 su 3'],
+    [/Goal, ([^!]+)!/g, 'But, $1 !', '¡Gol, $1!', 'Tor, $1!', 'Gol, $1!'],
+    [/^Used (.+) on (.+) for (\d+) min$/g, 'A utilisé $1 sur $2 pendant $3 min', 'Usó $1 en $2 durante $3 min', 'Hat $1 bei $2 für $3 Min. eingesetzt', 'Ha usato $1 su $2 per $3 min'],
+    [/ used $/g, ' a utilisé ', ' usó ', ' setzt ein: ', ' ha usato '],
+    [/^ on (.+) for (\d+) min$/g, ' sur $1 pendant $2 min', ' en $1 durante $2 min', ' bei $1 für $2 Min.', ' su $1 per $2 min'],
+    [/^(?!.*shots? on target)(.+) · (.+) on (.+)$/g, '$1 · $2 sur $3', '$1 · $2 en $3', '$1 · $2 bei $3', '$1 · $2 su $3'],
+    [/^⭐ Top matches · (.+)$/g, '⭐ Grands matchs · $1', '⭐ Grandes partidos · $1', '⭐ Topspiele · $1', '⭐ Grandi partite · $1'],
+    [/^Opens at (\d.*)$/g, 'Ouvre à $1', 'Abre a las $1', 'Öffnet um $1', 'Apre alle $1'],
+    [/^🔒 Opens at (.+)$/g, '🔒 Ouvre à $1', '🔒 Abre a las $1', '🔒 Öffnet um $1', '🔒 Apre alle $1'],
+    [/^Opens at (.+), 45 min before kickoff, so you pick from the official starting XI\.$/g, 'Ouvre à $1, 45 min avant le coup d’envoi, pour choisir dans le 11 de départ officiel.', 'Abre a las $1, 45 min antes del inicio, para elegir del once inicial oficial.', 'Öffnet um $1, 45 Min. vor Anpfiff, damit du aus der offiziellen Startelf wählst.', 'Apre alle $1, 45 min prima dell\'inizio, per scegliere dall\'undici titolare ufficiale.'],
+    [/^(\d+) h (\d+)$/g, '$1 h $2', '$1 h $2', '$1 Std. $2', '$1 h $2'],
+    [/^Used at (\d+)′ for (\d+) min, taken off your score$/g, 'Utilisé à $1′ pendant $2 min, retiré de ton score', 'Usado en el $1′ durante $2 min, restado de tu puntuación', 'Eingesetzt bei $1′ für $2 Min., von deinem Stand abgezogen', 'Usato al $1′ per $2 min, tolto dal tuo punteggio'],
+    [/^Used at (\d+)′ for (\d+) min, taken off (.+)'s score$/g, 'Utilisé à $1′ pendant $2 min, retiré du score de $3', 'Usado en el $1′ durante $2 min, restado de la puntuación de $3', 'Eingesetzt bei $1′ für $2 Min., vom Stand von $3 abgezogen', 'Usato al $1′ per $2 min, tolto dal punteggio di $3'],
+    [/^Used at (\d+)′, taken off (.+)'s score$/g, 'Utilisé à $1′, retiré du score de $2', 'Usado en el $1′, restado de la puntuación de $2', 'Eingesetzt bei $1′, vom Stand von $2 abgezogen', 'Usato al $1′, tolto dal punteggio di $2'],
+    [/^FLIP (\d+)′$/g, 'INVERSÉ $1′', 'INVERTIDO $1′', 'UMGEKEHRT $1′', 'INVERTITO $1′'],
+    [/^(\d)\/(\d) used$/g, '$1/$2 utilisés', '$1/$2 usados', '$1/$2 genutzt', '$1/$2 usati'],
+    [/^vs (.+)$/g, 'contre $1', 'contra $1', 'gegen $1', 'contro $1'],
+    [/ · \+(\d+) for you$/g, ' · +$1 pour toi', ' · +$1 para ti', ' · +$1 für dich', ' · +$1 per te'],
+    [/ · \+(\d+) for (.+)$/g, ' · +$1 pour $2', ' · +$1 para $2', ' · +$1 für $2', ' · +$1 per $2'],
+    [/ (\d+) of (\d+)$/g, ' $1 sur $2', ' $1 de $2', ' $1 von $2', ' $1 di $2'],
+    [/(\d+)W (\d+)D (\d+)L/g, '$1V $2N $3D', '$1G $2E $3P', '$1S $2U $3N', '$1V $2N $3P'],
+    [/ \(you\)$/g, ' (toi)', ' (tú)', ' (du)', ' (tu)'],
+    [/^(.+) wins!?$/g, '$1 gagne', '$1 gana', '$1 gewinnt', '$1 vince'],
+    [/^(.+) vs (.+)$/g, '$1 contre $2', '$1 contra $2', '$1 gegen $2', '$1 contro $2'],
+    [/(\d+)′ (goal|assist|yellow|red|own goal|stats|VAR cancel|2nd yellow) /g, (l, m, w) => ({ fr: { goal: 'but', assist: 'passe déc.', yellow: 'jaune', red: 'rouge', 'own goal': 'csc', stats: 'stats', 'VAR cancel': 'VAR annulé', '2nd yellow': '2e jaune' }, es: { goal: 'gol', assist: 'asist.', yellow: 'amarilla', red: 'roja', 'own goal': 'p. propia', stats: 'stats', 'VAR cancel': 'VAR anulado', '2nd yellow': '2.ª amarilla' }, de: { goal: 'Tor', assist: 'Vorlage', yellow: 'Gelb', red: 'Rot', 'own goal': 'Eigentor', stats: 'Stats', 'VAR cancel': 'VAR: aberkannt', '2nd yellow': 'Gelb-Rot' }, it: { goal: 'gol', assist: 'assist', yellow: 'giallo', red: 'rosso', 'own goal': 'autogol', stats: 'stat.', 'VAR cancel': 'annullato VAR', '2nd yellow': '2º giallo' } })[l][w]],
+    [/ · next in (\S+)/g, ' · suivante dans $1', ' · siguiente en $1', ' · nächstes in $1', ' · prossimo tra $1'],
+    [/^Tap to use · (\d+) min$/g, 'Appuie pour utiliser · $1 min', 'Pulsa para usar · $1 min', 'Tippen zum Einsetzen · $1 Min.', 'Tocca per usare · $1 min'],
+    [/^Starts in (\d+)′$/g, 'Démarre dans $1′', 'Empieza en $1′', 'Startet in $1′', 'Inizia tra $1′'],
+    [/^Pick (\d) more$/g, 'Encore $1 à choisir', 'Elige $1 más', 'Noch $1 wählen', 'Scegline ancora $1'],
+    [/^(\d+)\/(\d+) unlocked$/g, '$1/$2 débloqués', '$1/$2 desbloqueadas', '$1/$2 freigeschaltet', '$1/$2 sbloccati']
   ];
 
   // Player stat lines ("+2 completed passes, 1 tackle +4")
-  const STATW = {"completed pass": ["passe réussie", "pase completado"], "completed passes": ["passes réussies", "pases completados"], "missed pass": ["passe ratée", "pase fallado"], "missed passes": ["passes ratées", "pases fallados"], "key pass": ["passe clé", "pase clave"], "key passes": ["passes clés", "pases clave"], "shot on target": ["tir cadré", "tiro a puerta"], "shots on target": ["tirs cadrés", "tiros a puerta"], "shot off target": ["tir non cadré", "tiro fuera"], "shots off target": ["tirs non cadrés", "tiros fuera"], "successful dribble": ["dribble réussi", "regate exitoso"], "successful dribbles": ["dribbles réussis", "regates exitosos"], "failed dribble": ["dribble raté", "regate fallido"], "failed dribbles": ["dribbles ratés", "regates fallidos"], "tackle": ["tacle", "entrada"], "tackles": ["tacles", "entradas"], "interception": ["interception", "intercepción"], "interceptions": ["interceptions", "intercepciones"], "block": ["contre", "bloqueo"], "blocks": ["contres", "bloqueos"], "duel won": ["duel gagné", "duelo ganado"], "duels won": ["duels gagnés", "duelos ganados"], "time dribbled past": ["fois dribblé", "vez regateado"], "times dribbled past": ["fois dribblé", "veces regateado"], "foul won": ["faute obtenue", "falta recibida"], "fouls won": ["fautes obtenues", "faltas recibidas"], "foul committed": ["faute commise", "falta cometida"], "fouls committed": ["fautes commises", "faltas cometidas"], "offside": ["hors-jeu", "fuera de juego"], "offsides": ["hors-jeu", "fueras de juego"], "save": ["arrêt", "parada"], "saves": ["arrêts", "paradas"], "goal conceded (keeper)": ["but encaissé (gardien)", "gol encajado (portero)"], "goals conceded (keeper)": ["buts encaissés (gardien)", "goles encajados (portero)"], "penalty won": ["penalty obtenu", "penalti provocado"], "penalties won": ["penaltys obtenus", "penaltis provocados"], "penalty conceded": ["penalty concédé", "penalti cometido"], "penalties conceded": ["penaltys concédés", "penaltis cometidos"], "penalty missed": ["penalty raté", "penalti fallado"], "penalties missed": ["penaltys ratés", "penaltis fallados"], "penalty saved": ["penalty arrêté", "penalti parado"], "penalties saved": ["penaltys arrêtés", "penaltis parados"], "goal": ["but", "gol"], "goals": ["buts", "goles"], "assist": ["passe décisive", "asistencia"], "assists": ["passes décisives", "asistencias"], "own goal": ["csc", "gol en propia"], "power-ups": ["bonus", "poderes"]};
+  const STATW = {"completed pass": ["passe réussie", "pase completado", "angekommener Pass", "passaggio riuscito"], "completed passes": ["passes réussies", "pases completados", "angekommene Pässe", "passaggi riusciti"], "missed pass": ["passe ratée", "pase fallado", "Fehlpass", "passaggio sbagliato"], "missed passes": ["passes ratées", "pases fallados", "Fehlpässe", "passaggi sbagliati"], "key pass": ["passe clé", "pase clave", "Schlüsselpass", "passaggio chiave"], "key passes": ["passes clés", "pases clave", "Schlüsselpässe", "passaggi chiave"], "shot on target": ["tir cadré", "tiro a puerta", "Schuss aufs Tor", "tiro in porta"], "shots on target": ["tirs cadrés", "tiros a puerta", "Schüsse aufs Tor", "tiri in porta"], "shot off target": ["tir non cadré", "tiro fuera", "Schuss vorbei", "tiro fuori"], "shots off target": ["tirs non cadrés", "tiros fuera", "Schüsse vorbei", "tiri fuori"], "successful dribble": ["dribble réussi", "regate exitoso", "gelungenes Dribbling", "dribbling riuscito"], "successful dribbles": ["dribbles réussis", "regates exitosos", "gelungene Dribblings", "dribbling riusciti"], "failed dribble": ["dribble raté", "regate fallido", "misslungenes Dribbling", "dribbling fallito"], "failed dribbles": ["dribbles ratés", "regates fallidos", "misslungene Dribblings", "dribbling falliti"], "tackle": ["tacle", "entrada", "Tackling", "contrasto"], "tackles": ["tacles", "entradas", "Tacklings", "contrasti"], "interception": ["interception", "intercepción", "abgefangener Ball", "intercetto"], "interceptions": ["interceptions", "intercepciones", "abgefangene Bälle", "intercetti"], "block": ["contre", "bloqueo", "Block", "blocco"], "blocks": ["contres", "bloqueos", "Blocks", "blocchi"], "duel won": ["duel gagné", "duelo ganado", "gewonnener Zweikampf", "duello vinto"], "duels won": ["duels gagnés", "duelos ganados", "gewonnene Zweikämpfe", "duelli vinti"], "time dribbled past": ["fois dribblé", "vez regateado", "Mal ausgedribbelt", "volta saltato"], "times dribbled past": ["fois dribblé", "veces regateado", "Mal ausgedribbelt", "volte saltato"], "foul won": ["faute obtenue", "falta recibida", "herausgeholtes Foul", "fallo subito"], "fouls won": ["fautes obtenues", "faltas recibidas", "herausgeholte Fouls", "falli subiti"], "foul committed": ["faute commise", "falta cometida", "begangenes Foul", "fallo commesso"], "fouls committed": ["fautes commises", "faltas cometidas", "begangene Fouls", "falli commessi"], "offside": ["hors-jeu", "fuera de juego", "Abseits", "fuorigioco"], "offsides": ["hors-jeu", "fueras de juego", "Mal Abseits", "fuorigioco"], "save": ["arrêt", "parada", "Parade", "parata"], "saves": ["arrêts", "paradas", "Paraden", "parate"], "goal conceded (keeper)": ["but encaissé (gardien)", "gol encajado (portero)", "Gegentor (Torwart)", "gol subito (portiere)"], "goals conceded (keeper)": ["buts encaissés (gardien)", "goles encajados (portero)", "Gegentore (Torwart)", "gol subiti (portiere)"], "penalty won": ["penalty obtenu", "penalti provocado", "herausgeholter Elfmeter", "rigore ottenuto"], "penalties won": ["penaltys obtenus", "penaltis provocados", "herausgeholte Elfmeter", "rigori ottenuti"], "penalty conceded": ["penalty concédé", "penalti cometido", "verursachter Elfmeter", "rigore causato"], "penalties conceded": ["penaltys concédés", "penaltis cometidos", "verursachte Elfmeter", "rigori causati"], "penalty missed": ["penalty raté", "penalti fallado", "verschossener Elfmeter", "rigore sbagliato"], "penalties missed": ["penaltys ratés", "penaltis fallados", "verschossene Elfmeter", "rigori sbagliati"], "penalty saved": ["penalty arrêté", "penalti parado", "gehaltener Elfmeter", "rigore parato"], "penalties saved": ["penaltys arrêtés", "penaltis parados", "gehaltene Elfmeter", "rigori parati"], "goal": ["but", "gol", "Tor", "gol"], "goals": ["buts", "goles", "Tore", "gol"], "assist": ["passe décisive", "asistencia", "Vorlage", "assist"], "assists": ["passes décisives", "asistencias", "Vorlagen", "assist"], "own goal": ["csc", "gol en propia", "Eigentor", "autogol"], "power-ups": ["bonus", "poderes", "Power-ups", "power-up"]};
   const STATRX = new RegExp('(^|, | · |[+−-]?\\d+ )(' + ["goals conceded (keeper)", "goal conceded (keeper)", "successful dribbles", "times dribbled past", "successful dribble", "time dribbled past", "penalties conceded", "completed passes", "shots off target", "penalty conceded", "penalties missed", "shots on target", "shot off target", "failed dribbles", "fouls committed", "penalties saved", "completed pass", "shot on target", "failed dribble", "foul committed", "penalty missed", "missed passes", "interceptions", "penalties won", "penalty saved", "interception", "missed pass", "penalty won", "key passes", "duels won", "fouls won", "power-ups", "key pass", "duel won", "foul won", "offsides", "own goal", "tackles", "offside", "assists", "tackle", "blocks", "assist", "block", "saves", "goals", "save", "goal"].map(w => w.replace(/[()]/g, '\\$&')).join('|') + ')(?=$|,| [+−]| ·)', 'g');
-  const SUP = ['en', 'fr', 'es'];
-  const COL = { fr: 1, es: 2 };
-  const EXACT = { fr: new Map(), es: new Map() };
-  const FRAGS = []; // multi-word texts that can sit inside a longer line, longest first
+  const SUP = ['en', 'fr', 'es', 'de', 'it'];
+  const COL = { fr: 1, es: 2, de: 3, it: 4 };
+  const EXACT = {}; // language -> Map English text -> translation
+  const FRAGS = {}; // language -> multi-word texts that can sit inside a longer line, longest first
   const norm = s => s.replace(/\s+/g, ' ').trim();
-  DICT.split('\n').forEach(line => {
-    if (!line.includes('|')) return;
-    const p = line.split('|');
-    const en = norm(p[0]);
-    if (!en) return;
-    EXACT.fr.set(en, p[1]); EXACT.es.set(en, p[2]);
-    if (/\s/.test(en) && en.length > 4 && p[1]) FRAGS.push([p[0], p[1], p[2]]);
-  });
-  FRAGS.sort((a, b) => b[0].length - a[0].length);
+  // text: one line per text, with the English first; cols: which column belongs to which language
+  function addTexts(text, cols) {
+    const L = Object.keys(cols);
+    L.forEach(l => { EXACT[l] = new Map(); FRAGS[l] = []; });
+    text.split('\n').forEach(line => {
+      if (!line.includes('|')) return;
+      const p = line.split('|'), en = norm(p[0]);
+      if (!en) return;
+      L.forEach(l => {
+        const x = p[cols[l]];
+        EXACT[l].set(en, x);
+        if (/\s/.test(en) && en.length > 4 && x) FRAGS[l].push([p[0], x]);
+      });
+    });
+    L.forEach(l => FRAGS[l].sort((a, b) => b[0].length - a[0].length));
+  }
+  addTexts(DICT, { fr: 1, es: 2 });
+
+  // German and Italian come from their own file, so the other players don't download them.
+  const ready = l => l === 'en' || !!EXACT[l];
+  function take(l) { const t = window.FLD_LANG && FLD_LANG[l]; if (t && !EXACT[l]) addTexts(t, { [l]: 1 }); return ready(l); }
+  function loadLang(l) {
+    return new Promise(done => {
+      if (take(l)) return done(true);
+      const el = document.createElement('script');
+      el.src = '/lang/' + l + '.js';
+      el.onload = () => done(take(l));
+      el.onerror = () => { el.remove(); done(false); };
+      document.head.appendChild(el);
+    });
+  }
 
   function detect() {
     const l = ((navigator.languages && navigator.languages[0]) || navigator.language || 'en').slice(0, 2).toLowerCase();
@@ -1583,11 +1485,16 @@ Last day|Dernier jour|Último día
   }
   let lang = LS.get('fld.lang', null);
   if (!SUP.includes(lang)) lang = detect();
+  // At start the file is written right after this one, so its texts are there before the first screen is drawn
+  if (!ready(lang)) {
+    if (document.readyState === 'loading') document.write('<script src="/lang/' + lang + '.js"><\/script><script>FLDSettings.refresh()<\/script>');
+    else loadLang(lang).then(ok => { if (ok) refresh(); });
+  }
 
   // Remember translations: the live screen shows the same texts again and again
   const memo = new Map();
   function tr(s) {
-    if (lang === 'en' || !s || !/[A-Za-z]/.test(s)) return s;
+    if (lang === 'en' || !s || !/[A-Za-z]/.test(s) || !take(lang)) return s;
     const hit = memo.get(s);
     if (hit !== undefined) return hit;
     const out = tr0(s);
@@ -1606,7 +1513,7 @@ Last day|Dernier jour|Último día
       out = m[2];
       PATTERNS.forEach(p => { p[0].lastIndex = 0; if (p[0].test(out)) { p[0].lastIndex = 0; out = out.replace(p[0], (...a) => typeof p[1] === 'function' ? hold(a[0].replace(/(\d+′ )(.+?)( )$/, (_, x, w, y) => x + p[1](lang, a[1], a[2]) + y)) : hold(p[c].replace(/\$(\d)/g, (_, i) => { const g = a[+i]; const x = map.get(norm(g)); return x == null ? g : x; }))); } });
       out = out.replace(STATRX, (x, pre, w) => /\d/.test(pre) ? pre + hold(STATW[w][c - 1]) : x);
-      for (const f of FRAGS) if (out.includes(f[0])) out = out.split(f[0]).join(hold(f[c]));
+      for (const f of FRAGS[lang]) if (out.includes(f[0])) out = out.split(f[0]).join(hold(f[1]));
       if (out.includes(' · ')) out = out.split(' · ').map(x => { const y = map.get(norm(x)); return y == null ? x : y; }).join(' · ');
       out = out.replace(/\u0002(\d+)\u0003/g, (_, i) => keep[+i]);
       if (out === m[2]) return s;
@@ -1674,11 +1581,19 @@ Last day|Dernier jour|Último día
     CanvasRenderingContext2D.prototype.measureText = function (t) { return _meas.call(this, tr(String(t))); };
   } catch (e) {}
 
+  function refresh() {
+    memo.clear();
+    document.documentElement.lang = lang;
+    if (document.body) walk(document.body);
+  }
+  // Answers when the texts are there (at once for English, French and Spanish), so the caller can draw its screen again
+  let asked = null;
   function setLang(l) {
-    if (!SUP.includes(l)) return;
-    lang = l; memo.clear(); LS.set('fld.lang', l);
-    document.documentElement.lang = l;
-    walk(document.body);
+    if (!SUP.includes(l)) return Promise.resolve(false);
+    asked = l;
+    const go = () => { lang = l; LS.set('fld.lang', l); refresh(); return true; };
+    if (take(l)) { go(); return Promise.resolve(true); }
+    return loadLang(l).then(ok => ok && asked === l ? go() : false);
   }
 
   // ================= Sound =================
@@ -1856,5 +1771,5 @@ Last day|Dernier jour|Último día
     if (unlocked) applyGains();
   }
 
-  window.FLDSettings = { t: tr, lang: () => lang, setLang, sfx, opt, setOpt };
+  window.FLDSettings = { refresh, t: tr, lang: () => lang, setLang, sfx, opt, setOpt };
 })();
