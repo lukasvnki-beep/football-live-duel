@@ -26,6 +26,7 @@
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
+import { liveUrl, livePush } from './_live.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify, laPush } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
@@ -64,13 +65,15 @@ function limited(who, max) {
 }
 // Chat flood limit (Dec 22): counted in the database, so it holds whatever server answers.
 // Per player and duel: 5 messages per 10 s (3 of them emotes at most) and 20 per minute.
-async function flooding(code, slot, em) {
-  const now = Date.now(), k = 'duel:' + code + ':fl:' + slot + ':', a = k + Math.floor(now / 10e3), m = k + 'm' + Math.floor(now / 60e3), e = k + 'e' + Math.floor(now / 10e3);
-  const r = await redis([['INCR', a], ['EXPIRE', a, '20'], ['INCR', m], ['EXPIRE', m, '120'], ...(em ? [['INCR', e], ['EXPIRE', e, '20']] : [])]);
-  const no = r[0] > 5 || r[2] > 20 || (em && r[4] > 3);
-  // A refused message doesn't count, so tapping nervously doesn't make the wait longer
-  if (no) await redis([['DECR', a], ['DECR', m], ...(em ? [['DECR', e]] : [])]);
-  return no;
+// Counted and saved in one database command (it took 9 to 12 before): the database accepts 10,000 commands per second in all.
+// A refused message doesn't count, so tapping nervously doesn't make the wait longer
+const SAY = "local function n(k) return tonumber(redis.call('GET',k) or '0') end if n(KEYS[2])>=5 or n(KEYS[3])>=20 or (ARGV[3]=='1' and n(KEYS[4])>=3) then return 0 end " +
+  "redis.call('INCR',KEYS[2]) redis.call('EXPIRE',KEYS[2],20) redis.call('INCR',KEYS[3]) redis.call('EXPIRE',KEYS[3],120) if ARGV[3]=='1' then redis.call('INCR',KEYS[4]) redis.call('EXPIRE',KEYS[4],20) end " +
+  "redis.call('RPUSH',KEYS[1],ARGV[1]) redis.call('LTRIM',KEYS[1],-200,-1) redis.call('EXPIRE',KEYS[1],ARGV[2]) return 1";
+async function saveSay(code, slot, m) {
+  const k = 'duel:' + code + ':fl:' + slot + ':', t = Math.floor(m.at / 10e3);
+  const [ok] = await redis([['EVAL', SAY, '4', 'duel:' + code + ':chat', k + t, k + 'm' + Math.floor(m.at / 60e3), k + 'e' + t, JSON.stringify(m), String(TTL), m.em ? '1' : '0']]);
+  return !!ok;
 }
 // ---- The server's own view of the match (Dec 22, api/_score.js) ----
 const keyOf = d => matchKey(d.meta.fx.apiId, d.meta.fx.kickoff);
@@ -136,7 +139,7 @@ function view(d, slot) {
     dareOk: !!p.dareOk,
     capt: (both || i === slot) ? (p.capt === 1 ? 1 : 0) : 0,
   });
-  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null,
+  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], live: liveUrl(d.meta.code, slot), pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null,
     // The official result, saved once at full time: every phone shows this score (Dec 21)
     final: d.final ? { tot: d.final.tot, at: d.final.at } : null };
 }
@@ -347,7 +350,7 @@ export default async function handler(req, res) {
       }
       // Chat unchanged since the phone's last look: don't send it again (smaller answer every poll)
       const since = Number(req.query.since) || 0, last = d.chat.length ? d.chat[d.chat.length - 1].at : 0;
-      if (since && slot >= 0 && last <= since) { delete out.chat; out.chatSame = true; }
+      if (since && slot >= 0 && last === since) { delete out.chat; out.chatSame = true; }
       return res.status(200).json(out);
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
@@ -656,11 +659,13 @@ export default async function handler(req, res) {
       const lk = code + ':' + slot, now = Date.now();
       if (now - (lastSay.get(lk) || 0) < (em ? 1500 : 300)) return res.status(429).json({ error: 'Slow down a little.' });
       lastSay.set(lk, now); if (lastSay.size > 5000) lastSay.clear();
-      if (await flooding(code, slot, !!em)) return res.status(429).json({ error: 'Slow down a little.' });
       // Shown big on screen only if it really is an emoji, not a long text sent as one
       const m = { s: slot, t: text, e: em || (b.emoji && text.length <= 8) ? 1 : 0, at: now, id: crypto.randomBytes(4).toString('hex') };
       if (em) m.em = em;
-      await redis([['RPUSH', k + ':chat', JSON.stringify(m)], ['LTRIM', k + ':chat', '-200', '-1'], ['EXPIRE', k + ':chat', String(TTL)]]);
+      if (!(await saveSay(code, slot, m))) return res.status(429).json({ error: 'Slow down a little.' });
+      await livePush(code, m);
+      // The app only needs its own message back, not the whole duel (older versions of the page still get it)
+      if (b.lite) return res.status(200).json({ m });
     } else if (b.action === 'report') {
       // Report the other player: saves the duel's recent chat for review (once per player per duel)
       const [first] = await redis([['SET', k + ':rep:' + slot, '1', 'EX', String(TTL), 'NX']]);
