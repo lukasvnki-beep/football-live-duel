@@ -10,10 +10,10 @@
 //   duel:<code>:adx:<slot> '1' once that player doubled their coins with a rewarded ad
 //   duel:<code>:dp:<n>   the nth draft pick (0-3), order first, other, first, other; no duplicates
 //   reports              chat reports (newest first, last 500 kept, no expiry); each one is also emailed to GMAIL_USER
-//   duel:<code>:start    when the duel started on a match already in progress (so earlier points don't count)
+//   duel:<code>:start    where the duel's points start: kickoff, or the moment of the last draft pick if the match was already on
 //   mm:q:<apiId>         'Find an opponent' queue for one match: hash pid -> {elo, name, bk, blk, since, seen} (10 min)
 //   mm:r:<pid>           where the matchmaker put this account: {code, token, slot} ('pending' while the duel is being made)
-//   duel:<code>:final    the official result, written once by the first phone at full time: {tot: [p0, p1], by, at, sc: match score}
+//   duel:<code>:final    the official result, worked out by the server (api/_score.js) when the first phone asks at full time: {tot: [p0, p1], by, at, sc: match score}
 //   duel:<code>:ff       this duel was abandoned: {s: who gave up, tot, min, at}
 //   fxd:<pid>:<apiId>    the one online duel this account has on that match: '<code>|<time>' (one duel per match per player)
 //   my:<pid>             codes of this account's online duels (3 days), so 'My duels' finds them on any phone or browser
@@ -30,6 +30,7 @@ import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify, laPush } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
 import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
+import { finalMatch, liveMatch, minuteNow, startOf, holders, finalScore, liveScore, matchKey } from './_score.js';
 import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_season.js';
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 
@@ -71,17 +72,20 @@ async function flooding(code, slot, em) {
   if (no) await redis([['DECR', a], ['DECR', m], ...(em ? [['DECR', e]] : [])]);
   return no;
 }
-// Is this duel's match over? (Dec 22) The phones send the result, so a result sent before the end must be refused.
-// Yes once the full-time data of the match is kept (api/_final.js), or 95 min after kickoff. The kickoff time comes from
-// the phone that made the duel, so the duel itself must be that old too (duels are made before kickoff).
-async function matchOver(d) {
-  if (process.env.VERCEL_ENV === 'preview') return true; // fake matches replayed in a loop
-  if (Date.now() > Math.max(Date.parse(d.meta.fx.kickoff) || 0, d.meta.created || 0) + 95 * 60e3) return true;
-  const [x] = await redis([['EXISTS', 'fxf:' + d.meta.fx.apiId]]);
-  return !!x;
+// ---- The server's own view of the match (Dec 22, api/_score.js) ----
+const keyOf = d => matchKey(d.meta.fx.apiId, d.meta.fx.kickoff);
+const NOT_YET = { error: 'The match is not over yet.', wait: true };
+const NO_PLAY = { error: 'Wait for play' }; // the server has no live data for this match, or the match isn't running
+// Official score of a duel from the kept full-time data, or null while that data isn't there yet (match not over)
+async function official(d) {
+  const x = await finalMatch(redis, keyOf(d));
+  if (!x) return null;
+  let start = d.start;
+  // Drafted during the match without any live data at that moment (invented kickoff time): nothing before the draft counts
+  if (!start || (start.blind && start.at > Date.parse(x.fixture.date) + 3 * 60e3)) start = startOf(d, x);
+  const pen = d.max === 2 ? penView(d, -1) : null, g = x.goals || {};
+  return { tot: finalScore({ ...d, start }, x, pen && pen.done ? pen.winner : null), sc: [Number(g.home) || 0, Number(g.away) || 0] };
 }
-const MAX_PTS = 600; // more than any real duel score: an invented 9999 can't fill the coin account
-const totOf = (v, n) => (Array.isArray(v) ? v : []).slice(0, n).map(x => Math.max(-MAX_PTS, Math.min(MAX_PTS, Math.round(Number(x) || 0))));
 
 const GMAIL_USER = (process.env.GMAIL_USER || '').trim(), GMAIL_PASS = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
 async function mailReport(r) {
@@ -161,10 +165,12 @@ const POWER_ADD = "local o='\"owner\":'..ARGV[1]..',\"type\":\"' local nsw,npw,p
   "local t=string.match(v,'\"type\":\"(%a+)\"') local f=tonumber(string.match(v,'\"from\":([%d%.]+)')) " +
   "if t and f and D[t] and D[ARGV[2]] and nf<f+D[t] and f<nf+D[ARGV[2]] then busy=true end end end end " +
   "if ARGV[2]=='swap' then if nsw>=tonumber(ARGV[4]) then return 'notrades' end if pend then return 'pending' end " +
+  "for _,v in ipairs(redis.call('LRANGE',KEYS[1],0,-1)) do if string.find(v,'\"pend\":true',1,true) and string.find(v,ARGV[9],1,true) then return 'taken' end end " +
   "if ARGV[6]~='' then for _,v in ipairs(redis.call('LRANGE',KEYS[1],0,-1)) do if string.find(v,o..'swap\"',1,true)==2 and string.find(v,'\"tk\":\"'..ARGV[6]..'\"',1,true) then return 'kind' end end end " +
   "else if same then return 'used' end if npw>=2 then return 'max' end if busy then return 'busy' end end " +
   "redis.call('RPUSH',KEYS[1],ARGV[3]) redis.call('EXPIRE',KEYS[1],ARGV[5]) return 'ok'";
 // One power-up at a time (Dec 21, Lukas): the new one may not overlap one of this player's that is waiting or running
+const PW_DELAY = 3;
 const PW_DUR = { double: 5, freeze: 3, passer: 5, wall: 5, shot: 3 };
 
 // ---- One online duel per match per player (Dec 21, Lukas) ----
@@ -560,7 +566,7 @@ export default async function handler(req, res) {
       await redis(remember(pid, code));
       await addGame(redis, pl.who, pl.p);
       // Coin flip: decides who picks first. With 3-4 players: a random draft order once everyone is in.
-      if (d.max === 2 && b.draft) await redis([['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: Date.now() }), 'EX', String(TTL), 'NX']]);
+      if (d.max === 2) await redis([['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: Date.now() }), 'EX', String(TTL), 'NX']]);
       if (d.max > 2 && d.p.filter(Boolean).length + 1 === d.max) {
         const seq = [...Array(d.max).keys()];
         for (let i = seq.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [seq[i], seq[j]] = [seq[j], seq[i]]; }
@@ -593,6 +599,8 @@ export default async function handler(req, res) {
 
     if (b.action === 'picks') {
       if (me.ready) return res.status(409).json({ error: 'Your picks are already locked.' });
+      // Players are only chosen in the turn-by-turn draft ('pick'): this old way could take the opponent's players (Dec 22)
+      if (d.max === 2 || d.coin) return res.status(409).json({ error: "It's not your turn." });
       const picks = (Array.isArray(b.picks) ? b.picks : []).map(x => clean(x, 24)).filter(Boolean).slice(0, 2);
       if (picks.length !== 2) return res.status(400).json({ error: 'Pick exactly 2 players.' });
       const players = (Array.isArray(b.players) ? b.players : []).slice(0, 2).map(p => ({ id: clean(p.id, 24), team: clean(p.team, 12), name: clean(p.name, 60), pos: clean(p.pos, 4), num: clean(p.num, 3) }));
@@ -619,6 +627,13 @@ export default async function handler(req, res) {
         const cmds = d.p.map((_, s2) => s2).map(s2 => { const mine = all.filter(x => x.s === s2); const p = d.p[s2];
           return ['SET', k + ':p' + s2, JSON.stringify({ ...p, picks: mine.map(x => x.id), players: mine.map(x => x.pl), ready: true }), 'KEEPTTL']; });
         await redis(cmds);
+        // The duel starts here, not when a phone opens the live screen (Dec 22): drafted before kickoff = the whole match counts
+        const x = await liveMatch(redis, keyOf(d)).catch(() => null);
+        if (x || !(Date.now() > Date.parse(d.meta.fx.kickoff))) {
+          const start = startOf({ ...d, start: null, p: d.p.map((p, s2) => ({ ...p, picks: all.filter(q => q.s === s2).map(q => q.id) })) }, x);
+          if (!x) start.blind = 1;
+          await redis([['SET', k + ':start', JSON.stringify(start), 'EX', String(TTL), 'NX']]);
+        }
       }
     } else if ((b.action === 'dare' || b.action === 'consent' || b.action === 'pen') && d.max > 2) {
       return res.status(409).json({ error: 'Only in 2-player duels.' });
@@ -661,28 +676,42 @@ export default async function handler(req, res) {
     } else if (b.action === 'final' || b.action === 'forfeit') {
       // Give up (Dec 21, Lukas): the opponent wins with their points + 50, whoever gives up counts 0 points.
       // Same path as a normal result (Elo, head-to-head, rewards), but no coins, gems or XP for the one who gave up.
+      // The score is always worked out here (Dec 22). What the phone sends as its score is ignored.
       const gave = b.action === 'forfeit';
       if (gave && d.max > 2) return res.status(409).json({ error: 'Only in 2-player duels.' });
-      if (gave && Number(b.min) >= 80) return res.status(409).json({ error: 'You can\'t give up in the last 10 minutes.' });
-      if (!gave && !(await matchOver(d))) return res.status(409).json({ error: 'The match is not over yet.' });
       // First phone to reach full time records the result; it counts once for both profiles
       if (d.max > 2) {
         if (!d.p.every(p => p && p.ready)) return res.status(409).json({ error: 'The game has not started.' });
-        const tot = totOf(b.tot, d.max);
+        const o = await official(d);
+        if (!o) return res.status(503).json(NOT_YET);
+        const tot = o.tot;
         await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now() }), 'EX', String(TTL), 'NX']]);
         const d4 = await load(code);
         return res.status(200).json({ state: view(d4, slot) });
       }
       const other = d.p[1 - slot];
       if (!me.ready || !other || !other.ready) return res.status(409).json({ error: 'The duel has not started.' });
-      const tot = totOf(b.tot, 2);
-      if (tot.length !== 2) return res.status(400).json({ error: 'Invalid result.' });
+      let tot, sc = null, min = 0;
+      if (gave) {
+        const x = await liveMatch(redis, keyOf(d)), st = x ? x.fixture.status.short : '';
+        if (['FT', 'AET', 'PEN'].includes(st)) return res.status(409).json({ error: 'This duel is over.' });
+        min = minuteNow(x) || 0;
+        if (min >= 80) return res.status(409).json({ error: 'You can\'t give up in the last 10 minutes.' });
+        const pv = penView(d, -1);
+        tot = min ? liveScore(d, x, pv && pv.done ? pv.winner : null) : [0, 0];
+      } else if (d.final) tot = d.final.tot; // already saved
+      else {
+        const o = await official(d);
+        if (!o) return res.status(503).json(NOT_YET);
+        tot = o.tot; sc = o.sc;
+        // For the logs only: a phone that showed something else than the official score
+        if (Array.isArray(b.tot) && (Number(b.tot[0]) !== tot[0] || Number(b.tot[1]) !== tot[1])) console.log('score-diff', code, 'official', tot.join('-'), 'phone', b.tot.slice(0, 2).map(Number).join('-'), 'slot', slot);
+      }
       const board = tot.slice(); // duel of the day board: real points only, without the 50 bonus
       if (gave) { board[slot] = 0; tot[slot] = 0; tot[1 - slot] = Math.max(0, tot[1 - slot]) + 50; }
-      const sc = (Array.isArray(b.sc) ? b.sc : []).slice(0, 2).map(v => Math.max(0, Math.min(99, Math.floor(Number(v) || 0))));
-      const [first] = await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now(), ...(sc.length === 2 ? { sc } : {}) }), 'EX', String(TTL), 'NX']]);
+      const [first] = await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now(), ...(sc ? { sc } : {}) }), 'EX', String(TTL), 'NX']]);
       if (gave && !first) return res.status(409).json({ error: 'This duel is over.' });
-      if (gave) await redis([['SET', k + ':ff', JSON.stringify({ s: slot, tot, min: Math.max(0, Math.min(79, Math.floor(Number(b.min) || 0))), at: Date.now() }), 'EX', String(TTL)]]);
+      if (gave) await redis([['SET', k + ':ff', JSON.stringify({ s: slot, tot, min, at: Date.now() }), 'EX', String(TTL)]]);
       const pids = [d.p[0].pid, d.p[1].pid];
       // Full-time notification to both players (the one whose app is closed finds out this way)
       if (gave) await notify(redis, [pids[1 - slot]], 'gaveup', { a: tot[1 - slot], b: tot[slot], c: d.p[slot].name || '' }, { h: '#duel-' + code }).catch(() => {});
@@ -811,51 +840,52 @@ export default async function handler(req, res) {
     } else if (b.action === 'start') {
       // First phone to open the live match records the starting point; the other phone reuses it.
       if (!d.p.every(p => p && p.ready)) return res.status(409).json({ error: 'Everyone must lock their picks first.' });
-      const s = b.start || {};
-      const ids = new Set(d.p.flatMap(p => p.picks || []));
-      const num = v => Math.max(0, Math.min(999, Math.floor(Number(v) || 0)));
-      const base = {};
-      for (const [id, st] of Object.entries(s.base || {})) {
-        if (!ids.has(id) || !st || typeof st !== 'object') continue;
-        const o = {}; for (const key of ['goals', 'assists', 'yellow', 'red', 'tackles', 'interceptions', 'shotsOn', 'shotsOff', 'keyPasses', 'dribbles', 'duelsWon', 'foulsDrawn', 'penWon', 'penMissed', 'penSaved', 'saves', 'fouls', 'passes', 'passFail', 'minutes', 'blocks', 'offsides', 'dribbleFail', 'dribbledPast', 'conceded', 'penCommitted']) o[key] = num(st[key]);
-        base[id] = o;
-      }
-      const start = { el: Math.max(0, Math.min(130, Number(s.el) || 0)), keys: (Array.isArray(s.keys) ? s.keys : []).slice(0, 200).map(x => clean(x, 60)), base };
+      // Normally saved with the last draft pick. The starting stats come from the server's match data, not from the phone.
+      const x = await liveMatch(redis, keyOf(d));
+      if (!d.start && !x && Date.now() > Date.parse(d.meta.fx.kickoff)) return res.status(409).json(NO_PLAY);
+      const start = d.start || startOf(d, x);
+      if (!x && !d.start) start.blind = 1;
       await redis([['SET', k + ':start', JSON.stringify(start), 'EX', String(TTL), 'NX']]);
     } else if (b.action === 'power') {
       // Power-ups (double, freeze, passer, wall, shot) and the one player swap per game share this list
       const type = ['double', 'freeze', 'passer', 'wall', 'shot', 'swap'].includes(b.type) ? b.type : null;
       if (!type) return res.status(400).json({ error: 'Unknown power-up.' });
+      // The server's own match clock (Dec 22): nothing can be dated back to before something that already happened.
+      // Power-ups start 3 minutes after the tap, the supersub at once, the half-time trade at 46′.
+      const x = await liveMatch(redis, keyOf(d)), mn = minuteNow(x);
+      if (mn == null) return res.status(409).json(NO_PLAY);
+      const asked = Math.max(0, Math.min(130, Number(b.from) || 0)), from = type !== 'swap' ? Math.max(asked, mn + PW_DELAY) : b.tk === 'sub' ? Math.max(asked, mn) : asked;
       // Trades (Dec 9, Lukas): 3 per player per match, one at a time (a new one only once the last one has started)
       if (type === 'swap') {
         const mine = d.powers.filter(p => p.owner === slot && p.type === 'swap');
         if (mine.length >= MAX_TRADES) return res.status(409).json({ error: 'No trades left.' });
         if (mine.some(p => p.pend)) return res.status(409).json({ error: 'Wait until your last trade has started.' });
         // Half-time trade starts at 46′; the supersub between 75′ and 80′ (the minute the phone saw, a little margin for delay)
-        const fr = Number(b.from);
-        if (!(b.tk === 'ht' ? fr === 46 : b.tk === 'sub' ? fr >= 75 && fr < 81 : false)) return res.status(409).json({ error: 'Trades are only at half-time or between 75′ and 80′.' });
+        if (!(b.tk === 'ht' ? asked === 46 && mn >= 45 && mn <= 48 : b.tk === 'sub' ? asked >= 75 && asked < 81 && mn >= 74 && from < 82 : false)) return res.status(409).json({ error: 'Trades are only at half-time or between 75′ and 80′.' });
         if (mine.some(p => p.tk === b.tk)) return res.status(409).json({ error: 'You already used this trade.' });
       } else if (d.powers.some(p => p.owner === slot && p.type === type)) return res.status(409).json({ error: 'Already used.' });
       // 2 power-ups per match (the swap doesn't count)
       if (type !== 'swap' && d.powers.filter(p => p.owner === slot && p.type !== 'swap').length >= 2) return res.status(409).json({ error: 'You already used your 2 power-ups.' });
-      if (type !== 'swap' && d.powers.some(p => p.owner === slot && PW_DUR[p.type] && Number(b.from) < p.from + PW_DUR[p.type] && p.from < Number(b.from) + PW_DUR[type])) return res.status(409).json({ error: 'Only one power-up at a time.' });
+      if (type !== 'swap' && d.powers.some(p => p.owner === slot && PW_DUR[p.type] && from < p.from + PW_DUR[p.type] && p.from < from + PW_DUR[type])) return res.status(409).json({ error: 'Only one power-up at a time.' });
       // Final 10': no new power-ups from the 80th minute (the swap stays allowed)
-      if (type !== 'swap' && Number(b.from) >= 80) return res.status(409).json({ error: 'Power-ups are locked in the final 10 minutes.' });
+      if (type !== 'swap' && from >= 80) return res.status(409).json({ error: 'Power-ups are locked in the final 10 minutes.' });
       const okId = v => /^[a-z0-9]{1,24}$/.test(String(v || ''));
       const num = v => Math.max(0, Math.min(999, Math.floor(Number(v) || 0)));
       const snap = o => { const r = {}; if (o && typeof o === 'object') for (const [k2, v] of Object.entries(o).slice(0, 40)) if (/^[a-zA-Z]{1,16}$/.test(k2)) r[k2] = num(v); return r; };
-      const p = { owner: slot, type, from: Math.max(0, Math.min(130, Number(b.from) || 0)), lbl: clean(b.lbl, 8), ord: Number(b.ord) || 0,
+      const p = { owner: slot, type, from, lbl: clean(b.lbl, 8), ord: Math.max(Number(b.ord) || 0, from - 3),
         seen: (Array.isArray(b.seen) ? b.seen : []).slice(0, 300).map(Number), at: Date.now() };
       if (['double', 'freeze', 'passer', 'wall', 'shot'].includes(type)) { if (!okId(b.target)) return res.status(400).json({ error: 'Invalid player.' }); p.target = b.target; }
       if (type === 'swap') {
         if (!okId(b.out) || !okId(b.in) || b.out === b.in) return res.status(400).json({ error: 'Invalid player.' });
-        Object.assign(p, { tk: b.tk, k: b.k === 1 ? 1 : 0, out: b.out, in: b.in, pend: b.pend === true, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn),
+        // The one who comes in must be free, whatever the phone's list says
+        if (holders(d, x).some(h => h.includes(b.in))) return res.status(409).json({ error: 'That player is already taken.' });
+        Object.assign(p, { tk: b.tk, k: b.k === 1 ? 1 : 0, out: b.out, in: b.in, pend: true, keys: (Array.isArray(b.keys) ? b.keys : []).slice(0, 300).map(x => clean(x, 60)), snapOut: snap(b.snapOut), snapIn: snap(b.snapIn),
           pl: b.pl && typeof b.pl === 'object' ? { id: b.in, team: clean(b.pl.team, 12), name: clean(b.pl.name, 60), pos: clean(b.pl.pos, 4), num: clean(b.pl.num, 3) } : null });
       }
       // Checked again and saved in one step (Dec 14, simulator): two taps or two phones at the same moment
       // could otherwise both pass the checks above and save the same power-up twice, or a 4th trade.
-      const [ok] = await redis([['EVAL', POWER_ADD, '1', k + ':powers', String(slot), type, JSON.stringify(p), String(MAX_TRADES), String(TTL), type === 'swap' ? p.tk : '', String(p.from), JSON.stringify(PW_DUR)]]);
-      if (ok !== 'ok') return res.status(409).json({ error: { used: 'Already used.', max: 'You already used your 2 power-ups.', notrades: 'No trades left.', pending: 'Wait until your last trade has started.', kind: 'You already used this trade.', busy: 'Only one power-up at a time.' }[ok] || 'Already used.' });
+      const [ok] = await redis([['EVAL', POWER_ADD, '1', k + ':powers', String(slot), type, JSON.stringify(p), String(MAX_TRADES), String(TTL), type === 'swap' ? p.tk : '', String(p.from), JSON.stringify(PW_DUR), type === 'swap' ? '"in":"' + p.in + '"' : '-']]);
+      if (ok !== 'ok') return res.status(409).json({ error: { used: 'Already used.', max: 'You already used your 2 power-ups.', notrades: 'No trades left.', pending: 'Wait until your last trade has started.', kind: 'You already used this trade.', busy: 'Only one power-up at a time.', taken: 'That player is already taken.' }[ok] || 'Already used.' });
     } else if (b.action === 'swapsnap') {
       // A trade starts 3 match minutes after it is made (stats arrive late). The first phone that reaches
       // that minute sends the starting stats; later sends are ignored so both phones use the same numbers.
@@ -876,6 +906,10 @@ export default async function handler(req, res) {
       if (!me.ready || !other || !other.ready) return res.status(409).json({ error: 'The duel has not started.' });
       if (d.pen[slot]) return res.status(409).json({ error: 'You already took your penalties.' });
       const o = d.pen[1 - slot];
+      // At half-time only (a little margin for a shootout started just before the 2nd half): not once the 46′-50′ points are known
+      const mn = minuteNow(await liveMatch(redis, keyOf(d)));
+      if (mn == null || mn < 45) return res.status(409).json(NO_PLAY);
+      if (mn > 49) return res.status(409).json({ error: 'Too late: the 2 minutes are over.' });
       if (o && Date.now() - o.at > PEN_MS) return res.status(409).json({ error: 'Too late: the 2 minutes are over.' });
       const g = Math.max(0, Math.min(5, Math.floor(Number(b.goals) || 0)));
       await redis([['SET', k + ':pen:' + slot, JSON.stringify({ g, at: Date.now() }), 'EX', String(TTL), 'NX']]);

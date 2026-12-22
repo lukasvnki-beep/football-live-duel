@@ -715,6 +715,7 @@ body{overflow-x:clip}
   </div>
 </nav>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-ball"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="sba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="sbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="sbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#sbc)"><rect width="256" height="512" fill="url(#sba)"/><rect x="256" width="256" height="512" fill="url(#sbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><div class="sp-logo">FOOTBALL<br><span>LIVE</span> DUEL</div><div class="sp-bar"><i></i></div></div>
+<script src="/score.js" onerror="setTimeout(()=>location.reload(),3000)"></script>
 <script src="/stats.js"></script>
 <script src="/native.js"></script>
 <script src="/settings.js"></script>
@@ -731,36 +732,6 @@ body{overflow-x:clip}
 const TEAMS={};   // key -> {name, short, color}
 const PL={};      // player id -> {id, team, name, pos, form?, num?}
 const SQUAD={};   // team key -> [player ids]
-const POINTS={goal:40,assist:25,og:-15,yellow:-10,second:-15,red:-25};
-// Stat points: from each player's running match totals (API-Football player statistics, updated about once a minute).
-// [key, one, many, points, group]. Groups: pass / def / shot are what the boost power-ups multiply.
-// Only stats API-Football really gives per player during a match. It has no "last-man tackle", hit post,
-// corners per player, headers or pitch zones, so those can't score.
-const STATDEF=[
-  ['passes','completed pass','completed passes',1,'pass'],
-  ['passFail','missed pass','missed passes',-1,'pass'],
-  ['keyPasses','key pass','key passes',5,'pass'],
-  ['shotsOn','shot on target','shots on target',6,'shot'],
-  ['shotsOff','shot off target','shots off target',2,'shot'],
-  ['dribbles','successful dribble','successful dribbles',4,''],
-  ['dribbleFail','failed dribble','failed dribbles',-1,''],
-  ['tackles','tackle','tackles',4,'def'],
-  ['interceptions','interception','interceptions',4,'def'],
-  ['blocks','block','blocks',4,'def'],
-  ['duelsWon','duel won','duels won',2,'def'],
-  ['dribbledPast','time dribbled past','times dribbled past',-2,''],
-  ['foulsDrawn','foul won','fouls won',2,''],
-  ['fouls','foul committed','fouls committed',-3,''],
-  ['offsides','offside','offsides',-2,''],
-  // Keepers (Dec 18, Lukas: nobody picked them). Simulator, 149 real matches, starters: keeper average 29 -> 56 pts
-  // (outfield average ~61: DEF 65, MID 64, FWD 48). Was save +6, goal conceded -4.
-  ['saves','save','saves',14,'def'],
-  ['conceded','goal conceded (keeper)','goals conceded (keeper)',-2,''],
-  ['penWon','penalty won','penalties won',10,''],
-  ['penCommitted','penalty conceded','penalties conceded',-10,''],
-  ['penMissed','penalty missed','penalties missed',-15,''],
-  ['penSaved','penalty saved','penalties saved',20,'def']];
-const STATBY=Object.fromEntries(STATDEF.map(x=>[x[0],x]));
 const LEAGUE_RANK={2:100,1:100,4:95,39:92,140:88,135:86,78:85,61:80,3:72,9:70,5:60,848:58,207:55,88:52,94:52,45:48,48:46,143:44,137:44,81:44,66:44,203:40,144:38,253:30,10:30};
 function matchScore(f){let v=LEAGUE_RANK[f.leagueId]||(TOP_LEAGUES.has(f.leagueId)?30:5);
   [f.home,f.away].forEach(t=>{if(BIG_CLUBS.has(clubLook(t).ab))v+=12});
@@ -858,8 +829,6 @@ async function api(path,params={}){
 }
 const isoDay=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)};
 const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return ''}})();
-const LIVE=new Set(['1H','HT','2H','ET','BT','P','LIVE','INT','SUSP']);
-const FINAL=new Set(['FT','AET','PEN']);
 function fxFromApi(x){
   const home=teamKey(x.teams.home),away=teamKey(x.teams.away);
   return {id:'r'+x.fixture.id,apiId:x.fixture.id,kind:'real',home,away,
@@ -996,8 +965,9 @@ const LOCAL_MODE=SAME_PHONE?'friend':'cpu';
 const NP=()=>S.mode==='friend'?(MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2):S.mode==='online'?Math.min(4,Math.max(2,(S.online&&S.online.state&&S.online.state.max)||(S.online?2:MULTI_ON?S.np:2)||2)):2;
 const ALL=()=>[...Array(NP()).keys()];
 const multi=()=>NP()>2;
+// The points of a duel are in score.js, shared with the server, which works out the official final score with the same code (Dec 22)
+const {POINTS,STATDEF,STATBY,LIVE,FINAL,F10,matchMin,CAPTAIN,isBoost,statsOf,statText,statParts,statPoints,eventPointsFromTotals,parseEvents,pitchState,evKey,statDiff,tlPieces,holderOf,segsOf,segHas,segPts,blockedNegs,powerAdjust,inBoost,sideScore,readMatch,sinceKick,tlFeed,playerPts,PEN_FROM,PEN_DUR}=FLDScore({S,PL,regPlayer,teamKey,ALL,multi,penWin});
 const PCOL=['var(--accent)','var(--gold)','#7cc4ff','#ff9ad5'];
-function holderOf(id){return ALL().find(j=>segsOf(j).some(g=>g.id===id))}
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const backBtn=`<button class="back" id="back" aria-label="Back to matches"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>`;
 
@@ -1659,13 +1629,13 @@ const DARES=['Buys the next kebab','Wears my team\'s shirt tomorrow','Posts the 
 
 // ================= Power-ups =================
 // Lukas (Dec 1): Shield removed, Freeze added. Sniper and Freeze last 3 min, the other boosts 5 min.
-const POWER={double:{dur:5,label:'Double Points',icon:'⚡',desc:'×2 on one player',long:'everything your chosen player earns counts double',m:2,tag:'×2'},
+const POWER={double:{...FLDScore.POWER.double,label:'Double Points',icon:'⚡',desc:'×2 on one player',long:'everything your chosen player earns counts double',tag:'×2'},
   // Freeze: one of your opponent's players scores no plus points for them (minus points still count)
-  freeze:{dur:3,label:'Freeze',icon:'🧊',desc:'Block a rival player',long:'one of your opponent\'s players earns them no points (minus points still count)'},
+  freeze:{...FLDScore.POWER.freeze,label:'Freeze',icon:'🧊',desc:'Block a rival player',long:'one of your opponent\'s players earns them no points (minus points still count)'},
   // Boosts on one group of actions (Nov 27). Only stats API-Football gives live, so no "final third" or "defensive half".
-  passer:{dur:5,label:'Metronome',icon:'🎯',desc:'×3 on passing',long:'×3 on passes, key passes and assists',m:3,cat:'pass',tag:'×3 🎯'},
-  wall:{dur:5,label:'The Wall',icon:'🧱',desc:'×3 on defending',long:'×3 on tackles, interceptions, blocks, duels won and saves',m:3,cat:'def',tag:'×3 🧱'},
-  shot:{dur:3,label:'Sniper',icon:'💥',desc:'×3 on shots and goals',long:'×3 on shots and goals',m:3,cat:'shot',tag:'×3 💥'}};
+  passer:{...FLDScore.POWER.passer,label:'Metronome',icon:'🎯',desc:'×3 on passing',long:'×3 on passes, key passes and assists',tag:'×3 🎯'},
+  wall:{...FLDScore.POWER.wall,label:'The Wall',icon:'🧱',desc:'×3 on defending',long:'×3 on tackles, interceptions, blocks, duels won and saves',tag:'×3 🧱'},
+  shot:{...FLDScore.POWER.shot,label:'Sniper',icon:'💥',desc:'×3 on shots and goals',long:'×3 on shots and goals',tag:'×3 💥'}};
 // Lukas (Nov 27): 2 power-ups per match. A power-up starts 3 match minutes after you tap it, and can't be tapped
 // within 3 minutes of a card or VAR check. The data arrives after the action, so this stops using one just before a penalty or free kick.
 const PW_MAX=2,PW_DELAY=3,PW_QUIET=3;
@@ -1694,18 +1664,8 @@ function pwBlock(i,E){if(!E)return 'Wait for play';if(inF10(E)||Math.max(nowMatc
   const m=Math.max(nowMin(E),liveMin(E)),p=S.powers.find(p=>p.owner===i&&POWER[p.type]&&p.from+POWER[p.type].dur>m);
   if(p){const end=p.from+POWER[p.type].dur;return `One at a time · from ${E.lblAt?E.lblAt(end-1):end+'′'}`}
   if(quietNow(E))return quietWhy(E);return ''}
-const isBoost=t=>!!(POWER[t]&&POWER[t].m);
-// Points of one event for player id that belong to a group (pass / def / shot). Goals count for 'shot', assists for 'pass'.
-function catPts(e,id,cat){
-  if(!cat)return e.pts[id]||0;
-  if(e.type==='stats'&&e.d){let v=0;for(const k in e.d){const sd=STATBY[k];if(sd&&sd[4]===cat&&sd[3]>0)v+=sd[3]*e.d[k]}return v}
-  const g=e.type==='var'&&e.ref?e.ref:e.type==='goal'?e:null;if(!g)return 0;const sg=e.type==='var'?-1:1;
-  if(cat==='shot'&&g.player===id)return sg*POINTS.goal;
-  if(cat==='pass'&&g.assist===id)return sg*POINTS.assist;
-  return 0}
 // Lukas (Nov 27): Negative Points removed (too many power-ups). Old 'neg' code paths stay inert.
 const PTYPES=['double','freeze','passer','wall','shot'];
-const CAPTAIN=false; // Lukas: no captain for now
 function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwPick=null;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),freeze:r(10,70),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
 resetPowers();
 // Added time at the end of the match (90+, 120+) counts as minutes, so trades and timers don't stop at 90′
@@ -1748,42 +1708,8 @@ function activatePower(owner,type,target){
 const pwFeedNow=()=>{const E=S.eng,n=E?nowMin(E):0;return S.pwFeed.filter(e=>e.type!=='power'||!E||E.final||n>=e.el)};
 function rebuildPwFeed(){const blk=blockedNegs();S.pwFeed=[...S.powers.map(p=>({ord:p.from-.0001,el:p.from,lbl:S.eng&&S.eng.lblAt?S.eng.lblAt(p.from-1):p.from+'′',type:'power',owner:p.owner,ptype:p.type,player:p.target,blocked:blk.has(p),team:PL[p.target]?PL[p.target].team:'',pts:{}})),
   ...S.swaps.map(w=>({ord:w.ord,el:w.from,lbl:w.lbl,type:'swap',owner:w.owner,player:w.in,out:w.out,pend:w.pend,from:w.from,team:PL[w.in]?PL[w.in].team:'',pts:{}}))]}
-// Negative Points and Shield are gone (Nov 27, Dec 1), so nothing is ever blocked any more. Kept so old code paths stay inert.
-function blockedNegs(){return new Set()}
-// Freeze: is player id of side i frozen by an opponent at the time of event e?
-const isFrozen=(side,id,e)=>!e.spread&&e.el!=null&&S.powers.some(p=>p.type==='freeze'&&p.target===id&&p.owner!==side&&e.el>=p.from&&e.el<p.from+POWER.freeze.dur&&!p.seen.includes(e.ord));
 // Is the freeze running on this card right now (for the icy outline)
 const frozenNow=(i,id,act)=>act.some(x=>x.p.type==='freeze'&&x.p.target===id&&x.p.owner!==i&&x.left<=POWER.freeze.dur);
-// Points of event e for side i, without the plus points of frozen players (used by the Final 10′ and penalty ×2)
-function liveEvPts(i,e){if(!e.pts)return 0;return segsOf(i).reduce((x,g)=>{const v=e.pts[g.id];if(!v||!segHas(g,e))return x;return x+(v>0&&isFrozen(i,g.id,e)?0:v)},0)}
-function powerAdjust(){
-  const E=S.eng,adj=ALL().map(()=>({})),per=S.powers.map(()=>0);
-  if(!E||!S.powers.length)return {adj,per};
-  const blk=blockedNegs();
-  E.shown().filter(e=>!e.spread&&e.el!=null).forEach(e=>{for(const id in e.pts){const v=e.pts[id];if(!v)continue;
-    ALL().forEach(side=>{
-      const act=S.powers.map((p,k)=>[p,k]).filter(([p])=>POWER[p.type]&&p.target===id&&!blk.has(p)&&(isBoost(p.type)?p.owner===side:p.owner!==side)&&e.el>=p.from&&e.el<p.from+POWER[p.type].dur&&!p.seen.includes(e.ord));
-      if(!act.length)return;
-      let val=v;const neg=act.find(([p])=>p.type==='neg');
-      act.forEach(([p,k])=>{if(!isBoost(p.type))return;const P=POWER[p.type],x=(P.m-1)*catPts(e,id,P.cat);if(x){val+=x;per[k]+=x}});
-      if(neg&&val>0){per[neg[1]]-=2*val;val=-val}
-      const frz=act.find(([p])=>p.type==='freeze');
-      if(frz&&val>0){per[frz[1]]-=val;val=0}
-      adj[side][id]=(adj[side][id]||0)+val-v;
-    })}});
-  // Replays get full-match stats only at the end, so spread them evenly over the minutes the player was on the pitch
-  if(E.kind==='real'&&E.replay&&E.final){
-    S.powers.forEach((p,k)=>{if(!p.target||blk.has(p)||!POWER[p.type])return;const st=E.stats[p.target];if(!st||!st.minutes)return;const P=POWER[p.type];
-      const sp=P.cat?statParts(st,P.cat).filter(r=>r[2]>0).reduce((x,r)=>x+r[2],0)*(P.m-1):isBoost(p.type)?statPoints(st)*(P.m-1):statPoints(st);if(!sp)return;
-      const sub=E.events.find(e=>e.type==='sub'&&(e.assist===p.target||e.player===p.target));
-      const start=sub&&Math.abs((90-sub.el)-st.minutes)<Math.abs(sub.el-st.minutes)?sub.el:0,end=start+st.minutes;
-      const ov=Math.max(0,Math.min(end,p.from+POWER[p.type].dur)-Math.max(start,p.from));if(!ov)return;
-      const v=Math.round(sp*ov/st.minutes);
-      const d=isBoost(p.type)?v:(v>0?(p.type==='freeze'?-v:-2*v):0);if(!d)return;
-      const side=isBoost(p.type)?p.owner:multi()?holderOf(p.target):1-p.owner;if(side==null)return;per[k]+=d;adj[side][p.target]=(adj[side][p.target]||0)+d});
-  }
-  return {adj,per};
-}
 function cpuPowers(){
   const E=S.eng;if(S.mode!=='cpu'||S.tut||pwBlock(1,E))return; /* guided first duel: the computer plays no power-ups */const now=nowMin(E);
   PTYPES.forEach(type=>{
@@ -1794,22 +1720,15 @@ function cpuPowers(){
   });
 }
 // ================= Final 10' =================
-// From the 80th minute every point counts double, and no power-up can be started any more.
-const F10=80;
-const matchMin=e=>e.min!=null?e.min:(e.el||0);
 function nowMatchMin(E){if(!E)return 0;if(E.kind==='sim')return E.minAt(Math.max(0,E.cursor));return nowMin(E)}
 function inF10(E){return E&&!E.final&&nowMatchMin(E)>=F10&&inPlay(E)}
-function f10Bonus(i){const E=S.eng;if(!E||!E.shown)return 0;let v=0;
-  E.shown().forEach(e=>{if(e.type==='power'||e.type==='swap')return;const p=liveEvPts(i,e);if(!p)return;
-    if(e.spread){v+=Math.round(p*Math.max(0,(E.maxMin||90)-F10)/(E.maxMin||90))}else if(matchMin(e)>=F10)v+=p});
-  return v}
 
 // ================= Half-time penalty shootout =================
 // At half-time both players can take a penalty shootout (penalty.html in a full-screen frame).
 // The winner scores ×2 for 5 minutes at the start of the 2nd half (46′ to 50′), so it never overlaps the Final 10′.
 // Against the computer or on one phone: a normal shootout. Online: each phone takes 5 kicks against the computer keeper,
 // more goals wins. If one player doesn't play within 2 minutes, the other wins (online: 2 minutes after the first one played).
-const PEN_MS=120000,PEN_FROM=46,PEN_DUR=5;
+const PEN_MS=120000;
 function atHT(E){if(!E||E.final)return false;if(E.kind==='sim')return E.cursor===E.htIdx&&E.htWait>0;if(E.replay)return E.cursor===45&&E.htWait>0;return E.status==='HT'}
 function in2H(E){if(!E)return false;if(E.kind==='sim')return E.cursor>E.htIdx;return nowMin(E)>=46&&!atHT(E)}
 function penOnline(){return S.mode==='online'&&S.online&&S.online.state?S.online.state.pen||null:null}
@@ -1820,12 +1739,7 @@ function penPending(i){const E=S.eng;return penWin()===i&&!!E&&!E.final&&(!in2H(
 // How many ×2 side i has: its own Double Points (if not used yet) + the penalty ×2
 function x2Count(i){return (S.powers.some(p=>p.owner===i&&p.type==='double')?0:1)+(penPending(i)?1:0)}
 function boostOn(E){const w=penWin();return w!=null&&!!E&&!E.final&&in2H(E)&&nowMatchMin(E)<PEN_FROM+PEN_DUR}
-const inBoost=e=>!e.spread&&(e.half==null||e.half===2)&&matchMin(e)>=PEN_FROM&&matchMin(e)<PEN_FROM+PEN_DUR&&matchMin(e)<F10;
 function evMult(i,e){if(!e.spread&&matchMin(e)>=F10)return 2;return penWin()===i&&inBoost(e)?2:1}
-function penBonus(i){if(penWin()!==i)return 0;const E=S.eng;if(!E||!E.shown)return 0;let v=0;
-  E.shown().forEach(e=>{if(e.type==='power'||e.type==='swap')return;const p=liveEvPts(i,e);if(!p)return;
-    if(e.spread)v+=Math.round(p*PEN_DUR/(E.maxMin||90));else if(inBoost(e))v+=p});
-  return v}
 // Sim / replay: the clock waits at half-time while the shootout is open (2 minutes at most)
 function penHold(E){return S.mode!=='online'&&atHT(E)&&!!S.pen&&!S.pen.res}
 // Open the offer at half-time, and settle it when the 2 minutes run out
@@ -1864,61 +1778,7 @@ window.addEventListener('message',ev=>{const d=ev.data;if(ev.origin!==location.o
   if(!S.pen||S.pen.res)return;S.pen.res={winner:d.winner===1?1:0,goals:d.goals};saveActive()});
 
 // ================= Slots: who scores for each side over time =================
-// Each side has 2 slots. A slot changes hands when its player is subbed off (the player coming on takes over)
-// or when its owner uses the one swap per game. Each spell in a slot is a "seg".
-function segsOf(i){
-  const E=S.eng,segs=S.picks[i].map((id,k)=>({id,k,how:'pick'})),cur=segs.slice();
-  if(!E||!E.shown)return segs;
-  const shown=E.shown();
-  const onPitch=new Set(Object.values(PL).filter(p=>p.starter).map(p=>p.id));const known=onPitch.size>0;
-  const changes=[...shown.filter(e=>e.type==='sub').map(e=>({ord:e.ord,sub:e})),...(S.swaps||[]).filter(w=>w.owner===i).map(w=>({ord:w.ord,sw:w}))].sort((a,b)=>a.ord-b.ord);
-  changes.forEach(c=>{
-    if(c.sub){const e=c.sub;if(!e.player||!e.assist)return;
-      // Who went off? API-Football normally lists the player going off first; the lineup confirms it when known.
-      let out=e.player,inn=e.assist;if(known&&!onPitch.has(out)&&onPitch.has(inn)){out=e.assist;inn=e.player}
-      onPitch.delete(out);onPitch.add(inn);
-      const k=cur.findIndex(x=>x.id===out);if(k<0||cur.some(x=>x.id===inn))return;
-      const old=cur[k];old.to=e.lbl;old.endHow='sub';const n={id:inn,k,how:'sub',fromLbl:e.lbl,prev:old.id};segs.push(n);cur[k]=n}
-    else{const w=c.sw,old=cur[w.k];if(w.pend||!old||old.id!==w.out)return;
-      old.to=w.lbl;old.endHow='swap';old.endKeys=new Set(w.keys);old.endSnap=w.snapOut;old.endAt=w.from;if(old.swapAt==null)old.swapAt=w.from;
-      const n={id:w.in,k:w.k,how:'swap',fromLbl:w.lbl,prev:old.id,startKeys:new Set(w.keys),startSnap:w.snapIn,swapAt:w.from,startAt:w.from};segs.push(n);cur[w.k]=n}
-  });
-  return segs;
-}
 function current(i){const segs=segsOf(i);return [0,1].map(k=>segs.filter(x=>x.k===k).pop()).filter(Boolean).map(x=>x.id)}
-// A timeline stat line belongs to whoever held the player at that minute (before or after a trade)
-// Dec 15 (Lukas): a trade splits points by the real minute, not by what had arrived when the trade started.
-// Goals, assists, cards: the exact minute of the event (an assist is at the goal's minute), even when the API sends
-// it late. Passes, tackles, shots…: the minute from the server's stat timeline (an estimate, see api/_tl.js).
-// Match minute of an event or timeline line, counted like nowMin(): added time after 90 goes on (90+3 = 93).
-const evMin=e=>{const el=e.el||0;return el>=90?el+Math.max(0,Math.floor(((e.ord||el)-el)*100+1e-6)):el};
-const byMin=(g,e)=>g.swapAt!=null&&!e.spread&&e.el!=null&&(e.tl||e.type!=='stats')&&S.eng&&S.eng.kind==='real'&&!S.eng.replay;
-// A spell can start with one trade and end with another: its own start and end minutes
-const sAt=g=>g.startAt!=null?g.startAt:g.startKeys?g.swapAt:null,eAt=g=>g.endAt!=null?g.endAt:g.endKeys?g.swapAt:null;
-const segHas=(g,e)=>byMin(g,e)?(g.startKeys?evMin(e)>=sAt(g):true)&&(g.endKeys?evMin(e)<eAt(g):true):(!g.startKeys||!g.startKeys.has(evKey(e)))&&(!g.endKeys||g.endKeys.has(evKey(e)));
-function segPts(g,t){
-  const E=S.eng;if(!g.startKeys&&!g.endKeys)return t.pp[g.id]||0;
-  // With the server timeline, stat lines are counted by minute too; without it (timeline down), the stats snapshot taken when the trade started
-  const tl=E.kind==='real'&&!E.replay&&!!E.tlX&&g.swapAt!=null;
-  let v=0;E.shown().forEach(e=>{if((e.type!=='stats'||E.kind==='sim'||(tl&&e.tl))&&e.pts[g.id]&&segHas(g,e))v+=e.pts[g.id]});
-  if(E.kind==='real'){
-    if(!E.replay&&!tl)v+=statPoints(statDiff(g.endSnap||E.stats[g.id]||{},g.startSnap||null));
-    else if(E.final&&E.stats[g.id]){const fr=Math.min(1,(g.swapAt||0)/Math.max(90,E.maxMin));v+=Math.round(statPoints(E.stats[g.id])*(g.endKeys?fr:1-fr))}
-  }
-  return v;
-}
-// Score for one side: every spell in its slots, power-ups, and the captain bonus (captain slot counts ×1.5)
-function sideScore(i,t,a){
-  t=t||S.eng.tally();a=a||powerAdjust();
-  const rows=segsOf(i).map(g=>({...g,pts:segPts(g,t)}));
-  const ids=[...new Set(rows.map(r=>r.id))];
-  const adjOf=id=>a.adj[i][id]||0;
-  let total=rows.reduce((x,r)=>x+r.pts,0)+ids.reduce((x,id)=>x+adjOf(id),0);
-  const ck=CAPTAIN&&S.capt?S.capt[i]:null;let cap=0;
-  if(ck!=null){const cs=rows.filter(r=>r.k===ck);const base=cs.reduce((x,r)=>x+r.pts,0)+[...new Set(cs.map(r=>r.id))].reduce((x,id)=>x+adjOf(id),0);cap=Math.round(base*0.5)}
-  const f10=f10Bonus(i),pen=penBonus(i);
-  return {rows,adjOf,cap,f10,pen,total:total+cap+f10+pen};
-}
 // Does side i hold the player of a stat line at that moment (lines worth 0 points are shown too)
 const sideHas=(i,e)=>e.type==='stats'&&!!e.player&&segsOf(i).some(g=>g.id===e.player&&segHas(g,e));
 function sideEvPts(i,e){if(!e.pts)return 0;return segsOf(i).reduce((x,g)=>x+(e.pts[g.id]&&segHas(g,e)?e.pts[g.id]:0),0)}
@@ -2035,7 +1895,7 @@ async function onlineFetch(opts){
   try{r=await fetch('/api/duel'+(opts.get?'?'+new URLSearchParams(opts.get):''),opts.body?{method:'POST',headers:{'Content-Type':'application/json',...hd},body:JSON.stringify(opts.body)}:{headers:hd});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(b&&b.signin&&me)store.del('fld.acct');
-  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),notMine:!!(b&&b.notMine),dup:(b&&b.dup)||'',old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
+  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),wait:!!(b&&b.wait),notMine:!!(b&&b.notMine),dup:(b&&b.dup)||'',old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
   return b;
 }
 // Duel keys on this phone: one per duel (last 10), so opening an old link or another duel never loses a seat
@@ -2539,107 +2399,9 @@ function simEngine(f){
 const sign=v=>(v>0?'+':'−')+Math.abs(v);
 function evWord(e,id){return e.type==='goal'?(e.player===id?'goal':'assist'):e.type==='var'?'VAR cancel':e.type==='second'?'2nd yellow':e.type==='stats'?'stats':e.type}
 
-// ---- Real match (live polling or replay of a finished match) ----
-function statsOf(raw){const s=(raw&&raw[0])||{};const n=v=>{const x=parseInt(v,10);return isNaN(x)?0:x};
-  // API-Football gives passes.accuracy as the number of accurate passes for a single match (checked on a live match).
-  // If it ever comes back as a percentage, convert using the total.
-  const tot=n(s.passes&&s.passes.total);let acc=n(s.passes&&s.passes.accuracy);
-  if(typeof (s.passes&&s.passes.accuracy)==='string'&&String(s.passes.accuracy).includes('%'))acc=Math.round(tot*acc/100);
-  return {goals:n(s.goals&&s.goals.total),assists:n(s.goals&&s.goals.assists),yellow:n(s.cards&&s.cards.yellow),red:n(s.cards&&s.cards.red),
-    tackles:n(s.tackles&&s.tackles.total),interceptions:n(s.tackles&&s.tackles.interceptions),shotsOn:n(s.shots&&s.shots.on),shotsOff:Math.max(0,n(s.shots&&s.shots.total)-n(s.shots&&s.shots.on)),
-    keyPasses:n(s.passes&&s.passes.key),dribbles:n(s.dribbles&&s.dribbles.success),duelsWon:n(s.duels&&s.duels.won),foulsDrawn:n(s.fouls&&s.fouls.drawn),
-    penWon:n(s.penalty&&s.penalty.won),penMissed:n(s.penalty&&s.penalty.missed),penSaved:n(s.penalty&&s.penalty.saved),penCommitted:n(s.penalty&&(s.penalty.commited??s.penalty.committed)),
-    blocks:n(s.tackles&&s.tackles.blocks),offsides:n(s.offsides),dribbleFail:Math.max(0,n(s.dribbles&&s.dribbles.attempts)-n(s.dribbles&&s.dribbles.success)),dribbledPast:n(s.dribbles&&s.dribbles.past),
-    conceded:/^G/i.test(String((s.games&&s.games.position)||''))?n(s.goals&&s.goals.conceded):0,
-    saves:n(s.goals&&s.goals.saves),fouls:n(s.fouls&&s.fouls.committed),passes:Math.min(acc,tot||acc),passFail:Math.max(0,tot-acc),minutes:n(s.games&&s.games.minutes)}}
-function statText(d){return STATDEF.map(([k,one,many])=>{const v=d[k]||0;return v?`${v>0?'+':''}${v} ${Math.abs(v)===1?one:many}`:''}).filter(Boolean).join(', ')}
-function statParts(st,cat){return STATDEF.filter(x=>!cat||x[4]===cat).map(([k,one,many,p])=>[(st[k]||0)===1?one:many,st[k]||0,(st[k]||0)*p]).filter(x=>x[1])}
-const statPoints=st=>statParts(st).reduce((s,x)=>s+x[2],0);
-function eventPointsFromTotals(st){return st.goals*POINTS.goal+st.assists*POINTS.assist+(st.red?POINTS.red:st.yellow*POINTS.yellow)}
 
-function parseEvents(raw,f){
-  const out=[];const lastGoalBy={};
-  (raw||[]).forEach((e,i)=>{
-    const el=(e.time&&e.time.elapsed)||0,ex=(e.time&&e.time.extra)||0;
-    const lbl=ex?`${el}+${ex}′`:`${el}′`;const ord=el+ex/100+i/100000;
-    const team=teamKey(e.team);const pid=regPlayer(e.player,team);const aid=regPlayer(e.assist,team);
-    const type=String(e.type||'').toLowerCase(),det=String(e.detail||'');
-    if(type==='goal'){
-      if(/missed/i.test(det))out.push({ord,el,lbl,type:'miss',team,player:pid,pts:{}});
-      else if(/own/i.test(det))out.push({ord,el,lbl,type:'og',team,player:pid,pts:pid?{[pid]:POINTS.og}:{}});
-      else{const pts={};if(pid)pts[pid]=POINTS.goal;if(aid)pts[aid]=POINTS.assist;const ev={ord,el,lbl,type:'goal',team,player:pid,assist:aid,pts,pen:/penalty/i.test(det)};out.push(ev);if(pid)lastGoalBy[pid]=ev}
-    }else if(type==='card'){
-      if(/second/i.test(det))out.push({ord,el,lbl,type:'second',team,player:pid,pts:pid?{[pid]:POINTS.second}:{}});
-      else if(/red/i.test(det))out.push({ord,el,lbl,type:'red',team,player:pid,pts:pid?{[pid]:POINTS.red}:{}});
-      else out.push({ord,el,lbl,type:'yellow',team,player:pid,pts:pid?{[pid]:POINTS.yellow}:{}});
-    }else if(type==='var'){
-      if(/goal (cancelled|disallowed)/i.test(det)&&pid&&lastGoalBy[pid]&&!lastGoalBy[pid].voided){const g=lastGoalBy[pid];g.voided=true;const pts={};for(const k in g.pts)pts[k]=-g.pts[k];out.push({ord,el,lbl,type:'var',team,player:pid,ref:g,pts})}
-      else out.push({ord,el,lbl,type:'varinfo',team,player:pid,text:det,pts:{}});
-    }else if(type==='subst'){
-      out.push({ord,el,lbl,type:'sub',team,player:pid,assist:aid,pts:{}});
-    }
-  });
-  return out.sort((a,b)=>a.ord-b.ord);
-}
 
-// Who is on the pitch, and when each player left it (sub off, red card). x = API-Football fixture by id.
-function pitchState(x){const on=new Set();
-  (x.lineups||[]).forEach(t=>{const k=teamKey(t.team);(t.startXI||[]).forEach(p=>{const id=regPlayer(p.player,k);if(id){on.add(id);PL[id].starter=true}})});
-  return pitchFrom(parseEvents(x.events,null),on)}
-function pitchFrom(evs,on){const known=on.size>0,exit={};
-  evs.forEach(e=>{
-    if(e.type==='sub'&&e.player&&e.assist){let out=e.player,inn=e.assist;if(known&&!on.has(out)&&on.has(inn)){out=e.assist;inn=e.player}on.delete(out);on.add(inn);if(!exit[out])exit[out]=e}
-    else if((e.type==='red'||e.type==='second')&&e.player){on.delete(e.player);if(!exit[e.player])exit[e.player]=e}});
-  return {on,exit}}
 
-// Joining a match already in progress: only what happens from that moment counts.
-// The duel's start = {el, keys (events already shown), base (picked players' stats at that moment)}.
-const evKey=e=>e.type+'|'+(e.player||'')+'|'+e.lbl;
-function statDiff(cur,base){if(!base)return cur;const o={};for(const k in cur)o[k]=Math.max(0,(cur[k]||0)-(base[k]||0));if(cur.red&&base.red)o.red=0;return o}
-// ---- Stat timeline (Lukas, Dec 7): no more big chunks of points ----
-// API-Football sends passes, tackles, saves… as running totals that arrive late and in chunks. The server notes the
-// minute each player's totals changed (api/_tl.js) and sends that list with the match, the same for every phone.
-// Each chunk is spread evenly over the minutes since that player's previous change (or since he came on), so a
-// power-up, the Final 10′ ×2 and the shootout ×2 only multiply the share inside their minutes.
-// Goals, assists, cards and subs keep their exact minute. Key order = TL_KEYS in api/_tl.js.
-const TL_KEYS=['passes','passFail','keyPasses','shotsOn','shotsOff','dribbles','dribbleFail','tackles','interceptions','blocks','duelsWon','dribbledPast','foulsDrawn','fouls','offsides','saves','conceded','penWon','penCommitted','penMissed','penSaved'];
-const tlCmp=(a,b)=>a[0]-b[0]||a[1]-b[1];
-// The minutes after a (exclusive) up to b (inclusive), as [el, extra]; added time is 45+1, 45+2…, 90+1…
-function tlSlots(a,b){if(tlCmp(b,a)<=0)return [b];const out=[];
-  if(b[0]===a[0]){for(let x=a[1]+1;x<=b[1];x++)out.push([b[0],x]);return out.length?out:[b]}
-  for(let m=a[0]+1;m<=b[0];m++)out.push([m,0]);for(let x=1;x<=b[1];x++)out.push([b[0],x]);return out}
-const evAt=e=>[e.el||0,Math.max(0,Math.round(((e.ord||0)-(e.el||0))*100))];
-// Lines for player id from timeline x.tl. base = his totals when the duel started (only what comes after counts).
-function tlPieces(x,id,base,startEl){
-  const num=String(id).startsWith('p')?id.slice(1):null,log=num&&x.tl&&x.tl[num];if(!log||!log.length||!PL[id])return [];
-  const evs=parseEvents(x.events,null);
-  const on=(x.lineups||[]).some(t=>(t.startXI||[]).some(p=>p.player&&'p'+p.player.id===id));
-  const subOn=on?null:evs.find(e=>e.type==='sub'&&(e.player===id||e.assist===id));
-  const exitE=pitchFrom(evs,new Set((x.lineups||[]).flatMap(t=>(t.startXI||[]).map(p=>p.player&&p.player.id?'p'+p.player.id:null)).filter(Boolean))).exit[id];
-  const exitAt=exitE?evAt(exitE):null;
-  let prev=subOn?evAt(subOn):[0,0];if(base&&startEl!=null&&tlCmp([startEl,0],prev)>0)prev=[startEl,0];
-  const cum=TL_KEYS.map(()=>0),line=TL_KEYS.map(k=>base?base[k]||0:0),fromLog=TL_KEYS.map(()=>!base),out=[];
-  // Dec 15 (Lukas): a goal is always a shot on target, at the goal's exact minute. Pin it there; only the rest is spread.
-  const goals=evs.filter(e=>e.type==='goal'&&e.player===id&&tlCmp(evAt(e),prev)>0),pinned=new Set();
-  log.forEach(r=>{
-    for(let j=2;j+1<r.length;j+=2)cum[r[j]]+=r[j+1];
-    let at=[r[0],r[1]];const late=exitAt&&tlCmp(at,exitAt)>0;if(late)at=exitAt;
-    const up={},down={};let any=false;
-    TL_KEYS.forEach((k,j)=>{const v=cum[j]-line[j];if(v>0){up[k]=v;line[j]=cum[j];fromLog[j]=true;any=true}
-      else if(v<0&&fromLog[j]){down[k]=v;line[j]=cum[j];any=true}});
-    if(!any)return;
-    if(up.shotsOn)for(const g of goals){if(!up.shotsOn)break;if(pinned.has(g)||tlCmp(evAt(g),at)>0)continue;pinned.add(g);up.shotsOn--;
-      const [gel,gex]=evAt(g),d1={shotsOn:1};out.push({ord:gel+gex/100+0.009,el:gel,lbl:gel+(gex?'+'+gex:'')+'′',type:'stats',tl:1,team:PL[id].team,player:id,text:statText(d1),d:d1,pts:{[id]:statPoints(d1)}})}
-    if(up.shotsOn===0)delete up.shotsOn;
-    if(!Object.keys(up).length&&!Object.keys(down).length){prev=tlCmp(at,prev)>0?at:prev;return}
-    const sl=tlSlots(prev,at),n=sl.length;prev=tlCmp(at,prev)>0?at:prev;
-    const parts=sl.map(()=>({}));
-    for(const k in up){const v=up[k];sl.forEach((_,i)=>{const q=Math.floor(v*(i+1)/n)-Math.floor(v*i/n);if(q)parts[i][k]=q})}
-    for(const k in down)parts[n-1][k]=(parts[n-1][k]||0)+down[k];
-    sl.forEach(([el,ex],i)=>{const d=parts[i];if(!Object.keys(d).length)return;
-      const atExit=exitAt&&tlCmp([el,ex],exitAt)===0;
-      out.push({ord:atExit?exitE.ord-0.00001:el+ex/100+0.009,el,lbl:el+(ex?'+'+ex:'')+'′',type:'stats',tl:1,team:PL[id].team,player:id,text:statText(d),d,pts:{[id]:statPoints(d)}})})});
-  return out}
 
 function realEngine(f,replay,start){
   const picked=()=>new Set([...S.picks[0],...S.picks[1]]);
@@ -2676,14 +2438,13 @@ function realEngine(f,replay,start){
         else if(ex!=null&&Number(ex)>=0)E.extra=Number(ex);
         else if([45,90,105,120].includes(elx)){if(E.stuckEl!==elx){E.stuckEl=elx;E.stuckAt=Date.now()}E.extra=Math.min(20,Math.floor((Date.now()-E.stuckAt)/60000))}
         else{E.extra=0;E.stuckEl=null}
-        let evs=parseEvents(x.events,f);
-        const raw={};(x.players||[]).forEach(t=>{const k=teamKey(t.team);(t.players||[]).forEach(pp=>{const id=regPlayer(pp.player,k);if(id)raw[id]=statsOf(pp.statistics)})});
+        const {evs,raw}=readMatch(x);
         // Safety net (Dec 17): a new duel vs the computer / same phone must never start on a match that already ended
         if(!E.replay&&!E.kick&&FINAL.has(E.status)&&S.mode!=='online'&&!S.watch){E.tooLate=true;E.done=true;return}
+        // Online: the server keeps where the duel starts (saved with the last draft pick). Without it yet, ask again at each update.
+        if(E.kickTmp){const s0=S.online&&S.online.state&&S.online.state.start;E.kick=s0||null;E.kickTmp=false}
         if(!E.replay&&!E.kick)await E.setStart({el:LIVE.has(E.status)||FINAL.has(E.status)?(E.elapsed||0):0,keys:evs.map(evKey),base:Object.fromEntries([...picked()].filter(id=>raw[id]).map(id=>[id,raw[id]]))});
-        if(E.kick){const skip=new Set(E.kick.keys||[]);evs=evs.filter(e=>!skip.has(evKey(e))&&!(e.type==='var'&&e.ref&&skip.has(evKey(e.ref))))}
-        E.events=evs;
-        const st={};for(const id in raw)st[id]=E.kick?statDiff(raw[id],E.kick.base&&E.kick.base[id]):raw[id];
+        const {evs:cnt,st,maxMin}=sinceKick(evs,raw,E.kick);E.events=cnt;
         E.raw=raw;
         if(!E.replay&&E.elapsed&&!back){ // Timeline for every player: what changed at each update (Lukas, Nov 30)
           let ch=false;for(const id in raw){const pr=E.plPrev[id],d={};let any=false;
@@ -2693,7 +2454,7 @@ function realEngine(f,replay,start){
           if(ch)store.set(plKey,{prev:E.plPrev,log:E.plLog});
         }
         E.stats=st;
-        E.maxMin=Math.max(90,...E.events.map(e=>e.el+1));
+        E.maxMin=maxMin;
         if(!E.replay){
           // Feed items for stat changes of picked players since the last update
           const now=E.elapsed?E.elapsed+(E.extra?'+'+E.extra:'')+'′':'';
@@ -2701,10 +2462,7 @@ function realEngine(f,replay,start){
           // (sub or red card) is put just before that moment, never after it (Lukas, Dec 5: foul shown after Barcola's red).
           const {exit}=pitchState(x);let ch=false;
           if(x.tl){ // Stat timeline from the server: one line per minute, the same on every phone
-            const held=new Set(picked());(S.swaps||[]).forEach(w=>{held.add(w.in);held.add(w.out)});
-            parseEvents(x.events,null).forEach(e=>{if(e.type==='sub'&&e.player&&e.assist){if(held.has(e.player))held.add(e.assist);else if(held.has(e.assist))held.add(e.player)}});
-            const kb=E.kick&&E.kick.base||{};
-            E.statFeed=[...held].flatMap(id=>tlPieces(x,id,kb[id]||null,E.kick&&kb[id]?E.kick.el:null));
+            E.statFeed=tlFeed(x,E.kick);
             E.tlX=x;ch=false;picked().forEach(id=>{if(st[id])E.prevStat[id]={pts:statPoints(st[id]),st:st[id]}});
           }else if(back){ // the delay just got longer: forget the lines that are now in the future for this phone
             const lim=(E.elapsed||0)+((E.extra||0)+0.95)/100;E.statFeed=E.statFeed.filter(e=>e.ord<=lim);
@@ -2726,7 +2484,7 @@ function realEngine(f,replay,start){
     async setStart(cand){
       E.kick=cand;
       if(S.watch)return;
-      if(S.mode==='online'&&S.online){try{await onlinePost({action:'start',start:cand});if(S.online.state&&S.online.state.start)E.kick=S.online.state.start}catch(e){}}
+      if(S.mode==='online'&&S.online){E.kickTmp=true;try{await onlinePost({action:'start'});if(S.online.state&&S.online.state.start){E.kick=S.online.state.start;E.kickTmp=false}}catch(e){}}
       else saveActive();
     },
     shown(){
@@ -2734,15 +2492,7 @@ function realEngine(f,replay,start){
       return [...E.events,...E.statFeed].sort((a,b)=>a.ord-b.ord);
     },
     tally(){
-      const pp={};
-      if(E.final&&Object.keys(E.stats).length){
-        // Full-time reconciliation from official player totals
-        E.events.forEach(e=>{for(const k in e.pts)pp[k]=(pp[k]||0)+e.pts[k]}); // fallback for players without stats
-        for(const id in E.stats){pp[id]=eventPointsFromTotals(E.stats[id])+statPoints(E.stats[id])+E.events.filter(e=>e.type==='og'&&e.player===id).reduce((x,e)=>x+(e.pts[id]||0),0)}
-      }else{
-        E.shown().filter(e=>e.type!=='stats').forEach(e=>{for(const k in e.pts)pp[k]=(pp[k]||0)+e.pts[k]});
-        if(!E.replay)for(const id in E.stats)pp[id]=(pp[id]||0)+statPoints(E.stats[id]);
-      }
+      const pp=playerPts(E);
       let hs,as;
       if(E.replay&&!E.final){hs=0;as=0;E.shown().forEach(e=>{if(e.type==='goal'||e.type==='og')e.team===f.home?hs++:as++;if(e.type==='var')e.team===f.home?hs--:as--})}
       else{hs=E.goals.home??0;as=E.goals.away??0}
@@ -2868,8 +2618,12 @@ function finishDuel(){
       if(o.state&&o.state.ff){if(S.online===o)endForfeit(H);return}
       for(let n=0;n<6&&(S.swaps||[]).some(w=>w.pend);n++){activateSwaps();await new Promise(r=>setTimeout(r,1000));applyOnline(await onlineFetch({get:{code:o.code,token:o.token}}))}
       t2=totals()}catch(e){}
-      // Dec 22: everybody finishes at the same second, so if the server is too busy or the connection drops, try again a bit later
-      const sendFinal=async n=>{try{return await onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2,sc:[t.hs,t.as]}})}catch(e){if(n>3||(e.status&&e.status<500))throw e;await new Promise(r=>setTimeout(r,2000*2**n+Math.random()*2000));return sendFinal(n+1)}};
+      // Dec 22: the server works out the score itself (api/_score.js). The points sent here are only compared in its logs.
+      // Everybody finishes at the same second, so if the server is too busy or the connection drops, try again a bit later
+      const sendFinal=async n=>{try{return await onlineFetch({body:{action:'final',code:o.code,token:o.token,tot:t2,sc:[t.hs,t.as]}})}catch(e){
+        // The full-time data isn't complete yet: read the match again (all phones then show the same data) and ask every 20 s
+        if(e.wait&&n<60){await new Promise(r=>setTimeout(r,20000));if(S.eng===E){await E.fetch();t2=totals()}return sendFinal(n+1)}
+        if(n>3||(e.status&&e.status<500))throw e;await new Promise(r=>setTimeout(r,2000*2**n+Math.random()*2000));return sendFinal(n+1)}};
       sendFinal(0).then(r=>{if(r.state&&r.state.ff&&S.online===o){applyOnline(r.state);endForfeit(H);return}S.league=null;
         const F=r.state&&r.state.final;if(F){if(S.online===o)applyOnline(r.state);
           if(H){const x=S.history.find(y=>sameDuel(y,H))||H,T=[F.tot[me],F.tot[1-me]];addHist(Object.assign({},x,{at:F.at,fin:1,tot:T,out:outOf(T),d:S.online===o&&S.eng===E?pastRows(me):x.d}))}}
@@ -2896,7 +2650,7 @@ function askGiveUp(){
     E.saved=E.done=true;stopTimer();E.stop();if(E.kind==='real')store.del('fld.active');go('home')});return}
   askBox('Give up this duel?','Your opponent wins with a bonus of 50 points. You lose the duel and ranking points.','Give up',async()=>{
     const b=giveUpBlock(E);if(b)throw new Error(b);
-    await onlinePost({action:'forfeit',tot:totals(),min:Math.max(nowMatchMin(E),liveMin(E))});endForfeit()})}
+    await onlinePost({action:'forfeit'});endForfeit()})}
 // The duel was given up (by this player or the other one): stop everything and show the result. Safe to call twice.
 function endForfeit(old){
   const o=S.online,st=o&&o.state,ff=st&&st.ff,E=S.eng;if(!ff)return;
