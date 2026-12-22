@@ -1183,6 +1183,12 @@ Half of the captain's points added on top|La moitié des points du capitaine en 
 Used at|Utilisé à|Usado en el
 It's a draw|Match nul|Es un empate
 You win|Tu gagnes|Ganas
+You lose|Tu perds|Pierdes
+Correction after full time|Correction après la fin du match|Corrección tras el final
+The score saved at full time is the official one|Le score enregistré à la fin du match est le score officiel|La puntuación guardada al final del partido es la oficial
+Your opponent wins with a bonus of 50 points|Ton adversaire gagne avec un bonus de 50 points|Tu rival gana con un bonus de 50 puntos
+Your opponent gave up. Bonus for you: +50 points|Ton adversaire a abandonné. Bonus pour toi : +50 points|Tu rival abandonó. Bonus para ti: +50 puntos
+The point-by-point details of this duel were not kept.|Le détail des points de ce duel n'a pas été gardé.|Los detalles de puntos de este duelo no se guardaron.
 🤝 Draw.|🤝 Match nul.|🤝 Empate.
 Both forfeits stay locked.|Les deux gages restent verrouillés.|Las dos prendas siguen bloqueadas.
 🔓 Forfeit unlocked|🔓 Gage débloqué|🔓 Prenda desbloqueada
@@ -1361,13 +1367,11 @@ Goal sound|Son des buts|Sonido de gol
 Change your player name|Changer ton nom de joueur|Cambiar tu nombre de jugador
 Recent duels|Duels récents|Duelos recientes
 No duels yet. Pick a match on the Play tab to play your first one.|Pas encore de duel. Choisis un match dans l'onglet Jouer pour jouer ton premier.|Aún no hay duelos. Elige un partido en la pestaña Jugar para jugar el primero.
-Clear history|Effacer l'historique|Borrar historial
 Privacy policy|Politique de confidentialité|Política de privacidad
 Terms of use|Conditions d’utilisation|Condiciones de uso
 terms of use|conditions d’utilisation|condiciones de uso
 By signing in you accept our|En te connectant tu acceptes nos|Al iniciar sesión aceptas nuestras
 and our|et notre|y nuestra
-Tap again to clear all duels|Touche encore pour effacer tous les duels|Toca otra vez para borrar todos los duelos
 Main|Principal|Principal
 Unlimited online duels. Thank you!|Duels en ligne illimités. Merci !|Duelos en línea ilimitados. ¡Gracias!
 Online duels today|Duels en ligne aujourd'hui|Duelos en línea hoy
@@ -1451,6 +1455,9 @@ Last day|Dernier jour|Último día
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
   const PATTERNS = [
+    [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min'],
+    ...[['Double', 'Double', 'Doble'], ['Metronome', 'Métronome', 'Metrónomo'], ['The Wall', 'Le Mur', 'El Muro'], ['Sniper', 'Sniper', 'Francotirador'], ['Freeze', 'Gel', 'Congelar']]
+      .map(([en, fr, es]) => [new RegExp('^(\\S+) ' + en + ' on (.+)$', 'g'), '$1 ' + fr + ' sur $2', '$1 ' + es + ' en $2']),
     [/^One at a time · from (.+)$/g, 'Un seul à la fois · dès $1', 'Uno a la vez · desde el $1'],
     [/^gave up at (\d+)′$/g, 'a abandonné à la $1′', 'abandonó en el $1′'],
     [/^Your trade starts at (\d+)′$/g, 'Ton échange démarre à la $1′', 'Tu cambio empieza en el $1′'],
@@ -1460,7 +1467,7 @@ Last day|Dernier jour|Último día
     [/^Used (.+) on (.+) for (\d+) min$/g, 'A utilisé $1 sur $2 pendant $3 min', 'Usó $1 en $2 durante $3 min'],
     [/ used $/g, ' a utilisé ', ' usó '],
     [/^ on (.+) for (\d+) min$/g, ' sur $1 pendant $2 min', ' en $1 durante $2 min'],
-    [/^(.+) · (.+) on (.+)$/g, '$1 · $2 sur $3', '$1 · $2 en $3'],
+    [/^(?!.*shots? on target)(.+) · (.+) on (.+)$/g, '$1 · $2 sur $3', '$1 · $2 en $3'],
     [/^⭐ Top matches · (.+)$/g, '⭐ Grands matchs · $1', '⭐ Grandes partidos · $1'],
     [/^Opens at (\d.*)$/g, 'Ouvre à $1', 'Abre a las $1'],
     [/^🔒 Opens at (.+)$/g, '🔒 Ouvre à $1', '🔒 Abre a las $1'],
