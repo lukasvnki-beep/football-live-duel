@@ -27,7 +27,7 @@ function smOf(k) {
     participants: [{ id: 91, name: x.teams.home.name + ' FC', meta: { location: 'home' } }, { id: 92, name: x.teams.away.name, meta: { location: 'away' } }],
     events: x.events.filter(e => !/missed/i.test(e.detail)).map((e, i) => ({ id: i, participant_id: tid[e.team.id], type_id: { Goal: 14, subst: 18, Card: 19 }[e.type] || 10, minute: e.time.elapsed })),
     lineups: x.lineups.flatMap(t => [...t.startXI.map(p => [p, 11]), ...t.substitutes.map(p => [p, 12])].map(([{ player: p }, type]) => {
-      const s = st[p.id], v = s ? { 80: s.passes.total, 116: s.passes.accuracy, 117: s.passes.key, 42: s.shots.total, 86: s.shots.on, 78: s.tackles.total, 97: s.tackles.blocks, 100: s.tackles.interceptions, 106: s.duels.won,
+      const s = st[p.id], v = s ? { 80: s.passes.total, 116: s.passes.accuracy, 117: s.passes.key, 42: (s.shots.total || 0) + 1, 58: 1, 86: s.shots.on, 78: s.tackles.total, 97: s.tackles.blocks, 100: s.tackles.interceptions, 106: s.duels.won,
         108: s.dribbles.attempts, 109: s.dribbles.success, 110: s.dribbles.past, 56: s.fouls.committed, 96: s.fouls.drawn, 51: s.offsides, 57: s.goals.saves, 88: s.goals.conceded } : {};
       return { player_id: SMID(p.id), team_id: tid[t.team.id], type_id: type, position_id: PT[p.pos], player_name: rename(p.name), jersey_number: p.number,
         details: Object.entries(v).filter(([, n]) => n != null).map(([k, n]) => ({ type_id: Number(k), data: { value: Number(n) } })) }; })) };
