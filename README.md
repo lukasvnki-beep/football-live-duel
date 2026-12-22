@@ -52,6 +52,22 @@ Google's web button can't work inside an app, so the app opens Google's page in 
 4. Free timer for live notifications: on cron-job.org (free account) create a job that opens
    `https://football-live-duel.vercel.app/api/push?job=tick&key=<PUSH_CRON_KEY>` **every minute**.
 
+### Live Activity, icon badge and quick actions (Dec 14)
+- **Live Activity + Dynamic Island** for an online 1v1 duel in progress: both duel scores, the match minute and the score
+  (club initials on coloured shields). Drawn by the widget extension `ios/App/LiveDuelWidget/` (Xcode target **LiveDuelWidget**,
+  bundle ID `app.footballliveduel.LiveDuelWidget`); the shared data is `ios/App/Shared/DuelActivity.swift`. The app starts it
+  when the live screen of an online duel opens, moves it while the app is open, and ends it at full time with the result.
+  Tapping it opens the duel (`liveduel://duel/<code>`).
+- With the paid account + Push Notifications capability, iOS gives each Live Activity a push address. The phone sends it to
+  `/api/push` (`latoken`) and its scores to `/api/duel` (`la`, every 20 s while open). The server then moves the
+  Live Activities of phones where the app is closed (`laPush` in `api/_push.js`), and the minute timer moves minute + score
+  and ends them at full time. Duel points are worked out on the phones, so with both apps closed the points stay at the last
+  ones reported (the minute and the match score still move). Free team: it only moves while the app is open.
+- **Red badge on the icon**: friend requests + duel challenges not seen yet (set by the push, lowered when the player opens
+  Play / My duels / Friends).
+- **Quick actions** (long-press the icon): Find an opponent, My duels, in the app's language (`LiveDuel.swift`, `native.js`).
+- In Xcode both targets (**App** and **LiveDuelWidget**) need the same Team in Signing & Capabilities.
+
 What sends notifications: duel invites and friend requests (right away), "kick-off in 15 min", goals and assists of your players, the daily "big games today" at 10:00 Paris time (the timer, `api/push.js`), "you take the lead" (sent when a phone in the duel sees the lead change by 5+ pts, at most every 8 min), and the final result. Each player can turn them off in Settings > Notifications.
 
 ## Android app (Google Play, Dec 18)

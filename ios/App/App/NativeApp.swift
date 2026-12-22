@@ -6,9 +6,11 @@ import AuthenticationServices
 // - no rubber-band bounce when you scroll past the top or bottom (feels like a real app)
 // - no link previews on long press
 // - our own small plugin "NativeAuth" for Sign in with Apple and Google (see native.js on the website)
+// - our plugin "LiveDuel" for the Live Activity, the icon badge and the quick actions (LiveDuel.swift)
 class AppViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NativeAuthPlugin())
+        bridge?.registerPluginInstance(LiveDuelPlugin())
         let bg = UIColor(red: 8 / 255, green: 17 / 255, blue: 30 / 255, alpha: 1)
         view.backgroundColor = bg
         webView?.isOpaque = false

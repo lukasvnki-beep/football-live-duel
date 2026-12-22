@@ -13,6 +13,7 @@
 //   duel:<code>:start    when the duel started on a match already in progress (so earlier points don't count)
 //   mm:q:<apiId>         'Find an opponent' queue for one match: hash pid -> {elo, name, bk, blk, since, seen} (10 min)
 //   mm:r:<pid>           where the matchmaker put this account: {code, token, slot} ('pending' while the duel is being made)
+//   duel:<code>:final    the official result, written once by the first phone at full time: {tot: [p0, p1], by, at, sc: match score}
 //   duel:<code>:ff       this duel was abandoned: {s: who gave up, tot, min, at}
 //   fxd:<pid>:<apiId>    the one online duel this account has on that match: '<code>|<time>' (one duel per match per player)
 //   my:<pid>             codes of this account's online duels (3 days), so 'My duels' finds them on any phone or browser
@@ -26,7 +27,7 @@ import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
-import { notify } from './_push.js';
+import { notify, laPush } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
 import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
 import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_season.js';
@@ -73,12 +74,13 @@ async function mailReport(r) {
 
 async function load(code) {
   const k = 'duel:' + code;
-  const [meta, p0, p1, start, coin, d0, d1, d2, d3, pen0, pen1, p2, p3, d4, d5, d6, d7, powers, chat, jc, ff] = await redis([['MGET', k + ':meta', k + ':p0', k + ':p1', k + ':start', k + ':coin', k + ':dp:0', k + ':dp:1', k + ':dp:2', k + ':dp:3', k + ':pen:0', k + ':pen:1', k + ':p2', k + ':p3', k + ':dp:4', k + ':dp:5', k + ':dp:6', k + ':dp:7', k + ':jc', k + ':ff'], ['LRANGE', k + ':powers', '0', '-1'], ['LRANGE', k + ':chat', '-60', '-1']]).then(([m, pw, ch]) => [...m.slice(0, 17), pw, ch, m[17], m[18]]);
+  const [meta, p0, p1, start, coin, d0, d1, d2, d3, pen0, pen1, p2, p3, d4, d5, d6, d7, powers, chat, jc, ff, fin] = await redis([['MGET', k + ':meta', k + ':p0', k + ':p1', k + ':start', k + ':coin', k + ':dp:0', k + ':dp:1', k + ':dp:2', k + ':dp:3', k + ':pen:0', k + ':pen:1', k + ':p2', k + ':p3', k + ':dp:4', k + ':dp:5', k + ':dp:6', k + ':dp:7', k + ':jc', k + ':ff', k + ':final'], ['LRANGE', k + ':powers', '0', '-1'], ['LRANGE', k + ':chat', '-60', '-1']]).then(([m, pw, ch]) => [...m.slice(0, 17), pw, ch, m[17], m[18], m[19]]);
   if (!meta) return null;
   const M = JSON.parse(meta), max = Math.min(4, Math.max(2, M.max || 2));
   M.jc = jc || null;
-  if (max > 2) return { meta: M, max, p: [p0, p1, p2, p3].slice(0, max).map(x => x ? JSON.parse(x) : null), powers: (powers || []).map(x => JSON.parse(x)), start: start ? JSON.parse(start) : null, coin: coin ? JSON.parse(coin) : null, dp: [d0, d1, d2, d3, d4, d5, d6, d7].filter(Boolean).map(x => JSON.parse(x)), pen: [null, null], chat: (chat || []).map(x => JSON.parse(x)) };
-  return { meta: M, max: 2, ff: ff ? JSON.parse(ff) : null, p: [p0 ? JSON.parse(p0) : null, p1 ? JSON.parse(p1) : null], powers: (powers || []).map(x => JSON.parse(x)), start: start ? JSON.parse(start) : null, coin: coin ? JSON.parse(coin) : null, dp: [d0, d1, d2, d3].filter(Boolean).map(x => JSON.parse(x)), pen: [pen0, pen1].map(x => x ? JSON.parse(x) : null), chat: (chat || []).map(x => JSON.parse(x)) };
+  const final = fin ? JSON.parse(fin) : null;
+  if (max > 2) return { meta: M, max, final, p: [p0, p1, p2, p3].slice(0, max).map(x => x ? JSON.parse(x) : null), powers: (powers || []).map(x => JSON.parse(x)), start: start ? JSON.parse(start) : null, coin: coin ? JSON.parse(coin) : null, dp: [d0, d1, d2, d3, d4, d5, d6, d7].filter(Boolean).map(x => JSON.parse(x)), pen: [null, null], chat: (chat || []).map(x => JSON.parse(x)) };
+  return { meta: M, max: 2, final, ff: ff ? JSON.parse(ff) : null, p: [p0 ? JSON.parse(p0) : null, p1 ? JSON.parse(p1) : null], powers: (powers || []).map(x => JSON.parse(x)), start: start ? JSON.parse(start) : null, coin: coin ? JSON.parse(coin) : null, dp: [d0, d1, d2, d3].filter(Boolean).map(x => JSON.parse(x)), pen: [pen0, pen1].map(x => x ? JSON.parse(x) : null), chat: (chat || []).map(x => JSON.parse(x)) };
 }
 
 // Half-time penalty shootout: each phone takes 5 kicks against the computer keeper; more goals wins ×2 for 5 min.
@@ -109,7 +111,9 @@ function view(d, slot) {
     dareOk: !!p.dareOk,
     capt: (both || i === slot) ? (p.capt === 1 ? 1 : 0) : 0,
   });
-  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null };
+  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null,
+    // The official result, saved once at full time: every phone shows this score (Dec 21)
+    final: d.final ? { tot: d.final.tot, at: d.final.at } : null };
 }
 
 // Link a duel player to their profile (api/league.js) so the result counts in the rankings
@@ -428,25 +432,32 @@ export default async function handler(req, res) {
     }
 
     if (b.action === 'mine') {
-      // This account's online duels that are not finished, for 'My duels' (any phone or browser)
+      // This account's online duels: the ones not finished, and the official result of the finished ones (done), for 'My duels' (any phone or browser)
       const pid = await profileId(b.pid, b.ptok);
       if (!pid) return res.status(401).json(SIGNIN);
       const [codes] = await redis([['SMEMBERS', 'my:' + pid]]);
       const list = (codes || []).filter(okCode).slice(0, 20);
-      if (!list.length) return res.status(200).json({ duels: [] });
-      const [vals] = await redis([['MGET', ...list.flatMap(c => ['duel:' + c + ':meta', 'duel:' + c + ':final', 'duel:' + c + ':dp:3'])]]);
-      const duels = [];
+      if (!list.length) return res.status(200).json({ duels: [], done: [] });
+      const [vals] = await redis([['MGET', ...list.flatMap(c => ['duel:' + c + ':meta', 'duel:' + c + ':final', 'duel:' + c + ':dp:3', 'duel:' + c + ':p0', 'duel:' + c + ':p1', 'duel:' + c + ':ff'])]]);
+      const duels = [], done = [];
       list.forEach((c, n) => {
-        const m = vals[3 * n] && JSON.parse(vals[3 * n]);
-        if (!m || vals[3 * n + 1]) return; // expired or finished
+        const [mv, fv, dp3, v0, v1, ffv] = vals.slice(6 * n, 6 * n + 6), m = mv && JSON.parse(mv);
+        if (!m) return; // expired
+        if (fv) { // finished: the saved score, seen from this account's side
+          const ps = [v0, v1].map(v => v ? JSON.parse(v) : null), s = ps.findIndex(p => p && p.pid === pid), f = JSON.parse(fv), ff = ffv ? JSON.parse(ffv) : null;
+          if ((m.max || 2) !== 2 || s < 0 || !ps[1 - s] || !Array.isArray(f.tot)) return;
+          const sh = x => (m.teams && m.teams[x] && m.teams[x].short) || String(x);
+          done.push({ code: c, at: ff ? ff.at : f.at, names: [ps[s].name, ps[1 - s].name], tot: [f.tot[s], f.tot[1 - s]], sc: f.sc || null, teams: [sh(m.fx.home), sh(m.fx.away)], ...(ff ? { gu: ff.s === s ? 'me' : 'op' } : {}) });
+          return;
+        }
         const ko = Date.parse(m.fx.kickoff || '') || m.created;
         if (Date.now() - ko > 4 * 3600e3) return; // match is long over
         // Dec 18 (Lukas): a duel whose draft is still not done 15 min after kickoff is dead (stale or test duel), so don't offer it any more
-        if ((m.max || 2) === 2 && Date.now() > ko + 15 * 60e3 && !vals[3 * n + 2]) return;
+        if ((m.max || 2) === 2 && Date.now() > ko + 15 * 60e3 && !dp3) return;
         const t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
         duels.push({ code: c, title: nm(m.fx.home) + ' vs ' + nm(m.fx.away), at: m.created || 0, fx: m.fx.apiId });
       });
-      return res.status(200).json({ duels: duels.sort((a, b2) => b2.at - a.at) });
+      return res.status(200).json({ duels: duels.sort((a, b2) => b2.at - a.at), done });
     }
 
     if (b.action === 'jc') {
@@ -640,7 +651,8 @@ export default async function handler(req, res) {
       if (tot.length !== 2) return res.status(400).json({ error: 'Invalid result.' });
       const board = tot.slice(); // duel of the day board: real points only, without the 50 bonus
       if (gave) { board[slot] = 0; tot[slot] = 0; tot[1 - slot] = Math.max(0, tot[1 - slot]) + 50; }
-      const [first] = await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now() }), 'EX', String(TTL), 'NX']]);
+      const sc = (Array.isArray(b.sc) ? b.sc : []).slice(0, 2).map(v => Math.max(0, Math.min(99, Math.floor(Number(v) || 0))));
+      const [first] = await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now(), ...(sc.length === 2 ? { sc } : {}) }), 'EX', String(TTL), 'NX']]);
       if (gave && !first) return res.status(409).json({ error: 'This duel is over.' });
       if (gave) await redis([['SET', k + ':ff', JSON.stringify({ s: slot, tot, min: Math.max(0, Math.min(79, Math.floor(Number(b.min) || 0))), at: Date.now() }), 'EX', String(TTL)]]);
       const pids = [d.p[0].pid, d.p[1].pid];
@@ -648,6 +660,12 @@ export default async function handler(req, res) {
       if (gave) await notify(redis, [pids[1 - slot]], 'gaveup', { a: tot[1 - slot], b: tot[slot], c: d.p[slot].name || '' }, { h: '#duel-' + code }).catch(() => {});
       else if (first) await Promise.all([0, 1].map(s => notify(redis, [pids[s]], tot[s] > tot[1 - s] ? 'won' : tot[s] < tot[1 - s] ? 'lost' : 'draw',
         { a: tot[s], b: tot[1 - s], c: d.p[1 - s].name || '' }, { h: '#duel-' + code }))).catch(() => {});
+      // Full time on the iPhone Live Activities of the other phone (this one ends its own)
+      if (first) {
+        const [sv] = await redis([['GET', 'la:' + code + ':st']]).catch(() => [null]);
+        let st = {}; try { st = sv ? JSON.parse(sv) : {}; } catch (e) {}
+        await laPush(redis, code, { ...st, tot }, { end: true, skip: slot }).catch(() => {});
+      }
       if (first && pids[0] && pids[1] && pids[0] !== pids[1]) {
         const [a, c] = await redis([['MGET', 'pl:' + pids[0], 'pl:' + pids[1]]]).then(([v]) => v);
         const profs = [a, c].map(x => x && JSON.parse(x));
@@ -726,6 +744,27 @@ export default async function handler(req, res) {
       if (!ok) return res.status(409).json({ error: 'Already doubled.', done: true });
       const coins = await addCoins(redis, me.pid, n, 'ad:' + code);
       return res.status(200).json({ ok: true, n, coins });
+    } else if (b.action === 'la') {
+      // iPhone Live Activity (Dec 14): a phone with the duel open reports its live duel scores (at most every 20 s).
+      // We pass them on by push to the Live Activities of the other phone, and of this one once its app is closed.
+      // want:false = nobody else has a Live Activity push address for this duel, so the phone can report less often.
+      if (d.max > 2 || !d.p.every(p => p && p.ready)) return res.status(200).json({ ok: true, want: false });
+      const tot = (Array.isArray(b.tot) ? b.tot : []).slice(0, 2).map(v => Math.max(-9999, Math.min(9999, Math.round(Number(v) || 0))));
+      if (tot.length !== 2) return res.status(400).json({ error: 'Invalid scores.' });
+      const [seats, sv, fin] = await redis([['HKEYS', 'la:' + code], ['GET', 'la:' + code + ':st'], ['GET', k + ':final']]);
+      const others = (seats || []).filter(x => Number(x) !== slot);
+      if (fin) return res.status(200).json({ ok: true, want: false });
+      let old = null; try { old = sv ? JSON.parse(sv) : null; } catch (e) {}
+      const now = Date.now();
+      const st = { tot, min: clean(b.min, 10), score: clean(b.score, 12), live: !!b.live, at: now, sent: (old && old.sent) || 0 };
+      const pts = !old || !Array.isArray(old.tot) || old.tot[0] !== tot[0] || old.tot[1] !== tot[1] || old.score !== st.score;
+      // Points or goals changed: at most every 30 s. Only the minute: at most every 60 s.
+      if (others.length && now - st.sent > (pts ? 30e3 : 60e3)) {
+        st.sent = now;
+        await laPush(redis, code, { ...st, urgent: pts }, { skip: slot }).catch(() => {});
+      }
+      await redis([['SET', 'la:' + code + ':st', JSON.stringify(st), 'EX', String(6 * 3600)]]);
+      return res.status(200).json({ ok: true, want: others.length > 0 });
     } else if (b.action === 'lead') {
       if (d.ff) return res.status(200).json({ ok: true });
       // A phone saw the leader change in a 2-player duel: tell the new leader (push), at most every 8 minutes per duel.

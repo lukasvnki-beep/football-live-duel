@@ -67,11 +67,13 @@ function limited(key, max) { const now = Date.now(); let v = hits.get(key); if (
 async function getProfile(id) { if (!okId(id)) return null; const [v] = await redis([['GET', 'pl:' + id]]); return v ? JSON.parse(v) : null; }
 async function auth(id, token) { const p = await getProfile(id); return p && await tokValid(redis, id, p, token) ? p : null; }
 
-// Merge duel history lists from two phones: keep each duel once (by its time), newest first
+// Merge duel history lists from two phones: keep each duel once (by its online code or its time), newest first.
+// The copy with the official score (fin) wins over the one a phone worked out by itself. Same as mergeHist in index.html.
 function mergeHistory(a, b) {
-  const seen = new Set(), out = [];
-  [...(a || []), ...(b || [])].sort((x, y) => (y.at || 0) - (x.at || 0)).forEach(x => { if (x && x.at && !seen.has(x.at)) { seen.add(x.at); out.push(x); } });
-  return out.slice(0, 30);
+  const out = [];
+  [...(a || []), ...(b || [])].filter(x => x && x.at).sort((x, y) => (y.fin ? 1 : 0) - (x.fin ? 1 : 0)).forEach(x => {
+    if (!out.some(y => y.at === x.at || (x.code && y.code === x.code))) out.push(x); });
+  return out.sort((x, y) => y.at - x.at).slice(0, 30);
 }
 const cleanData = d => {
   d = d && typeof d === 'object' ? d : {};
