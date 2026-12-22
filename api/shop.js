@@ -6,8 +6,8 @@
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
 // POST {action:'freepk', id, token}         -> free daily pack (1 common item), once per Paris day (Dec 16)
 // 'get' also gives the welcome-back gift (WELCOME_BACK) on the first visit after 3+ days away -> {back:{days,coins,gems}}
-// POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins) or GEM- (1,000 gems) -> {redeemed:{coins|gems}}
-// POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (like premium testing)
+// POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins), GEM- (1,000 gems) or FLD- (this season's premium pass) -> {redeemed:{coins|gems|pass}}
+// POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (PREMIUM_TESTERS in Vercel)
 // POST {action:'iap', id, token, product, jws}   -> GEMS bought with Apple in-app purchase (StoreKit 2). OFF until APPLE_IAP=on in Vercel.
 // POST {action:'iap', id, token, product, ptoken} -> GEMS bought with Google Play Billing. OFF until GOOGLE_IAP=on + GOOGLE_PLAY_SA in Vercel.
 //                                              Money only ever buys gems, never coins. Gems open packs only where lootRule allows.
@@ -24,7 +24,7 @@
 import { tokValid } from './_tok.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
-import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf } from './_season.js';
+import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
 import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -221,6 +221,17 @@ export default async function handler(req, res) {
       await addXp(redis, id, XP.daily);
     } else if (b.action === 'redeem') {
       const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+      const hp = passCodeHash(b.code, sha);
+      if (PASS_CODES[hp]) {
+        const [used] = await redis([['GET', 'promo:' + hp]]);
+        if (used) return res.status(400).json({ error: 'This code has already been used.' });
+        // Already premium this season: the code stays unused, so it is not wasted
+        if ((await passState(redis, id, me)).premium) return res.status(400).json({ error: 'You already have the premium pass this season. Keep this code for next season.' });
+        const [set] = await redis([['SET', 'promo:' + hp, JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
+        if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
+        await openPremiumPass(redis, id);
+        return res.status(200).json({ ...(await state(id, me, { req, b })), pass: await passState(redis, id, me), redeemed: { pass: true } });
+      }
       const hc = coinCodeHash(b.code, sha), hg = gemCodeHash(b.code, sha), gem = !COIN_CODES[hc] && !!GEM_CODES[hg];
       if (!COIN_CODES[hc] && !gem) return res.status(400).json({ error: 'This code does not exist.' });
       const [set] = await redis([['SET', (gem ? 'gcode:' + hg : 'ccode:' + hc), JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);

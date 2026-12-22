@@ -1,14 +1,13 @@
 // Admin page data (admin.html), protected by the admin key (api/_admin.js). Read-only.
 // POST {key, action:'overview', days}  usage stats per day (api/ping.js) + recent crashes
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
-// POST {key, action:'players'}         every player profile with coins, Elo, premium (newest first, 1000 max)
+// POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 max)
 // POST {key, action:'newsletter'}      players who ticked "news and offers by email": email, name, language, date, unsubscribe link
 // POST {key, action:'resetname', pid}  moderation: replace a reported username with a neutral one (the player picks a new one)
 import { adminOk } from './_admin.js';
 import { unsubLink } from './account.js';
 import { setUname } from './_uname.js';
 import crypto from 'node:crypto';
-import { isPremium } from './_plan.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -91,12 +90,12 @@ export default async function handler(req, res) {
           const p = json(ps[j]); if (!p) return;
           players.push({ id, name: p.name || '', email: p.email || '', via: p.apple ? 'apple' : p.google ? 'google' : p.email ? 'email' : 'guest',
             coins: Number(cs[j]) || 0, gems: Number(gs[j]) || 0, elo: p.elo || 1000, games: p.games || 0, w: p.w || 0, d: p.d || 0, l: p.l || 0,
-            premium: isPremium(p), premiumUntil: p.premiumUntil || null, at: p.at || 0, country: p.country || '', city: p.city || '' });
+            at: p.at || 0, country: p.country || '', city: p.city || '' });
         });
       }
       players.sort((a, b) => b.at - a.at);
       const acc = players.filter(p => p.via !== 'guest');
-      return res.status(200).json({ total: players.length, accounts: acc.length, premium: players.filter(p => p.premium).length,
+      return res.status(200).json({ total: players.length, accounts: acc.length,
         coins: players.reduce((s, p) => s + p.coins, 0), gems: players.reduce((s, p) => s + p.gems, 0), players: players.slice(0, 1000), partial: cur !== '0' });
     }
     return res.status(400).json({ error: 'Unknown action.' });

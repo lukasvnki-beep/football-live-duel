@@ -40,7 +40,7 @@ const SIWA_KEY = (process.env.APPLE_SIGNIN_KEY || process.env.APNS_KEY || '').re
 const SIWA_KID = (process.env.APPLE_SIGNIN_KEY_ID || process.env.APNS_KEY_ID || '').trim();
 const SIWA_TEAM = (process.env.APPLE_TEAM_ID || process.env.APNS_TEAM_ID || '').trim();
 // App Review demo accounts: REVIEW_ACCOUNTS="review1@x.com:123456,review2@x.com:654321" in Vercel. No email is sent to
-// them: the fixed code signs in, and the account is premium (no daily limit) so a reviewer never gets blocked.
+// them: the fixed code signs in, and the account has the season's premium pass (premium = true, see api/_season.js) so a reviewer sees everything.
 const REVIEW = new Map(String(process.env.REVIEW_ACCOUNTS || '').split(',').map(x => x.trim().split(':')).filter(x => x.length === 2 && /^\d{6}$/.test(x[1].trim())).map(([e, c]) => [e.trim().toLowerCase(), c.trim()]));
 const MAIL_ON = !!(GMAIL_USER && GMAIL_PASS);
 export const MIN_AGE = 13, CONSENT_AGE = 15;

@@ -9,11 +9,11 @@
 // - Live Activity of an online duel (Lock Screen + Dynamic Island), the red number on the app icon,
 //   and the quick actions when you long-press the icon (Dec 14, iPhone only, needs the new app build).
 // PAYMENTS (Dec 7): the ONE switch for everything about money in the iPhone / Android app. While false, the app shows
-// no purchase screen at all: no Go premium, no Buy gems, no "coming soon" button, no FLD-/COIN-/GEM- code fields, no test ad
+// no purchase screen at all: no Buy gems, no "coming soon" button, no FLD-/COIN-/GEM- code fields, no test ad
 // (Apple 3.1.1 + 2.1, Google Play billing). Earned coins, packs with coins and the free season pass keep working.
 // Dec 20 (store launch with gem purchases): true. Payments still only show in an app build that has the in-app purchase
 // plugin (@capgo/native-purchases) AND when the server has turned that store on (APPLE_IAP / GOOGLE_IAP in Vercel), so
-// builds already on phones (no plugin) keep showing nothing. Codes and Go premium never show in the app (website only).
+// builds already on phones (no plugin) keep showing nothing. Codes never show in the app (website only).
 var FLD_APP_PAYMENTS = true;
 window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payments; };
 (function () {
