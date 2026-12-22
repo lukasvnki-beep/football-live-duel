@@ -55,6 +55,12 @@ Google's web button can't work inside an app, so the app opens Google's page in 
 4. Free timer for live notifications: on cron-job.org (free account) create a job that opens
    `https://football-live-duel.vercel.app/api/push?job=tick&key=<PUSH_CRON_KEY>` **every minute**.
 
+### Comparing API-Football with Sportmonks (Dec 22)
+- `SPORTMONKS_KEY` in Vercel (Production). In admin.html > 🔬 Sources, choose a match: both sources are asked every 15 s from
+  5 min before kickoff to 15 min after full time (`api/_rec.js`), then the page shows who was faster and if the numbers agree.
+- The timer is `.github/workflows/record.yml` (starts by itself, twice an hour). Keeping the Sources tab open works too.
+- Duels still use API-Football only. Sportmonks can be chosen per match once `SM_DUELS = true` in `api/_sm.js`.
+
 ### Live Activity, icon badge and quick actions (Dec 14)
 - **Live Activity + Dynamic Island** for an online 1v1 duel in progress: both duel scores, the match minute and the score
   (club initials on coloured shields). Drawn by the widget extension `ios/App/LiveDuelWidget/` (Xcode target **LiveDuelWidget**,

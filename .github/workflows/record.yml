@@ -1,0 +1,35 @@
+# Timer for the API-Football / Sportmonks comparison (api/_rec.js). Twice an hour it asks the site if a match chosen in
+# admin is about to start; if so it calls /api/record every 15 s until the end. No key or secret is used here.
+# Delete this file once the comparison is finished.
+name: Compare live data sources
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: record
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - run: |
+          url=https://football-live-duel.vercel.app/api/record
+          misses=0
+          while true; do
+            r=$(curl -s -m 25 "$url" || true)
+            active=$(echo "$r" | jq -r '.active // empty' 2>/dev/null || true)
+            next=$(echo "$r" | jq -r '.next // 0' 2>/dev/null || true)
+            if [ -z "$active" ]; then
+              misses=$((misses + 1)); echo "no answer ($misses)"
+              [ "$misses" -ge 20 ] && exit 0
+            else
+              misses=0
+              left=$(( ${next:-0} / 1000 - $(date +%s) ))
+              # Nothing now and nothing in the next 65 minutes (GitHub's timer can be late): stop
+              if [ "$active" = 0 ] && { [ "${next:-0}" = 0 ] || [ "$left" -gt 3900 ]; }; then echo "nothing to record"; exit 0; fi
+              if [ "$active" = 0 ] && [ "$left" -gt 60 ]; then echo "next match in ${left}s"; sleep $((left > 300 ? 300 : left)); continue; fi
+            fi
+            sleep 15
+          done
