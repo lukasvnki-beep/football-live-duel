@@ -179,7 +179,8 @@ async function oneDuel(n) {
     }
     // Trades (Dec 15): 1 at half-time (starts 46′) + 1 supersub 75′-80′; sometimes tried at a wrong moment
     const win = fr.status === 'HT' ? 'ht' : fr.status === '2H' && el >= 75 && el < 80 ? 'sub' : null;
-    if (!win && ['1H', '2H'].includes(fr.status) && chance(0.01)) {
+    // (46′ and 80′ are left out: the server takes a trade that arrives a little late there)
+    if (!win && el !== 46 && el !== 80 && ['1H', '2H'].includes(fr.status) && chance(0.01)) {
       const r = await duel(A, { action: 'power', code, token: tok.A, type: 'swap', tk: chance(0.5) ? 'sub' : 'ht', k: 0, out: picks[0][0], in: 'p1', from: el, ord: el, lbl: el + '′', pend: true });
       if (r.status === 200) bug('trade accepted outside half-time / 75′-80′', tag + ' at ' + el);
     }

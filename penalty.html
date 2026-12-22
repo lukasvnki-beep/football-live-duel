@@ -64,6 +64,7 @@ h1,h2{font-family:var(--display);margin:0;line-height:1.05;text-transform:upperc
 .side.active .nm{color:var(--accent)}
 .dots{display:flex;gap:4px;flex-wrap:wrap}
 .side.r .dots{justify-content:flex-end}
+.embed .side.r{padding-right:28px}
 .dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:10px;font-weight:800}
 .dot.g{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .dot.m{background:var(--red);border-color:var(--red);color:#2a0606}
@@ -134,7 +135,7 @@ const S = window.FLDSettings || null;
 const $ = (s, r = document) => r.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-// ---------- Texts (French / English / Spanish) ----------
+// ---------- Texts (French / English / Spanish / German / Italian) ----------
 const T = {
   fr:{title1:'Tirs',title2:'au but',sub:'Mini-jeu de la mi-temps. 3 tirs chacun, le gagnant gagne un bonus.',
     vsCpu:'Contre l’ordi',vsCpuS:'Entraîne-toi seul',same:'2 joueurs',sameS:'Sur le même téléphone',
@@ -165,7 +166,27 @@ const T = {
     pass:'Pasa el móvil a',passS1:'Te toca tirar. ',passS2:'Eres el portero. ',noLook:'¡no mires!',ready:'Estoy listo',
     goal:'¡Gol!',save:'¡Parada!',sd:'Muerte súbita',kick:'Tiro',
     wins:'¡gana!',youWin:'¡Has ganado!',youLose:'Has perdido…',rewardTxt:'🎁 El ganador del descanso suma ×2 puntos durante 5 min.',boost:'⚡ ×2 durante 5 min al inicio de la 2ª parte',noBoost:'Esta vez no hay ×2.',back:'Volver al partido',soloT:'5 tiros contra el portero. Gana quien marque más.',scoredN:'goles marcados',wait:'Esperando a tu rival…',
-    again:'Otra vez',menu:'Cambiar modo',proto:'Prototipo · prueba'}
+    again:'Otra vez',menu:'Cambiar modo',proto:'Prototipo · prueba'},
+  de:{title1:'Elfmeter',title2:'schießen',sub:'Das Minispiel in der Halbzeit. Je 3 Schüsse, der Sieger bekommt ein Power-up.',
+    vsCpu:'Gegen den Computer',vsCpuS:'Übe allein',same:'2 Spieler',sameS:'Am selben Handy',
+    p1:'Spieler 1',p2:'Spieler 2',cpu:'Computer',you:'Du',start:'Los geht’s',
+    howto:'So wird gespielt',r1:'Der Schütze wählt links, Mitte oder rechts.',r2:'Der Torwart wählt, wohin er springt.',r3:'Andere Seite = Tor. Gleiche Seite = gehalten.',r4:'Je 3 Schüsse. Gleichstand = Sudden Death.',
+    left:'Links',center:'Mitte',right:'Rechts',shoot:'Wohin schießt du?',dive:'Wohin springst du?',
+    shooter:'schießt',keeper:'im Tor',cpuShoots:'Der Computer schießt gleich…',cpuKeeps:'Der Computer steht im Tor',
+    pass:'Gib das Handy an',passS1:'Du schießt jetzt. ',passS2:'Du stehst im Tor. ',noLook:'nicht hinschauen!',ready:'Ich bin bereit',
+    goal:'Tor!',save:'Gehalten!',sd:'Sudden Death',kick:'Schuss',
+    wins:'gewinnt!',youWin:'Du hast gewonnen!',youLose:'Verloren…',rewardTxt:'🎁 Der Sieger der Halbzeit bekommt 5 Min. lang ×2 Punkte.',boost:'⚡ ×2 für 5 Min. zu Beginn der 2. Halbzeit',noBoost:'Diesmal kein ×2.',back:'Zurück zum Spiel',soloT:'5 Schüsse gegen den Torwart. Wer öfter trifft, gewinnt.',scoredN:'Tore',wait:'Warten auf deinen Gegner…',
+    again:'Noch mal',menu:'Modus wechseln',proto:'Prototyp · Test'},
+  it:{title1:'Calci di',title2:'rigore',sub:'Il minigioco dell’intervallo. 3 tiri a testa, chi vince ottiene un power-up.',
+    vsCpu:'Contro il computer',vsCpuS:'Allenati da solo',same:'2 giocatori',sameS:'Sullo stesso telefono',
+    p1:'Giocatore 1',p2:'Giocatore 2',cpu:'Computer',you:'Tu',start:'Si parte',
+    howto:'Come si gioca',r1:'Chi tira sceglie sinistra, centro o destra.',r2:'Il portiere sceglie dove tuffarsi.',r3:'Lato diverso = gol. Stesso lato = parata.',r4:'3 tiri a testa. Parità = a oltranza.',
+    left:'Sinistra',center:'Centro',right:'Destra',shoot:'Dove tiri?',dive:'Dove ti tuffi?',
+    shooter:'tira',keeper:'in porta',cpuShoots:'Il computer sta per tirare…',cpuKeeps:'Il computer è in porta',
+    pass:'Passa il telefono a',passS1:'Tocca a te tirare. ',passS2:'Sei il portiere. ',noLook:'non guardare!',ready:'Sono pronto',
+    goal:'Gol!',save:'Parata!',sd:'A oltranza',kick:'Tiro',
+    wins:'vince!',youWin:'Hai vinto!',youLose:'Hai perso…',rewardTxt:'🎁 Chi vince all’intervallo fa punti ×2 per 5 min.',boost:'⚡ ×2 per 5 min all’inizio del 2º tempo',noBoost:'Niente ×2 stavolta.',back:'Torna alla partita',soloT:'5 tiri contro il portiere. Vince chi segna di più.',scoredN:'gol segnati',wait:'In attesa dell’avversario…',
+    again:'Gioca ancora',menu:'Cambia modalità',proto:'Prototipo · prova'}
 };
 let lang = (S && S.lang && S.lang()) || (navigator.language || 'fr').slice(0,2);
 if (!T[lang]) lang = 'fr';
@@ -256,7 +277,7 @@ function decided(){
 
 // ---------- Screens ----------
 function langBar(){
-  return `<div class="langs">${['fr','en','es'].map(l => `<button data-lang="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join('')}</div>`;
+  return `<div class="langs">${['fr','en','es','de','it'].map(l => `<button data-lang="${l}" aria-pressed="${l===lang}">${l.toUpperCase()}</button>`).join('')}</div>`;
 }
 function menu(){
   app.innerHTML = `

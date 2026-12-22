@@ -84,15 +84,24 @@ const cleanData = d => {
   return { name: clean(d.name, 14), history: s.length < 40000 ? history : [] };
 };
 
-async function sendMail(to, code) {
+// Sign-in email, in the app's language. Kept very plain on purpose (Dec 22: it landed in spam): code in the subject, short
+// text, no picture, no link, no colour.
+const MAIL = {
+  en: { s: 'is your Live Duel code', a: 'Your Live Duel sign-in code:', b: 'It works for 10 minutes. If you did not ask for it, ignore this email.' },
+  fr: { s: 'est ton code Live Duel', a: 'Ton code de connexion Live Duel :', b: "Il marche pendant 10 minutes. Si tu n'as rien demandé, ignore cet e-mail." },
+  es: { s: 'es tu código de Live Duel', a: 'Tu código para entrar en Live Duel:', b: 'Funciona durante 10 minutos. Si no lo has pedido, ignora este correo.' },
+  de: { s: 'ist dein Live Duel Code', a: 'Dein Anmeldecode für Live Duel:', b: 'Er gilt 10 Minuten. Wenn du ihn nicht angefordert hast, ignoriere diese E-Mail.' },
+  it: { s: 'è il tuo codice Live Duel', a: 'Il tuo codice di accesso a Live Duel:', b: "Vale 10 minuti. Se non l'hai richiesto, ignora questa email." },
+};
+export function codeMail(code, lang) {
+  const m = Object.prototype.hasOwnProperty.call(MAIL, lang) ? MAIL[lang] : MAIL.en;
+  return { subject: `${code} ${m.s}`, text: `${m.a}\n\n${code}\n\n${m.b}\n\nLive Duel`,
+    html: `<p>${m.a}</p><p style="font-size:28px"><b>${code}</b></p><p>${m.b}</p><p>Live Duel</p>` };
+}
+async function sendMail(to, code, lang) {
   const { default: nodemailer } = await import('nodemailer');
   const t = nodemailer.createTransport({ service: 'gmail', auth: { user: GMAIL_USER, pass: GMAIL_PASS } });
-  await t.sendMail({
-    from: `"Football Live Duel" <${GMAIL_USER}>`, to,
-    subject: `${code} is your Football Live Duel code`,
-    text: `Your sign-in code is ${code}\n\nIt works for 10 minutes. If you did not ask for it, you can ignore this email.\n\nFootball Live Duel`,
-    html: `<div style="font-family:system-ui,sans-serif;max-width:420px;margin:auto;padding:24px"><h2 style="margin:0 0 8px">Football Live Duel</h2><p>Your sign-in code is</p><p style="font-size:34px;font-weight:800;letter-spacing:6px;margin:8px 0">${code}</p><p style="color:#666">It works for 10 minutes. If you did not ask for it, you can ignore this email.</p></div>`,
-  });
+  await t.sendMail({ from: `"Live Duel" <${GMAIL_USER}>`, to, ...codeMail(code, lang) });
 }
 
 // Check a Google sign-in credential (an ID token from Google's button) with Google
@@ -297,7 +306,7 @@ export default async function handler(req, res) {
       const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
       await redis([['SET', 'code:' + h, JSON.stringify({ c: sha(code + h), n: 0 }), 'EX', '600']]);
       if (MAIL_ON) {
-        try { await sendMail(email, code); }
+        try { await sendMail(email, code, String(b.lang || '')); }
         catch (e) {
           console.error('sendmail failed', e && e.code, e && e.responseCode, e && e.message);
           await redis([['DEL', 'code:' + h]]);

@@ -39,7 +39,7 @@
     checker: 'Checkers', retro: 'Retro', dots: 'Polka dots', sunset: 'Sunset', ocean: 'Ocean', zebra: 'Zebra', toxic: 'Toxic', carbon: 'Carbon', tiger: 'Tiger', marble: 'Marble', holo: 'Hologram', aurora: 'Aurora',
     flattop: 'Flat top', quiff: 'Quiff', purple: 'Purple', red: 'Red', teal: 'Teal', white: 'White', goldh: 'Golden',
     cap: 'Cap', visor: 'Sport visor', horns: 'Horns', halo: 'Halo',
-    noob: 'Empty hands', flag: 'Flag', scarf: 'Scarf', foam: 'Foam hand', balloon: 'Balloon', whistle: 'Whistle', bucket: 'Snack bucket', bottle: 'Water bottle',
+    noob: 'Empty hands', flag: 'Flag', scarf: 'Scarf', foam: 'Foam hand', balloon: 'Balloon', whistle: 'Whistle', bucket: 'Popcorn', bottle: 'Water bottle',
     mega: 'Megaphone', drum: 'Drum', camera: 'Camera', horn: 'Horn', pizza: 'Pizza', guitar: 'Guitar', duck: 'Rubber duck',
     flare: 'Flare', goldboot: 'Golden boot', sparkler: 'Sparkler', orb: 'Crystal ball', trophy: 'Trophy', goldball: 'Golden ball', wand: 'Magic wand', comet: 'Comet ball',
     emerald: 'Emerald', ruby: 'Ruby', shadow: 'Shadow', plasma: 'Plasma', rainbow: 'Rainbow',
@@ -57,9 +57,9 @@
     // Dec 20: hair
     pony: 'Ponytail', pigtails: 'Pigtails', dreads: 'Dreads', curtains: 'Curtains', topknot: 'Top knot', slick: 'Slicked back', puffs: 'Puffs', mullet: 'Mullet', bowl: 'Bowl cut', wild: 'Wild', spacebun: 'Space buns', emo: 'Emo fringe', pompa: 'Pompadour', punk: 'Punk spikes', beehive: 'Beehive',
     // headwear, glasses, jewellery
-    beanie: 'Beanie', backcap: 'Backwards cap', bucket: 'Bucket hat', santahat: 'Santa hat', phones: 'Headphones', tophat: 'Top hat', chef: 'Chef hat', party: 'Party hat', catear: 'Cat ears', flowers: 'Flower crown',
+    beanie: 'Beanie', backcap: 'Backwards cap', buckethat: 'Bucket hat', santahat: 'Santa hat', phones: 'Headphones', tophat: 'Top hat', chef: 'Chef hat', party: 'Party hat', catear: 'Cat ears', flowers: 'Flower crown',
     cowboy: 'Cowboy hat', viking: 'Viking helmet', pirhat: 'Pirate hat', bunnyear: 'Bunny ears', propel: 'Propeller cap', antenna: 'Antennae', wizard: 'Wizard hat', cone: 'Traffic cone', chickhat: 'Pet chicken', unicorn: 'Unicorn horn',
-    round: 'Round glasses', nerd: 'Nerd glasses', goggles: 'Ski goggles', gl3d: '3D glasses', patch: 'Eye patch', mask: 'Hero mask', heartgl: 'Heart glasses', stargl: 'Star glasses', monocle: 'Monocle', pixel: 'Pixel shades', cyber: 'Cyber visor', googly: 'Googly eyes', laser: 'Laser eyes',
+    round: 'Round glasses', nerdgl: 'Nerd glasses', goggles: 'Ski goggles', gl3d: '3D glasses', patch: 'Eye patch', mask: 'Hero mask', heartgl: 'Heart glasses', stargl: 'Star glasses', monocle: 'Monocle', pixel: 'Pixel shades', cyber: 'Cyber visor', googly: 'Googly eyes', laser: 'Laser eyes',
     pearls: 'Pearls', bowtie: 'Bow tie', cuban: 'Big gold chain', dogtag: 'Dog tag', puka: 'Shell necklace', hoopear: 'Hoop earrings', medal: 'Medal', grillz: 'Gold grills', watch: 'Gold watch', studs: 'Diamond studs', icechain: 'Iced chain', bling: 'Dollar chain',
     // costumes
     nofit: 'My kit', tracksuit: 'Tracksuit', hawaii: 'Holiday shirt', pyjama: 'Pyjamas', tux: 'Tuxedo', ninja: 'Ninja', santa: 'Santa suit', astro: 'Astronaut', sheet: 'Ghost sheet', overalls: 'Dungarees', racer: 'Racing suit',
@@ -637,7 +637,7 @@
 .lk-body>.btn{flex:none}
 .lk-body h4{margin:0;font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .lk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
-.lk-it{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 7px;border-radius:14px;border:2px solid transparent;background:var(--panel);color:inherit;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;min-height:100px;justify-content:center}
+.lk-it{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 7px;border-radius:14px;border:2px solid transparent;background:var(--panel);color:inherit;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;min-width:0;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere;min-height:100px;justify-content:center}
 .lk-it .em{font-size:2rem;line-height:1.2}
 .lk-it.on{border-color:var(--accent)}
 .lk-it.lock{color:var(--muted)}

@@ -2,6 +2,8 @@
 //   node tools/sim/crowd.mjs spam       someone floods the chat and emotes of a duel
 //   node tools/sim/crowd.mjs cheat      results sent before the match is over, impossible scores
 //   node tools/sim/crowd.mjs sameip     60 friends behind one internet connection (bar, 4G operator) each start a duel
+//   node tools/sim/crowd.mjs keepups    keep-ups: each step pays once a day, then small coins only; made-up runs refused
+//   node tools/sim/crowd.mjs access     a stranger, or a player with the wrong key, tries to act in someone else's name
 //   node tools/sim/crowd.mjs finish 500 500 duels (1000 phones): everybody polls, then all of them finish at once
 //   node tools/sim/crowd.mjs seek 300   300 players press "Find an opponent" on the same match
 //   node tools/sim/crowd.mjs feed 2000  2000 phones ask for the same live match at once (production path, fake API-Football)
@@ -11,7 +13,7 @@ import http from 'node:http';
 import { startRedis, startServer, callApi, redisPipeline } from './server.mjs';
 
 const mode = process.argv[2] || 'spam', N = Number(process.argv[3]) || 0;
-const PORT = { spam: 8801, cheat: 8802, sameip: 8803, finish: 8804, seek: 8805, feed: 8806 }[mode], REDIS = PORT - 2000;
+const PORT = { spam: 8801, cheat: 8802, sameip: 8803, finish: 8804, seek: 8805, feed: 8806, keepups: 8807, access: 8808 }[mode], REDIS = PORT - 2000;
 const rd = await startRedis(REDIS), srv = await startServer({ port: PORT, redisPort: REDIS });
 const R = c => redisPipeline(REDIS, c);
 let fails = 0;
@@ -73,6 +75,39 @@ if (mode === 'sameip') {
   ok(good === 60, `${good} of 60 players on the same connection could start a duel ${msg}`);
   const a = await account(); let made = 0; for (let i = 0; i < 100; i++) if ((await duel(a, { action: 'create', ...fxOf(100 + i) })).status === 200) made++;
   ok(made <= 40, `one account making duels in a loop is stopped (${made} of 100)`);
+}
+if (mode === 'keepups') {
+  const a = await account(), shop = b => callApi('shop', { method: 'POST', body: { id: a.id, token: a.token, ...b }, headers: { 'x-forwarded-for': a.ip } });
+  const coins = async () => Number((await R([['GET', 'coins:' + a.id]]))[0]) || 0;
+  // a run of n points, one touch every 0.6 s, always x1
+  const run = async (n, ch = {}) => { const { rid } = (await shop({ action: 'jstart' })).body; if (!ch.rush) shift += n * 600 + 1000; return shop({ action: 'jend', rid: ch.rid || rid, score: ch.score || n, t: Array.from({ length: n }, (_, i) => i * 600), p: ch.p || Array(n).fill(1) }); };
+  await coins(); const r1 = await run(150); ok(r1.body.got === 2 + 5 + 10 + 20 + 25 + 10, `first 150 of the day: ${r1.body.got} coins (62 for the steps + 10)`);
+  const r2 = await run(150); ok(r2.body.got === 10, `150 again the same day: ${r2.body.got} coins`);
+  let all = 0; for (let i = 0; i < 20; i++) all += (await run(150)).body.got; ok(all === 200, `20 more times: ${all} coins, never blocked`);
+  const c0 = await coins(), two = (await shop({ action: 'jstart' })).body.rid; shift += 200e3;
+  const body = { action: 'jend', rid: two, score: 60, t: Array.from({ length: 60 }, (_, i) => i * 600), p: Array(60).fill(1) };
+  const dbl = await Promise.all([shop(body), shop(body), shop(body)]); ok(dbl.filter(r => r.status === 200).length === 1 && await coins() - c0 === 4, 'the same run sent 3 times at once pays once');
+  ok((await run(100, { rush: true })).status === 400, 'a run faster than real time is refused');
+  ok((await run(20, { p: Array(20).fill(5), score: 100 })).status === 400, 'a x5 combo from the first touch is refused');
+  ok((await run(20, { score: 5000 })).status === 400, 'an invented score is refused');
+  ok((await run(20, { rid: 'nope' })).status === 400, 'a run that was never started is refused');
+  shift += 24 * 3600e3; const d2 = await run(150); ok(d2.body.got === 72, `the next day the steps pay again: ${d2.body.got} coins`);
+}
+if (mode === 'access') {
+  const d = await ready(1), [A, B] = d.P, X = await account(), bad = async (m, f) => { const r = await f; ok(r.status >= 400 && r.status < 500, `${m} (answer ${r.status})`); };
+  const power = { action: 'power', code: d.code, type: 'double', target: 'p1', from: 3, ord: 3, lbl: '3′', seen: [] };
+  await bad('a stranger can\'t use a power-up in the duel', duel(X, { ...power, token: 'x'.repeat(20) }));
+  await bad('no duel key: refused', duel(X, power)); await bad('a stranger can\'t write in the chat', duel(X, { action: 'say', code: d.code, token: 'nope', text: 'hi' }));
+  await bad('a third player can\'t take a seat', duel(X, { action: 'join', code: d.code, draft: true }));
+  await bad('a stranger can\'t give up for someone', duel(X, { action: 'forfeit', code: d.code, token: 'nope' }));
+  const acc = b => callApi('account', { method: 'POST', body: b, headers: { 'x-forwarded-for': X.ip } }), shop = b => callApi('shop', { method: 'POST', body: b, headers: { 'x-forwarded-for': X.ip } });
+  for (const action of ['export', 'delete', 'uname', 'sync', 'news']) await bad(`account "${action}" with someone else's id is refused`, acc({ action, id: A.id, token: X.token, uname: 'stolen1', data: {}, on: true }));
+  await R([['SET', 'coins:' + A.id, '5000']]);
+  for (const action of ['buy', 'jstart', 'wear', 'open', 'pack']) await bad(`shop "${action}" with someone else's id is refused`, shop({ action, id: A.id, token: X.token, item: 'crown', pack: 'gold' }));
+  const q = await acc({ action: 'sendcode', email: 'victim@sim.local' }); let got = 0; for (let i = 0; i < 30; i++) if ((await acc({ action: 'verify', email: 'victim@sim.local', code: String(i).padStart(6, '0') })).status === 200) got++;
+  ok(!got || q.body.devCode < '000030', '30 guesses of a sign-in code: none works'); const late = await acc({ action: 'verify', email: 'victim@sim.local', code: q.body.devCode }); ok(late.status !== 200, 'after too many wrong guesses even the right code is dead (answer ' + late.status + ')');
+  const pub = JSON.stringify((await look(d.code, d.tok[0])).body); ok(!/@sim\.local/.test(pub) && !pub.includes(d.tok[1]) && !pub.includes(B.token), 'a player never receives the other one\'s email or keys');
+  const w = JSON.stringify((await look(d.code)).body); ok(!/@sim\.local/.test(w) && !w.includes(d.tok[0]) && !w.includes(d.tok[1]), 'nor does someone who only has the link');
 }
 if (mode === 'finish') {
   const D = []; const M = N || 500;

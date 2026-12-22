@@ -115,7 +115,7 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
 
   // ---------- 4. Push notifications ----------
   var post = function (body) { return fetch('/api/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); };
-  var lang = function () { var l = get('fld.lang'); return ['fr', 'en', 'es'].indexOf(l) >= 0 ? l : ((navigator.language || 'en').slice(0, 2) === 'fr' ? 'fr' : (navigator.language || '').slice(0, 2) === 'es' ? 'es' : 'en'); };
+  var lang = function () { var ok = ['fr', 'en', 'es', 'de', 'it'], l = get('fld.lang'); if (ok.indexOf(l) < 0) l = (navigator.language || 'en').slice(0, 2); return ok.indexOf(l) >= 0 ? l : 'en'; };
   var pushCfg = null;
   // on = notifications work on THIS phone: iPhone needs the APNs keys on the server, Android needs Firebase (FCM).
   // Never register on Android without it: the app was built without Firebase then and would crash.

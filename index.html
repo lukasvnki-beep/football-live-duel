@@ -14,6 +14,8 @@
 <meta property="og:type" content="website">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<script>/* German and Italian texts are in their own file: ask for it at once, so it is there when settings.js needs it */
+(function(){var l;try{l=JSON.parse(localStorage.getItem('fld.lang'))}catch(e){}l=l||(navigator.language||'').slice(0,2).toLowerCase();if(l==='de'||l==='it'){var k=document.createElement('link');k.rel='preload';k.as='script';k.href='/lang/'+l+'.js';document.head.appendChild(k)}})()</script>
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/barlow-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/fonts.css">
@@ -122,7 +124,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .prow[aria-pressed="true"]{border-color:var(--accent);background:#12302d}
 .prow .crest{width:30px;height:30px;font-size:.72rem}
 .prow .nm{min-width:0}
-.prow .nm b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow .nm b{font-weight:600;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .badge{font-size:.68rem;font-weight:700;letter-spacing:.06em;padding:3px 7px;border-radius:6px;background:var(--panel2);color:var(--muted)}
 .check{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
 .prow[aria-pressed="true"] .check{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -210,7 +212,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .result{text-align:center;padding:24px 16px;border-radius:20px;background:radial-gradient(circle at 50% 0%,rgba(255,215,124,.25),transparent 60%),linear-gradient(160deg,#16303a,#0e1d2e)}
 .result .trophy{font-size:2.6rem;line-height:1}
 .result h2{font-size:2.6rem;text-transform:uppercase;margin:8px 0 2px}
-.result .final{font-family:var(--display);font-weight:800;font-size:3.2rem;font-variant-numeric:tabular-nums}
+.result .final{font-family:var(--display);font-weight:800;font-size:min(3.2rem,12vw);white-space:nowrap;font-variant-numeric:tabular-nums}
 .breakdown{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .breakdown h3{font-size:1.1rem;text-transform:uppercase}
 .brow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.88rem;padding-top:8px;border-top:1px solid var(--line)}
@@ -219,10 +221,11 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .chatfab{position:fixed;right:16px;bottom:calc(100px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));width:54px;height:54px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:1.5rem;z-index:8;box-shadow:0 6px 20px rgba(0,0,0,.35);cursor:pointer}
 .chatfab .dot{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:.72rem;font-weight:800;display:grid;place-items:center;padding:0 5px}
 .chatsheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;height:min(72vh,560px);background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;z-index:10;display:flex;flex-direction:column;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.5)}
-.chatsheet header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.chatsheet header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .chatsheet header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .delwrap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
 .delbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px}
+.chatsheet header i{flex:0 0 100%;height:0;margin-top:-8px}
 .chatsheet header button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.8rem;cursor:pointer}
 .chatlist{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
 .msg{max-width:78%;padding:8px 12px;border-radius:16px;background:var(--panel2);align-self:flex-start;word-wrap:break-word;font-size:.95rem}
@@ -371,9 +374,9 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .pst{display:flex;gap:10px;text-align:center}
 .pst b{display:block;font-size:1.5rem}
 .pst span{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
-.addf{display:flex;gap:6px}
+.addf{display:flex;flex-wrap:wrap;gap:6px}
 .jc{font-family:var(--display);letter-spacing:3px;font-size:1.15em}.jcnote{text-align:center}
-.addf input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font:inherit;font-size:16px}
+.addf input{flex:1 1 130px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font:inherit;font-size:16px}
 .ltable{display:flex;flex-direction:column;gap:4px}
 .lrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--panel2)}
 .lrow.hd{grid-template-columns:28px 34px 1fr auto}.lrow .lhead{width:34px;height:34px;border-radius:50%;overflow:hidden;display:block;background:#1d3550}.lrow .lhead svg{width:34px;height:34px;display:block}
@@ -419,6 +422,8 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .mrow:active{background:rgba(255,255,255,.03)}
 .mrow .h,.mrow .a{display:flex;align-items:center;gap:7px;min-width:0}.mrow .h{justify-content:flex-end;text-align:right}
 .mrow .nm{font-weight:600;font-size:.86rem;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.mrow .nm.lgw{font-size:.74rem}
+@media (max-width:379px){.mrow .nm{font-size:.76rem}.mrow .nm.lgw{font-size:.61rem}.record div span{font-size:.6rem;letter-spacing:0}}
 .mrow .crest{flex:none;width:24px;height:28px}.mrow .crest b{font-size:.5rem}
 .mrow .mx{text-align:center;font-family:var(--display);font-weight:800;font-size:1.1rem;white-space:nowrap}
 .mrow .mx.tm{font-family:inherit;font-weight:600;font-size:.88rem}.mrow .mx.lv{color:var(--red)}
@@ -433,8 +438,8 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .morecard{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:center;gap:12px}
 .morecard>div{flex:1;min-width:0}.morecard b{display:block;font-size:1rem}.morecard small{display:block;color:var(--muted);font-size:.8rem;line-height:1.35;overflow:hidden;text-overflow:ellipsis}
 .morecard .btn{flex:none;padding:10px 16px;width:auto}
-.moregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:10px}
-.moregrid button,.moregrid a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:14px;color:var(--text);font-weight:600;font-size:.82rem;text-align:center;text-decoration:none}
+.moregrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:10px}
+.moregrid button,.moregrid a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:14px;color:var(--text);font-weight:600;font-size:.8rem;text-align:center;text-decoration:none;min-width:0;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:break-word}
 .moregrid button:active,.moregrid a:active{background:var(--panel)}.moregrid svg{width:26px;height:26px;color:var(--accent)}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .skel{border-radius:16px;background:linear-gradient(90deg,var(--panel) 0%,var(--panel2) 50%,var(--panel) 100%);background-size:200% 100%;animation:shimmer 1.2s infinite linear;border:1px solid var(--line)}
@@ -494,6 +499,7 @@ html.native input,html.native textarea{font-size:16px}
 .dslot{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0;display:flex;flex-direction:column}
 .dslot small{color:var(--muted);font-size:.66rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dslot b{font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dslot.now b{white-space:normal;line-height:1.15}
 .dslot.me{border-color:rgba(100,239,176,.4)}
 .dslot.now{outline:2px solid var(--gold);animation:pulse 1.4s infinite}
 .prow .shirt{width:38px;height:34px;flex:none}
@@ -508,10 +514,10 @@ html.native input,html.native textarea{font-size:16px}
 .toast{position:fixed;left:50%;bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;background:var(--panel2);border:1px solid var(--line);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.88rem;z-index:9}
 
 /* Profile */
-.record{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.record div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.record{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.record div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 4px;text-align:center}
 .record b{display:block;font-family:var(--display);font-size:2.2rem;font-weight:800;line-height:1}
-.record span{font-size:.72rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;font-weight:600}
+.record span{font-size:.7rem;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-weight:600}
 .hist{display:flex;flex-direction:column;gap:8px}
 .hrow{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .res{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-family:var(--display);font-weight:800}
@@ -605,14 +611,14 @@ html.native input,html.native textarea{font-size:16px}
 .ghost{margin-top:4px;font-size:.68rem;color:var(--muted);background:rgba(0,0,0,.2);border-radius:10px;padding:5px 6px;width:100%}
 .ghost b{color:var(--text)}
 .fhead{display:grid;grid-template-columns:1fr 46px 1fr;gap:6px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
-.fhead span:first-child{text-align:right}.fhead span:nth-child(2){text-align:center;color:#9fd6ff}
+.fhead span:first-child{text-align:right}.fhead span:nth-child(2){text-align:center;font-size:.6rem;letter-spacing:0;align-self:center;color:#9fd6ff}
 .trlist{display:flex;flex-direction:column;gap:6px}
 .trow{display:grid;grid-template-columns:52px 40px 1fr auto;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 6px}
 .trow .tp{display:flex;flex-direction:column;align-items:center;line-height:1.05;border-right:1px solid var(--line);padding-right:6px}
 .trow .tp i{font-style:normal;font-size:.8rem;color:var(--gold)}.trow .tp.n i{color:var(--red)}.trow .tp.p i{color:var(--accent)}
 .trow .tp b{font-family:var(--display);font-size:1.2rem}.trow .tp small{font-size:.6rem;color:var(--muted)}
 .trow .shirt{width:40px;height:35px}
-.trow .tn{min-width:0}.trow .tn b{display:block;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trow .tn small{font-size:.7rem;color:#7cc7ff;font-weight:700}
+.trow .tn{min-width:0}.trow .tn b{font-size:.88rem;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.trow .tn small{font-size:.7rem;color:#7cc7ff;font-weight:700}
 .selbtn{border:0;border-radius:10px;padding:10px 14px;background:#7cc7ff;color:#06121f;font:inherit;font-weight:800;font-size:.85rem;box-shadow:0 3px 0 #3f8fc4;cursor:pointer}
 .tag.double{background:rgba(255,215,124,.2);color:var(--gold)}
 .tag.passer,.tag.wall,.tag.shot{background:rgba(124,199,255,.18);color:#9fd6ff}
@@ -699,7 +705,7 @@ body{overflow-x:clip}
 </head><body>
 <div class="acbar" id="acbar" hidden><button class="acbadge" id="acbadge"></button><button class="menubtn" id="menubtn" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
 <div class="app" id="app"></div>
-<nav class="tabbar" id="tabbar" aria-label="Main">
+<nav class="tabbar" id="tabbar" aria-label="Main" hidden>
   <div>
     <button id="tab-home" data-tab="home" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10z"/></svg>Play</button>
     <button id="tab-duels" data-tab="duels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 6.5 14 2h3v3l-4.5 4.5M5 14l-2 2 3 3 2-2"/></svg>My duels</button>
@@ -964,6 +970,10 @@ const TOURS=false,LOCAL_RANK=false,WATCH=false;
 // Lukas (Dec 22): no duel of the day (nor its board, prizes and Saturday coins x2) while there are few players. To bring it back,
 // set this to true and DOTD in api/_compete.js too.
 const DOTD=false;
+// A long word (Switzerland, Leverkusen) in smaller letters, so it is not cut in two
+const lg=n=>/\S{10}/.test(n)?' lgw':'';
+// Won, drawn or lost in one letter
+const outL=o=>({fr:'VND',es:'GEP',de:'SUN',it:'VNP'}[LOC()]||'WDL')['WDL'.indexOf(o)]||o;
 const LOCAL_MODE=SAME_PHONE?'friend':'cpu';
 const NP=()=>S.mode==='friend'?(MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2):S.mode==='online'?Math.min(4,Math.max(2,(S.online&&S.online.state&&S.online.state.max)||(S.online?2:MULTI_ON?S.np:2)||2)):2;
 const ALL=()=>[...Array(NP()).keys()];
@@ -1077,7 +1087,7 @@ function matchRow(f){
     :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Opens 45 min before kickoff">🔒</span>':'<span></span>';
   const cta=can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock">🔒 <span>Opens at ${hhmm(opensAt(f))}</span></span>`:'';
   const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
-  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm" data-noi18n>${esc(TEAMS[f.away].name)}</span></span>${cta}</button>`;
+  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm${lg(TEAMS[f.home].name)}" data-noi18n>${esc(TEAMS[f.home].name)}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm${lg(TEAMS[f.away].name)}" data-noi18n>${esc(TEAMS[f.away].name)}</span></span>${cta}</button>`;
 }
 const CUP_ICO='<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
@@ -1360,7 +1370,7 @@ function viewDraftOnline(){
       </button>`}).join('')}</div>`;
   app.innerHTML=`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · Draft</div><h2>${n>=NT?'Draft complete':myTurn?'Your pick':esc(nm(turn))+' is picking…'}</h2></div></div>
-    <div class="draftorder">${order.map((s2,k)=>{const pk=d.picks[k];return `<div class="dslot ${s2===me?'me':''} ${k===n?'now':''}"><small>${k+1}. ${s2===me?'You':esc(nm(s2))}</small><b>${pk?esc(PL[pk.id]?PL[pk.id].name:'…'):k===n?(s2===me?'Your turn':'Picking…'):'—'}</b></div>`}).join('')}</div>
+    <div class="draftorder">${order.map((s2,k)=>{const pk=d.picks[k];return `<div class="dslot ${s2===me?'me':''} ${k===n?'now':''}"><small>${k+1}. ${s2===me?'<span>You</span>':esc(nm(s2))}</small><b>${pk?esc(PL[pk.id]?PL[pk.id].name:'…'):k===n?(s2===me?'Your turn':'Picking…'):'—'}</b></div>`}).join('')}</div>
     <div class="filter" role="group" aria-label="Filter by team">
       <button data-flt="all" aria-pressed="${S.filter==='all'}">Both</button>
       <button data-flt="${f.home}" aria-pressed="${S.filter===f.home}">${esc(TEAMS[f.home].short)}</button>
@@ -2125,7 +2135,7 @@ function viewSeek(){
   const k=S.seek,f=S.fixture;if(!k){go('home');return}
   app.innerHTML=`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${k.none?'No opponent yet':'Finding an opponent'}</h2></div></div>
-    <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
+    <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
     ${k.none?'<div class="note" style="text-align:center"><p style="margin:0">Nobody else is looking for this match right now.</p></div>'
       :`<div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0"><span>Searching…</span> <b id="seekt" data-noi18n>${mmss(Date.now()-k.since)}</b></p></div>`}
   </section>
@@ -2194,7 +2204,7 @@ function viewWait(){
   const msg=`⚽ Duel me on ${TEAMS[f.home].name} vs ${TEAMS[f.away].name}! Join here and we draft our players: ${url}`;
   app.innerHTML=`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${S.picks[o.slot]&&S.picks[o.slot].length?'Your picks are locked':'Invite your friend'}</h2></div></div>
-    ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>`}
+    ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>`}
     <div ${S.picks[o.slot]&&S.picks[o.slot].length?'':'hidden'} class="duel" style="grid-template-columns:1fr"><div class="side"><div class="sh"><div class="who">${esc(pname(o.slot))}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${S.picks[o.slot].map((id,k)=>`<div class="sc ${CAPTAIN&&(S.capt[o.slot]||0)===k?'cap':''}">${CAPTAIN&&(S.capt[o.slot]||0)===k?'<span class="cb">C</span>':''}${shirt(id)}<b class="nm">${esc(PL[id].name)}</b><span class="sub">${PL[id].pos||'–'} · ${esc(TEAMS[PL[id].team].short)}</span></div>`).join('')}</div></div></div>
     ${o.slot===0&&mx===2&&!full?friendInviteHtml():''}
     ${(o.slot===0||mx>2)&&!full?`<div class="invite">
@@ -2267,7 +2277,7 @@ function viewJoin(){
     const acc=store.get('fld.acct',null)||{},who=acc.uname?'@'+acc.uname:acc.email||'';
     body=st.players.every(Boolean)?`<div class="note err"><b>This duel is full.</b> ${(st.max||2)>2?'All players have already joined.':'Two players have already joined.'}</div>${!signedIn()?'<div class="note"><b>Already in this duel?</b> Sign in with the same account to get your seat back.<br><button class="btn" id="jsign" style="margin-top:10px">Sign in</button></div>'
       :`<div class="note"><b>Already in this duel?</b> ${st.old?'This duel was made before accounts, so a lost seat can\'t be given back. Start a new duel.':'You\'re signed in as'+` <b data-noi18n>${esc(who)}</b>, `+'but this account is not in this duel. Sign in with the account you joined with.'+((st.seats||[]).length?` <span>Accounts in this duel:</span> <b data-noi18n>${esc(st.seats.join(', '))}</b>`:'')}${st.old?'':'<br><button class="btn" id="jswitch" style="margin-top:10px">Use another account</button> <button class="btn ghost" id="jretry" style="margin-top:10px">Try again</button>'}</div>`}${(st.max||2)===2?'<div class="note"><b>Can\'t get back in?</b> Ask your opponent to tap 💬 then 🔗 Re-invite in the duel, and open the link they send you.</div>':''}`:`
-    <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString([], {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
+    <div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp)}</span><span>${new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'})}</span></div>
       <div class="team">${crest(f.home)}<b>${esc(TEAMS[f.home].name)}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(TEAMS[f.away].name)}</b></div></div>
     <p style="margin:0;text-align:center"><b>${esc(host?host.name:'Your friend')}</b> challenged you to a duel on this match.${(st.max||2)>2?` <span>${st.max} players</span>`:''}</p>`;
   }
@@ -2359,7 +2369,7 @@ function openChat(){
   S.chatOpen=true;S.online.unread=0;
   let sh=document.getElementById('chatsheet');
   if(!sh){sh=document.createElement('div');sh.id='chatsheet';sh.className='chatsheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Chat');
-    sh.innerHTML=`<header><b></b><button id="cfriend" hidden>+ Friend</button><button id="cback" aria-label="Send your opponent a link to get back into the duel">🔗 Re-invite</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button><button id="cclose" aria-label="Close chat">Close</button></header><div class="small muted" id="cjc" style="padding:4px 14px 0"></div><div class="chatlist" id="clist"></div>
+    sh.innerHTML=`<header><b></b><button id="cclose" aria-label="Close chat">Close</button><i></i><button id="cfriend" hidden>+ Friend</button><button id="cback" aria-label="Send your opponent a link to get back into the duel">🔗 Re-invite</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button></header><div class="small muted" id="cjc" style="padding:4px 14px 0"></div><div class="chatlist" id="clist"></div>
       <div class="emorow">${EMOJIS.map(e=>`<button data-emo="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div>
       <form class="chatin" id="cform"><input id="ctext" maxlength="200" placeholder="Say something…" autocomplete="off"><button>Send</button></form>`;
     document.body.appendChild(sh);
@@ -3080,7 +3090,7 @@ function updateLive(before){
   const f10=inF10(E);if(f10&&!S.f10Seen){S.f10Seen=true;buzz([100,50,100]);fx('f10');toast('🔥 Final 10 minutes: every point counts ×2, power-ups are locked')}
   penTick();
   if(atHT(E)&&!S.htSeen&&!multi()){S.htSeen=true;if(!penDone()){buzz([120,60,120]);toast('⚽ Half time: the penalty shootout is open');setTimeout(()=>document.getElementById('banner')?.scrollIntoView({behavior:'smooth',block:'center'}),300)}}
-  setHTML(document.getElementById('banner'),f10?'<div class="f10">🔥 FINAL 10′ · EVERY POINT ×2</div>':S.watch?'':penBanner());bindPen();
+  setHTML(document.getElementById('banner'),f10?'<div class="f10"><span>🔥 FINAL 10′</span> · <span>EVERY POINT ×2</span></div>':S.watch?'':penBanner());bindPen();
   drawSheet();
   const eb=document.getElementById('errbox');
   setHTML(eb,E.err?`<div class="note err"><b>Update failed.</b> ${esc(E.err)} The score shown is from the last good update.</div>`:'');
@@ -3282,7 +3292,7 @@ function viewRules(){
     <div class="rules">
       ${ptsTableHtml()}
       <p class="small muted" style="margin:10px 0 0">Each of you chooses 2 power-ups per match. A power-up starts 3 minutes after you tap it, and you can't tap one within 3 minutes of a card or VAR check, so nobody can use one just before a penalty. You also get 2 ⇄ Trades: one at half-time (the new player scores from the 2nd half) and one supersub between 75′ and 80′ (he scores at once). Take one of your players out and bring in anyone on the pitch. Points already earned stay. If your player is subbed off, the player coming on takes his place automatically. Timing is in match minutes.</p>
-      <p class="small muted" style="margin:10px 0 0">Both of you can pick the same player. Pick before kickoff. Finished real matches are replayed minute by minute.</p>
+      <p class="small muted" style="margin:10px 0 0">Pick before kickoff.</p>
     </div>
   </section>`;
   const ta=document.getElementById('tutagain');if(ta)ta.onclick=()=>{buzz(20);startTut()};
@@ -3876,7 +3886,7 @@ function accountHtml(){
   const apple=cfg&&cfg.apple&&N&&N.platform==='ios',gNat=N&&cfg&&cfg.googleIos,gWeb=!N&&(cfg?cfg.google:true);
   const step=A.step||(cfg&&!apple&&!gNat&&!gWeb?'mail':''),any=apple||gNat||gWeb||!cfg;
   const body=step==='code'?`<p class="small" style="margin:0;text-align:center"><span>Code sent to</span> <b data-noi18n>${esc(A.email)}</b>${A.dev?` · <span>Preview test code:</span> <b>${esc(A.dev)}</b>`:''}</p>
-      <input class="sgin code" id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><button class="sgbtn go" id="acok">Sign in</button>
+      <input class="sgin code" id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><p class="small muted" style="margin:0;text-align:center">Nothing received? Check your spam folder.</p><button class="sgbtn go" id="acok">Sign in</button>
       <button class="linkbtn" id="acback">Use another email</button>`
     :step==='mail'?`<input class="sgin" id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" aria-label="Your email" value="${esc(A.email||'')}"><button class="sgbtn go" id="acsend">Get my code</button>
       ${any?'<button class="linkbtn" id="acall">Other ways to sign in</button>':''}`
@@ -3974,7 +3984,7 @@ function bindAccount(){
   if($('acall'))$('acall').onclick=()=>{S.acct={email:$('acmail').value.trim()};rerenderAccount()};
   if($('acmail'))$('acmail').onkeydown=e=>{if(e.key==='Enter')$('acsend').click()};
   if($('acsend'))$('acsend').onclick=async()=>{const e=$('acmail').value.trim();if(!e){toast('Enter your email');return}$('acsend').disabled=true;
-    try{const b=await accFetch({action:'sendcode',email:e});S.acct={step:'code',email:e,dev:b.devCode||''};rerenderAccount();setTimeout(()=>$('accode')&&$('accode').focus(),50)}catch(x){toast(x.message);$('acsend').disabled=false}};
+    try{const b=await accFetch({action:'sendcode',email:e,lang:LOC()||''});S.acct={step:'code',email:e,dev:b.devCode||''};rerenderAccount();setTimeout(()=>$('accode')&&$('accode').focus(),50)}catch(x){toast(x.message);$('acsend').disabled=false}};
   if($('acok'))$('acok').onclick=async()=>{const c=$('accode').value.trim();if(c.length!==6){toast('Enter the 6-digit code');return}$('acok').disabled=true;
     try{await finishSignIn({action:'verify',email:A.email,code:c})}catch(x){toast(x.message);$('acok').disabled=false}};
   if($('accode'))$('accode').oninput=e=>{if(e.target.value.replace(/\D/g,'').length===6)$('acok').click()};
@@ -4052,7 +4062,7 @@ function viewSettings(){
     ${hasAcc?sSec('Account',(acc.email?sRow('Email',esc(acc.email)):sRow('Signed in with',acc.apple?'Apple':'Google'))+sRow('Username',acc.uname?'@'+esc(acc.uname):'–',{id:'acuname'})+cc)
       :`<button class="btn" id="setsign" style="flex:none">Sign in</button>${sSec('Account',cc)}`}
     <div id="pushset">${news?sSec('Notifications',news):''}</div>
-    ${sSec('App',sSel('s-lang','Language',[['fr','Français'],['en','English'],['es','Español']].map(([c,n])=>`<option value="${c}" ${L===c?'selected':''}>${n}</option>`).join(''))
+    ${sSec('App',sSel('s-lang','Language',[['fr','Français'],['en','English'],['es','Español'],['de','Deutsch'],['it','Italiano']].map(([c,n])=>`<option value="${c}" ${L===c?'selected':''}>${n}</option>`).join(''))
       +sTog('s-music',o.music&&!o.all,'Music')+sTog('s-sfx',o.sfx&&!o.all,'Sound effects')+sTog('s-vib',vib,'Vibration'))}
     ${blk.length?sSec('Blocked players',blk.map((x,i)=>`<div class="srow"><span data-noi18n>${esc(x.name||'Player')}</span><button class="linkbtn" data-unblock="${i}">Unblock</button></div>`).join('')):''}
     ${sSec('Help and legal',sRow('Rules','',{id:'s-rules'})+sRow('Contact us','',{href:'mailto:liveduelfootball@gmail.com'})+sRow('Privacy policy','',{href:'/privacy.html'})+sRow('Terms of use','',{href:'/terms.html'})+(hasAcc?sRow('Download my data','',{id:'acdata'}):''))}
@@ -4061,7 +4071,7 @@ function viewSettings(){
   </section>`;
   if(hasAcc)bindAccount();else document.getElementById('setsign').onclick=()=>needAccount(()=>render());
   app.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{const l=blockedList();l.splice(+b.dataset.unblock,1);store.set('fld.blocked',l);toast('Unblocked');viewSettings()});
-  document.getElementById('s-lang').onchange=e=>{if(FS)FS.setLang(e.target.value);viewSettings()};
+  document.getElementById('s-lang').onchange=e=>{(FS?FS.setLang(e.target.value):Promise.resolve(true)).then(ok=>{if(!ok)toast('No connection. Check your internet and try again.');if(S.view==='settings')viewSettings()})};
   document.getElementById('s-rules').onclick=()=>{buzz(8);go('rules')};
   const on=(id,f)=>{document.getElementById(id).onchange=e=>{f(e.target.checked)}};
   // The old "Mute everything" switch is gone: turning one sound back on ends the mute, the other stays off
@@ -4125,7 +4135,7 @@ function viewDuels(){
     ${ongoing||'<div class="empty">No duel in progress. Pick a match on the Play tab.</div>'}
     <form class="addf" id="jcform"><input id="jcin" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Duel code (6 characters)" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" style="padding:10px 14px;flex:none;width:auto">Open</button></form>
     <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2></div>
-    <div class="hist">${h.length?h.map((x,k)=>{const tm=x.teams||['',''];return `<button class="hrow" data-past="${k}"><span class="res ${x.out}">${x.out}</span>
+    <div class="hist">${h.length?h.map((x,k)=>{const tm=x.teams||['',''];return `<button class="hrow" data-past="${k}"><span class="res ${x.out}" data-noi18n>${outL(x.out)}</span>
       <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
       <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
