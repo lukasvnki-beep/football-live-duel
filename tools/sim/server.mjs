@@ -67,7 +67,8 @@ const tl = new Map();
 let RPORT = 6390; const rds = async cmds => (await upstash(RPORT, cmds)).map(r => { if (r.error) throw new Error(r.error); return r.result; });
 import { frozenFixture, freezeFixture } from '../../api/_final.js';
 import { tlUpdate } from '../../api/_tl.js';
-function football(q) {
+import { nowOf } from '../../api/_score.js';
+export async function football(q) {
   const path_ = q.path;
   if (path_ === 'fixtures' && (q.date || q.live)) return [...FX.values()].map(f => { const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff); delete x.events; delete x.players; delete x.lineups; return x; });
   if (path_ === 'players/squads') { for (const f of FX.values()) { const s = squadOf(f.P.R, q.team); if (s.length) return s; } return []; }
@@ -80,6 +81,7 @@ function football(q) {
   if (['FT', 'AET', 'PEN'].includes(x.fixture.status.short)) return (async () => { const y = await frozenFixture(rds, f.apiId); if (y) return [y]; await rds([['SET', 'tl:' + f.apiId, JSON.stringify(tl.get(f.apiId) || {})]]); return [await freezeFixture(rds, f.apiId, x)]; })();
   // Like production: the shared stat timeline (api/_tl.js) goes with each live fixture answer
   const t = tl.get(f.apiId) || {}; tlUpdate(t, x); tl.set(f.apiId, t); x.tl = t.log || {};
+  await rds([['SET', 'fxn:' + f.apiId, JSON.stringify(nowOf(x))], ['SET', 'tl:' + f.apiId, JSON.stringify(t)]]);
   return [x];
 }
 export const footballCalls = { n: 0 };

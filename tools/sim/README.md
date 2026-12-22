@@ -14,6 +14,7 @@ Needs: Node 20+, `redis-server`, and Playwright with Chromium for the browser ru
 node tools/sim/fetch-real.mjs            # once: downloads the 149 matches into tools/sim/data (not committed)
 node tools/sim/sim-server.mjs 2000 40    # 2000 duels against the server code (about 4 min)
 node tools/sim/sim-browser.mjs 12 4      # 12 duels with the real app on 2 headless phones each (about 2-3 min per duel; SIM_MOVE=1 = always switch phone, SIM_LATE_TRADE=1 = trades in the last minutes)
+node tools/sim/compare.mjs 200 2 1        # is the server's final score exactly the one the phones show? Runs the page's own code without a browser (about 2 min; several seeds can run at once). Add origin/main at the end to compare with the page that is live now
 node tools/sim/crowd.mjs spam             # crowd and abuse tests, under a minute each: spam, cheat, access, keepups, sameip, finish 500, seek 300, feed 2000
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)
@@ -26,9 +27,12 @@ What the bots do: create / accept / double-tap Accept while a stranger opens the
 turn, already taken, double taps), start, power-ups (double taps, a 3rd one at the same time, final 10′), trades
 (3 max, one at a time, both phones sending the start stats), half-time penalties (both play, one never plays,
 late kick), chat, refreshes and a second phone on the same account (no duel key), the same email on two profiles,
-a second duel on the same match (refused), cancelling before the start, giving up (once, not after 80′), full time sent by both phones with different scores, Elo / wins / coins paid once, "My duels", and "Find an
+a second duel on the same match (refused), cancelling before the start, giving up (once, not after 80′), full time asked by both phones with invented scores (the server works out the score itself), Elo / wins / coins paid once, "My duels", and "Find an
 opponent" with 3-10 players searching the same match at once.
 
 After full time the simulator also changes some player stats, like API-Football does, and often opens the duel on the
 second phone only then: both phones, "My duels" and the server must still show the one score saved at full time
 (`api/_final.js`). `SIM_LATE_FT=1` = in every duel, `SIM_STEP=5` = jump 5 minutes at a time (about 1 min for 8 duels).
+
+The points of a duel are in one file, `score.js`, used by the app and by the server (`api/_score.js`). After any change
+to the points, power-ups, trades or ×2 rules, run `compare.mjs`: it must end with `BUGS FOUND: none`.

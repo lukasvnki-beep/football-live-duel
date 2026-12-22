@@ -12,7 +12,8 @@
 
 import { mock } from './_mock.js';
 import { tlUpdate } from './_tl.js';
-import { isFinal, frozenFixture, freezeFixture } from './_final.js';
+import { isFinal, overLong, frozenFixture, freezeFixture } from './_final.js';
+import { nowOf, matchKey } from './_score.js';
 
 // Stat timeline shared by every phone (see _tl.js). Kept in Redis; without Redis (preview links), in this function's memory.
 const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -27,13 +28,15 @@ async function addTimeline(id, body) {
   const x = body && Array.isArray(body.response) && body.response[0];
   if (!x || !Array.isArray(x.players)) return;
   try {
-    if (!R_URL || !R_TOK || USE_MOCK) {
+    if (!R_URL || !R_TOK) {
       const tl = tlMem.get(id) || {}; tlUpdate(tl, x); tlMem.set(id, tl);
       if (tlMem.size > 50) tlMem.delete(tlMem.keys().next().value);
       x.tl = tl.log || {}; return;
     }
+    // What the server knows of the match right now: its clock, events and cards (api/_score.js)
+    const now = ['SET', 'fxn:' + id, JSON.stringify(nowOf(x)), 'EX', String(2 * 86400)];
     // One writer at a time, so two fresh calls at once can't overwrite each other's minutes
-    const [lock, raw] = await redis([['SET', 'tlk:' + id, '1', 'NX', 'EX', '8'], ['GET', 'tl:' + id]]);
+    const [lock, raw] = await redis([['SET', 'tlk:' + id, '1', 'NX', 'EX', '8'], ['GET', 'tl:' + id], now]);
     const tl = raw ? JSON.parse(raw) : {};
     if (lock === 'OK') {
       if (tlUpdate(tl, x)) await redis([['SET', 'tl:' + id, JSON.stringify(tl), 'EX', String(2 * 86400)], ['DEL', 'tlk:' + id]]);
@@ -126,7 +129,13 @@ export default async function handler(req, res) {
   if (USE_MOCK) {
     res.setHeader('Cache-Control', 'no-store');
     const body = { errors: [], response: mock(path, picked), requestsLeftToday: 100, preview: true };
-    if (path === 'fixtures' && picked.id) await addTimeline(picked.id, body);
+    const x = path === 'fixtures' && picked.id && body.response[0];
+    if (x) {
+      const key = matchKey(picked.id, x.fixture.date);
+      // Fake matches are kept at full time too, so duels on preview links end like real ones
+      if (R_URL && R_TOK && x.fixture.status.short === 'FT') body.response = [await freezeFixture(redis, key, x).catch(() => x)];
+      else await addTimeline(key, body);
+    }
     return res.status(200).json(body);
   }
 
@@ -214,7 +223,7 @@ export default async function handler(req, res) {
       }
       if (r.ok && !errs && path === 'fixtures' && picked.id) {
         const x = Array.isArray(body.response) && body.response[0];
-        const fz = oneMatch && isFinal(x) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
+        const fz = oneMatch && (isFinal(x) || await overLong(redis, picked.id, x).catch(() => false)) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
         if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
       }
       if (r.ok && !errs) { memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body }); return { status: 200, cc: noLu ? 'public, s-maxage=15' : `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`, body }; }

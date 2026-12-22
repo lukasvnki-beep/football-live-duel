@@ -5,16 +5,16 @@
 // to the share that falls inside their minutes.
 //
 // Stored in Redis as tl:<fixture id> = {last:{player id:[totals]}, log:{player id:[[el, ex, key index, delta, …], …]}}
-// Key order below must match TL_KEYS in index.html.
+// The order of the keys is in score.js, shared with the app.
 
-export const TL_KEYS = ['passes', 'passFail', 'keyPasses', 'shotsOn', 'shotsOff', 'dribbles', 'dribbleFail', 'tackles', 'interceptions',
-  'blocks', 'duelsWon', 'dribbledPast', 'foulsDrawn', 'fouls', 'offsides', 'saves', 'conceded', 'penWon', 'penCommitted', 'penMissed', 'penSaved'];
+import '../score.js';
+export const { TL_KEYS } = globalThis.FLDScore;
 
 const LIVE = new Set(['1H', 'HT', '2H', 'ET', 'BT', 'P', 'LIVE', 'INT', 'SUSP']);
 const FINAL = new Set(['FT', 'AET', 'PEN']);
 const n = v => { const x = parseInt(v, 10); return isNaN(x) ? 0 : x; };
 
-// Same reading of API-Football stats as statsOf() in index.html (only the keys that give stat points)
+// Same reading of API-Football stats as statsOf() in score.js (only the keys that give stat points)
 function totals(raw) {
   const s = (raw && raw[0]) || {};
   const tot = n(s.passes && s.passes.total); let acc = n(s.passes && s.passes.accuracy);

@@ -1,6 +1,6 @@
 // Crowd and abuse tests (local only, like sim-server.mjs): many players at the same moment, and players who misbehave.
 //   node tools/sim/crowd.mjs spam       someone floods the chat and emotes of a duel
-//   node tools/sim/crowd.mjs cheat      results sent before the match is over, impossible scores
+//   node tools/sim/crowd.mjs cheat      invented scores, power-ups and trades dated back, results sent too early
 //   node tools/sim/crowd.mjs sameip     60 friends behind one internet connection (bar, 4G operator) each start a duel
 //   node tools/sim/crowd.mjs keepups    keep-ups: each step pays once a day, then small coins only; made-up runs refused
 //   node tools/sim/crowd.mjs access     a stranger, or a player with the wrong key, tries to act in someone else's name
@@ -10,7 +10,7 @@
 // Each prints what happened and `FAIL` lines; exit code 1 if something broke.
 import crypto from 'node:crypto';
 import http from 'node:http';
-import { startRedis, startServer, callApi, redisPipeline } from './server.mjs';
+import { startRedis, startServer, callApi, redisPipeline, addFixture, replayIds, football } from './server.mjs';
 
 const mode = process.argv[2] || 'spam', N = Number(process.argv[3]) || 0;
 const PORT = { spam: 8801, cheat: 8802, sameip: 8803, finish: 8804, seek: 8805, feed: 8806, keepups: 8807, access: 8808 }[mode], REDIS = PORT - 2000;
@@ -34,12 +34,12 @@ const lat = [];
 async function duel(a, body, ip) { const t = performance.now(); const r = await callApi('duel', { method: 'POST', body: { ...body, pid: a.id, ptok: a.token }, headers: { 'x-forwarded-for': ip || a.ip } }); lat.push(performance.now() - t); return r; }
 const look = (code, token, since) => callApi('duel', { query: { code, token, ...(since ? { since } : {}) } });
 const fxOf = (apiId, koIn = 20) => ({ fx: { apiId, home: 't1', away: 't2', kickoff: new Date(Date.now() + koIn * 60e3).toISOString(), status: 'NS', homeTeam: { id: 1, name: 'Home' }, awayTeam: { id: 2, name: 'Away' } }, teams: { t1: { name: 'Home', short: 'HOM', color: '#fff' }, t2: { name: 'Away', short: 'AWA', color: '#000' } } });
-async function ready(apiId, koIn) { // a duel with its draft done
+async function ready(apiId, koIn, ids = ['p1', 'p2', 'p3', 'p4']) { // a duel with its draft done
   const [A, B] = [await account(), await account()];
   const c = await duel(A, { action: 'create', ...fxOf(apiId, koIn) }); if (c.status !== 200) throw new Error('create ' + c.status + ' ' + c.body.error);
   const code = c.body.state.code, j = await duel(B, { action: 'join', code, draft: true }), P = [A, B], tok = [c.body.token, j.body.token];
   let first = j.body.state.draft.first;
-  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 - first : first; const r = await duel(P[s], { action: 'pick', code, token: tok[s], id: 'p' + (i + 1), pl: { name: 'P' + i } }); if (r.status !== 200) throw new Error('pick ' + r.body.error); }
+  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 - first : first; const r = await duel(P[s], { action: 'pick', code, token: tok[s], id: ids[s === 0 ? (i > 1 ? 2 : 0) : (i > 1 ? 3 : 1)], pl: { name: 'P' + i } }); if (r.status !== 200) throw new Error('pick ' + r.body.error); }
   return { code, P, tok };
 }
 
@@ -62,13 +62,29 @@ if (mode === 'spam') {
   const st = (await look(code, tok[0])).body; ok(st.both && st.chat.length <= 60, 'the duel itself is intact, chat stays short (' + st.chat.length + ' lines, ' + Buffer.byteLength(JSON.stringify(st)) + ' bytes)');
 }
 if (mode === 'cheat') {
-  const d = await ready(1), e = await duel(d.P[0], { action: 'final', code: d.code, token: d.tok[0], tot: [9999, 0] });
-  const [f] = await R([['GET', 'duel:' + d.code + ':final']]);
-  ok(e.status !== 200 && !f, `"I won 9999-0" sent before kickoff is refused (answer ${e.status}${f ? ', result saved, coins paid' : ''})`);
-  const o = await ready(2, -200), q = await duel(o.P[0], { action: 'final', code: o.code, token: o.tok[0], tot: [500, 0] });
-  ok(q.status !== 200, 'same with an invented kickoff time in the past (answer ' + q.status + ')');
-  shift = 130 * 60e3;
-  const g = await duel(d.P[1], { action: 'final', code: d.code, token: d.tok[1], tot: [50, 80] }); ok(g.status === 200 && g.body.state.final.tot[1] === 80, 'the real result after the match still counts');
+  // A real match: the server works out every score itself (api/_score.js)
+  const id = replayIds()[0], f = addFixture(1, id, 1, realNow() + 20 * 60e3), P = f.P, see = async k => { f.k = k; shift = 20 * 60e3 + k * 60e3; await football({ path: 'fixtures', id: 1 }); }, at = (st, el) => P.frames.findIndex(x => x.status === st && (el == null || x.el === el));
+  const st = Object.entries(P.R.players).filter(([, p]) => p.start).map(([i]) => 'p' + i), mk = () => ready(1, 20, st), fin = async d => { const [v] = await R([['GET', 'duel:' + d.code + ':final']]); return v && JSON.parse(v).tot; };
+  const d = await mk(), z = await mk(), y = await mk(), act = (d, s, b) => duel(d.P[s], { code: d.code, token: d.tok[s], ...b });
+  const pw = (d, s, from, type = 'double') => act(d, s, { action: 'power', type, target: st[0], from, ord: from, lbl: 'x', seen: [] });
+  const e = await act(d, 0, { action: 'final', tot: [9999, 0] }); ok(e.status !== 200 && !await fin(d), `"I won 9999-0" sent before kickoff is refused (answer ${e.status})`);
+  const o = await ready(2, -200), q = await act(o, 0, { action: 'final', tot: [500, 0] }); ok(q.status !== 200, `same with an invented kickoff time in the past (answer ${q.status})`);
+  const s0 = await act(d, 0, { action: 'start', start: { el: 0, keys: [], base: { [st[1]]: { goals: 50, passes: 900 } } } }); ok(s0.body.state.start.el === 0 && !Object.keys(s0.body.state.start.base).length, 'invented starting stats (to erase the opponent\'s points) are ignored');
+  const pk = await act(d, 0, { action: 'picks', picks: [st[5], st[6]] }); ok(pk.status !== 200, 'players can\'t be changed after the draft');
+  ok((await pw(d, 0, 10)).status !== 200, 'no power-up before kickoff');
+  await see(at('1H', 40)); const p1 = await pw(d, 0, 12), v = p1.body.state && p1.body.state.powers[0]; ok(p1.status === 200 && v.from === 43, `a power-up dated back to 12′ at 40′ starts at ${v && v.from}′`);
+  const pe = await act(d, 0, { action: 'pen', goals: 5 }); ok(pe.status !== 200, 'no shootout before half-time');
+  const sw = (d, s, tk, from) => act(d, s, { action: 'power', type: 'swap', tk, k: 0, out: st[0], in: st[9], from, ord: from, lbl: 'x', pend: true });
+  ok((await sw(d, 0, 'ht', 46)).status !== 200, 'no half-time trade before half-time');
+  await see(at('HT')); const tk = await act(z, 0, { action: 'power', type: 'swap', tk: 'ht', k: 0, out: st[0], in: st[1], from: 46, ord: 46, lbl: 'x', pend: true }); ok(tk.status !== 200, 'a trade for a player somebody already has is refused (' + tk.body.error + ')');
+  const two = await Promise.all([sw(y, 0, 'ht', 46), sw(y, 1, 'ht', 46)]); ok(two.filter(r => r.status === 200).length === 1, 'both players trade for the same footballer at the same moment: only one gets him');
+  await see(at('2H', 60)); ok((await sw(d, 0, 'ht', 46)).status !== 200, 'half-time trade sent at 60′ is refused'); ok((await act(d, 0, { action: 'pen', goals: 5 })).status !== 200, 'shootout result sent at 60′ is refused');
+  await see(at('2H', 88)); ok((await sw(d, 0, 'sub', 75)).status !== 200, 'supersub sent at 88′ and dated back to 75′ is refused'); ok((await pw(d, 1, 50)).status !== 200, 'power-up sent at 88′ and dated back to 50′ is refused');
+  const g = await act(d, 0, { action: 'forfeit', tot: [0, 9000], min: 20 }); ok(g.status !== 200, 'giving up at 88′ while saying it is 20′ is refused');
+  shift += 60 * 60e3; ok((await act(z, 0, { action: 'final', tot: [500, 0] })).body.wait, 'full-time data not there yet: the phone is told to wait');
+  await see(P.FINAL); await act(d, 1, { action: 'final', tot: [0, 9999] }); await act(z, 0, { action: 'final', tot: [600, 0] }); const a = await fin(d), b = await fin(z);
+  console.log(`official scores: ${a} (said 0-9999) and ${b} (said 600-0)`); ok(a && b && a[1] !== 9999 && b[0] !== 600 && a[1] === b[1], 'the invented scores are ignored, the server\'s own score is saved');
+  const n0 = await mk().catch(() => null); if (n0) { await act(n0, 0, { action: 'final', tot: [600, 0] }); const t = await fin(n0); ok(t && !t[0] && !t[1], `a duel drafted after the final whistle pays nothing (${t})`); }
 }
 if (mode === 'sameip') {
   let good = 0, msg = ''; for (let i = 0; i < 60; i++) { const a = await account(), r = await duel(a, { action: 'create', ...fxOf(1) }, '92.1.1.1'); if (r.status === 200) good++; else msg = r.body.error; }
@@ -110,15 +126,17 @@ if (mode === 'access') {
   const w = JSON.stringify((await look(d.code)).body); ok(!/@sim\.local/.test(w) && !w.includes(d.tok[0]) && !w.includes(d.tok[1]), 'nor does someone who only has the link');
 }
 if (mode === 'finish') {
-  const D = []; const M = N || 500;
-  for (let i = 0; i < M; i += 25) D.push(...await Promise.all(Array.from({ length: Math.min(25, M - i) }, (_, j) => ready(1 + (i + j) % 10))));
+  const D = []; const M = N || 500, ids = replayIds(), FF = Array.from({ length: 10 }, (_, i) => addFixture(1 + i, ids[i * 14], i, realNow() + 20 * 60e3)), st = FF.map(f => Object.entries(f.P.R.players).filter(([, p]) => p.start).map(([i]) => 'p' + i));
+  for (let i = 0; i < M; i += 25) D.push(...await Promise.all(Array.from({ length: Math.min(25, M - i) }, (_, j) => ready(1 + (i + j) % 10, 20, st[(i + j) % 10].slice(j % 7)))));
   lat.length = 0; let bad = 0; const t = performance.now(), pl = [];
   await Promise.all(D.flatMap(d => [0, 1].map(async s => { const a = performance.now(); const r = await look(d.code, d.tok[s]); pl.push(performance.now() - a); if (r.status !== 200 || r.body.slot !== s) bad++; })));
   console.log(`${2 * M} phones refresh at the same instant: ${(performance.now() - t).toFixed(0)} ms for all on this small computer`); ok(!bad, 'every phone got its own duel');
-  shift = 130 * 60e3; const t2 = performance.now(); let no = 0;
-  const tot = D.map((_, i) => [i % 90, (i * 7) % 90]);
-  await Promise.all(D.flatMap((d, i) => [0, 1].map(async s => { const r = await duel(d.P[s], { action: 'final', code: d.code, token: d.tok[s], tot: tot[i] }); if (r.status !== 200) no++; })));
-  console.log(`${2 * M} phones send the final result at the same instant: ${(performance.now() - t2).toFixed(0)} ms for all`); ok(!no, 'no result refused (' + no + ')');
+  // The match is followed minute by minute, with 2 power-ups each, then everybody asks for the result in the same second
+  for (let k = 1; k <= Math.max(...FF.map(f => f.P.FINAL)); k++) { shift = 20 * 60e3 + k * 60e3; for (const f of FF) if (k <= f.P.FINAL) { f.k = k; await football({ path: 'fixtures', id: f.apiId }); }
+    if (k === 10 || k === 30) for (let i = 0; i < M; i += 50) await Promise.all(D.slice(i, i + 50).flatMap((d, j) => [0, 1].map(s => duel(d.P[s], { action: 'power', code: d.code, token: d.tok[s], type: k === 10 ? 'double' : 'passer', target: st[(i + j) % 10][(i + j) % 25 % 7 + s], from: k + 3, ord: k + 3, lbl: 'x', seen: [] })))); }
+  const t2 = performance.now(); let no = 0; lat.length = 0; const err = {};
+  await Promise.all(D.flatMap(d => [0, 1].map(async s => { const r = await duel(d.P[s], { action: 'final', code: d.code, token: d.tok[s], tot: [600, 600] }); if (r.status !== 200) { no++; err[r.body.error] = 1; } })));
+  console.log(`${2 * M} phones ask for the final result at the same instant: ${(performance.now() - t2).toFixed(0)} ms for all, ${((performance.now() - t2) / M).toFixed(1)} ms per duel`); ok(!no, 'no result refused (' + no + Object.keys(err) + ')');
   let w = 0; for (const d of D) { const v = await R(d.P.flatMap(p => [['GET', 'pl:' + p.id]])); const p = v.map(x => JSON.parse(x)); if (p.some(x => x.games !== 1) || p[0].eloLast + p[1].eloLast !== 0) w++; } ok(!w, 'each result counted exactly once (' + w + ' wrong)');
 }
 if (mode === 'seek') {
@@ -134,8 +152,8 @@ if (mode === 'seek') {
   ok(!err, 'no error (' + err + ')'); ok(Object.values(c).every(x => x === 2), 'everybody is in a duel of exactly 2'); ok(found.size >= M - 1, `${found.size} of ${M} found an opponent`);
 }
 if (mode === 'feed') {
-  let calls = 0, lim = false;
-  const api = http.createServer(async (q, s) => { calls++; await sleep(150); s.setHeader('content-type', 'application/json'); s.end(JSON.stringify(lim ? { errors: { rateLimit: 'Too many requests. You have exceeded the limit of requests per minute of your subscription.' }, response: [] } : { errors: [], response: [{ fixture: { id: 5, date: new Date().toISOString(), status: { short: '1H', elapsed: 20 } }, players: [], events: [] }] })); });
+  let calls = 0, lim = false, over = false; const ko = new Date().toISOString();
+  const api = http.createServer(async (q, s) => { calls++; await sleep(150); s.setHeader('content-type', 'application/json'); s.end(JSON.stringify(lim ? { errors: { rateLimit: 'Too many requests. You have exceeded the limit of requests per minute of your subscription.' }, response: [] } : { errors: [], response: [{ fixture: { id: 5, date: ko, status: over ? { short: 'FT', elapsed: 90 } : { short: '1H', elapsed: 20 } }, players: [], events: [] }] })); });
   await new Promise(r => api.listen(PORT + 100, '127.0.0.1', r));
   process.env.VERCEL_ENV = 'production'; process.env.API_FOOTBALL_KEY = 'fake'; process.env.API_RELAY_URL = `http://127.0.0.1:${PORT + 100}/`;
   const ask = i => callApi('football', { query: { path: 'fixtures', id: '5' }, headers: { 'x-forwarded-for': '10.9.' + (i >> 8) + '.' + (i & 255) } });
@@ -144,5 +162,8 @@ if (mode === 'feed') {
   shift += 40e3; lim = true; calls = 0; r = await Promise.all(Array.from({ length: 50 }, (_, i) => ask(i)));
   ok(r.every(x => x.status === 200), `API-Football says "too many requests" for a moment: phones keep the last data (answers ${[...new Set(r.map(x => x.status))]})`);
   lim = false; shift += 40e3; r = [await ask(1)]; ok(r[0].status === 200, `40 s later live data is back (answer ${r[0].status})`);
+  const [n1] = await R([['GET', 'fxn:5']]); ok(n1 && JSON.parse(n1).fixture.status.elapsed === 20, 'the server keeps the match clock and events for the duel scores');
+  // A match that never gets player stats: its data is still kept 10 minutes after the end, so duels on it can finish
+  over = true; shift += 120 * 60e3; await ask(2); const [f1] = await R([['EXISTS', 'fxf:5']]); shift += 11 * 60e3; await ask(3); const [f2] = await R([['EXISTS', 'fxf:5']]); ok(!f1 && f2, 'full time without player stats: kept after 10 minutes, not before');
 }
 console.log(fails ? `\n${fails} FAILED` : '\nall good'); srv.close(); rd.kill(); process.exit(fails ? 1 : 0);

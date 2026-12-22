@@ -6,7 +6,7 @@
 //
 // Usage: node tools/sim/sim-server.mjs [duels=2000] [parallel=40] [seed=1]
 import crypto from 'node:crypto';
-import { startRedis, startServer, callApi, addFixture, replayIds, redisPipeline, FX } from './server.mjs';
+import { startRedis, startServer, callApi, addFixture, replayIds, redisPipeline, football, FX } from './server.mjs';
 import { rng } from './replay.mjs';
 
 const N = Number(process.argv[2]) || 2000, PAR = Number(process.argv[3]) || 40, SEED = Number(process.argv[4]) || 1;
@@ -132,6 +132,7 @@ async function oneDuel(n) {
   for (let k = 1; k <= f.P.FINAL; k++) {
     f.k = k; clk().T += 60e3;
     const fr = f.P.frames[k], el = fr.el || 0;
+    await football({ path: 'fixtures', id: f.apiId }); // a phone looks at the match: the server knows the minute
     if (ffAt && k === ffAt) {
       const s = chance(0.5) ? 0 : sB, o = s === 0 ? sB : 0, send = () => duel(who[s].a, { action: 'forfeit', code, token: who[s].t(), tot: [40, 30], min: el });
       const rs = await Promise.all([send(), chance(0.4) ? send() : null, chance(0.2) ? duel(who[o].a, { action: 'forfeit', code, token: who[o].t(), tot: [40, 30], min: el }) : null]);
@@ -139,8 +140,8 @@ async function oneDuel(n) {
       else {
         const ok = rs.filter(r => r && r.status === 200); if (ok.length !== 1) bug('giving up counted ' + ok.length + ' times', tag + ' ' + rs.map(r => r && (r.body.error || 'ok')).join('|'));
         const v = (await look(who[o].a, code, who[o].t())).body, ff = v.ff; if (!ff) { bug('given up but the other phone does not see it', tag); return; }
-        const L = ff.s, W = 1 - L, own = L === s ? [40, 30][W] : [40, 30][W];
-        if (ff.tot[L] !== 0 || ff.tot[W] !== own + 50) bug('wrong score after giving up', tag + JSON.stringify(ff));
+        const L = ff.s, W = 1 - L, own = ff.tot[W] - 50; // worked out by the server (compare.mjs checks the number itself)
+        if (ff.tot[L] !== 0 || own < 0) bug('wrong score after giving up', tag + JSON.stringify(ff));
         for (const b of [{ action: 'power', type: 'double', target: picks[W][0], from: el + 3, ord: el + 3, lbl: 'x', seen: [] }, { action: 'pen', goals: 3 }, { action: 'forfeit', tot: [1, 1], min: el }]) if ((await duel(who[W].a, { ...b, code, token: who[W].t() })).status === 200) bug('duel still playable after giving up', tag + ' ' + b.action);
         await duel(who[W].a, { action: 'final', code, token: who[W].t(), tot: [500, 1] });
         const fin = JSON.parse((await R([['GET', 'duel:' + code + ':final']]))[0]); if (fin.tot[L] !== 0 || fin.tot[W] !== own + 50) bug('result changed after giving up', tag);
@@ -243,12 +244,12 @@ async function oneDuel(n) {
     if (new Set(sw.map(p => p.tk)).size !== sw.length) bug('same kind of trade saved twice', tag);
     if (sw.filter(p => p.pend).length > 1) bug('two trades pending at once', tag);
   }
-  // Full time: both phones send their result at the same time, and their scores differ a little (computed on each phone)
+  // Full time: both phones ask for the result at the same time, with invented scores that the server must ignore
   const tA = Math.round(rand() * 120 - 10), tB = Math.round(rand() * 120 - 10);
   const tot = sB === 1 ? [tA, tB] : [tB, tA];
   const tot2 = chance(0.3) ? [tot[0] + 3, tot[1]] : tot;
   await Promise.all([duel(A, { action: 'final', code, token: tok.A, tot }), duel(B, { action: 'final', code, token: tok.B, tot: tot2 }), chance(0.3) ? duel(A, { action: 'final', code, token: tok.A, tot }) : null]);
-  const [fv] = await R([['GET', 'duel:' + code + ':final']]); const fin = JSON.parse(fv);
+  const [fv] = await R([['GET', 'duel:' + code + ':final']]); if (!fv) { bug('no final result', tag); return; } const fin = JSON.parse(fv);
   const after = { A: await snap(A), B: await snap(B) };
   const dA = after.A.elo - before.A.elo, dB = after.B.elo - before.B.elo;
   if (dA + dB !== 0) bug('Elo not balanced (points created or lost)', tag + ` ${dA} / ${dB}`);
