@@ -15,7 +15,7 @@ const FINAL = new Set(['FT', 'AET', 'PEN']);
 const n = v => { const x = parseInt(v, 10); return isNaN(x) ? 0 : x; };
 
 // Same reading of API-Football stats as statsOf() in score.js (only the keys that give stat points)
-function totals(raw) {
+export function totals(raw) {
   const s = (raw && raw[0]) || {};
   const tot = n(s.passes && s.passes.total); let acc = n(s.passes && s.passes.accuracy);
   if (typeof (s.passes && s.passes.accuracy) === 'string' && String(s.passes.accuracy).includes('%')) acc = Math.round(tot * acc / 100);

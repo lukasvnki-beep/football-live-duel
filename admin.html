@@ -36,7 +36,7 @@ button{background:var(--accent);color:#04150c;font-weight:700;border:0;cursor:po
 <h1>Admin</h1>
 <form id="f" hidden><p class="muted">Clé admin :</p><input id="k" type="password" autocomplete="off"> <button>Voir</button></form>
 <nav id="tabs" hidden>
-  <button data-t="stats">📊 Stats</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button>
+  <button data-t="stats">📊 Stats</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button><button data-t="src">🔬 Sources</button>
 </nav>
 <p class="muted" id="sum"></p>
 <div id="out"></div>
@@ -133,8 +133,42 @@ const draw={
     const card=c=>`<div class="card row"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
       <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${when(c.used.at)}`:''}</div></div>`;
     out.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2>Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'')+(b.gemCodes&&b.gemCodes.length?'<h2>Codes gemmes (1 000 💎 chacun)</h2>'+b.gemCodes.map(card).join(''):'')+(b.ownerCodes&&b.ownerCodes.length?'<h2>Tes codes à toi (une seule fois chacun)</h2>'+b.ownerCodes.map(card).join(''):'');
+  },
+  // API-Football / Sportmonks: record both during a live match, then compare speed and numbers (api/_rec.js)
+  async src(){
+    const day=cache.srcDay||new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Paris'}),b=await api('/api/admin',{action:'srcday',date:day});
+    sum.innerHTML='Compare API-Football et Sportmonks sur le même match. L\'app des joueurs n\'est pas touchée.'+(b.keySet?'':'<br><b class="bad">La clé SPORTMONKS_KEY n\'est pas encore dans Vercel.</b>');
+    const live=m=>!['NS','TBD','FT','AET','PEN','PST','CANC','ABD'].includes(m.st),over=m=>['FT','AET','PEN'].includes(m.st),has=id=>b.recs.some(r=>String(r.id)===String(id));
+    const lbl={on:'<span class="free">● enregistre</span>',wait:'en attente du coup d\'envoi',done:'terminé'};
+    out.innerHTML=`<h2>Enregistrements</h2>${b.recs.map(r=>`<div class="card"><div class="row"><b>${esc(r.title)}</b><span class="who">${when(r.ko)}<br>${lbl[r.state]}</span></div><button data-rep="${esc(r.id)}">Voir le résultat</button> <button data-del="${esc(r.id)}" style="background:var(--panel);color:var(--text);border:1px solid var(--line)">Supprimer</button></div>`).join('')||'<p class="muted">Aucun pour l\'instant.</p>'}
+      <h2>Matchs du jour</h2><input id="sd" type="date" value="${day}">${b.err?`<p class="bad">${esc(b.err)}</p>`:''}
+      ${b.matches.map(m=>`<div class="card"><div class="row"><b>${esc(m.title)}</b><span class="who">${when(m.ko)}<br>${esc(m.league)}</span></div>${over(m)?`<button data-chk="${m.id}">Comparer les chiffres</button>`:has(m.id)?'<span class="free">✓ sera enregistré</span>':m.st==='NS'||live(m)?`<button data-rec="${m.id}">Enregistrer ce match</button>`:''}${b.duels&&m.st==='NS'?` <button data-set="${m.id}" data-v="${m.src==='sm'?'af':'sm'}">Duels : ${m.src==='sm'?'Sportmonks':'API-Football'} (changer)</button>`:''}</div>`).join('')||'<p class="muted">Pas de match des 5 grands championnats ce jour-là.</p>'}<div id="rep"></div>`;
+    const rep=document.getElementById('rep'),act=(sel,f)=>out.querySelectorAll(sel).forEach(x=>x.onclick=async()=>{const t=x.textContent;x.disabled=true;x.textContent='…';try{await f(x)}catch(e){alertBox(e.message)}x.disabled=false;x.textContent=t});
+    const alertBox=t=>{rep.innerHTML=`<div class="card bad">${esc(t)}</div>`;rep.scrollIntoView({behavior:'smooth'})},show=h=>{rep.innerHTML=h;rep.scrollIntoView({behavior:'smooth'})};
+    document.getElementById('sd').onchange=e=>{if(e.target.value){cache.srcDay=e.target.value;go()}};
+    act('[data-rec]',async x=>{await api('/api/admin',{action:'srcrec',id:x.dataset.rec});go()});
+    act('[data-set]',async x=>{await api('/api/admin',{action:'srcset',id:x.dataset.set,src:x.dataset.v});go()});
+    act('[data-del]',async x=>{if(!x.dataset.arm){x.dataset.arm=1;setTimeout(()=>x.textContent='Touche encore pour supprimer');return}await api('/api/admin',{action:'srcdel',id:x.dataset.del});go()});
+    act('[data-chk]',async x=>show(repNumbers(await api('/api/admin',{action:'srccheck',id:x.dataset.chk}))));
+    act('[data-rep]',async x=>show(repFull(await api('/api/admin',{action:'srcreport',id:x.dataset.rep}))));
+    // The page also makes the recorder work while it is open (the usual timer is on GitHub)
+    if(b.recs.some(r=>r.state==='on'))srcTick();
   }
 };
+let srcT=0;function srcTick(){clearTimeout(srcT);srcT=setTimeout(async()=>{if(tab!=='src')return;await fetch('/api/record').catch(()=>{});srcTick()},12e3)}
+const KEYFR={passes:'Passes réussies',passFail:'Passes ratées',keyPasses:'Passes clés',shotsOn:'Tirs cadrés',shotsOff:'Tirs non cadrés',dribbles:'Dribbles réussis',dribbleFail:'Dribbles ratés',tackles:'Tacles',interceptions:'Interceptions',blocks:'Tirs contrés',duelsWon:'Duels gagnés',dribbledPast:'Fois dribblé',foulsDrawn:'Fautes subies',fouls:'Fautes commises',offsides:'Hors-jeu',saves:'Arrêts',conceded:'Buts encaissés (gardien)'};
+const dur=ms=>ms==null?'?':Math.abs(ms)<90e3?Math.round(Math.abs(ms)/1000)+' s':(Math.abs(ms)/60e3).toLocaleString('fr-FR',{maximumFractionDigits:1})+' min';
+function repNumbers(r){const n=r.numbers,m=r.match;
+  return `<h2>${esc(r.title||r.rec&&r.rec.title||'')} : les chiffres</h2>${m?`<p class="small muted">Joueurs reconnus : ${m.sure} sûrs${m.doubt.length?`, ${m.doubt.length} par le numéro seulement (${m.doubt.map(d=>esc(d.join(' = '))).join(', ')})`:''}${m.missing.length?`. <b class="bad">Pas trouvés : ${m.missing.map(esc).join(', ')}</b>`:''}.</p>`:''}
+  <div class="card"><b>Écart moyen : ${n.avgGap==null?'?':n.avgGap.toLocaleString('fr-FR',{maximumFractionDigits:1})} point(s) par joueur</b> <span class="small muted">sur ${n.n} joueurs</span></div>
+  <div class="card tw"><table><tr><th>Stat</th><th class="n">API-Football</th><th class="n">Sportmonks</th><th class="n">Joueurs identiques</th></tr>${n.keys.map(k=>`<tr><td>${KEYFR[k.k]||k.k}</td><td class="n">${k.af}</td><td class="n">${k.sm}</td><td class="n ${n.n&&k.same/n.n<.8?'bad':''}">${k.same}/${n.n}</td></tr>`).join('')}</table></div>
+  <div class="card tw"><table><tr><th>Points de stats</th><th class="n">API-Football</th><th class="n">Sportmonks</th></tr>${n.players.slice(0,40).map(p=>`<tr><td>${esc(p.name)}</td><td class="n">${p.af}</td><td class="n">${p.sm}</td></tr>`).join('')}</table></div>${r.types?`<details class="small muted"><summary>Types de stats reçus de Sportmonks</summary><pre>${esc(Object.entries(r.types).map(([k,v])=>k+': '+v).join(', '))}</pre></details>`:''}`}
+function repFull(r){if(r.empty)return '<div class="card">Rien encore : l\'enregistrement commence 5 min avant le coup d\'envoi.</div>';
+  const s=r.speed,line=(l,x)=>`<tr><td>${l}</td><td>${x.n?(Math.abs(x.med)<1000?'égalité':`<b>${x.med>0?'Sportmonks':'API-Football'}</b> en premier, de ${dur(x.med)}`):'pas assez de données'}</td><td class="n small muted">${x.n?`S ${x.smFirst} · A ${x.afFirst}`:''}</td></tr>`;
+  return `<h2>${esc(r.rec.title)} : la vitesse</h2><div class="card tw"><table>${line('Stats des joueurs',s.stats)}${line('Buts',s.goals)}${line('Remplacements',s.subs)}${line('Cartons',s.cards)}</table><p class="small muted">Écart médian. S / A = combien de fois chacun a été le premier.</p></div>
+  <div class="card tw"><table><tr><th></th><th class="n">API-Football</th><th class="n">Sportmonks</th></tr>
+  <tr><td>Mises à jour des stats</td><td class="n">${s.af.updates}</td><td class="n">${s.sm.updates}</td></tr><tr><td>Attente habituelle pour un joueur</td><td class="n">${dur(s.af.gapMed)}</td><td class="n">${dur(s.sm.gapMed)}</td></tr><tr><td>Attente la plus longue pour un joueur</td><td class="n">${dur(s.af.gapMax)}</td><td class="n">${dur(s.sm.gapMax)}</td></tr>
+  <tr><td>Questions posées (ratées)</td><td class="n">${r.asked.af} (${r.failed.af})</td><td class="n">${r.asked.sm} (${r.failed.sm})</td></tr></table>${r.err?`<pre>${esc(JSON.stringify(r.err))}</pre>`:''}</div>${repNumbers(r)}`}
 async function go(){
   if(!key){sum.textContent='';f.hidden=false;tabs.hidden=true;return}
   tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x.dataset.t===tab));
