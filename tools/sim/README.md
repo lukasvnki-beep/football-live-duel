@@ -16,6 +16,7 @@ node tools/sim/sim-server.mjs 2000 40    # 2000 duels against the server code (a
 node tools/sim/sim-browser.mjs 12 4      # 12 duels with the real app on 2 headless phones each (about 2-3 min per duel; SIM_MOVE=1 = always switch phone, SIM_LATE_TRADE=1 = trades in the last minutes)
 node tools/sim/compare.mjs 200 2 1        # is the server's final score exactly the one the phones show? Runs the page's own code without a browser (about 2 min; several seeds can run at once). Add origin/main at the end to compare with the page that is live now
 node tools/sim/crowd.mjs spam             # crowd and abuse tests, under a minute each: spam, cheat, access, keepups, sameip, finish 500, seek 300, feed 2000
+node tools/sim/sources.mjs                # API-Football / Sportmonks comparison and translation, with two fake servers (under a minute)
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)
 node tools/sim/app-batch.mjs              # creator codes (one a month, never twice, double taps), chat warning and 24 h mute, online counter (a few seconds)

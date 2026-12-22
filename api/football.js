@@ -15,6 +15,7 @@ import { tlUpdate } from './_tl.js';
 import { isFinal, overLong, frozenFixture, freezeFixture } from './_final.js';
 import { nowOf, matchKey } from './_score.js';
 import { weatherAt, fakeWeather } from './_weather.js';
+import { SM_DUELS, applySource } from './_sm.js';
 
 // Stat timeline shared by every phone (see _tl.js). Kept in Redis; without Redis (preview links), in this function's memory.
 const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -251,6 +252,8 @@ export default async function handler(req, res) {
       }
       if (r.ok && !errs && path === 'fixtures' && picked.id) {
         const x = Array.isArray(body.response) && body.response[0];
+        // Player stats from Sportmonks if this match was set so in admin (off for now, see _sm.js)
+        if (SM_DUELS && oneMatch && x) await applySource(redis, picked.id, x);
         const fz = oneMatch && (isFinal(x) || await overLong(redis, picked.id, x).catch(() => false)) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
         if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
       }
