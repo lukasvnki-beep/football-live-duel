@@ -20,6 +20,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../.
 const read = f => REF ? execFileSync('git', ['show', REF + ':' + f], { cwd: ROOT, maxBuffer: 1e8, stdio: ['ignore', 'pipe', 'ignore'] }).toString() : fs.readFileSync(path.join(ROOT, f), 'utf8');
 const rd = await startRedis(REDIS), srv = await startServer({ port: PORT, redisPort: REDIS });
 const R = c => redisPipeline(REDIS, c);
+await R([['FLUSHALL']]); // a run stopped by hand can leave its Redis on, with finished matches in it
 const realNow = Date.now, als = new AsyncLocalStorage(), base = { T: realNow() }, clk = () => als.getStore() || base;
 Date.now = () => clk().T; // each duel has its own clock
 
