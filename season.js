@@ -30,30 +30,8 @@
 
   const css = document.createElement('style');
   css.textContent = `
-.sp-ov{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
-.spp-hd{display:flex;align-items:center;gap:8px;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 8px}
-.spp-hd h2{flex:1;min-width:0;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
-.sp-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
-.spp-body{flex:1;overflow-y:auto;padding:0 16px calc(24px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));display:flex;flex-direction:column;gap:12px;-webkit-overflow-scrolling:touch}
-.sp-top{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
-.sp-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.sp-row b{font-family:var(--display);font-size:1.9rem;line-height:1}
 .spp-bar{height:10px;border-radius:10px;background:var(--panel2);overflow:hidden}.sp-fill{display:block;height:100%;background:var(--accent);border-radius:10px;transition:width .4s}
 .sp-xp{display:flex;flex-wrap:wrap;gap:6px}.sp-xp span{font-size:.75rem;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);font-weight:700}
-.sp-cols{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:center;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:0 2px}
-.sp-list{display:flex;flex-direction:column;gap:6px}
-.sp-t{display:grid;grid-template-columns:34px 1fr 1fr;gap:6px;align-items:stretch}
-.sp-n{display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--panel2);font-weight:800;color:var(--muted)}
-.sp-t.on .sp-n{background:var(--accent);color:var(--accent-ink)}
-.sp-c{position:relative;display:flex;align-items:center;gap:8px;min-height:54px;padding:6px 8px;border-radius:12px;background:var(--panel);border:2px solid transparent;font-weight:700;font-size:.82rem;line-height:1.15}
-.sp-c .ic{flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;line-height:1;overflow:hidden;border-radius:50%}
-.sp-c.pr{background:linear-gradient(135deg,rgba(255,213,74,.13),var(--panel))}
-.sp-c.lock{opacity:.5}
-.sp-c.go{border-color:var(--accent)}
-.sp-c.done::after{content:'✓';position:absolute;top:4px;right:7px;color:var(--accent);font-weight:900}
-.sp-c.done{opacity:.65}
-.sp-cta{position:sticky;bottom:0}
-.sp-unlock{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sp-unlock .btn{padding:12px 8px;font-size:.9rem}
 .rf-big{font-family:var(--display);font-size:2.6rem;line-height:1;text-align:center;margin:4px 0 0;color:var(--gold,#ffd54a)}
 .rf-link{display:flex;gap:8px}.rf-link .btn{flex:none}.rf-link input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit;font-size:.85rem}
 .rf-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rf-stats div{background:var(--panel2);border-radius:14px;padding:10px;text-align:center}.rf-stats b{display:block;font-family:var(--display);font-size:1.6rem}
@@ -61,7 +39,7 @@
 .lu-bell[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* Shop > Pass tab */
 .pt-hero{display:flex;gap:10px;align-items:stretch;border-radius:22px;padding:16px 10px 14px 16px;background:radial-gradient(90% 120% at 88% 40%,rgba(255,213,74,.28),transparent 62%),linear-gradient(150deg,#1b2a48,#0d1626);border:1px solid rgba(255,213,74,.38)}
-.pt-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;justify-content:center}.pt-m .eyebrow{white-space:nowrap}
+.pt-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;justify-content:center}.pt-m .eyebrow{letter-spacing:.08em;line-height:1.3}
 .pt-tier{font-family:var(--display);text-transform:uppercase;font-size:2.6rem;line-height:.95}.pt-tier small{font-size:.5em;color:var(--muted)}
 .pt-time{font-size:.8rem;font-weight:800;color:#ffd77c}
 .pt-prize{flex:none;width:112px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:.72rem;font-weight:800;color:#ffd77c;text-align:center}
@@ -82,23 +60,16 @@
 .pt-n b{position:relative;min-width:26px;height:26px;display:grid;place-items:center;border-radius:999px;background:var(--panel2);color:var(--muted);font-size:.8rem;border:2px solid var(--bg)}
 .pt-col.on .pt-n b{background:var(--accent);color:var(--accent-ink)}.pt-col.nx .pt-n b{color:var(--text);box-shadow:0 0 0 2px var(--accent)}
 .pt-unlock{width:100%}.pt-ok{margin:0;text-align:center;font-weight:800;color:#ffd54a}
-/* Dec 7: season pass entry on Profile (card) and on the home header (pill) */
-.spc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;color:inherit;font:inherit;cursor:pointer}
-.spc .spc-ic{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;background:linear-gradient(135deg,rgba(255,213,74,.25),var(--panel2))}
-.spc .spc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
-.spc .spc-m .sp-row b{font-size:1.35rem}
-.spc .spc-go{flex:none;font-weight:800;font-size:.8rem;padding:7px 11px;border-radius:999px;background:var(--panel2)}
 .sp-ms{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
 .sp-ms h3{margin:0;font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sp-m{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.85rem;font-weight:700}
 .sp-m .spp-bar{grid-column:1/-1;height:6px}.sp-m .xp{font-size:.75rem;color:var(--accent);font-weight:800}
 .sp-m.done{opacity:.6}.sp-m.done .xp::before{content:'✓ '}
-.spc.ready{border-color:var(--accent)}.spc.ready .spc-go{background:var(--accent);color:var(--accent-ink);animation:spPulse 1.6s ease-in-out infinite}
 .sppill{flex:none;height:38px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;position:relative}
 .sppill .pp-bar{width:26px;height:5px;border-radius:5px;background:var(--panel2);overflow:hidden}.sppill .pp-bar i{display:block;height:100%;background:var(--accent)}
 .sppill.ready{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:spPulse 1.6s ease-in-out infinite}
 @keyframes spPulse{0%,100%{box-shadow:0 0 0 0 rgba(47,212,141,.5)}50%{box-shadow:0 0 0 6px rgba(47,212,141,0)}}
-@media (prefers-reduced-motion:reduce){.spc.ready .spc-go,.sppill.ready{animation:none}}
+@media (prefers-reduced-motion:reduce){.sppill.ready{animation:none}}
 `;
   document.head.appendChild(css);
 
@@ -124,34 +95,8 @@
   function monthName(s) { try { return new Date(s + '-15T12:00:00Z').toLocaleString(document.documentElement.lang || 'fr', { month: 'long' }); } catch (e) { return s; } }
   function canTake(p) { return p ? p.tiers.filter(t => t.n <= p.tier && (!t.cf || (p.premium && !t.cp))).length : 0; }
 
-  function drawPass() {
-    const ov = document.getElementById('sp-ov'); if (!ov) { if (document.getElementById('sp-pass') && window.FLDAvatar) FLDAvatar.shopPaint(); return; }
-    const b = ov.querySelector('.spp-body'), sc = b ? b.scrollTop : 0, p = pass;
-    let html;
-    if (!p) html = '<p class="muted" style="text-align:center">…</p>';
-    else {
-      const inTier = p.tier >= p.tiers.length ? p.tierXp : p.xp % p.tierXp, n = canTake(p), x = p.xpRules;
-      html = `<div class="sp-top"><div class="sp-row"><span class="muted small"><span data-noi18n>${E(monthName(p.season))}</span> · <span data-noi18n>${daysLeft(p.ends)}</span> ${T('days left')}</span><span class="muted small" data-noi18n>${num(p.xp)} XP</span></div>
-        <div class="sp-row"><b>${T('Tier')} <span data-noi18n>${p.tier}/${p.tiers.length}</span></b><span class="muted small" data-noi18n>${inTier}/${p.tierXp}</span></div>
-        <div class="spp-bar"><span class="sp-fill" style="width:${Math.round(inTier / p.tierXp * 100)}%"></span></div>
-        <div class="sp-xp"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></div>
-        ${missionsHtml(p.missions)}
-        ${p.premium ? '' : `<div class="sp-unlock">${!window.NATIVE && (!window.FLDPayUI || FLDPayUI()) ? `<button class="btn ghost" id="sp-prem">⭐ ${T('Go premium')}</button>` : ''}<button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
-        <div class="sp-cols"><span></span><span>${T('Free')}</span><span>⭐ ${T('Premium')}</span></div>
-        <div class="sp-list">${p.tiers.map(t => {
-          const open = t.n <= p.tier;
-          const cell = (r, done, prem) => `<div class="sp-c ${prem ? 'pr' : ''} ${done ? 'done' : open && (!prem || p.premium) ? 'go' : 'lock'}"><span class="ic">${icon(r)}</span><span>${label(r)}</span></div>`;
-          return `<div class="sp-t ${open ? 'on' : ''}"><span class="sp-n" data-noi18n>${t.n}</span>${cell(t.f, t.cf, false)}${cell(t.p, t.cp, true)}</div>`;
-        }).join('')}</div>
-        ${n ? `<button class="btn sp-cta" id="sp-take" ${busy ? 'disabled' : ''}>🎁 ${T('Collect')} (<span data-noi18n>${n}</span>)</button>` : ''}`;
-    }
-    ov.innerHTML = `<div class="spp-hd">${from === 'shop' ? `<button class="sp-x" id="sp-close">‹ ${T('Shop')}</button><h2>${T('Season pass')}</h2>` : `<h2>${T('Season pass')}</h2><button class="sp-x" id="sp-close">${T('Close')}</button>`}</div><div class="spp-body">${html}</div>`;
-    ov.querySelector('.spp-body').scrollTop = sc;
-    ov.querySelector('#sp-close').onclick = closePass;
-    const pr = ov.querySelector('#sp-prem'); if (pr) pr.onclick = () => { closePass(); if (window.FLDPremium) FLDPremium.open(); };
-    const tk = ov.querySelector('#sp-take'); if (tk) tk.onclick = take;
-    const gb = ov.querySelector('#sp-gems'); if (gb) gb.onclick = unlockGems;
-  }
+  // The pass is drawn by the Shop page (avatar.js), which also refreshes the red dots and the wallet
+  function drawPass() { if (document.getElementById('sp-pass') && window.FLDAvatar) FLDAvatar.shopPaint(); }
   // ---------- Shop > Pass tab: the season as a sideways track, free row on top, premium row below ----------
   let trackX = null;
   const passShow = k => (R[k] || [])[1] === 'acc' && window.FLDAvatar && FLDAvatar.slotOf ? FLDAvatar.slotOf(k) : FIELD[(R[k] || [])[1]];
@@ -174,7 +119,7 @@
       ${n ? `<button class="btn pt-all" data-take="1" ${busy ? 'disabled' : ''}>${T('Claim')} <span data-noi18n>${n}</span> ${T(n > 1 ? 'rewards' : 'reward')}</button>` : ''}
       <div class="pt-wrap"><div class="pt-side"><span>${T('Free')}</span><i></i><span class="pr">⭐ ${T('Premium')}</span></div>
         <div class="pt-track" tabindex="0" aria-label="${E(T('Season pass'))}">${p.tiers.map(t => `<div class="pt-col ${t.n <= p.tier ? 'on' : ''} ${t.n === p.tier + 1 ? 'nx' : ''}">${cell(t, 'f')}<span class="pt-n" style="--w:${t.n <= p.tier ? 100 : t.n === p.tier + 1 ? Math.round(inTier / p.tierXp * 50) : 0}%"><b data-noi18n>${t.n}</b></span>${cell(t, 'p')}</div>`).join('')}</div></div>
-      ${p.premium ? `<p class="pt-ok">⭐ ${T('Premium track unlocked')}</p>` : `<button class="btn gem pt-unlock" id="sp-gems">⭐ ${T('Unlock premium')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button>
+      ${p.premium ? `<p class="pt-ok">⭐ ${T('Premium track unlocked')}</p>` : `<button class="btn gem pt-unlock" id="sp-gems">⭐ ${T('Unlock premium')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span>${A.eurTag(p.passGems || 300)}</button>
         <p class="gm-note">${T('Gets you the whole premium row this season, including the tiers you already passed.')}</p>`}
       ${missionsHtml(p.missions)}
       <details class="sp-colld"><summary>${T('How to earn XP')}</summary><div class="sp-xp" style="margin-top:10px"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></details>`;
@@ -205,7 +150,7 @@
       if (window.FLDAvatar && FLDAvatar.refresh) FLDAvatar.refresh();
     } catch (e) {
       toast(e.message);
-      if (/gems/i.test(e.message) && window.FLDAvatar) { closePass(); FLDAvatar.toShop('gems'); busy = false; return; }
+      if (/gems/i.test(e.message) && window.FLDAvatar) { busy = false; FLDAvatar.toShop('gems'); return; }
     }
     busy = false; drawPass();
   }
@@ -220,27 +165,14 @@
     } catch (e) { toast(e.message); }
     busy = false; drawPass();
   }
-  let from = ''; // 'shop' when opened from the Shop tab: the header then has a "‹ Shop" button instead of Close
-  function openPass(src) {
+  let from = ''; // 'shop' when the invite sheet is opened from the Shop: it then has a "‹ Shop" button instead of Close
+  // Home pill, ☰ menu, reward pop-ups: open Shop > Pass on the current tier
+  function openPass() {
     if (!isIn()) { if (APP().needAccount) APP().needAccount(openPass); return; }
-    buzz(8); trackX = null; if (window.FLDAvatar) { FLDAvatar.toShop('pass'); load(true); }
-    return;
-    from = src === 'shop' ? src : '';
-    if (!isIn()) { if (APP().needAccount) APP().needAccount(openPass); return; }
-    closePass(); buzz(8);
-    const ov = document.createElement('div'); ov.className = 'sp-ov'; ov.id = 'sp-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Season pass');
-    document.body.appendChild(ov); drawPass();
-    shop({ action: 'pass' }).then(b => {
-      pass = b.pass; ref = b.ref; remember(pass); loadedAt = Date.now(); drawPass();
-      // Start at the current tier
-      const row = ov.querySelectorAll('.sp-t')[Math.max(0, pass.tier - 2)], body = ov.querySelector('.spp-body');
-      if (row && body && pass.tier > 6) body.scrollTop = row.offsetTop - body.offsetTop - 8;
-    }).catch(e => { toast(e.message); });
+    buzz(8); trackX = null; if (window.FLDAvatar) FLDAvatar.toShop('pass');
   }
-  function closePass() { const o = document.getElementById('sp-ov'); if (o) o.remove(); paint(true); }
 
-
-  // ---------- Entry points: Profile card + home pill (Dec 7) ----------
+  // ---------- Entry point: home pill (Dec 7; the Profile card was removed on Dec 22, the pass is a Shop tab) ----------
   // A small summary is kept on the phone so both draw at once; the server is asked again at most once a minute.
   let loadedAt = 0, loading = null;
   function remember(p) {
@@ -273,19 +205,6 @@
   }
   function paint(noLoad) {
     const s = sum(), on = isIn();
-    const c = document.getElementById('spcard');
-    if (c) {
-      if (!on) c.innerHTML = '';
-      else {
-        const pct = s ? Math.round(s.inTier / s.tierXp * 100) : 0;
-        c.innerHTML = `<button class="spc ${s && s.ready ? 'ready' : ''}" id="spc-open"><span class="spc-ic">🎟️</span><span class="spc-m">
-          <span class="sp-row"><span class="eyebrow">${T('Season pass')}</span><span class="muted small" data-noi18n>${s ? s.inTier + '/' + s.tierXp + ' XP' : ''}</span></span>
-          <span class="sp-row"><b>${T('Tier')} <span data-noi18n>${s ? s.tier + '/' + s.of : '…'}</span></b></span>
-          <span class="spp-bar"><span class="sp-fill" style="width:${pct}%"></span></span></span>
-          <span class="spc-go">${s && s.ready ? '🎁 <span data-noi18n>' + s.ready + '</span>' : T('Open')}</span></button>`;
-        c.querySelector('#spc-open').onclick = openPass;
-      }
-    }
     const h = document.getElementById('sppill');
     if (h) {
       if (!on || !s) h.hidden = true;
@@ -297,7 +216,7 @@
       }
     }
     if (document.getElementById('fpk')) fpStart();
-    if (!noLoad && (c || h || document.getElementById('fpk'))) load();
+    if (!noLoad && (h || document.getElementById('fpk'))) load();
   }
 
   // ---------- Invite friends ----------

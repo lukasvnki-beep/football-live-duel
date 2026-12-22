@@ -200,7 +200,10 @@ export function dailyShop(day) {
     const fresh = pool.filter(id => !types.has(C[id][0])), pick = (fresh.length ? fresh : pool)[rnd((fresh.length ? fresh : pool).length)];
     out.push(pick); types.add(C[pick][0]);
   }
-  return out.map(id => ({ id, gems: DAILY_GEMS[rarOf(-1, C[id][2])] }));
+  // Dec 22 (Lukas): no separate gem exclusives section any more. Every second day the 4th item is one of them, in turn, at its own price.
+  const n = Math.floor(Date.parse(day + 'T00:00:00Z') / 864e5), gx = CATALOG.filter(x => x.gems).map(x => x.id);
+  if (n % 2 === 0 && gx.length) out[3] = gx[(n / 2) % gx.length];
+  return out.map(id => ({ id, gems: C[id][3] || DAILY_GEMS[rarOf(-1, C[id][2])] }));
 }
 // ---------- Real time-limited offers (Dec 20, Shop tab) ----------
 // Only real ones: real start and end times (Paris time), real odds, no fake "was" prices (EU CPC principles 2025).
