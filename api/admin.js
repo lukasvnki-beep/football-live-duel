@@ -4,9 +4,13 @@
 // POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 max)
 // POST {key, action:'newsletter'}      players who ticked "news and offers by email": email, name, language, date, unsubscribe link
 // POST {key, action:'resetname', pid}  moderation: replace a reported username with a neutral one (the player picks a new one)
+// POST {key, action:'src…'}            API-Football / Sportmonks comparison (api/_rec.js): srcday {date}, srcrec {id}, srcdel {id},
+//                                      srcreport {id}, srccheck {id} (finished match), srcset {id, src} (source of a match's duels)
 import { adminOk } from './_admin.js';
 import { unsubLink } from './account.js';
 import { setUname } from './_uname.js';
+import { SM_DUELS, smKey, chooseSource } from './_sm.js';
+import { afGet, recAdd, recDel, recList, recReport, compareNow } from './_rec.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -97,6 +101,31 @@ export default async function handler(req, res) {
       const acc = players.filter(p => p.via !== 'guest');
       return res.status(200).json({ total: players.length, accounts: acc.length,
         coins: players.reduce((s, p) => s + p.coins, 0), gems: players.reduce((s, p) => s + p.gems, 0), players: players.slice(0, 1000), partial: cur !== '0' });
+    }
+    if (String(b.action).startsWith('src')) {
+      const id = String(b.id || '');
+      if (b.action !== 'srcday' && !/^\d{1,9}$/.test(id)) return res.status(400).json({ error: 'Bad id.' });
+      if (b.action === 'srcday') {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.date))) return res.status(400).json({ error: 'Bad date.' });
+        const recs = await recList(redis); let matches = [], err = '';
+        try {
+          matches = (await afGet('fixtures?date=' + b.date + '&timezone=Europe/Paris')).filter(x => [39, 140, 135, 78, 61, 2].includes(x.league.id))
+            .map(x => ({ id: x.fixture.id, ko: Date.parse(x.fixture.date), st: x.fixture.status.short, title: x.teams.home.name + ' – ' + x.teams.away.name, league: x.league.name })).sort((p, q) => p.ko - q.ko);
+        } catch (e) { err = String(e && e.message || e).slice(0, 160); }
+        if (SM_DUELS && matches.length) { const [v] = await redis([['MGET', ...matches.map(m => 'src:' + m.id)]]); matches.forEach((m, i) => { m.src = v[i] ? 'sm' : 'af'; }); }
+        return res.status(200).json({ keySet: !!smKey(), duels: SM_DUELS, recs, matches, err });
+      }
+      if (b.action === 'srcreport') return res.status(200).json(await recReport(redis, id));
+      if (b.action === 'srcdel') { await recDel(redis, id); return res.status(200).json({ ok: true }); }
+      if (!smKey()) return res.status(400).json({ error: 'La clé SPORTMONKS_KEY manque dans Vercel.' });
+      let out;
+      try {
+        if (b.action === 'srcrec') out = await recAdd(redis, id);
+        else if (b.action === 'srccheck') out = await compareNow(id);
+        else if (b.action === 'srcset') { const [x] = await afGet('fixtures?id=' + id); out = x ? await chooseSource(redis, id, x, b.src) : { error: 'Match introuvable.' }; }
+        else out = { error: 'Unknown action.' };
+      } catch (e) { out = { error: String(e && e.message || e).slice(0, 200) }; }
+      return res.status(out.error ? 400 : 200).json(out);
     }
     return res.status(400).json({ error: 'Unknown action.' });
   } catch (e) {

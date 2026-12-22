@@ -18,6 +18,7 @@ node tools/sim/compare.mjs 200 2 1        # is the server's final score exactly 
 node tools/sim/crowd.mjs spam             # crowd and abuse tests, under a minute each: spam, cheat, access, keepups, sameip, finish 500, seek 300, feed 2000
 node tools/sim/live.mjs                   # instant chat and emotes on 2 phones: speed, server cut, spam, block, report, wrong tickets (about 1.5 min)
 node tools/sim/live-load.mjs 9000 max     # 9000 phones writing as fast as the spam limit allows, chat server behind Caddy (needs caddy; see the top of the file)
+node tools/sim/sources.mjs                # API-Football / Sportmonks comparison and translation, with two fake servers (under a minute)
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)
 node tools/check-lang.mjs                 # texts missing in German or Italian
