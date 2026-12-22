@@ -685,7 +685,7 @@ button.srow,a.srow,label.srow{cursor:pointer}button.srow:active,a.srow:active{ba
 .srow+.srow::before{content:'';position:absolute;top:0;left:14px;right:0;height:1px;background:var(--line)}
 .srow>span{flex:1 1 auto;min-width:0;font-weight:600}.srow>em{font-size:16px;flex:0 99 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;color:var(--muted)}
 .srow>select{flex:0 99 auto;min-width:0;max-width:55%;appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:16px;text-align:right;text-align-last:right;padding:10px 0;cursor:pointer}.srow option{color:#fff;background:#111f31}
-.srow.dim{opacity:.45}.srow.red{color:var(--red)}.chev{flex:none;width:8px;height:8px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 3px 0 2px}
+.srow.dim{opacity:.45}.srow.red{color:var(--red)}.srow .chev{flex:none;width:8px;height:8px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 3px 0 2px}
 /* Light transitions (Dec 22): tabs fade, sheets slide up, duel screens and the changing room come from the right. Nothing on the live duel. */
 body{overflow-x:clip}
 .screen.enter{animation:tabin .15s ease-out}.screen.enter.push,.lk-ov{animation:pushin .24s cubic-bezier(.2,.8,.2,1)}
@@ -961,6 +961,9 @@ const SAME_PHONE=false;
 // Hidden for launch (Lukas, Dec 20), code kept to bring back in an update: weekend tournaments, country/city ranking tabs,
 // watching a friend's duel. Each player's country is still saved (Settings > Country) and shown as a flag next to names.
 const TOURS=false,LOCAL_RANK=false,WATCH=false;
+// Lukas (Dec 22): no duel of the day (nor its board, prizes and Saturday coins x2) while there are few players. To bring it back,
+// set this to true and DOTD in api/_compete.js too.
+const DOTD=false;
 const LOCAL_MODE=SAME_PHONE?'friend':'cpu';
 const NP=()=>S.mode==='friend'?(MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2):S.mode==='online'?Math.min(4,Math.max(2,(S.online&&S.online.state&&S.online.state.max)||(S.online?2:MULTI_ON?S.np:2)||2)):2;
 const ALL=()=>[...Array(NP()).keys()];
@@ -1109,7 +1112,7 @@ function viewHome(){
     ${online?`<button class="resume" id="oresume"><span><span class="eyebrow">Online duel</span><b>${esc(online.title||'Your duel')}</b></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     ${inboxHtml(true)}
     ${signedIn()?'<div id="fpk"></div>':''}
-    <div id="dotd">${dotdHtml()}</div>
+    ${DOTD?`<div id="dotd">${dotdHtml()}</div>`:''}
     <div class="comps">
       ${list}
       ${compCard('practice','Practice · fake match, runs fast',SIM_FIXTURES.map(matchRow).join(''))}
@@ -3523,7 +3526,7 @@ function dotdCand(){
   return l[0]?fxBody(l[0]):null;
 }
 async function loadDotd(){
-  const today=isoDay(new Date());if((S.day||today)!==today||S.dotdLoading||!S.fixtures)return;
+  if(!DOTD)return;const today=isoDay(new Date());if((S.day||today)!==today||S.dotdLoading||!S.fixtures)return;
   S.dotdLoading=true;
   try{const had=S.dotd&&S.dotd.dotd;S.dotd=await compFetch({action:'dotd',day:parisDay(),cand:had?null:dotdCand()})}catch(e){}
   S.dotdLoading=false;drawDotd();
@@ -4163,7 +4166,7 @@ function startTut(){S.tut={};S.mode='cpu';S.np=2;S.src='sim';resetPowers();start
 // Dec 20: after the guided duel the player lands straight on the match list (no account/name screens):
 // sign-in and the username are asked only when they play online (needAccount, checkUname) or from ☰.
 function endTut(){S.tut=null;stopTimer();closeSheet();store.set('fld.tutDone',1);store.set('fld.onboarded',1);go('home')}
-window.FLDApp={S,pname,onlinePost,toast,buzz,sfx,needAccount,startTut,endTut,go,startTimer,chatBusy};
+window.FLDApp={S,DOTD,pname,onlinePost,toast,buzz,sfx,needAccount,startTut,endTut,go,startTimer,chatBusy};
 })();
 
 </script>

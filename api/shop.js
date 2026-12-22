@@ -238,7 +238,6 @@ export default async function handler(req, res) {
       const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
       const hv = ownerCodeHash(b.code, sha), vip = OWNER_CODES[hv];
       if (vip) {
-        if (String(me.uname || '').toLowerCase() !== vip.uname) return res.status(400).json({ error: 'This code belongs to another account.' });
         const [set] = await redis([['SET', 'vcode:' + hv, JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
         if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
         if (vip.all) { await redis([['SADD', 'own:' + id, ...CATALOG.filter(x => x.price !== 0).map(x => x.id)]]); await openPremiumPass(redis, id); }

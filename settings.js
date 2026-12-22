@@ -1439,11 +1439,11 @@ Later|Plus tard|Más tarde
 Your player scored: you win points!|Ton joueur a marqué : tu gagnes des points !|Tu jugador marcó: ¡ganas puntos!
 You can also use power-ups|Tu peux aussi utiliser des bonus|También puedes usar poderes
 Saved|Enregistré|Guardado
-Saved, without the items you do not own yet|Enregistré, sans les objets que tu n'as pas encore|Guardado, sin los objetos que aún no tienes
+Get it|Obtenir|Conseguir
+Take off|Retirer|Quitar
 You do not own this item yet|Tu n'as pas encore cet objet|Aún no tienes este objeto
 Promo code|Code promo|Código promocional
 Everything is unlocked|Tout est débloqué|Todo está desbloqueado
-This code belongs to another account.|Ce code appartient à un autre compte.|Este código pertenece a otra cuenta.
 Code sent to|Code envoyé à|Código enviado a
 Get my code|Recevoir mon code|Recibir mi código
 Other ways to sign in|Autres façons de se connecter|Otras formas de entrar
@@ -1802,6 +1802,8 @@ Last day|Dernier jour|Último día
     msg(t) { tone(sfxBus, 880, t, 0.09, { type: 'sine', vol: 0.12 }); tone(sfxBus, 1320, t + 0.06, 0.12, { type: 'sine', vol: 0.1 }); },
     kick(t) { tone(sfxBus, 150, t, 0.12, { type: 'sine', vol: 0.22, a: 0.002, f2: 60 }); noise(sfxBus, t, 0.05, { vol: 0.06, freq: 2500, q: 0.8 }); },
     bad(t) { tone(sfxBus, 300, t, 0.35, { type: 'sawtooth', vol: 0.08, f2: 120, q: 1200 }); },
+    // a locked button: short "brrr"
+    nope(t) { for (let i = 0; i < 7; i++) tone(sfxBus, 115, t + i * 0.045, 0.04, { type: 'sawtooth', vol: 0.2, a: 0.003, f2: 95, q: 900 }); },
     // keep-ups: a perfect touch rings a note that climbs with the combo (n = 1..5), a star is a quick sparkle
     jhit(t, n) { const m = [72, 74, 76, 79, 81, 84][Math.max(0, Math.min(5, (n || 1) - 1))]; tone(sfxBus, 150, t, 0.1, { type: 'sine', vol: 0.2, a: 0.002, f2: 60 }); tone(sfxBus, hz(m), t, 0.16, { type: 'triangle', vol: 0.12, a: 0.003 }); },
     jstar(t) { [88, 91, 96].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.05, 0.14, { type: 'sine', vol: 0.09, a: 0.002 })); },

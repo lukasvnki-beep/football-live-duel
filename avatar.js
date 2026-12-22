@@ -542,7 +542,6 @@
 .lk-sub button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#04150c);border-color:var(--accent)}
 .lk-chest{width:58px;height:58px;border-radius:50%;background:#1d3550}
 .lk-cnt{margin:-2px 0 8px;font-size:.75rem;color:var(--muted);font-weight:700}
-.lk-try{position:absolute;left:10px;bottom:8px;font-size:.72rem;font-weight:800;color:var(--gold);background:rgba(0,0,0,.35);padding:3px 8px;border-radius:999px}
 .avsvg .frdeco{transform-origin:50px 50px;animation:frspin 14s linear infinite}.avsvg .frdeco.pulse{animation:frpulse 1.6s ease-in-out infinite}
 @keyframes frspin{to{transform:rotate(360deg)}}@keyframes frpulse{0%,100%{opacity:.55}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.bdg,.avsvg .frdeco{animation:none!important}}
@@ -623,7 +622,11 @@
 .lk-hd{display:flex;align-items:center;gap:6px;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 8px}
 .lk-hd h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
 .lk-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
-.lk-save{background:var(--accent);color:var(--accent-ink);border-color:transparent}.lk-save[disabled]{background:var(--panel2);color:var(--muted);border-color:var(--line);cursor:default}
+.lk-save{background:var(--accent);color:var(--accent-ink);border-color:transparent}.lk-save[disabled],.lk-save.locked{background:var(--panel2);color:var(--muted);border-color:var(--line);cursor:default}
+.lk-blk{display:flex;align-items:center;gap:8px;padding:6px 16px 8px}.lk-uns{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.lk-un{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit;font-size:.82rem;font-weight:700;cursor:pointer}.lk-un i{font-style:normal;color:var(--muted)}
+.lk-get{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:999px;background:var(--gold);color:#241a00;font:inherit;font-size:.86rem;font-weight:800;cursor:pointer}
+.nope{animation:nope .38s}@keyframes nope{15%,45%,75%{transform:translateX(-5px)}30%,60%,90%{transform:translateX(5px)}}
 .lk-gift{white-space:nowrap;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:5px 11px;font:inherit;font-weight:800;cursor:pointer;animation:lkg 1.6s ease-in-out infinite}@keyframes lkg{50%{transform:scale(1.06)}}
 .lk-prev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 10px;background:radial-gradient(60% 90% at 50% 40%,rgba(100,239,176,.12),transparent)}
 .lk-prev button{border:0;background:none;padding:0;cursor:pointer;line-height:0}
@@ -976,10 +979,27 @@
   // Closing without Save puts the last saved look back
   function closeLocker() { tryOn = null; const o = document.getElementById('lk-ov'); if (o) o.remove(); if (lk3) lk3.stop(); lk3 = lk3el = null; draft = fix(myLook()); card(); spPaint(); }
   function save() { if (!data) return Promise.resolve(); return api({ action: 'look', look: draft }).then(() => card()); }
-  // The Save button: keeps what you own. Items only tried on go back to the shelf.
+  // Items tried on that you don't own: [slot, id], the last one tried first. While there is one, Save is locked (Dec 22, Lukas).
+  const blockers = () => { const own = owned(); return Object.entries(tryOn || {}).filter(([, id]) => !own.has(id)).reverse(); };
+  function takeOff(k) { const t = { ...tryOn }; delete t[k]; if (k === 'kp') delete t.of; tryOn = Object.keys(t).length ? t : null; arm = null; msg = ''; draw(); }
+  // Tapping the locked Save: it shakes, buzzes and vibrates; nothing is saved and the look stays on
+  function nope(ov) {
+    msg = '🔒 ' + T('You do not own this item yet'); ov.querySelector('#lk-msg').textContent = msg;
+    ov.querySelectorAll('#lk-save, .lk-un').forEach(el => { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); });
+    try { APP().sfx && APP().sfx('nope'); APP().buzz && APP().buzz([40, 30, 40, 30, 40]); } catch (e) {}
+  }
+  // "Get it": items sold for coins or gems are bought here (with the usual 2nd tap), or lead to where to earn them; the rest is in packs
+  function getIt([k, id]) {
+    const gp = gemsOf(id), pr = priceOf(id);
+    if (gp <= 0 && pr <= 0) { closeLocker(); toShop('packs'); return; }
+    if (gp > 0 ? (data.gems || 0) < gp : data.coins < pr) { closeLocker(); toShop(gp > 0 && appStoreOn() ? 'gems' : 'earn'); return; }
+    if (arm !== id) { arm = id; msg = T('Tap again to buy'); draw(); return; }
+    buyOrArm(id, k);
+  }
+  // The Save button: only when you own everything your avatar wears
   async function saveLook() {
-    const extra = !!tryOn, ch = dirty();
-    try { if (ch) { await save(); draft = fix(myLook()); } tryOn = null; msg = extra ? '🔒 ' + T(ch ? 'Saved, without the items you do not own yet' : 'You do not own this item yet') : '✓ ' + T('Saved'); try { APP().buzz && APP().buzz(20); } catch (e) {} } catch (e) { msg = e.message; }
+    const ov = document.getElementById('lk-ov'); if (ov && blockers().length) return nope(ov);
+    try { if (dirty()) { await save(); draft = fix(myLook()); } tryOn = null; msg = '✓ ' + T('Saved'); try { APP().buzz && APP().buzz(20); } catch (e) {} } catch (e) { msg = e.message; }
     draw();
   }
   function setLook(k, v, light) {
@@ -1001,7 +1021,9 @@
       saveBtn(ov); if (lk3) lk3.set(shown()); else { const a = ov.querySelector('#lk-av'); if (a) a.innerHTML = svg(shown(), { size: 128, full: true }); }
     });
   }
-  function saveBtn(ov) { const b = ov.querySelector('#lk-save'); if (b) b.disabled = !dirty() && !tryOn; }
+  function saveBtn(ov) { const b = ov.querySelector('#lk-save'); if (!b) return; const lock = blockers().length > 0;
+    b.disabled = !lock && !dirty(); b.classList.toggle('locked', lock); b.toggleAttribute('data-nosfx', lock); b.textContent = (lock ? '🔒 ' : '') + T('Save');
+    if (lock) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
   const clampN = v => Math.max(1, Math.min(99, Math.round(Number(v)) || 1));
 
   function tile(id, inner, field) {
@@ -1090,7 +1112,7 @@
     // Coins: earn, buy (only once Apple purchases are on), history
     const p = data.pay;
     return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div>
-      <div><span>${T('Tier bonus')} (${T('Silver')} → ${T('Diamond')})</span><b data-noi18n>+5% → +20%</b></div><div><span>🔥 ${T("Match of the week: Saturday's duel of the day")}</span><b>×2</b></div>
+      <div><span>${T('Tier bonus')} (${T('Silver')} → ${T('Diamond')})</span><b data-noi18n>+5% → +20%</b></div>${APP().DOTD ? `<div><span>🔥 ${T("Match of the week: Saturday's duel of the day")}</span><b>×2</b></div>` : ''}
       <div><span>💎 ${T('Gems per online duel (win 2, otherwise 1, max 6 a day)')}</span><b data-noi18n>+1/+2</b></div><div><span>🎁 ${T('Free daily pack')}</span><b>1</b></div><div><span>⭐ ${T('Each level up (gems every 5 levels, an item every 10)')}</span><b>+50</b></div></div>
       <p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>
       ${window.NATIVE ? '' : `<h4>${T('Code')}</h4>
@@ -1117,9 +1139,11 @@
   function drawLk() {
     const ov = document.getElementById('lk-ov'); if (!ov) return;
     const sc = ov.querySelector('.lk-body') ? ov.querySelector('.lk-body').scrollTop : 0;
+    const blk = blockers(), b0 = blk[0] && blk[0][1], cost = !b0 ? '' : gemsOf(b0) > 0 ? '💎 ' + coinsTxt(gemsOf(b0)) : priceOf(b0) > 0 ? '🪙 ' + coinsTxt(priceOf(b0)) : '';
     ov.innerHTML = `<div class="lk-hd"><h2>${T('Changing room')}</h2><button class="lk-x" id="lk-close">${T('Close')}</button><button class="lk-x lk-save" id="lk-save">${T('Save')}</button></div>
-      <div class="lk-prev"><span class="lk-wallet"><button class="coinpill" id="lk-coins" aria-label="${E(T('Coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="gempill" id="lk-gems" aria-label="${E(T('Gems'))}">💎 <span data-noi18n>${data ? coinsTxt(data.gems || 0) : '…'}</span></button>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}</span><button id="lk-av" aria-label="${E(T('Celebrate'))}">${window.FLD3D ? '<span id="lk-3d"></span>' : svg(shown(), { size: 128, full: true })}</button><span class="av-tag" id="lk-tag">${badgeTag(shown().bd)}</span>${tryOn ? `<span class="lk-try">👀 ${T('Preview')}</span>` : ''}${fireTier(draft) && !tryOn ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
+      <div class="lk-prev"><span class="lk-wallet"><button class="coinpill" id="lk-coins" aria-label="${E(T('Coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="gempill" id="lk-gems" aria-label="${E(T('Gems'))}">💎 <span data-noi18n>${data ? coinsTxt(data.gems || 0) : '…'}</span></button>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}</span><button id="lk-av" aria-label="${E(T('Celebrate'))}">${window.FLD3D ? '<span id="lk-3d"></span>' : svg(shown(), { size: 128, full: true })}</button><span class="av-tag" id="lk-tag">${badgeTag(shown().bd)}</span>${fireTier(draft) && !tryOn ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
       <div class="lk-msg" id="lk-msg">${E(msg)}</div>
+      ${blk.length ? `<div class="lk-blk"><span class="lk-uns">${blk.map(([k, id]) => `<button class="lk-un" data-un="${k}" aria-label="${E(T('Take off'))}: ${E(T(NAMES[id] || id))}">🔒 <span>${E(T(NAMES[id] || id))}</span> <i aria-hidden="true">✕</i></button>`).join('')}</span><button class="lk-get" id="lk-get">${T('Get it')}${cost ? ` · <span data-noi18n>${cost}</span>` : ''}</button></div>` : ''}
       <div class="lk-tabs">${TABS.map(([k, t]) => `<button aria-pressed="${tab === k}" data-tab="${k}">${T(t)}</button>`).join('')}</div>
       <div class="lk-body">${body()}</div>`;
     // Opened straight on a tab further right (Packs, Gems): bring that tab into view
@@ -1132,6 +1156,8 @@
     const lb = ov.querySelector('.lk-body'); lb.scrollTop = sc; if (sc) requestAnimationFrame(() => { if (lb.isConnected && Math.abs(lb.scrollTop - sc) > 2) lb.scrollTop = sc; });
     ov.querySelector('#lk-close').onclick = closeLocker;
     ov.querySelector('#lk-save').onclick = saveLook; saveBtn(ov);
+    ov.querySelectorAll('[data-un]').forEach(b => b.onclick = () => takeOff(b.dataset.un));
+    const gi = ov.querySelector('#lk-get'); if (gi) gi.onclick = () => getIt(blk[0]);
     ov.querySelector('#lk-coins').onclick = () => { closeLocker(); toShop('earn'); };
     ov.querySelector('#lk-gems').onclick = () => { closeLocker(); toShop('gems'); };
     const gpb = ov.querySelector('#gm-pass'); if (gpb) gpb.onclick = passWithGems;
@@ -1151,12 +1177,12 @@
     ov.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
       const f = b.dataset.sw, v = f === 'hc' ? b.dataset.v : Number(b.dataset.v);
       if (f === 'hc' && !owned().has(v)) return preview(v, f);
-      setLook(f, v);
+      msg = ''; setLook(f, v);
     });
     ov.querySelectorAll('[data-it]').forEach(b => b.onclick = () => {
       const id = b.dataset.it, f = b.dataset.f; if (newSet().has(id)) { seenNew(id); const n = b.querySelector('.nwi'); if (n) n.remove(); }
       if (!owned().has(id)) return preview(id, f, b);
-      arm = null;
+      arm = null; msg = '';
       if (f === 'cel') { setLook(f, id); celebratePreview(ov.querySelector('#lk-av'), id); return; }
       if (!f) { previewEmote(id); return; }
       setLook(f, id);
@@ -1620,7 +1646,7 @@
       ['📈', 'Rank promotion', 'Up to +1,000 🪙 +25 💎', '', 'ranking'],
       ['⚽', 'Keep-ups', 'Coins at 10, 25, 50, 100, 150', '', 'jug'],
       ['🤝', 'Invite a friend', '+500 🪙 each', '', 'ref'],
-      ['🔥', 'Match of the week', "Saturday's duel of the day: coins ×2", '', 'home'],
+      ...(APP().DOTD ? [['🔥', 'Match of the week', "Saturday's duel of the day: coins ×2", '', 'home']] : []),
     ];
     spEarnRows = earn;
     const note = msg ? `<div class="sp-msg">${E(msg)}</div>` : '';
