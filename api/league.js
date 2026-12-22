@@ -25,7 +25,7 @@ const newId = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; f
 const pub = (id, p) => p && { id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0, lvl: p.lvl || 1, cc: /^[A-Z]{2}$/.test(p.country || '') ? p.country : '' };
 
 const regs = new Map();
-function limited(ip) { const now = Date.now(); let v = regs.get(ip); if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; regs.set(ip, v); } v.count++; if (regs.size > 5000) regs.clear(); return v.count > 20; }
+function limited(ip) { const now = Date.now(); let v = regs.get(ip); if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; regs.set(ip, v); } v.count++; if (regs.size > 5000) regs.clear(); return v.count > 200; } // high: many phones share one address (4G operators, bars)
 
 async function getMany(ids) {
   if (!ids.length) return [];

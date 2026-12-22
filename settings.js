@@ -35,6 +35,9 @@ Your opponent wins with a bonus of 50 points. You lose the duel and ranking poin
 Not possible in the last 10 minutes|Impossible dans les 10 dernières minutes|No es posible en los últimos 10 minutos
 You can't give up in the last 10 minutes.|Tu ne peux pas abandonner dans les 10 dernières minutes.|No puedes abandonar en los últimos 10 minutos.
 This duel is over.|Ce duel est terminé.|Este duelo ha terminado.
+Slow down a little.|Doucement, attends quelques secondes.|Más despacio, espera unos segundos.
+Too many new duels. Try again later.|Trop de nouveaux duels. Réessaie plus tard.|Demasiados duelos nuevos. Inténtalo más tarde.
+The match is not over yet.|Le match n'est pas encore fini.|El partido aún no ha terminado.
 The duel has already started.|Le duel a déjà commencé.|El duelo ya ha empezado.
 You gave up|Tu as abandonné|Has abandonado
 Bonus for you: +50 points|Bonus pour toi : +50 points|Bonus para ti: +50 puntos

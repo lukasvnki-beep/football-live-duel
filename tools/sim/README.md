@@ -14,6 +14,7 @@ Needs: Node 20+, `redis-server`, and Playwright with Chromium for the browser ru
 node tools/sim/fetch-real.mjs            # once: downloads the 149 matches into tools/sim/data (not committed)
 node tools/sim/sim-server.mjs 2000 40    # 2000 duels against the server code (about 4 min)
 node tools/sim/sim-browser.mjs 12 4      # 12 duels with the real app on 2 headless phones each (about 2-3 min per duel; SIM_MOVE=1 = always switch phone, SIM_LATE_TRADE=1 = trades in the last minutes)
+node tools/sim/crowd.mjs spam             # crowd and abuse tests, under a minute each: spam, cheat, sameip, finish 500, seek 300, feed 2000
 ```
 
 Each run ends with `BUGS FOUND:` and the rules that broke, with examples.

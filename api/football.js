@@ -73,6 +73,9 @@ const RESERVE = 15;                 // keep the last requests of the day for liv
 
 const memo = new Map();             // in-function cache: key -> {until, body}
 const visitors = new Map();         // ip -> {start, count}
+const inflight = new Map();         // same question asked by many phones at once: one API call, everybody gets its answer (Dec 22)
+let busyUntil = 0;                  // API-Football said "too many requests": leave it alone for a few seconds
+const STALE_MS = 5 * 60e3;          // if a fresh answer fails, the last good one is still shown for this long
 let quotaLeft = null;
 let blockedUntil = 0;               // account problem at API-Football (suspended, bad key…): stop calling for a while
 const ACCOUNT_ERR = /suspend|subscription|account|api key|token|access/i;
@@ -156,6 +159,20 @@ export default async function handler(req, res) {
     return res.status(503).json({ errors: { account: UNAVAILABLE }, unavailable: true });
   }
 
+  // If API-Football is too busy or can't be reached, phones keep the last good answer instead of an error
+  const send = o => {
+    const old = memo.get(cacheKey);
+    if (o.soft && old && Date.now() - old.until < STALE_MS) { res.setHeader('Cache-Control', 'public, s-maxage=10'); return res.status(200).json(old.body); }
+    res.setHeader('Cache-Control', o.cc);
+    return res.status(o.status).json(o.body);
+  };
+  const BUSY = { status: 503, cc: 'public, s-maxage=5', soft: true, body: { errors: { request: 'Could not reach API-Football. Try again in a minute.' } } };
+  if (busyUntil > Date.now()) return send(BUSY);
+  const same = inflight.get(cacheKey);
+  if (same) return send(await same);
+  const again = memo.get(cacheKey);   // came in while we were looking for the full-time copy
+  if (again && again !== hit && again.until > Date.now()) return res.status(200).json(again.body);
+
   // Per-visitor limit on fresh API calls
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   const now = Date.now();
@@ -176,32 +193,36 @@ export default async function handler(req, res) {
   if (visitors.size > 5000) visitors.clear();
   if (memo.size > 500) memo.clear();
 
-  try {
-    const r = await fetch(BASE + path + (qs.toString() ? '?' + qs : ''), { headers: { 'x-apisports-key': key } });
-    const body = await r.json();
-    const left = r.headers.get('x-ratelimit-requests-remaining');
-    if (left != null) { body.requestsLeftToday = Number(left); quotaLeft = Number(left); }
-    // Lineups not out yet: keep the empty answer only 45 s, so they show up soon after they are published
-    // (Dec 18: was 45 s + 45 s stale, so a phone could still get "not out" ~90 s after they came. Now 15 s, never stale.)
-    const noLu = path === 'fixtures/lineups' && Array.isArray(body.response) && body.response.length < 2;
-    const ttl2 = noLu ? 15 : cacheSeconds(path, picked);
-    res.setHeader('Cache-Control', noLu ? 'public, s-maxage=15' : `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`);
-    const errs = body && body.errors && (Array.isArray(body.errors) ? body.errors.length : Object.keys(body.errors).length);
-    const errText = errs ? JSON.stringify(body.errors) : '';
-    if (errs && ACCOUNT_ERR.test(errText)) {
-      blockedUntil = Date.now() + 10 * 60e3;
-      res.setHeader('Cache-Control', 'public, s-maxage=300');
-      return res.status(503).json({ errors: { account: UNAVAILABLE }, unavailable: true });
+  const job = (async () => {
+    try {
+      const r = await fetch(BASE + path + (qs.toString() ? '?' + qs : ''), { headers: { 'x-apisports-key': key } });
+      const body = await r.json();
+      const left = r.headers.get('x-ratelimit-requests-remaining');
+      if (left != null) { body.requestsLeftToday = Number(left); quotaLeft = Number(left); }
+      // Lineups not out yet: keep the empty answer only 45 s, so they show up soon after they are published
+      // (Dec 18: was 45 s + 45 s stale, so a phone could still get "not out" ~90 s after they came. Now 15 s, never stale.)
+      const noLu = path === 'fixtures/lineups' && Array.isArray(body.response) && body.response.length < 2;
+      const ttl2 = noLu ? 15 : cacheSeconds(path, picked);
+      const errs = body && body.errors && (Array.isArray(body.errors) ? body.errors.length : Object.keys(body.errors).length);
+      const errText = errs ? JSON.stringify(body.errors) : '';
+      // Too many requests this minute: only a short pause. (Checked before ACCOUNT_ERR: that message can contain
+      // the word "subscription", which would stop all live data for 10 minutes.)
+      if (r.status === 429 || (errs && /ratelimit|too many requests/i.test(errText))) { busyUntil = Date.now() + 10e3; return BUSY; }
+      if (errs && ACCOUNT_ERR.test(errText)) {
+        blockedUntil = Date.now() + 10 * 60e3;
+        return { status: 503, cc: 'public, s-maxage=300', body: { errors: { account: UNAVAILABLE }, unavailable: true } };
+      }
+      if (r.ok && !errs && path === 'fixtures' && picked.id) {
+        const x = Array.isArray(body.response) && body.response[0];
+        const fz = oneMatch && isFinal(x) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
+        if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
+      }
+      if (r.ok && !errs) { memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body }); return { status: 200, cc: noLu ? 'public, s-maxage=15' : `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`, body }; }
+      return { status: r.ok ? 200 : r.status, cc: 'no-store', soft: !r.ok, body };
+    } catch (e) {
+      return { status: 502, cc: 'no-store', soft: true, body: { errors: { request: 'Could not reach API-Football. Try again in a minute.' } } };
     }
-    if (r.ok && !errs && path === 'fixtures' && picked.id) {
-      const x = Array.isArray(body.response) && body.response[0];
-      const fz = oneMatch && isFinal(x) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
-      if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
-    }
-    if (r.ok && !errs) memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body });
-    else res.setHeader('Cache-Control', 'no-store');
-    return res.status(r.ok ? 200 : r.status).json(body);
-  } catch (e) {
-    return fail(res, 502, 'Could not reach API-Football. Try again in a minute.');
-  }
+  })();
+  inflight.set(cacheKey, job);
+  try { return send(await job); } finally { inflight.delete(cacheKey); }
 }

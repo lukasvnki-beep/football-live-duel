@@ -62,6 +62,8 @@ const okEmail = e => e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const pub = (id, p) => ({ id, name: p.name, w: p.w || 0, d: p.d || 0, l: p.l || 0, streak: p.streak || 0, best: p.best || 0, pts: p.pts || 0, games: p.games || 0, elo: p.elo || 1000, eloLast: p.eloLast || 0 });
 
 const hits = new Map();
+// Limits per internet address are high on purpose (Dec 22): thousands of phones of one 4G operator, or everyone in a bar, share an address.
+// The strict ones are per email (5 codes an hour).
 function limited(key, max) { const now = Date.now(); let v = hits.get(key); if (!v || now - v.start > 3600e3) { v = { start: now, count: 0 }; hits.set(key, v); } v.count++; if (hits.size > 5000) hits.clear(); return v.count > max; }
 
 async function getProfile(id) { if (!okId(id)) return null; const [v] = await redis([['GET', 'pl:' + id]]); return v ? JSON.parse(v) : null; }
@@ -288,7 +290,7 @@ export default async function handler(req, res) {
       if (!okEmail(email)) return res.status(400).json({ error: 'That email address does not look right.' });
       if (REVIEW.has(email)) return res.status(200).json({ ok: true }); // demo account: its code is fixed, no email
       if (!MAIL_ON && !PREVIEW) return res.status(503).json({ error: 'Email sign-in is not set up yet.' });
-      if (limited('ip:' + ip, 15)) return res.status(429).json({ error: 'Too many codes asked. Try again in an hour.' });
+      if (limited('ip:' + ip, 100)) return res.status(429).json({ error: 'Too many codes asked. Try again in an hour.' });
       const h = sha(email);
       const [, n] = await redis([['SET', 'rl:em:' + h, '0', 'EX', '3600', 'NX'], ['INCR', 'rl:em:' + h]]);
       if (n > 5) return res.status(429).json({ error: 'Too many codes for this email. Try again in an hour.' });
@@ -328,21 +330,21 @@ export default async function handler(req, res) {
     }
 
     if (b.action === 'google') {
-      if (limited('g:' + ip, 30)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+      if (limited('g:' + ip, 300)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
       const g = await googleUser(b.credential);
       if (!g) return res.status(400).json({ error: 'Google sign-in did not work. Try again.' });
       return res.status(200).json(await signIn({ email: g.email, gsub: g.sub }, b));
     }
 
     if (b.action === 'googlecode') {
-      if (limited('g:' + ip, 30)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+      if (limited('g:' + ip, 300)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
       const g = await googleCode(b.code, b.verifier, String(b.redirect || ''));
       if (!g) return res.status(400).json({ error: 'Google sign-in did not work. Try again.' });
       return res.status(200).json(await signIn({ email: g.email, gsub: g.sub }, b));
     }
 
     if (b.action === 'apple') {
-      if (limited('a:' + ip, 30)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
+      if (limited('a:' + ip, 300)) return res.status(429).json({ error: 'Too many tries. Try again later.' });
       const a = await appleUser(b.identityToken).catch(() => null);
       if (!a) return res.status(400).json({ error: 'Apple sign-in did not work. Try again.' });
       const out = await signIn({ email: a.email, asub: a.sub, name: b.name }, b);
