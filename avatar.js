@@ -420,7 +420,7 @@
     data = b; if (b.now) skew = b.now - Date.now(); LS.set('fld.fpk', { ready: !!b.freePack, next: b.shopNext || 0 }); setTimeout(shopDot, 0); LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0);
     return b;
   }
-  const refresh = () => isIn() ? api().then(b => { card(); if (b && b.iapOn && window.NATIVE && b.iapOn[NATIVE.platform]) deliverPending(); return b; }).catch(() => null) : Promise.resolve(null);
+  const refresh = () => isIn() ? api().then(b => { card(); if (spRoot && spRoot.isConnected) spPaint(); if (b && b.iapOn && window.NATIVE && b.iapOn[NATIVE.platform]) deliverPending(); return b; }).catch(() => null) : Promise.resolve(null);
   // Money screens, codes and test ads are hidden in the iPhone / Android app until payments ship (native.js FLD_APP_PAYMENTS)
   const payUI = () => !window.FLDPayUI || window.FLDPayUI();
   const coinsTxt = n => Number(n || 0).toLocaleString(document.documentElement.lang || 'fr');
@@ -431,13 +431,28 @@
 /* Shop tab (Dec 20) */
 .shop{gap:14px}
 .sp-hd{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding-right:52px;width:100%;box-sizing:border-box;text-align:left;align-self:stretch}.sp-hd h2{font-size:2.4rem;text-transform:uppercase;margin:0;line-height:1}
-.sp-wallet{display:flex;gap:8px;flex-wrap:wrap}
+.sp-hd{flex-direction:row;align-items:center;justify-content:space-between}.sp-hd h2{font-size:clamp(1.5rem,7.6vw,2.1rem)}.sp-hd .sp-wallet>button{white-space:nowrap;font-size:clamp(.78rem,3.6vw,.95rem);padding:4px 9px}
+.sp-wallet{display:flex;gap:6px}
+.sp-tabs{position:sticky;top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));z-index:5;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--panel);border:1px solid var(--line);align-self:stretch}
+.sp-tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;font-weight:800;font-size:.95rem;cursor:pointer}
+.sp-tabs button[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
+.sp-dot{position:absolute;top:7px;right:9px;width:9px;height:9px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 0 2px var(--panel)}
+.sp-collb{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer}.sp-collb .sp-coll{display:block;margin:0}
+.sp-row2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sp-x15{display:flex;align-self:center;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line);margin:2px 0 4px}
+.sp-x15 button{border:0;border-radius:999px;padding:9px 20px;background:none;color:var(--muted);font:inherit;font-weight:800;font-size:.88rem;cursor:pointer}.sp-x15 button[aria-pressed=true]{background:var(--panel2);color:var(--text)}
+.sp-foot{display:flex;justify-content:center;gap:20px;margin-top:10px}.sp-foot button{background:none;border:0;padding:8px 0;color:var(--muted);font:inherit;font-size:.85rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sp-cd .sp-tm{display:inline-block;padding:6px 11px;border-radius:999px;background:rgba(255,215,124,.12);border:1px solid rgba(255,215,124,.3)}.sp-sec:has(.sp-cd){align-items:center}
+.sp-it{position:relative}.sp-look{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.sp-exc{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.64rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#a78bfa;color:#160b33;z-index:1}
+#sp-try{display:flex;flex-direction:column;gap:12px}#sp-try .rr{font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;color:var(--rc)}#sp-try .sp-try-buy{display:flex;justify-content:center}#sp-try .btn{width:100%}
+.sp-try-av{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;height:270px;padding:0;border:2px solid var(--rc);border-radius:20px;color:inherit;font:inherit;cursor:pointer;background:radial-gradient(90% 80% at 50% 55%,color-mix(in srgb,var(--rc) 36%,transparent),transparent 70%),#0d1626}
+.sp-try-av .sp-rays{left:-10%;top:-60%;width:120%}.sp-try-3d{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%}.sp-try-3d canvas{width:100%!important;height:100%!important}.sp-try-3d .em{font-size:6rem;line-height:1}
+.av-bub.sp-bub{position:absolute;left:50%;top:14px}
+.sp-gemshop{display:flex;flex-direction:column;gap:12px}.sp-gemshop h4{display:none}.sp-gemshop .gm-offers{grid-template-columns:repeat(6,1fr)}.sp-gemshop .gm-of{grid-column:span 2}.sp-gemshop .gm-of:nth-child(n+4){grid-column:span 3}
 .sp-body{display:flex;flex-direction:column;gap:12px}
 .sp-msg{text-align:center;font-weight:800;color:var(--gold);min-height:1.2em}
 .sp-tm{font-size:.78rem;color:var(--muted);font-weight:700;white-space:nowrap}.sp-tm b{color:#ffd77c;font-variant-numeric:tabular-nums}
-.sp-boost{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:16px;padding:10px 12px;font:inherit;color:#fff;cursor:pointer;background:linear-gradient(100deg,#ff5a1f,#f5b301);box-shadow:0 6px 22px -8px #ff7a1f}
-.sp-boost-ic{font-size:1.7rem;animation:spFlame 1.2s ease-in-out infinite}.sp-boost-m{flex:1;min-width:0;display:flex;flex-direction:column}.sp-boost-m b{font-family:var(--display);text-transform:uppercase;font-size:1.15rem;line-height:1.1}.sp-boost-m span{font-size:.8rem;font-weight:700}
-.sp-boost-go{flex:none;font-weight:900;font-size:.8rem;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.22)}.sp-boost .sp-tm{color:rgba(255,255,255,.9)}.sp-boost .sp-tm b{color:#fff}
 @keyframes spFlame{50%{transform:scale(1.15) rotate(-6deg)}}
 .sp-week{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;border-radius:22px;padding:12px 14px 12px 6px;min-height:200px;background:radial-gradient(120% 90% at 20% 60%,color-mix(in srgb,var(--rc) 38%,transparent),transparent 65%),linear-gradient(160deg,#1b2740,#0d1626);border:2px solid var(--rc);box-shadow:0 0 30px -10px var(--rc)}
 .sp-rays{position:absolute;left:-30%;top:-40%;width:110%;aspect-ratio:1;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 16%,transparent) 0 8deg,transparent 8deg 22deg);animation:spSpin 24s linear infinite;pointer-events:none}
@@ -456,7 +471,6 @@
 .sp-free-m{flex:1;min-width:0;display:flex;flex-direction:column}.sp-free .btn{flex:none;width:auto;padding:10px 18px}
 .sp-free.ready{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset,0 0 24px -8px var(--accent)}.sp-free.ready .btn{animation:spPulse 1.6s ease-in-out infinite}
 .sp-sec{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:8px;scroll-margin-top:70px}.sp-sec h3{margin:0;font-family:var(--display);text-transform:uppercase;font-size:1.5rem}
-.sp-h4{margin:4px 0 0}
 .sp-coll{height:6px;border-radius:99px;background:var(--panel2,#1b2a3d);overflow:hidden;margin-top:-6px}.sp-coll i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#f5b301)}
 .sp-pks{display:flex;flex-direction:column;gap:12px}
 .sp-pk{position:relative;display:flex;flex-direction:column;gap:8px;border-radius:20px;padding:12px;border:1px solid var(--line);background:var(--panel)}
@@ -476,7 +490,6 @@
 .sp-it-art{height:86px;display:flex;align-items:center;justify-content:center}.sp-it .em{font-size:2.6rem;line-height:1}
 .sp-it .rr{font-size:.62rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--rc)}
 .sp-it .btn{width:100%;padding:8px 6px;font-size:.85rem;margin-top:2px}
-.sp-ex{grid-template-columns:repeat(3,1fr)}.sp-ex .sp-it-art{height:66px}.sp-ex .em{font-size:2rem}
 .sp-first{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(167,139,250,.35),rgba(59,111,216,.35));font-weight:800}
 .sp-earn{display:flex;flex-direction:column;gap:6px}
 .sp-e{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;cursor:pointer}
@@ -485,7 +498,7 @@
 .sp-e-x{font-size:.75rem;font-weight:800;color:#c4b5fd;white-space:nowrap}.sp-e-ar{color:var(--muted);font-size:1.4rem}
 .sp-e.hot{border-color:var(--accent)}.sp-e-go{font-weight:800;font-size:.8rem;padding:6px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
 .sp-load{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 0}.sp-load .pk-art{background:linear-gradient(150deg,#fff1a8,#e2a81f 55%,#8a5a00)}
-@media (prefers-reduced-motion:reduce){.sp-rays,.sp-boost-ic{animation:none}}
+@media (prefers-reduced-motion:reduce){.sp-rays{animation:none}}
 
 .avsvg{display:block;border-radius:50%;flex:none}
 .oav{padding:0;border:0;background:none;border-radius:50%;cursor:pointer;flex:none;line-height:0;-webkit-tap-highlight-color:transparent}
@@ -1486,9 +1499,11 @@
   // Go to the Shop tab (from Profile, the home free-pack row, the changing room...), optionally to one section
   function toShop(part) {
     closePop(); const o = document.getElementById('lk-ov'); if (o) closeLocker();
-    if (!APP().go) return; spJump = part || ''; APP().go('shop');
+    if (!APP().go) return;
+    if (part === 'pass' || part === 'packs') spTab = part; else if (part === 'gems' || part === 'daily') spTab = 'shop';
+    spJump = ['gems', 'daily', 'earn'].includes(part) ? part : ''; APP().go('shop');
   }
-  let spJump = '';
+  let spJump = '', spTab = 'pass', spX = 1, spEarnRows = [];
   function fOfItem(x) { return x.type === 'emote' ? '' : FIELD[x.type] || (window.FLDAvatar && FLDAvatar.slotOf ? FLDAvatar.slotOf(x.id) : ''); }
   function artOf(x, size) {
     size = size || 64; const f = FIELD[x.type] || '';
@@ -1515,14 +1530,13 @@
     const bar = RAR.filter(r => pk.odds[r] > 0).map(r => `<i style="flex:${pk.odds[r]};background:${RARC[r]}"></i>`).join('');
     const pct = v => (Math.round(v * 1000) / 1000).toString().replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',') + '%';
     const b = (pay, x) => { const k = 'pk:' + pk.id + ':' + pay + (x > 1 ? ':5' : ''), on = arm === k, g = pay === 'gems';
-      return `<button class="btn ${g ? 'gem' : ''} ${x > 1 ? 'ghost' : ''} ${on ? 'arm' : ''}" data-open="${pk.id}" data-pay="${pay}" data-x="${x}" data-noi18n ${g && !can ? 'disabled' : ''}>${on ? T('Tap again to open') : T('Open') + (x > 1 ? ' ×5' : '')} · ${g ? '💎 ' + coinsTxt(pk.gems * x) : '🪙 ' + coinsTxt(pk.price * x)}${g && x === 1 ? eurTag(pk.gems) : ''}</button>`; };
+      return `<button class="btn ${g ? 'gem' : ''} ${on ? 'arm' : ''}" data-open="${pk.id}" data-pay="${pay}" data-x="${x}" data-noi18n ${g && !can ? 'disabled' : ''}>${on ? T('Tap again to open') : T('Open') + (x > 1 ? ' ×5' : '')} ${g ? '💎 ' + coinsTxt(pk.gems * x) : '🪙 ' + coinsTxt(pk.price * x)}${g ? eurTag(pk.gems * x) : ''}</button>`; };
     return `<div class="sp-pk pk-${pk.id} ${boosted ? 'sp-hot' : ''}">${boosted ? `<span class="sp-rib">🔥 ${T('Weekend')} · ${T('Legendary')} ×2</span>` : ''}
       <div class="sp-pk-top"><div class="pk-art">?</div><div class="sp-pk-m"><b>${T(PKN[pk.id] || pk.id)}</b>
         <span class="small muted">${pk.n} ${T(pk.n > 1 ? 'items' : 'item')}</span>
         <span class="sp-odds-bar">${bar}</span>
         <span class="pk-odds">${RAR.filter(r => pk.odds[r] > 0).map(r => `<span style="--rc:${RARC[r]}" data-noi18n>${T(cap(r))} ${pct(pk.odds[r])}${boosted && r === 'legendary' ? ` <s>${pct(data.boost.from)}</s>` : ''}</span>`).join('')}</span></div></div>
-      <div class="pk-btns">${b('coins', 1)}${gemPk ? b('gems', 1) : ''}</div>
-      <div class="pk-btns">${b('coins', 5)}${gemPk ? b('gems', 5) : ''}</div>
+      <div class="pk-btns">${b('coins', spX)}${gemPk ? b('gems', spX) : ''}</div>
       <details class="pk-det"><summary>${T('Chance of each item')}</summary>${RAR.filter(r => pk.odds[r] > 0).map(r => { const n = (data.poolN || {})[r] || 1; return `<div data-noi18n><span style="color:${RARC[r]}">${T(cap(r))}</span> ${pct(pk.odds[r])} · ${n} ${T('items')} · ${pct(pk.odds[r] / n)} ${T('each')}</div>`; }).join('')}<div>${T(pk.n > 1 ? 'Each item is drawn on its own.' : 'One draw.')}</div></details></div>`;
   }
   function spBody() {
@@ -1544,41 +1558,98 @@
       ['🤝', 'Invite a friend', '+500 🪙 each', '', 'ref'],
       ['🔥', 'Match of the week', "Saturday's duel of the day: coins ×2", '', 'home'],
     ];
-    return `${msg ? `<div class="sp-msg">${E(msg)}</div>` : ''}
-    ${bo ? `<button class="sp-boost" data-jump="packs"><span class="sp-boost-ic">🔥</span><span class="sp-boost-m"><b>${T('Weekend boost')}</b><span>${T('Gold pack')} · ${T('Legendary')} <span data-noi18n>${bo.from}% → ${bo.to}%</span></span>${timer(bo.ends, 'Ends in')}</span></button>` : ''}
+    spEarnRows = earn;
+    const note = msg ? `<div class="sp-msg">${E(msg)}</div>` : '';
+    const foot = `<div class="sp-foot"><button data-sheet="earn">${T('How to earn coins and gems')}</button><button data-sheet="log">${T('History')}</button></div>
+      <p class="gm-note">${T('Looks only. No advantage in duels.')}</p>`;
+    if (spTab === 'pass') return note + '<div id="sp-pass"></div>' + foot;
+    if (spTab === 'packs') return `${note}
+    <div class="sp-free ${data.freePack ? 'ready' : ''}"><span class="pk-free"><span class="pk-art">🎁</span></span><span class="sp-free-m"><b>${T('Free daily pack')}</b>${data.freePack ? `<span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span>` : timer(data.shopNext, 'Next one in')}</span>
+      ${data.freePack ? `<button class="btn" data-open="free" data-pay="free">${T('Open')}</button>` : ''}</div>
+    <button class="sp-collb" data-sheet="coll"><span class="sp-row2"><b>${T('My collection')}</b><span class="small muted" data-noi18n>${mine}/${all.length} · ${pc}% ›</span></span><span class="sp-coll"><i style="width:${pc}%"></i></span></button>
+    <div class="sp-x15" role="group" aria-label="${E(T('How many packs'))}">${[1, 5].map(n => `<button data-x15="${n}" aria-pressed="${spX === n}" data-noi18n>${n} ${T(n > 1 ? 'packs' : 'pack')}</button>`).join('')}</div>
+    <div class="sp-pks">${(data.boxes || []).slice().reverse().map(pk => packHtml(pk, L, gemPk)).join('')}</div>
+    <p class="pk-note" data-noi18n>${T('Duplicates give coins back')}: ${RAR.map(r => `${T(cap(r))} +${(data.dupBack || {})[r] || 0}`).join(' · ')}</p>
+    ${!gemPk ? '' : `<p class="pk-note">${T(L.why === 'minor' ? 'Packs with gems are for players aged 18 and over. Use coins.' : L.why === 'country' ? 'Packs with gems are not available in your country. Use coins.' : 'Packs open with coins won by playing, or with gems (18+).')} ${T('Nothing from a pack can be sold, traded or turned into money.')}</p>`}${foot}`;
+    return `${note}
     ${wk ? `<div class="sp-week" style="--rc:${RARC[wk.rar] || RARC.legendary}"><div class="sp-rays"></div>
       <div class="sp-week-av">${window.FLD3D ? '<span id="sp3d"></span>' : svg({ ...draft, of: wk.id, st: 0 }, { size: 120, full: true })}</div>
       <div class="sp-week-m"><span class="eyebrow">${T('Costume of the week')}</span><b class="sp-week-n">${E(T(NAMES[wk.id] || wk.id))}</b><span class="rr" style="color:var(--rc)">${T(cap(wk.rar))}</span>
-        ${timer(data.week.ends, 'Leaves in')}${buyBtn(wk.id, data.week.gems)}<span class="small muted">${T('Then only in packs')}</span></div></div>` : ''}
-    <div class="sp-free ${data.freePack ? 'ready' : ''}"><span class="pk-free"><span class="pk-art">🎁</span></span><span class="sp-free-m"><b>${T('Free daily pack')}</b><span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span></span>
-      ${data.freePack ? `<button class="btn" data-open="free" data-pay="free">${T('Open')}</button>` : timer(data.shopNext, 'Next one in')}</div>
-    <div class="sp-sec" id="sp-packs"><h3>${T('Packs')}</h3><span class="small muted" data-noi18n>${T('Collection')} ${mine}/${all.length} · ${pc}%</span></div>
-    <div class="sp-coll"><i style="width:${pc}%"></i></div>
-    <div class="sp-pks">${(data.boxes || []).slice().reverse().map(pk => packHtml(pk, L, gemPk)).join('')}</div>
-    <p class="pk-note" data-noi18n>${T('Duplicates give coins back')}: ${RAR.map(r => `${T(cap(r))} +${(data.dupBack || {})[r] || 0}`).join(' · ')}</p>
-    ${!gemPk ? '' : `<p class="pk-note">${T(L.why === 'minor' ? 'Packs with gems are for players aged 18 and over. Use coins.' : L.why === 'country' ? 'Packs with gems are not available in your country. Use coins.' : 'Packs open with coins won by playing, or with gems (18+).')}</p>`}
-    <details class="sp-colld"><summary>${T('My collection')}</summary>${collection(own, all)}</details>
-    ${ds.length ? `<div class="sp-sec" id="sp-daily"><h3>${T("Today's shop")}</h3>${timer(data.shopNext, 'New items in')}</div>
-      <div class="sp-daily">${ds.map(x => `<div class="sp-it" style="--rc:${RARC[x.rar] || RARC.common}" data-try="${x.id}"><span class="sp-it-art">${artOf(x, 72)}</span><b>${E(T(NAMES[x.id] || x.id))}</b><span class="rr">${T(cap(x.rar || 'common'))}</span>${buyBtn(x.id, x.gems)}</div>`).join('')}</div>` : ''}
-    <div class="sp-sec" id="sp-gems"><h3>💎 ${T('Gems')}</h3></div>
+        ${timer(data.week.ends, 'Leaves in')}${buyBtn(wk.id, data.week.gems)}</div></div>` : ''}
+    ${ds.length ? `<div class="sp-sec" id="sp-daily"><h3>${T("Today's items")}</h3><span class="sp-cd">${timer(data.shopNext, 'New items in')}</span></div>
+      <div class="sp-daily">${ds.map(x => `<div class="sp-it" style="--rc:${RARC[x.rar] || RARC.common}">${x.price === -2 ? `<span class="sp-exc">💎 ${T('Exclusive')}</span>` : ''}<button class="sp-look" data-look="${x.id}" aria-label="${E(T('See it on your avatar'))}: ${E(T(NAMES[x.id] || x.id))}"><span class="sp-it-art">${artOf(x, 72)}</span><b>${E(T(NAMES[x.id] || x.id))}</b></button><span class="rr">${T(cap(x.rar || 'common'))}</span>${buyBtn(x.id, x.gems)}</div>`).join('')}</div>` : ''}
+    <div class="sp-sec" id="sp-gems"><h3>${T('Get gems')}</h3></div>
     ${data.firstX2 && appStoreOn() ? `<div class="sp-first">🎉 <span>${T('First purchase: double gems')}</span></div>` : ''}
-    ${gemShop()}
-    ${gl.length ? `<h4 class="sp-h4">${T('Gem exclusives')}</h4><div class="sp-daily sp-ex">${gl.map(x => `<div class="sp-it" style="--rc:${RARC[x.rar] || RARC.epic}"><span class="sp-it-art">${artOf(x, 60)}</span><b>${E(T(NAMES[x.id] || x.id))}</b><span class="rr">${T(cap(x.rar))}</span>${buyBtn(x.id, x.gems)}</div>`).join('')}</div>` : ''}
-    <div class="gm-pass"><span style="font-size:1.6rem">🎟️</span><span style="flex:1;min-width:0"><b>${T('Season pass premium')}</b><span class="small muted">${T('All premium rewards this season')}</span></span>${sp && sp.prem ? '<b style="color:var(--accent)">✓</b>' : `<button class="btn ${arm === 'gm:pass' ? 'arm' : ''}" id="gm-pass" data-noi18n>💎 ${coinsTxt(300)}${eurTag(300)}</button>`}</div>
-    <div class="sp-sec" id="sp-earn"><h3>${T('Earn coins and gems')}</h3></div>
-    <div class="sp-earn">${earn.map(([ic, t, d, x, go]) => `<button class="sp-e ${go === 'free' || go === 'daily' ? 'hot' : ''}" ${go ? `data-go="${go}"` : 'disabled'}><span class="sp-e-ic">${ic}</span><span class="sp-e-m"><b>${T(t)}</b><span class="small muted">${T(d)}</span></span>${x ? `<span class="sp-e-x" data-noi18n>${E(x)}</span>` : ''}${go === 'free' || go === 'daily' ? `<span class="sp-e-go">${T('Claim')}</span>` : go ? '<span class="sp-e-ar">›</span>' : ''}</button>`).join('')}</div>
-    <p class="gm-note">${T('Coins are only won by playing, never bought.')} ${T('Looks only. No advantage in duels.')} ${T('Nothing from a pack can be sold, traded or turned into money.')}</p>
+    <div class="sp-gemshop">${gemShop()}</div>
     ${!window.NATIVE && !(payUI() && gemShop()) ? `<div class="lk-code"><input id="lk-code" placeholder="CODE-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>` : ''}
-    ${data.canTest ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}
-    ${(data.log || []).length || (data.gemLog || []).length ? `<details class="sp-colld"><summary>${T('History')}</summary><div class="lk-log">${[...(data.log || []).map(x => ({ ...x, c: '🪙' })), ...(data.gemLog || []).map(x => ({ ...x, c: '💎' }))].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20).map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} ${x.c}</b></div>`).join('')}</div></details>` : ''}`;
+    ${data.canTest && !window.NATIVE ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}${foot}`;
+  }
+  // The small links at the bottom of each tab open a sheet: how to earn, history, my collection
+  function spSheet(k) {
+    document.getElementById('sp-sheet')?.remove(); document.getElementById('sp-scrim')?.remove();
+    if (!k || !data) return;
+    const log = [...(data.log || []).map(x => ({ ...x, c: '🪙' })), ...(data.gemLog || []).map(x => ({ ...x, c: '💎' }))].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
+    const all = data.catalog.filter(x => x.price !== 0 && !x.gems);
+    const sc = document.createElement('div'); sc.id = 'sp-scrim'; sc.className = 'scrim'; sc.onclick = () => spSheet();
+    const sh = document.createElement('div'); sh.id = 'sp-sheet'; sh.className = 'sheet'; sh.setAttribute('role', 'dialog');
+    sh.innerHTML = `<div class="hd"><h3>${T(k === 'earn' ? 'How to earn coins and gems' : k === 'log' ? 'History' : 'My collection')}</h3><button class="x" id="sp-sx">${T('Close')}</button></div>
+      ${k === 'earn' ? `<div class="sp-earn">${spEarnRows.map(([ic, t, d, x, go]) => `<button class="sp-e ${go === 'free' || go === 'daily' ? 'hot' : ''}" ${go ? `data-go="${go}"` : 'disabled'}><span class="sp-e-ic">${ic}</span><span class="sp-e-m"><b>${T(t)}</b><span class="small muted">${T(d)}</span></span>${x ? `<span class="sp-e-x" data-noi18n>${E(x)}</span>` : ''}${go === 'free' || go === 'daily' ? `<span class="sp-e-go">${T('Claim')}</span>` : go ? '<span class="sp-e-ar">›</span>' : ''}</button>`).join('')}</div><p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>`
+        : k === 'log' ? (log.length ? `<div class="lk-log">${log.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} ${x.c}</b></div>`).join('')}</div>` : `<p class="muted small">${T('Nothing here yet.')}</p>`)
+        : collection(owned(), all)}`;
+    document.body.append(sc, sh);
+    sh.querySelector('#sp-sx').onclick = () => spSheet();
+    spGo(sh);
+  }
+  // Tap one of today's items: your own avatar wears it (or plays it) in big, with the time left and the price
+  let spTry = null, spTry3 = null;
+  function tryClose() { if (spTry3) spTry3.stop(); spTry3 = null; spTry = null; document.getElementById('sp-try')?.remove(); document.getElementById('sp-tryscrim')?.remove(); }
+  function tryOpen(id) {
+    tryClose();
+    const d = (data.shop || []).find(x => x.id === id), x = d && data.catalog.find(c => c.id === id); if (!x) return;
+    spTry = id; arm = null;
+    const sc = document.createElement('div'); sc.id = 'sp-tryscrim'; sc.className = 'scrim'; sc.onclick = tryClose;
+    const sh = document.createElement('div'); sh.id = 'sp-try'; sh.className = 'sheet'; sh.setAttribute('role', 'dialog'); sh.style.setProperty('--rc', RARC[x.rar] || RARC.common);
+    sh.innerHTML = `<div class="hd"><h3>${E(T(NAMES[id] || id))}</h3><button class="x">${T('Close')}</button></div>
+      <button class="sp-try-av" aria-label="${E(T('Play it again'))}"><span class="sp-rays"></span><span class="sp-try-3d"></span></button>
+      <div class="sp-row2"><span class="rr">${T(cap(x.rar))}</span>${timer(data.shopNext, 'Leaves in')}</div><div class="sp-try-buy"></div>`;
+    document.body.append(sc, sh);
+    sh.querySelector('.x').onclick = tryClose;
+    const f = fOfItem(x), look = { ...fix(myLook()), st: 0, ...(f && x.type !== 'cel' ? { [f]: id } : {}), ...(['kit', 'hair', 'head', 'neck'].includes(x.type) ? { of: 'nofit' } : {}) };
+    const box = sh.querySelector('.sp-try-3d'), flat = x.type === 'frame' || x.type === 'badge';
+    const play = () => {
+      if (x.type === 'emote') {
+        sh.querySelectorAll('.av-bub').forEach(b => b.remove());
+        if (id !== 'sign67' || !spTry3) { const b = document.createElement('div'); b.className = 'av-bub sp-bub'; b.textContent = EMO[id]; if (EMO_TXT[id]) { const t = document.createElement('small'); t.textContent = EMO_TXT[id]; b.appendChild(t); } sh.querySelector('.sp-try-av').appendChild(b); setTimeout(() => b.remove(), 2400); }
+        emoSound(id);
+      }
+      if (spTry3) spTry3.play(x.type === 'emote' ? 'em:' + id : x.type === 'cel' ? id : x.type === 'hold' ? 'ob' : myLook().cel);
+    };
+    if (flat) box.innerHTML = artOf(x, 170); // a frame or a badge goes around / next to your picture, not on the 3D body
+    else if (window.FLD3D) spTry3 = FLD3D.mount(box, look, { face: .35, drag: true, room: .12, big: true });
+    else box.innerHTML = svg(look, { size: 170, full: true });
+    sh.querySelector('.sp-try-av').onclick = play;
+    if (['emote', 'cel', 'hold'].includes(x.type)) setTimeout(() => { if (spTry === id) play(); }, 450);
+    tryBuy();
+  }
+  function tryBuy() {
+    const b = document.querySelector('#sp-try .sp-try-buy'); if (!b || !spTry) return;
+    const d = (data.shop || []).find(x => x.id === spTry); if (!d) { tryClose(); return; }
+    b.innerHTML = buyBtn(spTry, d.gems);
+    const y = b.querySelector('[data-buy]'), w = b.querySelector('[data-wear]');
+    if (y) y.onclick = () => spBuy(y.dataset.buy); if (w) w.onclick = () => spWear(w.dataset.wear, w.dataset.f);
   }
   function spPaint() {
     if (!spRoot || !spRoot.isConnected) { spStop(); return; }
     if (document.getElementById('lk-ov')) return; // the changing room is on top: paint when it closes
     if (!document.getElementById('lk-ov')) draft = fix(myLook());
+    tryBuy();
     const sc = window.scrollY;
-    spRoot.innerHTML = `<div class="sp-hd"><div><div class="eyebrow">${T('Packs, gems and looks')}</div><h2>${T('Shop')}</h2></div><span class="sp-wallet"><button class="coinpill" data-jump="earn" aria-label="${E(T('Coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="gempill" data-jump="gems" aria-label="${E(T('Gems'))}">💎 <span data-noi18n>${data ? coinsTxt(data.gems || 0) : '…'}</span></button></span></div>
+    const pr = window.FLDSeason ? FLDSeason.ready() : 0;
+    const tab = (k, ic, t, dot) => `<button role="tab" data-tab="${k}" aria-selected="${spTab === k}"><span aria-hidden="true">${ic}</span>${T(t)}${dot ? '<i class="sp-dot"></i>' : ''}</button>`;
+    spRoot.innerHTML = `<div class="sp-hd"><h2>${T('Shop')}</h2><span class="sp-wallet"><button class="coinpill" data-sheet="earn" aria-label="${E(T('Coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="gempill" data-jump="gems" aria-label="${E(T('Gems'))}">💎 <span data-noi18n>${data ? coinsTxt(data.gems || 0) : '…'}</span></button></span></div>
+      <div class="sp-tabs" role="tablist">${tab('pass', '🎟️', 'Pass', pr)}${tab('packs', '🎁', 'Packs', data && data.freePack)}${tab('shop', '🛍️', 'Shop')}</div>
       <div class="sp-body">${spBody()}</div>`;
+    const pe = spRoot.querySelector('#sp-pass'); if (pe && window.FLDSeason) FLDSeason.passTab(pe);
     // The costume of the week turns on your own avatar (a moving 3D model, only while this page is open)
     const ph = spRoot.querySelector('#sp3d'), wk = data && data.week;
     if (ph && wk) {
@@ -1588,27 +1659,32 @@
     }
     if (window.scrollY !== sc) window.scrollTo(0, sc);
     spBind();
-    if (spJump) { const j = spRoot.querySelector('#sp-' + spJump); spJump = ''; if (j) setTimeout(() => j.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); }
+    if (spJump && data) { const k = spJump; spJump = ''; if (k === 'earn') spSheet('earn'); else { const j = spRoot.querySelector('#sp-' + k); if (j) setTimeout(() => j.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60); } }
   }
   function spBind() {
     const R = spRoot;
-    R.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { const j = R.querySelector('#sp-' + b.dataset.jump); if (j) j.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+    R.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (spTab === b.dataset.tab) return; spTab = b.dataset.tab; arm = null; msg = ''; try { APP().buzz && APP().buzz(8); } catch (e) {} window.scrollTo(0, 0); spPaint(); });
+    R.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { spTab = 'shop'; spJump = b.dataset.jump; spPaint(); });
+    R.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { try { APP().buzz && APP().buzz(8); } catch (e) {} tryOpen(b.dataset.look); });
+    R.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => spSheet(b.dataset.sheet));
+    R.querySelectorAll('[data-x15]').forEach(b => b.onclick = () => { spX = Number(b.dataset.x15); arm = null; spPaint(); });
     R.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { if (!b.disabled) openPack(b.dataset.open, b.dataset.pay || 'coins', Number(b.dataset.x) || 1); });
     R.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => spBuy(b.dataset.buy));
     R.querySelectorAll('[data-wear]').forEach(b => b.onclick = () => spWear(b.dataset.wear, b.dataset.f));
     R.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await buyGemsFlow(b.dataset.gpack); } catch (e) { msg = e.message || ''; spPaint(); } finally { b.disabled = false; } });
-    const gp = R.querySelector('#gm-pass'); if (gp) gp.onclick = passWithGems;
     const u = R.querySelector('#lk-use'); if (u) u.onclick = async () => {
       const c = R.querySelector('#lk-code').value.trim(); if (!c) return;
-      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; msg = g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { msg = e.message; }
+      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; if (g.pass && window.FLDSeason) FLDSeason.load(true); msg = g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { msg = e.message; }
       spPaint(); card();
     };
     const t = R.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000 🪙 · +100 💎');
+  }
+  function spGo(R) {
     R.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {
-      const g = b.dataset.go; try { APP().buzz && APP().buzz(8); } catch (e) {}
+      const g = b.dataset.go; spSheet(); try { APP().buzz && APP().buzz(8); } catch (e) {}
       if (g === 'free') return openPack('free', 'free', 1);
       if (g === 'daily') return run({ action: 'daily' }, '☀️ +' + data.dailyN + ' 🪙');
-      if (g === 'pass' && window.FLDSeason) return FLDSeason.openPass('shop');
+      if (g === 'pass' && window.FLDSeason) { spTab = 'pass'; window.scrollTo(0, 0); return spPaint(); }
       if (g === 'ref' && window.FLDSeason) return FLDSeason.openRef('shop');
       if (g === 'jug' && window.FLDJuggle) return FLDJuggle.open('shop');
       if (APP().go) { APP().S.backShop = g; APP().go(g); }
@@ -1618,7 +1694,7 @@
     const it = data.catalog.find(x => x.id === id) || {}, ds = (data.shop || []).find(x => x.id === id), gp = it.gems || (ds && ds.gems) || (data.week && data.week.id === id ? data.week.gems : 0);
     if (arm !== 'sp:' + id) { arm = 'sp:' + id; msg = ''; spPaint(); try { APP().buzz && APP().buzz(8); } catch (e) {} return; }
     arm = null;
-    if ((data.gems || 0) < gp) { msg = T('Not enough gems yet.'); spPaint(); const j = spRoot && spRoot.querySelector('#sp-gems'); if (j) j.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
+    if ((data.gems || 0) < gp) { tryClose(); msg = T('Not enough gems yet.'); spTab = 'shop'; spJump = 'gems'; spPaint(); return; }
     try {
       await api({ action: 'buy', item: id }); msg = '✓ ' + T(NAMES[id] || id);
       try { APP().buzz && APP().buzz([30, 40, 60]); APP().sfx && APP().sfx('power'); } catch (e) {}
@@ -1634,15 +1710,16 @@
     try { await api({ action: 'look', look: draft }); } catch (e) {}
     spPaint();
   }
-  function spStop() { if (spClock) { clearInterval(spClock); spClock = null; } if (sp3) { sp3.stop(); } sp3 = sp3el = null; spRoot = null; }
+  function spStop() { tryClose(); spSheet(); if (spClock) { clearInterval(spClock); spClock = null; } if (sp3) { sp3.stop(); } sp3 = sp3el = null; spRoot = null; }
   function shopPage(root) {
-    spRoot = root; arm = null; msg = '';
+    spSheet(); spRoot = root; arm = null; msg = '';
     spPaint();
     api().then(() => spPaint()).catch(e => { msg = e.message; spPaint(); });
+    if (window.FLDSeason) FLDSeason.load(true).then(() => { if (spRoot === root && spTab === 'pass') spPaint(); });
     if (!spClock) spClock = setInterval(() => {
       if (!spRoot || !spRoot.isConnected) { spStop(); return; }
       let ended = false;
-      spRoot.querySelectorAll('[data-end]').forEach(b => { const left = Number(b.dataset.end) - now(); if (left <= 0) ended = true; b.textContent = fmtLeft(left); });
+      document.querySelectorAll('#shoppage [data-end],#sp-try [data-end]').forEach(b => { const left = Number(b.dataset.end) - now(); if (left <= 0) ended = true; b.textContent = fmtLeft(left); });
       // A timer reached zero: the server has the new day / week. Ask again (at most once a minute).
       if (ended && Date.now() - spRefetch > 60e3) { spRefetch = Date.now(); api().then(() => spPaint()).catch(() => {}); }
     }, 1000);
@@ -1650,11 +1727,11 @@
   // Red dot on the Shop tab when the free daily pack is ready (Clash Royale style: the free thing is always the first reason to open the shop)
   function shopDot() {
     const b = document.getElementById('tab-shop'); if (!b) return;
-    const f = LS.get('fld.fpk', null), on = isIn() && !!(data ? data.freePack || (data.shopNext && Date.now() >= data.shopNext) : f && (f.ready || (f.next && Date.now() >= f.next)));
+    const f = LS.get('fld.fpk', null), on = isIn() && !!((window.FLDSeason && FLDSeason.ready()) || (data ? data.freePack || (data.shopNext && Date.now() >= data.shopNext) : f && (f.ready || (f.next && Date.now() >= f.next))));
     let d = b.querySelector('.rdot');
     if (on && !d) { d = document.createElement('span'); d.className = 'rdot'; b.appendChild(d); } else if (!on && d) d.remove();
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { faceOff, shopPage, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

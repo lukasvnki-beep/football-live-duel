@@ -600,6 +600,24 @@ Make it rain|Pluie de billets|Lluvia de billetes
 Mic drop|Lâcher de micro|Soltar el micro
 67 sign|Pancarte 67|Cartel 67
 Accessories|Accessoires|Accesorios
+Today's items|Objets du jour|Artículos de hoy
+Exclusive|Exclusif|Exclusivo
+See it on your avatar|Voir sur ton avatar|Verlo en tu avatar
+Play it again|Rejouer|Repetir
+Get gems|Obtenir des gemmes|Conseguir gemas
+How to earn coins and gems|Comment gagner des pièces et des gemmes|Cómo ganar monedas y gemas
+How to earn XP|Comment gagner de l'XP|Cómo ganar XP
+How many packs|Combien de packs|Cuántos sobres
+Unlock premium|Débloquer le premium|Desbloquear premium
+Gets you the whole premium row this season, including the tiers you already passed.|Toute la ligne premium de cette saison, y compris les paliers déjà passés.|Toda la fila premium de esta temporada, incluidos los niveles que ya superaste.
+Pass complete|Pass terminé|Pase completado
+to tier|avant le palier|para el nivel
+Nothing here yet.|Rien pour l'instant.|Nada por ahora.
+rewards|récompenses|recompensas
+reward|récompense|recompensa
+packs|packs|sobres
+pack|pack|sobre
+Pass|Pass|Pase
 Today's shop|Boutique du jour|Tienda del día
 New items in|Nouveautés dans|Novedades en
 Everything else comes from packs. Win gems by playing: duels, levels and ranks.|Tout le reste se gagne dans les packs. Gagne des gemmes en jouant : duels, niveaux et rangs.|Todo lo demás sale en sobres. Gana gemas jugando: duelos, niveles y rangos.
