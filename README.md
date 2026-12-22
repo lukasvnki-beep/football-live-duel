@@ -23,6 +23,9 @@ Live events and player stats come from API-Football. They poll about once a minu
 
 Players sign in with a 6-digit code sent by email (`api/account.js`). Codes are sent from a Gmail account with an app password, set in Vercel as `GMAIL_USER` and `GMAIL_APP_PASSWORD` (spaces in the app password are ignored). After changing them, redeploy so the new values are used. Google sign-in turns on when `GOOGLE_CLIENT_ID` is set. The privacy policy is at `/privacy.html`; "Delete my account" on the Profile tab erases the account for good.
 
+## Support (Dec 22)
+Settings and the ☰ menu of a duel have "Report a bug": it opens the player's mail app, addressed to the support mailbox, with username, phone, app version and duel code already written (`bugMail()` in `index.html`). `support.html` (5 languages) answers the usual questions; use `/support.html` as the support URL in App Store Connect and Google Play.
+
 ## Settings, sound and languages
 
 `settings.js` holds the Settings tab logic: language (English, French, Spanish), background music, sound effects and vibration, all saved on the phone. The music and sounds are generated in code (Web Audio), so there are no audio files. Translations are the `DICT` list at the top of `settings.js` (one line per text: English | French | Spanish). When you add new English text to the app, add a line there too.
@@ -89,6 +92,7 @@ Same app as iPhone (`android/`, Capacitor 8). Build: `git pull`, `npm install`, 
 ## Packs, held objects, streak fire and rewarded ad (Dec 6)
 - Packs (Locker > Packs): Bronze 100 coins or 10 gems (1 item), Silver 250 or 25 (3 items), Gold 500 or 50 (3 items). Each item is drawn on its own with the odds shown on the pack (`PACKS` in `api/_coins.js`, Apple asks for the odds to be shown). Duplicates are paid back in coins. Pack-only items have price `-1` in the catalog. Cosmetic only.
 - Objects the full-body avatar holds (`ob` in the look): flag, scarf, trophy, flare, camera...
+- `avatar3d-extra.js` (Dec 22, loaded right after `avatar3d.js`): the 22 celebrations, and the newer objects, costumes and emotes. A costume says which accessories can't be worn with it (`noHat`, `noEye`, `noNeck`...); the Changing room shows those greyed with 🚫 (`FLD3D.fits`).
 - Win streak fire: 3 online wins in a row = red fire, 5 = blue, 10 = rainbow. Uses the profile `streak` (a draw or a loss resets it). Sent with the seat look as `st`.
 - Rewarded ad after an online duel: watch an ad to get the duel's coins a second time (once per duel, `duel:<code>:adx:<slot>`). On the website and in the app without AdMob, a 5-second test ad screen is shown. To use real ads (after the App Store): create an AdMob account and a rewarded ad unit, `npm install @capacitor-community/admob`, add `GADApplicationIdentifier` (your AdMob app id) and Google's `SKAdNetworkItems` to `ios/App/App/Info.plist`, `npx cap sync ios`, then set `window.FLD_ADMOB = { ios: 'ca-app-pub-…/…' }` in index.html. Until the ad unit is set it plays Google's test ads.
 

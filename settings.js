@@ -406,7 +406,7 @@ Rocket|Fusée|Cohete
 Ghost|Fantôme|Fantasma
 Beast|Bête|Bestia
 G.O.A.T.|G.O.A.T.|G.O.A.T.
-Heart hands|Cœur avec les mains|Corazón con las manos
+Giant heart|Cœur géant|Corazón gigante
 Tornado|Tornade|Tornado
 Lift-off|Décollage|Despegue
 Dragon|Dragon|Dragón
@@ -561,8 +561,8 @@ Rock the baby|Bercer le bébé|Mecer al bebé
 Boxer|Boxeur|Boxeador
 Call me|Appelle-moi|Llámame
 Airplane|Avion|Avión
-Air guitar|Air guitare|Guitarra al aire
-Surfer|Surfeur|Surfista
+Guitar solo|Solo de guitare|Solo de guitarra
+Crowd surf|Porté par la foule|Llevado por el público
 Windmill|Moulinet|Molinillo
 Salute|Salut militaire|Saludo militar
 Whatever|Bof|Me da igual
@@ -1396,6 +1396,43 @@ Do 25 keep-ups in one run|Fais 25 jongles d'affilée|Haz 25 toques seguidos
 Free pack ready|Pack gratuit prêt|Pack gratis listo
 Next free pack|Prochain pack gratuit|Próximo pack gratis
 Last day|Dernier jour|Último día
+The Diver|Le Plongeur|El Piscinero
+Mister VAR|Monsieur VAR|Señor VAR
+The Furious Coach|Le Coach furieux|El Míster furioso
+The Cyborg Striker|Le Buteur cyborg|El Goleador cíborg
+The Sandpit King|Le Roi du bac à sable|El Rey del arenero
+Grandpa Golden Ball|Papy Ballon Doré|El Abuelo Balón Dorado
+Candyfloss|Barbe à papa|Algodón de azúcar
+Claw machine|Machine à pince|Máquina de gancho
+Juggling octopus|Pieuvre jongleuse|Pulpo malabarista
+Toaster|Grille-pain|Tostadora
+Disco ball|Boule à facettes|Bola de discoteca
+Dancing cactus|Cactus danseur|Cactus bailarín
+Mini stadium|Mini-stade|Miniestadio
+Mini galaxy|Mini-galaxie|Minigalaxia
+Failed flip|Salto raté|Voltereta fallida
+Pitch nap|Sieste sur la pelouse|Siesta en el césped
+Photo with the crowd|Photo avec le public|Foto con el público
+Done already?|Déjà fini ?|¿Ya está?
+Slow clap|Applaudissements lents|Aplauso lento
+So boring…|Quel ennui…|Qué aburrido…
+Need a tissue?|Un mouchoir ?|¿Un pañuelo?
+What a movie|Quel cinéma|Vaya película
+Where's your score?|Il est où ton score ?|¿Dónde está tu puntuación?
+This doesn't go with your costume.|Ça ne va pas avec ton costume.|Esto no pega con tu disfraz.
+Hidden by this costume|Caché par ce costume|Oculto por este disfraz
+Report a bug|Signaler un bug|Informar de un error
+Help and contact|Aide et contact|Ayuda y contacto
+By email, with the details already filled in|Par e-mail, avec les détails déjà remplis|Por correo, con los datos ya rellenados
+Phone|Téléphone|Teléfono
+App version|Version de l'app|Versión de la app
+Bug in Live Duel|Bug dans Live Duel|Error en Live Duel
+What happened? One sentence is enough, and a screenshot helps a lot.|Que s'est-il passé ? Une phrase suffit, et une capture d'écran aide beaucoup.|¿Qué ha pasado? Una frase basta, y una captura ayuda mucho.
+Please keep these lines, they help us find the problem:|Garde ces lignes, elles nous aident à trouver le problème :|Deja estas líneas, nos ayudan a encontrar el problema:
+Nothing opens? Write to liveduelfootball@gmail.com|Rien ne s'ouvre ? Écris à liveduelfootball@gmail.com|¿No se abre nada? Escribe a liveduelfootball@gmail.com
+Match|Match|Partido
+The Grand Maestro|Le Grand Maestro|El Gran Maestro
+Date|Date|Fecha
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
@@ -1733,6 +1770,14 @@ Last day|Dernier jour|Último día
     em_easy(t) { tone(sfxBus, 250, t + 0.1, 0.45, { type: 'triangle', vol: 0.09, f2: 420, a: 0.12 }); tone(sfxBus, 420, t + 0.55, 0.7, { type: 'triangle', vol: 0.08, f2: 170, a: 0.02 }); noise(sfxBus, t + 0.1, 1, { vol: 0.025, type: 'lowpass', freq: 900, a: 0.3 }); duck(1.2); },
     em_chicken(t) { [0, 0.16, 0.32].forEach(d => tone(sfxBus, 720, t + d, 0.07, { type: 'square', vol: 0.05, f2: 480, q: 2200 })); tone(sfxBus, 980, t + 0.52, 0.32, { type: 'square', vol: 0.06, f2: 560, q: 2400 }); duck(1); },
     em_moonwalk(t) { const B = [40, 40, 43, 45, 40, 40, 47, 45]; for (let i = 0; i < 15; i++) { const b = t + 0.1 + i * 0.21; tone(sfxBus, hz(B[i % 8]), b, 0.16, { type: 'sawtooth', vol: 0.08, q: 700, a: 0.004 }); if (i % 2) noise(sfxBus, b, 0.05, { vol: 0.07, type: 'highpass', freq: 5000 }); else tone(sfxBus, 120, b, 0.12, { type: 'sine', vol: 0.18, a: 0.003, f2: 48 }); } tone(sfxBus, 900, t + 3.2, 0.5, { type: 'sine', vol: 0.07, f2: 1800 }); duck(3.4); },
+    // Dec 22: teasing emotes
+    em_donewt(t) { for (let i = 0; i < 7; i++) tone(sfxBus, i % 2 ? 1500 : 1900, t + 0.1 + i * 0.25, 0.03, { type: 'square', vol: 0.05, a: 0.001, q: 3000 }); [0, 0.14].forEach(d => tone(sfxBus, 2100, t + 1.95 + d, 0.09, { type: 'square', vol: 0.05, a: 0.002 })); },
+    em_slowclap(t) { for (let i = 0; i < 4; i++) { const b = t + 0.2 + i * 0.95; noise(sfxBus, b, 0.09, { vol: 0.2, freq: 1300, q: 0.9, a: 0.001 }); noise(sfxBus, b + 0.02, 0.28, { vol: 0.03, freq: 900, q: 0.6 }); } },
+    em_snooze(t) { tone(sfxBus, 260, t + 0.1, 0.8, { type: 'triangle', vol: 0.08, f2: 180, a: 0.2 }); [1.4, 2.3].forEach(b => { noise(sfxBus, t + b, 0.5, { vol: 0.06, type: 'lowpass', freq: 420, a: 0.2 }); tone(sfxBus, 900, t + b + 0.5, 0.35, { type: 'sine', vol: 0.03, f2: 1300, a: 0.05 }); }); tone(sfxBus, 420, t + 3.15, 0.1, { type: 'sine', vol: 0.13, a: 0.002, f2: 1300 }); },
+    em_tissue(t) { noise(sfxBus, t + 0.5, 0.3, { vol: 0.07, type: 'highpass', freq: 3200, a: 0.08 }); [69, 66, 62].forEach((m, i) => tone(sfxBus, hz(m), t + 1.1 + i * 0.32, 0.42, { type: 'triangle', vol: 0.08, a: 0.04 })); duck(2); },
+    em_cinema(t) { [60, 64, 67, 72].forEach((m, i) => tone(sfxBus, hz(m), t + 0.05 + i * 0.09, 0.5, { type: 'sawtooth', vol: 0.045, q: 1500, a: 0.01 })); for (let i = 0; i < 6; i++) noise(sfxBus, t + 0.8 + i * 0.24, 0.05, { vol: 0.06, freq: 2600 + (i % 3) * 500, q: 1.4 }); [0, 0.17, 0.34, 0.51].forEach((d, i) => tone(sfxBus, 420 - i * 25, t + 2.35 + d, 0.11, { type: 'triangle', vol: 0.1, f2: 300 })); duck(1.5); },
+    em_tomorrow(t) { [0.2, 0.5, 0.8].forEach((b, i) => tone(sfxBus, hz(76 - i * 4), t + b, 0.22, { type: 'sine', vol: 0.09, a: 0.01 })); noise(sfxBus, t + 1.6, 0.34, { vol: 0.04, freq: 500, a: 0.2 }); noise(sfxBus, t + 1.94, 0.22, { vol: 0.24, type: 'lowpass', freq: 700, a: 0.001 }); tone(sfxBus, 90, t + 1.94, 0.25, { type: 'sine', vol: 0.25, a: 0.002, f2: 45 }); },
+    em_magnify(t) { for (let i = 0; i < 5; i++) tone(sfxBus, hz([57, 60, 63, 60, 57][i]), t + 0.15 + i * 0.4, 0.16, { type: 'triangle', vol: 0.09, a: 0.01 }); tone(sfxBus, 620, t + 2.35, 0.12, { type: 'sine', vol: 0.12, f2: 1200, a: 0.003 }); [70, 69, 68, 64].forEach((m, i) => tone(sfxBus, hz(m - 12), t + 2.6 + i * 0.22, 0.24, { type: 'sawtooth', vol: 0.05, q: 900, a: 0.02 })); duck(2); },
     em_hear(t) { tone(sfxBus, 280, t + 0.2, 0.3, { type: 'triangle', vol: 0.1, f2: 560, a: 0.04 }); tone(sfxBus, 320, t + 0.75, 0.35, { type: 'triangle', vol: 0.1, f2: 720, a: 0.04 }); }
   };
   // A voice-like note that rises then falls, with vibrato (crying, sad trombone)
