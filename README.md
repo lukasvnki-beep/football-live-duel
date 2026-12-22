@@ -56,7 +56,7 @@ Google's web button can't work inside an app, so the app opens Google's page in 
    `https://football-live-duel.vercel.app/api/push?job=tick&key=<PUSH_CRON_KEY>` **every minute**.
 
 ### Comparing API-Football with Sportmonks (Dec 22)
-- `SPORTMONKS_KEY` in Vercel (Production). In admin.html > 🔬 Sources, choose a match: both sources are asked every 15 s from
+- `SPORTMONKS_KEY` in Vercel (Production). In admin.html > 🔬 Sources, choose a match: both sources are asked every 24 s from
   5 min before kickoff to 15 min after full time (`api/_rec.js`), then the page shows who was faster and if the numbers agree.
 - The timer is `.github/workflows/record.yml` (starts by itself, twice an hour). Keeping the Sources tab open works too.
 - Duels still use API-Football only. Sportmonks can be chosen per match once `SM_DUELS = true` in `api/_sm.js`.

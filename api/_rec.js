@@ -1,4 +1,4 @@
-// Comparison recorder: asks API-Football and Sportmonks for the same live match at the same moment, every 15 s, and
+// Comparison recorder: asks API-Football and Sportmonks for the same live match at the same moment, every 24 s, and
 // notes when each player's totals (and goals, cards, subs) change at each of them. The live app is not involved: it
 // has its own calls, its own Redis keys (rec*) and changes nothing for players.
 //
@@ -10,9 +10,11 @@ import '../score.js';
 import { totals, TL_KEYS } from './_tl.js';
 import { smFixture, findMatch, matchPlayers, smStats, putStats, sideOf } from './_sm.js';
 
-export const STEP = 15e3;                    // one question to both sources every 15 s
+// Sportmonks' free plan allows 180 questions an hour: one every 24 s is 150, so one match at a time.
+// With a paid plan (2,000 an hour) both can go up; the relay allows 30 API-Football calls a minute, the app's included.
+export const STEP = 24e3;
 const BEFORE = 5 * 60e3, LONGEST = 3.5 * 3600e3, AFTER = 15 * 60e3; // stops 15 min after full time (late corrections)
-const KEEP = String(60 * 86400), MAX_SAME_TIME = 3;                 // 3 matches = 12 API-Football calls a minute (relay cap: 30)
+const KEEP = String(60 * 86400), MAX_SAME_TIME = 1;
 const FINAL = new Set(['FT', 'AET', 'PEN']);
 const RELAY = process.env.API_RELAY_URL || '';
 const AF = RELAY ? RELAY.replace(/\/?$/, '/') : 'https://v3.football.api-sports.io/';
@@ -97,7 +99,7 @@ export async function recAdd(redis, id) {
   if (FINAL.has(x.fixture.status.short) || Date.now() > ko + LONGEST) return { error: 'Ce match est fini : utilise « Comparer les chiffres ».' };
   const [all] = await redis([['HVALS', 'recs']]);
   const same = (all || []).map(parse).filter(r => r && !r.done && String(r.id) !== String(id) && Math.abs(r.ko - ko) < LONGEST);
-  if (same.length >= MAX_SAME_TIME) return { error: 'Déjà ' + MAX_SAME_TIME + ' matchs enregistrés à cette heure-là.' };
+  if (same.length >= MAX_SAME_TIME) return { error: 'Un autre match est déjà enregistré à cette heure-là (limite de la formule gratuite).' };
   const m = await findMatch(x); if (!m) return { error: 'Match introuvable chez Sportmonks. Son championnat est-il dans ta formule ?' };
   const r = { id: String(id), smId: m.id, title: x.teams.home.name + ' – ' + x.teams.away.name, ko };
   await redis([['HSET', 'recs', r.id, JSON.stringify(r)]]);

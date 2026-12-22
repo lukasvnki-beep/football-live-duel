@@ -1,5 +1,5 @@
 # Timer for the API-Football / Sportmonks comparison (api/_rec.js). Twice an hour it asks the site if a match chosen in
-# admin is about to start; if so it calls /api/record every 15 s until the end. No key or secret is used here.
+# admin is about to start; if so it calls /api/record every 12 s until the end. No key or secret is used here.
 # Delete this file once the comparison is finished.
 name: Compare live data sources
 on:
@@ -31,5 +31,5 @@ jobs:
               if [ "$active" = 0 ] && { [ "${next:-0}" = 0 ] || [ "$left" -gt 3900 ]; }; then echo "nothing to record"; exit 0; fi
               if [ "$active" = 0 ] && [ "$left" -gt 60 ]; then echo "next match in ${left}s"; sleep $((left > 300 ? 300 : left)); continue; fi
             fi
-            sleep 15
+            sleep 12
           done

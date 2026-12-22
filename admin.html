@@ -155,7 +155,7 @@ const draw={
     if(b.recs.some(r=>r.state==='on'))srcTick();
   }
 };
-let srcT=0;function srcTick(){clearTimeout(srcT);srcT=setTimeout(async()=>{if(tab!=='src')return;await fetch('/api/record').catch(()=>{});srcTick()},15e3)}
+let srcT=0;function srcTick(){clearTimeout(srcT);srcT=setTimeout(async()=>{if(tab!=='src')return;await fetch('/api/record').catch(()=>{});srcTick()},12e3)}
 const KEYFR={passes:'Passes réussies',passFail:'Passes ratées',keyPasses:'Passes clés',shotsOn:'Tirs cadrés',shotsOff:'Tirs non cadrés',dribbles:'Dribbles réussis',dribbleFail:'Dribbles ratés',tackles:'Tacles',interceptions:'Interceptions',blocks:'Tirs contrés',duelsWon:'Duels gagnés',dribbledPast:'Fois dribblé',foulsDrawn:'Fautes subies',fouls:'Fautes commises',offsides:'Hors-jeu',saves:'Arrêts',conceded:'Buts encaissés (gardien)'};
 const dur=ms=>ms==null?'?':Math.abs(ms)<90e3?Math.round(Math.abs(ms)/1000)+' s':(Math.abs(ms)/60e3).toLocaleString('fr-FR',{maximumFractionDigits:1})+' min';
 function repNumbers(r){const n=r.numbers,m=r.match;

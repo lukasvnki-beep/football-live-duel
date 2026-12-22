@@ -1,6 +1,6 @@
 // GET /api/record: one step of the API-Football / Sportmonks comparison (api/_rec.js).
-// Called every 15 s during a match by the timer in .github/workflows/record.yml, and by the admin page when it is open.
-// No key needed: it only works on matches chosen in admin, at most once every 15 s, and says nothing about the data.
+// Called every 12 s during a match by the timer in .github/workflows/record.yml, and by the admin page when it is open.
+// No key needed: it only works on matches chosen in admin, at most once every 24 s, and says nothing about the data.
 import { recStep } from './_rec.js';
 import { smKey } from './_sm.js';
 

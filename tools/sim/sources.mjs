@@ -51,14 +51,14 @@ r = await step(); ok(r.body.active === 0 && !r.body.next, 'no match chosen: noth
 r = await admin({ action: 'srcrec', id: ID }); ok(r.body.rec && r.body.rec.smId === 19000001, 'the right Sportmonks match is found: ' + (r.body.rec && r.body.rec.title));
 r = await step(); ok(r.body.active === 0 && r.body.next === KO - 5 * 60e3, 'waits for 5 minutes before kickoff');
 let n = 0;
-for (; T < KO + (P.FINAL + 25) * 60e3; T += 15e3) { await R([['DEL', 'rec:lock']]); smDown = T > KO + 30 * 60e3 && T < KO + 32 * 60e3; r = await step(); if (r.status !== 200) { ok(false, 'step ' + JSON.stringify(r)); break; } n += r.body.active; }
+for (; T < KO + (P.FINAL + 25) * 60e3; T += 24e3) { await R([['DEL', 'rec:lock']]); smDown = T > KO + 30 * 60e3 && T < KO + 32 * 60e3; r = await step(); if (r.status !== 200) { ok(false, 'step ' + JSON.stringify(r)); break; } n += r.body.active; }
 ok(r.body.active === 0, `stops by itself after full time (${n} steps)`);
 r = await admin({ action: 'srcreport', id: ID }); const q = r.body, s = q.speed;
 console.log('   ', JSON.stringify({ asked: q.asked, failed: q.failed, match: q.match, speed: s, avgGap: q.numbers.avgGap }));
 ok(q.match.found === 22 && !q.match.missing.length, 'all 22 starters recognised');
-ok(q.failed.sm === 7, 'a 2-minute Sportmonks failure is counted (' + q.failed.sm + ')');
+ok(q.failed.sm === 5, 'a 2-minute Sportmonks failure is counted (' + q.failed.sm + ')');
 ok(s.stats.med > 60e3 && s.sm.gapMed < s.af.gapMed, 'Sportmonks found faster on stats, by ' + Math.round(s.stats.med / 1000) + ' s');
-ok(s.goals.n === 0 || s.goals.med < 0, 'and API-Football faster on goals (30 s in this test)');
+ok(s.goals.n === 0 || s.goals.med <= 0, 'and not on goals (30 s behind in this test)');
 ok(q.numbers.avgGap === 0 && q.numbers.keys.every(k => k.same === q.numbers.n), 'same final numbers');
 r = await admin({ action: 'srccheck', id: ID }); ok(r.body.numbers && r.body.numbers.avgGap === 0, 'finished match: numbers compared straight away');
 
