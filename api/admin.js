@@ -3,7 +3,7 @@
 // POST {key, action:'online'}          phones with the app open now (last 5 to 10 min) and today's highest number
 // POST {key, action:'creators'}        creator codes with their sign-ups; action:'creator' {code,name,skin,on} saves one
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
-// POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 max)
+// POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 accounts and 1000 guests max)
 // POST {key, action:'newsletter'}      players who ticked "news and offers by email": email, name, language, date, unsubscribe link
 // POST {key, action:'resetname', pid}  moderation: replace a reported username with a neutral one (the player picks a new one)
 // POST {key, action:'src…'}            API-Football / Sportmonks comparison (api/_rec.js): srcday {date}, srcrec {id}, srcdel {id},
@@ -114,7 +114,7 @@ export default async function handler(req, res) {
       players.sort((a, b) => b.at - a.at);
       const acc = players.filter(p => p.via !== 'guest');
       return res.status(200).json({ total: players.length, accounts: acc.length,
-        coins: players.reduce((s, p) => s + p.coins, 0), gems: players.reduce((s, p) => s + p.gems, 0), players: players.slice(0, 1000), partial: cur !== '0' });
+        coins: players.reduce((s, p) => s + p.coins, 0), gems: players.reduce((s, p) => s + p.gems, 0), players: [...acc.slice(0, 1000), ...players.filter(p => p.via === 'guest').slice(0, 1000)].sort((a, b) => b.at - a.at), partial: cur !== '0' });
     }
     if (String(b.action).startsWith('src')) {
       const id = String(b.id || '');
