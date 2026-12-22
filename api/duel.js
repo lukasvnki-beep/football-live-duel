@@ -26,7 +26,6 @@
 import { tokValid } from './_tok.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
-import { guardChat } from './_chatguard.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify, laPush } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
@@ -34,6 +33,7 @@ import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
 import { finalMatch, liveMatch, minuteNow, startOf, holders, finalScore, liveScore, matchKey } from './_score.js';
 import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_season.js';
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
+import { guardChat } from './_chatguard.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
