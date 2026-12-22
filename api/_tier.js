@@ -7,7 +7,7 @@
 // The first time an account reaches Silver, Gold, Platinum or Diamond it gets a one-time promotion gift (profile tierTop).
 //
 // What one online duel pays (between two accounts), shown in the end-of-game pop-up:
-//   coins = points scored (never negative) + tier bonus, then x2 if it's the weekly boosted match (Saturday's duel of the day)
+//   coins = points scored (never negative) + tier bonus, then x2 if it's the weekly boosted match (Saturday's duel of the day; off while DOTD is false in api/_compete.js)
 //   gems  = 2 for a win, 1 for a draw or a loss, at most GEM_DAY a day (gd:<pid>:<Paris day>)
 // Keys: duel:<code>:rw  JSON [reward of seat 0, reward of seat 1], so both phones show the same pop-up (3 days, like the duel)
 //       gd:<pid>:<day>  gems from duels today (2 days)

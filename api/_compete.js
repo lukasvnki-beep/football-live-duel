@@ -43,7 +43,7 @@ export async function afterDuel(redis, meta, pids, tot, profs, board = tot) {
   const r0 = tot[0] > tot[1] ? 'w' : tot[0] < tot[1] ? 'l' : 'd', r1 = r0 === 'w' ? 'l' : r0 === 'l' ? 'w' : 'd';
   if (pids[0] && pids[1] && pids[0] !== pids[1]) cmds.push(['HINCRBY', 'h2h:' + pids[0], pids[1] + ':' + r0, '1'], ['HINCRBY', 'h2h:' + pids[1], pids[0] + ':' + r1, '1']);
   const fx = meta && meta.fx && Number(meta.fx.apiId);
-  if (fx) {
+  if (fx && DOTD) {
     pids.forEach((p, i) => { if (p) cmds.push(['ZADD', 'fxlb:' + fx, 'GT', String(board[i]), p]); });
     cmds.push(['EXPIRE', 'fxlb:' + fx, TTL8]);
   }
@@ -65,13 +65,18 @@ export async function givePrize(redis, pid, { coins = 0, gems = 0, trophy = null
 }
 
 // ---------- duel of the day ----------
+// Off since Dec 22 (Lukas: too few players for now). Off = no match picked, no board, no prizes, no Saturday coins x2.
+// To bring it back, set this to true and DOTD in index.html too.
+export const DOTD = false;
 export const DOTD_PRIZES = [{ coins: 100, gems: 30, place: 1 }, { coins: 60, gems: 20, place: 2 }, { coins: 30, gems: 10, place: 3 }];
 export async function getDotd(redis, day) {
+  if (!DOTD) return null;
   const [v] = await redis([['GET', 'dotd:' + day]]);
   return v ? JSON.parse(v) : null;
 }
 // The first phone that loads today's matches proposes the biggest one (same rule on every phone); the first proposal wins.
 export async function proposeDotd(redis, day, c) {
+  if (!DOTD) return null;
   const fx = c && c.fx || {};
   const apiId = Number(fx.apiId), lg = Number(fx.leagueId), ko = Date.parse(String(fx.kickoff || ''));
   if (!/^\d{1,9}$/.test(String(fx.apiId || '')) || !bigLeague(lg) || !ko || parisDay(ko) !== day) return null;

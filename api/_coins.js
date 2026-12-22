@@ -54,12 +54,12 @@ export const GEM_CODES = {
   '491db4d6a068c6eaaf09cea883da0e6e03fded3a5e9bb32865f1a1d8831b2947': 'Gems 4',
   'dbd43fbc264dad661730315da0e2aff28d5859a009b51d7fe4c041da8bc9ff13': 'Gems 5',
 };
-// Owner codes (Dec 22): each works once, and only on the account with this username. Only SHA-256 hashes here.
+// Owner codes (Dec 22): each works once in total, on whichever account enters it first. Only SHA-256 hashes here.
 // all = every cosmetic of the catalog + this season's premium pass. Used = Redis vcode:<hash> (SET NX). Listed on /admin.html.
 export const OWNER_CODES = {
-  '8c13a985848b1fbf85274e506d278b9fe6bda53f8ac997b55f29f1bca6aca196': { uname: 'louks', all: 1, label: 'Everything' },
-  '93e7e3fc1729e142986bfeed26ebba3c4e971b6d795ebcda06b07e669d9b574b': { uname: 'louks', coins: 100000, label: '100,000 coins' },
-  '28508fa6347b62217d2fccd72d0f2487c86d1a1145bff403697a2d5de5bd533c': { uname: 'louks', gems: 50000, label: '50,000 gems' },
+  '8c13a985848b1fbf85274e506d278b9fe6bda53f8ac997b55f29f1bca6aca196': { all: 1, label: 'Everything' },
+  '93e7e3fc1729e142986bfeed26ebba3c4e971b6d795ebcda06b07e669d9b574b': { coins: 100000, label: '100,000 coins' },
+  '28508fa6347b62217d2fccd72d0f2487c86d1a1145bff403697a2d5de5bd533c': { gems: 50000, label: '50,000 gems' },
 };
 export const ownerCodeHash = (code, sha) => sha(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
 export const GEM_CODE_N = 1000;
