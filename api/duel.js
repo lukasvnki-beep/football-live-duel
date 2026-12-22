@@ -124,7 +124,7 @@ async function profileId(pid, ptok) {
   return (await tokValid(redis, pid, p, ptok)) ? pid : null;
 }
 
-// Who is playing, for the free plan limit: the profile (with premium flag), or the network address without one
+// Who is playing, for the free plan limit: the profile, or the network address without one
 async function player(pid, ptok, ip) {
   const id = await profileId(pid, ptok);
   if (!id) return { id: null, who: ipWho(ip), p: null };
@@ -179,7 +179,7 @@ async function eraseDuel(d) {
   for (const p of pids) await releaseFx(p, d.meta.fx, c);
 }
 const DUP = code => ({ error: 'You already have a duel on this match.', dup: code });
-const LIMIT = 402; // free plan limit reached: the app shows the Go premium screen
+const LIMIT = 402; // free plan limit reached: the app shows the message
 
 // Dec 10: a seat key is made from the account and the seat with a server secret (nothing stored), so it can't
 // be lost or overwritten. Old stored keys (tok/toks) still work.
