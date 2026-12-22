@@ -1433,6 +1433,35 @@ Main|Principal|Principal
 Coming soon|Bientôt|Próximamente
 Sign in to use a promo code.|Connecte-toi pour utiliser un code promo.|Inicia sesión para usar un código promocional.
 Use|Valider|Usar
+Your welcome pack|Ton pack de bienvenue|Tu pack de bienvenida
+Create my account to keep it|Créer mon compte pour le garder|Crear mi cuenta para guardarlo
+Later|Plus tard|Más tarde
+Your player scored: you win points!|Ton joueur a marqué : tu gagnes des points !|Tu jugador marcó: ¡ganas puntos!
+You can also use power-ups|Tu peux aussi utiliser des bonus|También puedes usar poderes
+Saved|Enregistré|Guardado
+Saved, without the items you do not own yet|Enregistré, sans les objets que tu n'as pas encore|Guardado, sin los objetos que aún no tienes
+You do not own this item yet|Tu n'as pas encore cet objet|Aún no tienes este objeto
+Promo code|Code promo|Código promocional
+Everything is unlocked|Tout est débloqué|Todo está desbloqueado
+This code belongs to another account.|Ce code appartient à un autre compte.|Este código pertenece a otra cuenta.
+Code sent to|Code envoyé à|Código enviado a
+Get my code|Recevoir mon code|Recibir mi código
+Other ways to sign in|Autres façons de se connecter|Otras formas de entrar
+Continue with email|Continuer avec un e-mail|Continuar con email
+6-digit code|Code à 6 chiffres|Código de 6 cifras
+Email|E-mail|Email
+Signed in with|Connecté avec|Conectado con
+App|Application|Aplicación
+Help and legal|Aide et infos légales|Ayuda e información legal
+Contact us|Nous contacter|Contacto
+Allow notifications|Autoriser les notifications|Permitir notificaciones
+Duel invites and kick-off|Invitations et coup d'envoi|Invitaciones y saque inicial
+Goals of your players|Buts de tes joueurs|Goles de tus jugadores
+Final results|Résultats finaux|Resultados finales
+Friend requests|Demandes d'amis|Solicitudes de amistad
+Notifications are off in your phone settings. Turn them on there for Live Duel.|Les notifications sont coupées dans les réglages de ton téléphone. Active-les pour Live Duel.|Las notificaciones están desactivadas en los ajustes de tu teléfono. Actívalas para Live Duel.
+Get told when your player scores?|Être prévenu quand ton joueur marque ?|¿Avisarte cuando marque tu jugador?
+Yes|Oui|Sí
 This code does not exist.|Ce code n'existe pas.|Este código no existe.
 You already have the premium pass this season. Keep this code for next season.|Tu as déjà le pass premium de cette saison. Garde ce code pour la saison prochaine.|Ya tienes el pase premium de esta temporada. Guarda este código para la próxima.
 This code has already been used.|Ce code a déjà été utilisé.|Este código ya se ha usado.

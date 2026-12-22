@@ -414,7 +414,10 @@
     if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
-    if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) return api({ action: 'look', look: il }); }
+    // Welcome pack opened as a guest (Dec 22): the account gets the same object, before the look below puts it in its hand
+    const wp = LS.get('fld.wpk', null);
+    if (wp && wp.id && !wp.done && !(body && body.action === 'welcomepk')) { LS.set('fld.wpk', { ...wp, done: 1 }); try { return await api({ action: 'welcomepk', item: wp.id }); } catch (e) { LS.set('fld.wpk', wp); } }
+    if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) { const r = await api({ action: 'look', look: il }); if (b.got) r.got = b.got; return r; } }
     // Welcome back (Dec 16): first visit after a few days away
     if (b.back) setTimeout(() => rewardPop({ title: 'Welcome back', sub: b.back.days + ' ' + T('days away'), coins: b.back.coins, gems: b.back.gems }), 400);
     data = b; if (b.now) skew = b.now - Date.now(); LS.set('fld.fpk', { ready: !!b.freePack, next: b.shopNext || 0 }); setTimeout(shopDot, 0); LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0);
@@ -593,7 +596,7 @@
 .gempill{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;background:rgba(167,139,250,.16);color:#c4b5fd;font-weight:800;font-variant-numeric:tabular-nums;border:0;font-size:.95rem;cursor:pointer}
 .pf-pills{display:flex;gap:6px}
 .lk-prev{position:relative}.lk-wallet{position:absolute;top:2px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:2;line-height:normal}
-.lk-prev .lk-wallet button{line-height:normal;padding:4px 11px}.lk-prev .lk-wallet .coinpill{background:rgba(255,215,124,.13)}.lk-prev .lk-wallet .gempill{background:rgba(167,139,250,.16)}
+.lk-prev .lk-wallet button{line-height:normal;padding:4px 11px}.lk-prev .lk-wallet .lk-gift{background:var(--accent)}.lk-prev .lk-wallet .coinpill{background:rgba(255,215,124,.13)}.lk-prev .lk-wallet .gempill{background:rgba(167,139,250,.16)}
 .lk-it .pr.g{color:#c4b5fd}
 .gm-note{font-size:.8rem;color:var(--muted);text-align:center;margin:0}
 .gm-offers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -620,6 +623,7 @@
 .lk-hd{display:flex;align-items:center;gap:6px;padding:calc(12px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 8px}
 .lk-hd h2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--display);font-size:1.6rem;text-transform:uppercase;margin:0;line-height:1}
 .lk-x{flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 11px;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.lk-save{background:var(--accent);color:var(--accent-ink);border-color:transparent}.lk-save[disabled]{background:var(--panel2);color:var(--muted);border-color:var(--line);cursor:default}
 .lk-gift{white-space:nowrap;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:5px 11px;font:inherit;font-weight:800;cursor:pointer;animation:lkg 1.6s ease-in-out infinite}@keyframes lkg{50%{transform:scale(1.06)}}
 .lk-prev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 10px;background:radial-gradient(60% 90% at 50% 40%,rgba(100,239,176,.12),transparent)}
 .lk-prev button{border:0;background:none;padding:0;cursor:pointer;line-height:0}
@@ -711,6 +715,12 @@
 .pko .pk-art{width:120px;height:158px;font-size:3.4rem;animation:pkshake .12s linear 7,pkpop .3s .84s ease-in forwards}
 @keyframes pkshake{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
 @keyframes pkpop{to{transform:scale(1.6);opacity:0}}
+.wpk .pk-art{animation:wpkb 1.1s ease-in-out infinite;cursor:pointer;border:0;font-family:inherit}.wpk.go .pk-art{animation:pkshake .12s linear 6,pkpop .3s .72s ease-in forwards}@keyframes wpkb{50%{transform:scale(1.06) rotate(-2deg)}}
+.wpk h2{margin:0;font-family:var(--display);text-transform:uppercase;font-size:2rem;line-height:1;text-align:center}
+.wpk-av{width:min(74vw,290px);height:min(80vw,320px);display:flex;align-items:center;justify-content:center;border-radius:28px;background:radial-gradient(closest-side,var(--rc),transparent);animation:wpkin .45s cubic-bezier(.2,1.3,.4,1) both}.wpk-av>span{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+@keyframes wpkin{from{transform:scale(.6);opacity:0}}
+.wpk .rr{color:var(--rc);font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;margin-top:-10px}
+.wpk .btns{display:flex;flex-direction:column;gap:8px;width:min(100%,340px)}.pko.wpk{background:radial-gradient(70% 60% at 50% 40%,#1e3250,#04080e)}.pko.wpk .btns .btn{width:100%;max-width:none;margin:0;font-size:1rem;padding:15px 10px}
 .pko-cards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .pkc{width:104px;min-height:150px;border-radius:16px;background:var(--panel);border:2px solid var(--rc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;text-align:center;font-size:.78rem;font-weight:700;opacity:0;animation:pkcin .5s cubic-bezier(.2,1.4,.4,1) forwards;box-shadow:0 0 22px -4px var(--rc);color:inherit;font-family:inherit;cursor:pointer;position:relative}
 .pkc .em{font-size:2.4rem;line-height:1.2}
@@ -941,9 +951,13 @@
   const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack', free: 'Free daily pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
-  // tryOn (Dec 20): a locked item shown on your avatar for a moment, with its animation, before you own it. Never saved.
+  // tryOn: the locked items shown on your avatar before you own them, one per slot ({ of: 'dragon', ob: 'guitar' }), so an object
+  // or an emote can be tried with a costume on (Dec 22). They never get saved.
   let tryOn = null, sub = 'head';
-  const shown = () => tryOn ? { ...draft, [tryOn.f]: tryOn.id } : draft;
+  const shown = () => tryOn ? { ...draft, ...tryOn } : draft;
+  const inLocker = () => !!document.getElementById('lk-ov');
+  // The look changed in the changing room and not saved yet (the win streak isn't part of it)
+  const dirty = () => { if (!data || !draft) return false; const o = fix(myLook()); return Object.keys({ ...o, ...draft }).some(k => k !== 'st' && o[k] !== draft[k]); };
   let tapN = 0, tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
   // 💎 price of a gem exclusive (0 = not a gem item)
@@ -957,11 +971,24 @@
     const ov = document.createElement('div'); ov.className = 'lk-ov'; ov.id = 'lk-ov'; ov.setAttribute('role', 'dialog');
     document.body.appendChild(ov);
     draft = fix(myLook()); draw();
-    api().then(b => { draft = fix({ ...b.look, st: b.streak }); if (b.welcome) msg = '🎁 +' + b.pay.welcome + ' ' + T('welcome coins'); draw(); }).catch(e => { msg = e.message; draw(); });
+    const was = JSON.stringify(draft); api().then(b => { if (JSON.stringify(draft) === was) draft = fix({ ...b.look, st: b.streak }); if (b.welcome) msg = '🎁 +' + b.pay.welcome + ' ' + T('welcome coins'); draw(); }).catch(e => { msg = e.message; draw(); });
   }
-  function closeLocker() { tryOn = null; const o = document.getElementById('lk-ov'); if (o) o.remove(); if (lk3) lk3.stop(); lk3 = lk3el = null; if (saveT) { clearTimeout(saveT); saveT = null; save(); } card(); spPaint(); }
-  function save() { if (!data) return; api({ action: 'look', look: draft }).then(() => card()).catch(() => {}); }
-  function setLook(k, v, light) { tryOn = null; draft = { ...draft, [k]: v, ...(k === 'kp' ? { of: 'nofit' } : {}) }; if (saveT) clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save(); }, 700); if (light) lookOnly(); else draw(); }
+  // Closing without Save puts the last saved look back
+  function closeLocker() { tryOn = null; const o = document.getElementById('lk-ov'); if (o) o.remove(); if (lk3) lk3.stop(); lk3 = lk3el = null; draft = fix(myLook()); card(); spPaint(); }
+  function save() { if (!data) return Promise.resolve(); return api({ action: 'look', look: draft }).then(() => card()); }
+  // The Save button: keeps what you own. Items only tried on go back to the shelf.
+  async function saveLook() {
+    const extra = !!tryOn, ch = dirty();
+    try { if (ch) { await save(); draft = fix(myLook()); } tryOn = null; msg = extra ? '🔒 ' + T(ch ? 'Saved, without the items you do not own yet' : 'You do not own this item yet') : '✓ ' + T('Saved'); try { APP().buzz && APP().buzz(20); } catch (e) {} } catch (e) { msg = e.message; }
+    draw();
+  }
+  function setLook(k, v, light) {
+    draft = { ...draft, [k]: v, ...(k === 'kp' ? { of: 'nofit' } : {}) };
+    if (tryOn) { const t = { ...tryOn }; delete t[k]; if (k === 'kp') delete t.of; if (k === 'of') delete t.kp; tryOn = Object.keys(t).length ? t : null; }
+    // Outside the changing room (an item won in a pack, "Wear"): saved at once
+    if (!inLocker()) { if (data) data.look = draft; LS.set('fld.av', draft); if (saveT) clearTimeout(saveT); saveT = setTimeout(() => { saveT = null; save().catch(() => {}); }, 700); }
+    if (light) lookOnly(); else draw();
+  }
   // Small changes (the shirt number): update the avatar and the number in place, no redraw, so the list never jumps
   let lookRaf = 0;
   function lookOnly() {
@@ -971,13 +998,14 @@
       const ov = document.getElementById('lk-ov'); if (!ov) return;
       const n = ov.querySelector('#lk-n'), r = ov.querySelector('#lk-nr');
       if (n) n.textContent = draft.n; if (r && Number(r.value) !== draft.n) r.value = draft.n;
-      if (lk3) lk3.set(shown()); else { const a = ov.querySelector('#lk-av'); if (a) a.innerHTML = svg(shown(), { size: 128, full: true }); }
+      saveBtn(ov); if (lk3) lk3.set(shown()); else { const a = ov.querySelector('#lk-av'); if (a) a.innerHTML = svg(shown(), { size: 128, full: true }); }
     });
   }
+  function saveBtn(ov) { const b = ov.querySelector('#lk-save'); if (b) b.disabled = !dirty() && !tryOn; }
   const clampN = v => Math.max(1, Math.min(99, Math.round(Number(v)) || 1));
 
   function tile(id, inner, field) {
-    const own = owned(), has = own.has(id), on = field && draft[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
+    const own = owned(), has = own.has(id), on = field && shown()[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
     const tag = has ? '' : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}${appStoreOn() ? `<small class="eur">${gemEur(gp)}</small>` : ''}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
     return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}" data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${has && newSet().has(id) ? `<span class="nwi">${T('New')}</span>` : ''}${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
   }
@@ -1089,8 +1117,8 @@
   function drawLk() {
     const ov = document.getElementById('lk-ov'); if (!ov) return;
     const sc = ov.querySelector('.lk-body') ? ov.querySelector('.lk-body').scrollTop : 0;
-    ov.innerHTML = `<div class="lk-hd"><h2>${T('Changing room')}</h2>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}<button class="lk-x" id="lk-close">${T('Close')}</button></div>
-      <div class="lk-prev"><span class="lk-wallet"><button class="coinpill" id="lk-coins" aria-label="${E(T('Coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="gempill" id="lk-gems" aria-label="${E(T('Gems'))}">💎 <span data-noi18n>${data ? coinsTxt(data.gems || 0) : '…'}</span></button></span><button id="lk-av" aria-label="${E(T('Celebrate'))}">${window.FLD3D ? '<span id="lk-3d"></span>' : svg(draft, { size: 128, full: true })}</button><span class="av-tag" id="lk-tag">${badgeTag(shown().bd)}</span>${tryOn ? `<span class="lk-try">👀 ${T('Preview')}</span>` : ''}${fireTier(draft) && !tryOn ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
+    ov.innerHTML = `<div class="lk-hd"><h2>${T('Changing room')}</h2><button class="lk-x" id="lk-close">${T('Close')}</button><button class="lk-x lk-save" id="lk-save">${T('Save')}</button></div>
+      <div class="lk-prev"><span class="lk-wallet"><button class="coinpill" id="lk-coins" aria-label="${E(T('Coins'))}">🪙 <span data-noi18n>${data ? coinsTxt(data.coins) : '…'}</span></button><button class="gempill" id="lk-gems" aria-label="${E(T('Gems'))}">💎 <span data-noi18n>${data ? coinsTxt(data.gems || 0) : '…'}</span></button>${data && data.daily ? `<button class="lk-gift" id="lk-gift">🎁 +${data.dailyN}</button>` : ''}</span><button id="lk-av" aria-label="${E(T('Celebrate'))}">${window.FLD3D ? '<span id="lk-3d"></span>' : svg(shown(), { size: 128, full: true })}</button><span class="av-tag" id="lk-tag">${badgeTag(shown().bd)}</span>${tryOn ? `<span class="lk-try">👀 ${T('Preview')}</span>` : ''}${fireTier(draft) && !tryOn ? `<span class="lk-streak" data-noi18n>🔥 ${draft.st} ${T('wins in a row')}</span>` : ''}</div>
       <div class="lk-msg" id="lk-msg">${E(msg)}</div>
       <div class="lk-tabs">${TABS.map(([k, t]) => `<button aria-pressed="${tab === k}" data-tab="${k}">${T(t)}</button>`).join('')}</div>
       <div class="lk-body">${body()}</div>`;
@@ -1103,20 +1131,16 @@
     // Put the list back where it was, once the avatar is back in place (before that the list is taller and the position gets cut)
     const lb = ov.querySelector('.lk-body'); lb.scrollTop = sc; if (sc) requestAnimationFrame(() => { if (lb.isConnected && Math.abs(lb.scrollTop - sc) > 2) lb.scrollTop = sc; });
     ov.querySelector('#lk-close').onclick = closeLocker;
+    ov.querySelector('#lk-save').onclick = saveLook; saveBtn(ov);
     ov.querySelector('#lk-coins').onclick = () => { closeLocker(); toShop('earn'); };
     ov.querySelector('#lk-gems').onclick = () => { closeLocker(); toShop('gems'); };
     const gpb = ov.querySelector('#gm-pass'); if (gpb) gpb.onclick = passWithGems;
     const g = ov.querySelector('#lk-gift'); if (g) g.onclick = () => run({ action: 'daily' }, '🎁 +' + data.dailyN);
-    const u = ov.querySelector('#lk-use'); if (u) u.onclick = async () => {
-      const c = ov.querySelector('#lk-code').value.trim(); if (!c) return;
-      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; msg = g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { msg = e.message; }
-      draw(); card();
-    };
     const t = ov.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000 🪙 · +100 💎');
     // Tap the avatar: with an object in hand, it takes turns: the object's animation, then the celebration
-    ov.querySelector('#lk-av').onclick = () => { if (lk3 && draft.ob && draft.ob !== 'noob' && (tapN++ % 2 === 0)) { lk3.play('ob'); return; } celebratePreview(ov.querySelector('#lk-av'), draft.cel); };
-    ov.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sub = b.dataset.sub; arm = null; msg = ''; tryOn = null; draw(); });
-    ov.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; arm = null; msg = ''; tryOn = null; draw(); ov.querySelector('.lk-body').scrollTop = 0; });
+    ov.querySelector('#lk-av').onclick = () => { const l = shown(); if (lk3 && l.ob && l.ob !== 'noob' && (tapN++ % 2 === 0)) { lk3.play('ob'); return; } celebratePreview(ov.querySelector('#lk-av'), l.cel); };
+    ov.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => { sub = b.dataset.sub; arm = null; msg = ''; draw(); });
+    ov.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; arm = null; msg = ''; draw(); ov.querySelector('.lk-body').scrollTop = 0; });
     ov.querySelectorAll('[data-num]').forEach(b => b.onclick = () => setLook('n', clampN(clampN(draft.n) + Number(b.dataset.num)), true));
     const nr = ov.querySelector('#lk-nr'); if (nr) nr.oninput = () => setLook('n', clampN(nr.value), true);
     ov.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => {
@@ -1134,7 +1158,7 @@
       if (!owned().has(id)) return preview(id, f, b);
       arm = null;
       if (f === 'cel') { setLook(f, id); celebratePreview(ov.querySelector('#lk-av'), id); return; }
-      if (!f) { if (tryOn) { tryOn = null; draw(); } previewEmote(id); return; }
+      if (!f) { previewEmote(id); return; }
       setLook(f, id);
       if (f === 'ob') playOb();
     });
@@ -1146,7 +1170,7 @@
     const sale = gp > 0 || pr > 0;
     if (arm === id && sale) return buyOrArm(id, f, b);
     arm = sale ? id : null;
-    tryOn = f ? { f, id } : null;
+    if (f) { tryOn = { ...(tryOn || {}), [f]: id }; if (f === 'kp') tryOn.of = 'nofit'; if (f === 'of') delete tryOn.kp; }
     msg = sale ? T('Tap again to buy') : '📦 ' + T('Only in packs') + ' · ' + T(cap(rarOf(id) || 'common')) + ' · ' + T('Shop tab');
     draw();
     try { APP().buzz && APP().buzz(8); } catch (e) {}
@@ -1176,7 +1200,7 @@
     const gp = gemsOf(id);
     if (data && (gp ? (data.gems || 0) < gp : data.coins < priceOf(id))) { msg = T(gp ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); const t = document.querySelector(`[data-it="${id}"]`); if (t) t.classList.add('no'); return; }
     try {
-      await api({ action: 'buy', item: id }); msg = '✓ ' + T(NAMES[id] || id); tryOn = null;
+      await api({ action: 'buy', item: id }); msg = '✓ ' + T(NAMES[id] || id);
       try { APP().buzz && APP().buzz([30, 40, 60]); APP().sfx && APP().sfx('power'); } catch (e) {}
       if (field) { setLook(field, id); if (field === 'cel') celebratePreview(document.getElementById('lk-av'), id); if (field === 'ob') playOb(); } else { draw(); previewEmote(id); }
     } catch (e) { msg = e.message; draw(); }
@@ -1253,6 +1277,46 @@
     draw();
   }
 
+  // ---------- Welcome pack (Dec 22) ----------
+  // Right after the guided first duel: one object that moves, always the same small list (WELCOME_POOL in api/_coins.js), held at once.
+  // Signed in: the server draws it (once per account). Guest: drawn here, kept in fld.wpk, and given to the account at sign-in (api() above).
+  // done(create) is called when it closes: create = true when the guest wants an account now.
+  const WPOOL = { bigpizza: 'epic', surfb: 'epic', skate: 'epic', boombox: 'epic', guitar: 'rare', lasso: 'rare', jugballs: 'rare', umbrella: 'epic' };
+  async function welcomePack(done) {
+    const guest = !isIn();
+    if (LS.get('fld.wpk', null)) return done(false);
+    const ask = guest ? null : api({ action: 'welcomepk' }).then(b => b.got || null, () => null);
+    if (ask && !(await ask)) { LS.set('fld.wpk', { done: 1 }); return done(false); }
+    const ov = document.createElement('div'); ov.className = 'pko wpk'; ov.setAttribute('role', 'dialog');
+    ov.innerHTML = `<h2>${T('Your welcome pack')}</h2><button class="pk-art" aria-label="${E(T('Open'))}">🎁</button><button class="btn" id="wp-open">${T('Open')}</button>`;
+    document.body.appendChild(ov);
+    const openIt = async () => {
+      if (ov.classList.contains('go')) return; ov.classList.add('go'); ov.querySelector('#wp-open').style.visibility = 'hidden';
+      try { APP().buzz && APP().buzz([20, 40, 20, 40, 20]); } catch (e) {}
+      const keys = Object.keys(WPOOL), id = guest ? keys[Math.floor(Math.random() * keys.length)] : (await ask).id, rar = WPOOL[id] || 'rare';
+      if (guest) {
+        LS.set('fld.wpk', { id, at: Date.now() }); LS.set('fld.own', [...new Set([...LS.get('fld.own', []), id])]);
+        const l = { ...fix(myLook()), ob: id }; delete l.st; LS.set('fld.av', l); LS.set('fld.introLook', l);
+      } else {
+        LS.set('fld.wpk', { id, at: Date.now(), done: 1 });
+        const l = fix(myLook()); if (l.ob !== id && (!l.ob || l.ob === 'noob')) { draft = { ...l, ob: id }; data.look = draft; save().catch(() => {}); } // an account with no saved look yet
+      }
+      await new Promise(r => setTimeout(r, 1000)); if (!ov.isConnected) return;
+      const look = { ...fix(myLook()), ob: id, st: 0 };
+      ov.style.setProperty('--rc', RARC[rar]);
+      ov.innerHTML = `<div class="wpk-av"><span></span></div><h2>${E(T(NAMES[id] || id))}</h2><span class="rr">${T(cap(rar))}</span>
+        <div class="btns">${guest ? `<button class="btn" id="wp-acc">${T('Create my account to keep it')}</button><button class="btn ghost" id="wp-ok">${T('Later')}</button>` : `<button class="btn" id="wp-ok">${T('Play')}</button>`}</div>`;
+      const box = ov.querySelector('.wpk-av>span'); let a3 = null;
+      if (window.FLD3D) { a3 = FLD3D.mount(box, look, { face: .35, drag: true, room: .12, big: true }); setTimeout(() => ov.isConnected && a3.play('ob'), 350); box.onclick = () => a3.play('ob'); }
+      else box.innerHTML = svg(look, { size: 220, full: true });
+      try { APP().sfx && APP().sfx('win'); APP().buzz && APP().buzz([40, 60, 120]); } catch (e) {}
+      const bye = acc => { if (a3) a3.stop(); ov.remove(); card(); done(acc); };
+      ov.querySelector('#wp-ok').onclick = () => bye(false);
+      const ac = ov.querySelector('#wp-acc'); if (ac) ac.onclick = () => bye(true);
+    };
+    ov.querySelector('.pk-art').onclick = ov.querySelector('#wp-open').onclick = openIt;
+  }
+
   // "New!" on items won from packs until the player taps them (this phone only)
   const newSet = () => new Set(LS.get('fld.newIt', []));
   function markNew(id) { const s = newSet(); s.add(id); LS.set('fld.newIt', [...s].slice(-200)); }
@@ -1276,7 +1340,7 @@
   }
   // ---------- Buying gems (Dec 20, store launch) ----------
   // In the app: the bundles, only when this build has the store plugin and the server has that store on.
-  // On the website: no payment (Apple / Google only), just the GEM- code field and where to buy.
+  // On the website: no payment (Apple / Google only), the Shop shows the promo code field instead.
   const appStoreOn = () => !!(window.NATIVE && NATIVE.buyGems && data && data.iapOn && data.iapOn[NATIVE.platform]);
   let storePrice = {}, priceAsked = false;
   const eur = n => Number(n).toLocaleString(document.documentElement.lang || 'fr', { style: 'currency', currency: 'EUR' });
@@ -1287,15 +1351,14 @@
     if (window.NATIVE) {
       if (!appStoreOn()) return '';
       if (!priceAsked && NATIVE.gemPrices) { priceAsked = true; NATIVE.gemPrices((data.gemPacks || []).map(x => x.id)).then(p => { storePrice = p || {}; if (Object.keys(storePrice).length) draw(); }); }
-      return `<h4>${T('Add gems')}</h4><div class="gm-offers">${(data.gemPacks || []).map(x => `<button class="gm-of ${x.tag ? 'tag-' + x.tag : ''}" data-gpack="${x.id}">
+      return `<div class="gm-offers">${(data.gemPacks || []).map(x => `<button class="gm-of ${x.tag ? 'tag-' + x.tag : ''}" data-gpack="${x.id}">
         ${x.tag ? `<span class="gm-tag">${T(x.tag === 'best' ? 'Best value' : 'Popular')}</span>` : ''}
         <span class="gm-em" style="font-size:${[1.3, 1.6, 1.9, 2.2, 2.6][Math.min(4, (data.gemPacks || []).indexOf(x))]}rem">💎</span><b data-noi18n>${coinsTxt(x.gems)}</b>
         ${x.bonus ? `<span class="gm-bonus" data-noi18n>+${x.bonus}%</span>` : '<span class="gm-bonus off"></span>'}
         <span class="gm-price" data-noi18n>${E(storePrice[x.id] || eur(x.eur))}</span></button>`).join('')}</div>
         <p class="gm-note">${T('Gems are for looks only, have no money value and cannot be refunded in money, sold or traded.')}</p>`;
     }
-    return `<h4>${T('Add gems')}</h4><p class="gm-note">${T('Gems can be bought in the iPhone and Android app.')}</p>
-      <div class="lk-code"><input id="lk-code" placeholder="CODE-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>`;
+    return '';
   }
   async function buyGemsFlow(product) {
     if (!(data.loot && data.loot.age) && !(await askAge())) return;
@@ -1500,6 +1563,7 @@
   function toShop(part) {
     closePop(); const o = document.getElementById('lk-ov'); if (o) closeLocker();
     if (!APP().go) return;
+    if (part === 'gems' && !appStoreOn()) part = 'earn'; // gems are only sold in the app
     if (part === 'pass' || part === 'packs') spTab = part; else if (part === 'gems' || part === 'daily') spTab = 'shop';
     spJump = ['gems', 'daily', 'earn'].includes(part) ? part : ''; APP().go('shop');
   }
@@ -1560,8 +1624,7 @@
     ];
     spEarnRows = earn;
     const note = msg ? `<div class="sp-msg">${E(msg)}</div>` : '';
-    const foot = `<div class="sp-foot"><button data-sheet="earn">${T('How to earn coins and gems')}</button><button data-sheet="log">${T('History')}</button></div>
-      <p class="gm-note">${T('Looks only. No advantage in duels.')}</p>`;
+    const foot = `<div class="sp-foot"><button data-sheet="earn">${T('How to earn coins and gems')}</button><button data-sheet="log">${T('History')}</button></div>`;
     if (spTab === 'pass') return note + '<div id="sp-pass"></div>' + foot;
     if (spTab === 'packs') return `${note}
     <div class="sp-free ${data.freePack ? 'ready' : ''}"><span class="pk-free"><span class="pk-art">🎁</span></span><span class="sp-free-m"><b>${T('Free daily pack')}</b>${data.freePack ? `<span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span>` : timer(data.shopNext, 'Next one in')}</span>
@@ -1578,10 +1641,10 @@
         ${timer(data.week.ends, 'Leaves in')}${buyBtn(wk.id, data.week.gems)}</div></div>` : ''}
     ${ds.length ? `<div class="sp-sec" id="sp-daily"><h3>${T("Today's items")}</h3><span class="sp-cd">${timer(data.shopNext, 'New items in')}</span></div>
       <div class="sp-daily">${ds.map(x => `<div class="sp-it" style="--rc:${RARC[x.rar] || RARC.common}">${x.price === -2 ? `<span class="sp-exc">💎 ${T('Exclusive')}</span>` : ''}<button class="sp-look" data-look="${x.id}" aria-label="${E(T('See it on your avatar'))}: ${E(T(NAMES[x.id] || x.id))}"><span class="sp-it-art">${artOf(x, 72)}</span><b>${E(T(NAMES[x.id] || x.id))}</b></button><span class="rr">${T(cap(x.rar || 'common'))}</span>${buyBtn(x.id, x.gems)}</div>`).join('')}</div>` : ''}
-    <div class="sp-sec" id="sp-gems"><h3>${T('Get gems')}</h3></div>
-    ${data.firstX2 && appStoreOn() ? `<div class="sp-first">🎉 <span>${T('First purchase: double gems')}</span></div>` : ''}
-    <div class="sp-gemshop">${gemShop()}</div>
-    ${!window.NATIVE && !(payUI() && gemShop()) ? `<div class="lk-code"><input id="lk-code" placeholder="CODE-XXXX-XXXX" autocomplete="off" autocapitalize="characters" maxlength="20"><button class="btn" id="lk-use">${T('Use')}</button></div>` : ''}
+    ${window.NATIVE ? appStoreOn() ? `<div class="sp-sec" id="sp-gems"><h3>${T('Get gems')}</h3></div>
+    ${data.firstX2 ? `<div class="sp-first">🎉 <span>${T('First purchase: double gems')}</span></div>` : ''}
+    <div class="sp-gemshop">${gemShop()}</div>` : '' : `<div class="sp-sec" id="sp-code"><h3>${T('Promo code')}</h3></div>
+    <div class="lk-code"><input id="lk-code" aria-label="${E(T('Promo code'))}" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
     ${data.canTest && !window.NATIVE ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}${foot}`;
   }
   // The small links at the bottom of each tab open a sheet: how to earn, history, my collection
@@ -1664,7 +1727,7 @@
   function spBind() {
     const R = spRoot;
     R.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (spTab === b.dataset.tab) return; spTab = b.dataset.tab; arm = null; msg = ''; try { APP().buzz && APP().buzz(8); } catch (e) {} window.scrollTo(0, 0); spPaint(); });
-    R.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { spTab = 'shop'; spJump = b.dataset.jump; spPaint(); });
+    R.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { if (b.dataset.jump === 'gems' && !appStoreOn()) return spSheet('earn'); spTab = 'shop'; spJump = b.dataset.jump; spPaint(); });
     R.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { try { APP().buzz && APP().buzz(8); } catch (e) {} tryOpen(b.dataset.look); });
     R.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => spSheet(b.dataset.sheet));
     R.querySelectorAll('[data-x15]').forEach(b => b.onclick = () => { spX = Number(b.dataset.x15); arm = null; spPaint(); });
@@ -1674,8 +1737,8 @@
     R.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await buyGemsFlow(b.dataset.gpack); } catch (e) { msg = e.message || ''; spPaint(); } finally { b.disabled = false; } });
     const u = R.querySelector('#lk-use'); if (u) u.onclick = async () => {
       const c = R.querySelector('#lk-code').value.trim(); if (!c) return;
-      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; if (g.pass && window.FLDSeason) FLDSeason.load(true); msg = g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { msg = e.message; }
-      spPaint(); card();
+      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; if ((g.pass || g.all) && window.FLDSeason) FLDSeason.load(true); msg = g.all ? '🔓 ' + T('Everything is unlocked') : g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { msg = e.message; }
+      spPaint(); window.scrollTo(0, 0); card();
     };
     const t = R.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000 🪙 · +100 💎');
   }
@@ -1694,7 +1757,7 @@
     const it = data.catalog.find(x => x.id === id) || {}, ds = (data.shop || []).find(x => x.id === id), gp = it.gems || (ds && ds.gems) || (data.week && data.week.id === id ? data.week.gems : 0);
     if (arm !== 'sp:' + id) { arm = 'sp:' + id; msg = ''; spPaint(); try { APP().buzz && APP().buzz(8); } catch (e) {} return; }
     arm = null;
-    if ((data.gems || 0) < gp) { tryClose(); msg = T('Not enough gems yet.'); spTab = 'shop'; spJump = 'gems'; spPaint(); return; }
+    if ((data.gems || 0) < gp) { tryClose(); msg = T('Not enough gems yet.'); spTab = 'shop'; if (appStoreOn()) spJump = 'gems'; else window.scrollTo(0, 0); spPaint(); return; }
     try {
       await api({ action: 'buy', item: id }); msg = '✓ ' + T(NAMES[id] || id);
       try { APP().buzz && APP().buzz([30, 40, 60]); APP().sfx && APP().sfx('power'); } catch (e) {}
@@ -1733,5 +1796,5 @@
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

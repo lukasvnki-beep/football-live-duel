@@ -120,6 +120,14 @@ async function sendOne(dev, payload, hdr) {
 // Send one kind of message to some profiles. vars can be a function (lang) => vars, for texts that differ per profile.
 // data.h is the page to open when the notification is tapped (e.g. '#duel-abc12345').
 // opts.badge = the number to show on the app icon (friend requests + duel challenges waiting), opts.daily = daily message
+// Settings > Notifications (Dec 22): one switch per type. A type switched off is in the account's list pp:<pid>.no
+export const PUSH_TYPES = {
+  duel: ['invite', 'found', 'soon', 'tourinv', 'tourready'],
+  goal: ['goal', 'assist', 'lead'],
+  result: ['won', 'lost', 'draw', 'gaveup', 'dotdwin', 'tourwin'],
+  friend: ['friend', 'refok'],
+};
+const typeOf = kind => Object.keys(PUSH_TYPES).find(t => PUSH_TYPES[t].includes(kind));
 export async function notify(redis, pids, kind, vars, data = {}, opts = {}) {
   if (!pushOn()) return 0;
   pids = [...new Set((pids || []).filter(Boolean))];
@@ -127,10 +135,10 @@ export async function notify(redis, pids, kind, vars, data = {}, opts = {}) {
   const res = await redis([...pids.map(p => ['SMEMBERS', 'pt:' + p]), ['MGET', ...pids.map(p => 'pp:' + p)]]);
   const prefs = res[pids.length] || [];
   let sent = 0;
-  const jobs = [];
+  const jobs = [], type = typeOf(kind);
   pids.forEach((pid, i) => {
     let pr = {}; try { pr = prefs[i] ? JSON.parse(prefs[i]) : {}; } catch (e) {}
-    if (pr.off || (opts.daily && pr.daily === false)) return;
+    if (pr.off || (opts.daily && pr.daily === false) || (type && (pr.no || []).includes(type))) return;
     for (const m of (res[i] || []).slice(0, 5)) {
       const [lang, dev] = String(m).split('|');
       const android = String(dev || '').startsWith('a:');
