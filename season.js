@@ -113,7 +113,7 @@
         <div class="spp-bar"><span class="sp-fill" style="width:${Math.round(inTier / p.tierXp * 100)}%"></span></div>
         <div class="sp-xp"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></div>
         ${missionsHtml(p.missions)}
-        ${p.premium ? '' : `<div class="sp-unlock">${!window.NATIVE && (!window.FLDPayUI || FLDPayUI()) ? `<button class="btn ghost" id="sp-prem">⭐ ${T('Go premium')}</button>` : ''}<button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
+        ${p.premium ? '' : `<div class="sp-unlock"><button class="btn" id="sp-gems">${T('Unlock this season')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span></button></div>`}
         <div class="sp-cols"><span></span><span>${T('Free')}</span><span>⭐ ${T('Premium')}</span></div>
         <div class="sp-list">${p.tiers.map(t => {
           const open = t.n <= p.tier;
@@ -125,7 +125,6 @@
     ov.innerHTML = `<div class="spp-hd">${from === 'shop' ? `<button class="sp-x" id="sp-close">‹ ${T('Shop')}</button><h2>${T('Season pass')}</h2>` : `<h2>${T('Season pass')}</h2><button class="sp-x" id="sp-close">${T('Close')}</button>`}</div><div class="spp-body">${html}</div>`;
     ov.querySelector('.spp-body').scrollTop = sc;
     ov.querySelector('#sp-close').onclick = closePass;
-    const pr = ov.querySelector('#sp-prem'); if (pr) pr.onclick = () => { closePass(); if (window.FLDPremium) FLDPremium.open(); };
     const tk = ov.querySelector('#sp-take'); if (tk) tk.onclick = take;
     const gb = ov.querySelector('#sp-gems'); if (gb) gb.onclick = unlockGems;
   }

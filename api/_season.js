@@ -1,8 +1,10 @@
 // Season pass and referrals (Dec 5).
 // Season pass: one season per calendar month (Paris time). XP comes from playing; every TIER_XP XP opens a tier.
-// Each tier has a free reward and a premium reward (premium track = isPremium). Rewards are coins and cosmetics only,
+// Each tier has a free reward and a premium reward (premium track = hash field gp, opened with gems or an FLD- code). Rewards are coins and cosmetics only,
 // never points, power-ups or any advantage in a duel. A cosmetic you already own is paid in coins (its shop price).
 // Keys:
+// Dec 21 (Lukas): the old Premium plan is gone, the season pass premium is the only premium. An account that still had
+// old premium (promo code, prize, demo account) gets the premium pass of the season instead: see passState.
 //   sp:<pid>:<YYYY-MM>     hash: xp, and c:f<n> / c:p<n> once a reward is taken (70 days)
 //   sx:cpu:<pid>:<day>     vs-computer duels that gave XP today (2 days)
 // Referrals: a friend opens your link (#ref-<pid>), creates an account, plays a first online duel: 500 coins each.
@@ -138,9 +140,11 @@ export async function passState(redis, pid, me) {
   const m = {};
   if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) m[h[i]] = h[i + 1]; else Object.assign(m, h || {});
   const xp = Number(m.xp) || 0;
+  // Old Premium still running on this account: it becomes this season's premium pass, kept until the season ends
+  if (!m.gp && isPremium(me)) { await openPremiumPass(redis, pid); m.gp = '1'; }
   const gp = !!m.gp;
   const missions = await missionsState(redis, pid).catch(() => null);
-  return { missions, season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(TIERS.length, Math.floor(xp / TIER_XP)), premium: isPremium(me) || gp, gp, passGems: PASS_GEMS, xpRules: XP,
+  return { missions, season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(TIERS.length, Math.floor(xp / TIER_XP)), premium: gp, gp, passGems: PASS_GEMS, xpRules: XP,
     tiers: TIERS.map((t, i) => ({ n: i + 1, f: t[0], p: t[1], cf: !!m['c:f' + (i + 1)], cp: !!m['c:p' + (i + 1)] })) };
 }
 
@@ -156,14 +160,35 @@ async function give(redis, pid, r, why) {
   await addCoins(redis, pid, c, why);
   return { coins: c, dup: it.id };
 }
+// FLD- codes: each one opens the premium pass of the running season (Dec 21; they used to give 1 month of the old Premium).
+// They are typed in the Shop code field, like COIN- and GEM- codes (5 on Dec 4, 5 more on Dec 18), stored only as SHA-256 hashes (the codes themselves are not in the code).
+// Each one works once: promo:<hash> is set (SET NX) when it is used.
+export const PASS_CODES = {
+  '65cd4f18db73c676e61a6b933b71694cc6aa22b62232aca134cc539fdc63d8b8': 'Code 1',
+  '66c5fb60c58fea7452533629d4f400f7e0ed740b0298b724ef045f50b4d3f24b': 'Code 2',
+  'fd4ad045fa1045960c2363189ffd2d47ae64c52869a0ed20ee2b37c021334f80': 'Code 3',
+  'f399111715ece56342e82218a31ae84fe671e7c727407161576e68ae0268b662': 'Code 4',
+  'ef4218d5c9833d761439872352f5359dc993e9cb8dae9250702c6166651cb2e3': 'Code 5',
+  // 5 more (Dec 18)
+  '1f77bfb351dc1500e5f3e0d6c75c295f6c94ed85f6b0642a7bc1851a2c9510b6': 'Code 6',
+  '2ad1cccbc086052dd38513c84fb9fae85d45782c8602047ad4241844c9c1c2d2': 'Code 7',
+  '85183ee40609b232a09c6607ea1aad7cf45296107f7e4611074cec108820a1dd': 'Code 8',
+  '2230123d1c9a6675eb9c947963b8e5648aef8582e32687b8aa7059b736204241': 'Code 9',
+  '88a9308c1a6dab68ed78ddda6ca958aeecaea5b66b8b0b88c3647c076ef753e8': 'Code 10',
+};
+export const passCodeHash = (code, sha) => sha(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^FLD/, 'FLD-').replace(/^(FLD-\w{4})(\w{4})$/, '$1-$2'));
+// Open this season's premium track. Returns false if it was already open.
+export async function openPremiumPass(redis, pid) {
+  const k = seasonKey(pid);
+  const [first] = await redis([['HSETNX', k, 'gp', '1'], ['EXPIRE', k, String(70 * 86400)]]);
+  return !!first;
+}
 // Unlock this season's premium track with gems. Returns 'ok', 'has' (already premium) or 'short' (not enough gems).
 export async function passWithGems(redis, pid, me, spendGems) {
-  const k = seasonKey(pid);
-  if (isPremium(me)) return 'has';
-  const [first] = await redis([['HSETNX', k, 'gp', '1'], ['EXPIRE', k, String(70 * 86400)]]);
-  if (!first) return 'has';
+  if (isPremium(me)) { await openPremiumPass(redis, pid); return 'has'; }
+  if (!await openPremiumPass(redis, pid)) return 'has';
   const r = await spendGems(redis, pid, PASS_GEMS, 'pass:' + parisMonth());
-  if (r < 0) { await redis([['HDEL', k, 'gp']]); return 'short'; }
+  if (r < 0) { await redis([['HDEL', seasonKey(pid), 'gp']]); return 'short'; }
   return 'ok';
 }
 // Take every reward that is open and not taken yet (premium track only with premium). Returns what was given.

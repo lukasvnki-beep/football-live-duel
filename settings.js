@@ -245,7 +245,6 @@ Add coins|Ajouter des pièces|Añadir monedas
 Coin code|Code pièces|Código de monedas
 Duel of the day|Duel du jour|Duelo del día
 Leaderboard and prizes|Classement et prix|Clasificación y premios
-Trophy + 1 week premium|Trophée + 1 semaine premium|Trofeo + 1 semana premium
 Nobody yet. Play an online duel on this match to be first.|Personne pour l'instant. Joue un duel en ligne sur ce match pour être premier.|Nadie todavía. Juega un duelo online en este partido para ser el primero.
 Your best online duel on this match counts. Prizes are given after the match.|Ton meilleur duel en ligne sur ce match compte. Les prix sont donnés après le match.|Cuenta tu mejor duelo online en este partido. Los premios se dan después del partido.
 You:|Toi :|Tú:
@@ -522,6 +521,43 @@ Superhero|Super-héros|Superhéroe
 Disco suit|Costume disco|Traje disco
 Knight|Chevalier|Caballero
 The General|Le Général|El General
+Super Warrior|Super Guerrier|Súper Guerrero
+Pop Superstar|Superstar de la pop|Superestrella del pop
+Dark Overlord|Seigneur Noir|Señor Oscuro
+Genie|Génie|Genio
+Samurai|Samouraï|Samurái
+Ghost pirate|Pirate fantôme|Pirata fantasma
+Viking chief|Chef viking|Jefe vikingo
+Alien in a UFO|Alien en soucoupe|Alien en platillo
+Neon cyborg|Cyborg néon|Cíborg neón
+Cactus|Cactus|Cactus
+Snowman|Bonhomme de neige|Muñeco de nieve
+Lava golem|Golem de lave|Gólem de lava
+Jellyfish|Méduse|Medusa
+Phoenix|Phénix|Fénix
+Surfboard|Planche de surf|Tabla de surf
+Match ball|Ballon de match|Balón de partido
+Water pistol|Pistolet à eau|Pistola de agua
+Spinning pizza|Pizza qui tourne|Pizza giratoria
+Slapping fish|Poisson gifleur|Pez abofeteador
+Flying umbrella|Parapluie volant|Paraguas volador
+Skateboard|Skateboard|Monopatín
+Yo-yo|Yo-yo|Yoyó
+Bubble wand|Bulles de savon|Pompero de burbujas
+Ice cream|Glace|Helado
+Boomerang|Boomerang|Bumerán
+Lasso|Lasso|Lazo
+Juggling balls|Balles de jonglage|Bolas de malabares
+Magic cards|Cartes magiques|Cartas mágicas
+Drone|Drone|Dron
+Boombox|Radio géante|Radiocasete
+Pet cloud|Petit nuage|Nubecita
+Flying carpet|Tapis volant|Alfombra voladora
+Baby dragon|Bébé dragon|Bebé dragón
+Pocket black hole|Trou noir de poche|Agujero negro de bolsillo
+Joke snake can|Boîte à serpents|Lata de serpientes
+Rubber chicken|Poulet qui crie|Pollo de goma
+Moonwalk|Moonwalk|Moonwalk
 Dino suit|Costume de dino|Disfraz de dino
 Banana|Banane|Plátano
 Hearts|Cœurs|Corazones
@@ -1363,32 +1399,11 @@ By signing in you accept our|En te connectant tu acceptes nos|Al iniciar sesión
 and our|et notre|y nuestra
 Tap again to clear all duels|Touche encore pour effacer tous les duels|Toca otra vez para borrar todos los duelos
 Main|Principal|Principal
-Unlimited online duels. Thank you!|Duels en ligne illimités. Merci !|Duelos en línea ilimitados. ¡Gracias!
-Online duels today|Duels en ligne aujourd'hui|Duelos en línea hoy
-Online duels this week|Duels en ligne cette semaine|Duelos en línea esta semana
-Free plan:|Offre gratuite :|Plan gratis:
-online duel a day,|duel en ligne par jour,|duelo en línea al día,
-a week. Practice games are always free.|par semaine. Les matchs d'entraînement sont toujours gratuits.|a la semana. Los partidos de práctica siempre son gratis.
-Play as many duels as you want.|Joue autant de duels que tu veux.|Juega todos los duelos que quieras.
-Go premium|Passer premium|Hazte premium
-Turn premium off|Désactiver premium|Desactivar premium
-Turn premium on (test)|Activer premium (test)|Activar premium (prueba)
-Test only (no payment): you see this because you are a tester.|Test seulement (pas de paiement) : tu vois ceci car tu es testeur.|Solo prueba (sin pago): ves esto porque eres tester.
-Unlimited online duels with your friends, every day|Duels en ligne illimités avec tes amis, chaque jour|Duelos en línea ilimitados con tus amigos, cada día
-All power-ups, chat, forfeits and badges, like now|Tous les bonus, le chat, les gages et les badges, comme maintenant|Todos los poderes, chat, prendas e insignias, como ahora
-Support a small independent app|Soutiens une petite appli indépendante|Apoya una pequeña app independiente
-Payments are coming soon. Practice and same-phone games stay free.|Les paiements arrivent bientôt. L'entraînement et les parties sur le même téléphone restent gratuits.|Los pagos llegarán pronto. La práctica y las partidas en el mismo móvil siguen gratis.
 Coming soon|Bientôt|Próximamente
-⭐ Go premium|⭐ Passer premium|⭐ Hazte premium
-Manage premium|Gérer premium|Gestionar premium
-Sign in below to keep your plan on every phone.|Connecte-toi ci-dessous pour garder ton offre sur chaque téléphone.|Inicia sesión abajo para mantener tu plan en cada móvil.
-Your plan|Ton offre|Tu plan
-Have a promo code?|Tu as un code promo ?|¿Tienes un código promocional?
 Sign in to use a promo code.|Connecte-toi pour utiliser un code promo.|Inicia sesión para usar un código promocional.
 Use|Valider|Usar
-Premium until|Premium jusqu'au|Premium hasta el
-🎉 Premium is on! 1 month free.|🎉 Premium activé ! 1 mois offert.|🎉 ¡Premium activado! 1 mes gratis.
 This code does not exist.|Ce code n'existe pas.|Este código no existe.
+You already have the premium pass this season. Keep this code for next season.|Tu as déjà le pass premium de cette saison. Garde ce code pour la saison prochaine.|Ya tienes el pase premium de esta temporada. Guarda este código para la próxima.
 This code has already been used.|Ce code a déjà été utilisé.|Este código ya se ha usado.
 Block|Bloquer|Bloquear
 Unblock|Débloquer|Desbloquear
@@ -1737,6 +1752,7 @@ Last day|Dernier jour|Último día
     em_loser(t) { [62, 61, 60].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.32, 0.3, { type: 'sawtooth', vol: 0.07, q: 1100, a: 0.03 })); wobble(t + 0.96, 0.9, hz(59), hz(59), hz(58), 0.07, 1100); duck(2.2); },
     em_easy(t) { tone(sfxBus, 250, t + 0.1, 0.45, { type: 'triangle', vol: 0.09, f2: 420, a: 0.12 }); tone(sfxBus, 420, t + 0.55, 0.7, { type: 'triangle', vol: 0.08, f2: 170, a: 0.02 }); noise(sfxBus, t + 0.1, 1, { vol: 0.025, type: 'lowpass', freq: 900, a: 0.3 }); duck(1.2); },
     em_chicken(t) { [0, 0.16, 0.32].forEach(d => tone(sfxBus, 720, t + d, 0.07, { type: 'square', vol: 0.05, f2: 480, q: 2200 })); tone(sfxBus, 980, t + 0.52, 0.32, { type: 'square', vol: 0.06, f2: 560, q: 2400 }); duck(1); },
+    em_moonwalk(t) { const B = [40, 40, 43, 45, 40, 40, 47, 45]; for (let i = 0; i < 15; i++) { const b = t + 0.1 + i * 0.21; tone(sfxBus, hz(B[i % 8]), b, 0.16, { type: 'sawtooth', vol: 0.08, q: 700, a: 0.004 }); if (i % 2) noise(sfxBus, b, 0.05, { vol: 0.07, type: 'highpass', freq: 5000 }); else tone(sfxBus, 120, b, 0.12, { type: 'sine', vol: 0.18, a: 0.003, f2: 48 }); } tone(sfxBus, 900, t + 3.2, 0.5, { type: 'sine', vol: 0.07, f2: 1800 }); duck(3.4); },
     em_hear(t) { tone(sfxBus, 280, t + 0.2, 0.3, { type: 'triangle', vol: 0.1, f2: 560, a: 0.04 }); tone(sfxBus, 320, t + 0.75, 0.35, { type: 'triangle', vol: 0.1, f2: 720, a: 0.04 }); }
   };
   // A voice-like note that rises then falls, with vibrato (crying, sad trombone)

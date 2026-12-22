@@ -695,7 +695,6 @@ div.pen:not(.pill) .cd{font-family:var(--display);font-weight:800;font-size:1.2r
 <script src="/stats.js"></script>
 <script src="/native.js"></script>
 <script src="/settings.js"></script>
-<script src="/premium.js"></script>
 <script src="/avatar3d.js"></script>
 <script src="/avatar.js"></script>
 <script src="/season.js"></script>
@@ -2083,7 +2082,7 @@ async function seekTick(){
   try{const pr=await ensureProfile(S.names[0]);
     const b=await onlineFetch({body:{action:'seek',name:S.names[0],pid:pr&&pr.id,ptok:pr&&pr.token,since:k.since,blk:blockedList().map(x=>x.k).filter(x=>x.startsWith('b:')).map(x=>x.slice(2)),...fxBody(k.f)}});
     if(b.token&&S.seek===k)seekFound(b);
-  }catch(e){if(e.status&&S.seek===k){stopSeek();S.seek=null;if(dupGo(e))return;if(e.status!==402)toast(e.message);go('home')}}
+  }catch(e){if(e.status&&S.seek===k){stopSeek();S.seek=null;if(dupGo(e))return;toast(e.message);go('home')}}
   finally{k.busy=false}
 }
 // Leave the queue. If someone took us a second before, go to that duel instead (never leave them alone).
@@ -3382,13 +3381,13 @@ function reactToFeed(){
     setTimeout(hide,400)});
 })();
 // ================= Competition: duel of the day, weekend tournaments, head-to-head, local rankings, watching a duel =================
-// Server: api/compete.js (+ api/_compete.js). Prizes stay in the app: coins (cosmetics only), trophies, premium days.
+// Server: api/compete.js (+ api/_compete.js). Prizes stay in the app: coins (cosmetics only), gems, trophies.
 const parisDay=(t=Date.now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Paris'}).format(new Date(t));
 async function compFetch(body){
   const me=store.get('fld.me',null)||{};let r,b;
   try{r=await fetch('/api/compete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:me.id,token:me.token,...body})});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
-  if(!r.ok||b.error){if(r.status===402&&b.limit&&window.FLDPremium)setTimeout(()=>FLDPremium.open(b.error),50);throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!b.signin})}
+  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!b.signin})}
   return b;
 }
 function closeCSheet(){document.getElementById('csheet')?.remove();document.getElementById('cscrim')?.remove()}
@@ -3441,7 +3440,7 @@ function openDotdBoard(){
   const D=S.dotd&&S.dotd.dotd;if(!D)return;const B=S.dotd.board||{},P=S.dotd.prizes||B.prizes||[];
   const t=(TEAMS[D.fx.home]||{}).name+' – '+(TEAMS[D.fx.away]||{}).name;
   openCSheet('⭐ Duel of the day',`<p class="small muted" style="margin:0" data-noi18n>${esc(t)}</p>
-    <div class="dprize">${P.map((x,i)=>`<span><i>${['🥇','🥈','🥉'][i]}</i><b data-noi18n>${x.coins} 🪙</b><small>Trophy + 1 week premium</small></span>`).join('')}</div>
+    <div class="dprize">${P.map((x,i)=>`<span><i>${['🥇','🥈','🥉'][i]}</i><b data-noi18n>${x.coins} 🪙</b><b data-noi18n>+ ${x.gems||0} 💎</b></span>`).join('')}</div>
     <div class="ltable">${(B.top||[]).length?B.top.map((p,i)=>`<div class="lrow ${p.id===myId()?'me':''}"><span class="rk">${i+1}</span><span class="ln">${nm2(p,p.id===myId())}</span><b class="num lw" data-noi18n>${p.pts}</b></div>`).join(''):'<div class="empty">Nobody yet. Play an online duel on this match to be first.</div>'}</div>
     ${B.me&&B.me.rank>20?`<p class="small muted" style="margin:0"><span>You:</span> <span data-noi18n>#${B.me.rank} · ${B.me.pts}</span></p>`:''}
     <p class="small muted" style="margin:0">Your best online duel on this match counts. Prizes are given after the match.</p>`);
@@ -3623,7 +3622,7 @@ function viewTour(){
   if(open&&T.joined&&!S.league&&!S.leagueLoading)loadLeague().then(()=>{if(S.view==='tour')viewTour()});
 }
 function trophiesHtml(){
-  const tr=S.league&&S.league.me&&S.league.me.trophies;if(!tr||!tr.length)return '';
+  const tr=((S.league&&S.league.me&&S.league.me.trophies)||[]).filter(t=>t.k==='tour');if(!tr.length)return '';
   return `<div class="trophies">${tr.map(t=>`<span title="${esc(t.t||'')}"><i>${t.k==='tour'?(t.place===1?'🏆':'🥈'):['🥇','🥈','🥉'][t.place-1]||'🏅'}</i><small>${t.k==='tour'?(t.place===1?'Tournament winner':'Finalist'):'Duel of the day'}</small><small class="muted" data-noi18n>${esc(t.t||'')}</small></span>`).join('')}</div>`;
 }
 function hideSplash(){if(window.NATIVE)NATIVE.hideSplash();const sp=document.getElementById('splash');if(!sp||sp.classList.contains('out'))return;sp.classList.add('out');setTimeout(()=>sp.remove(),600)}
@@ -3977,13 +3976,12 @@ function loadGoogle(){return gsiP||(gsiP=new Promise(ok=>{if(window.google&&goog
 function viewProfile(){
   const h=S.history;const c={W:0,D:0,L:0};h.forEach(x=>c[x.out]++);
   app.innerHTML=`<section class="screen">
-    <div><div class="eyebrow">Profile</div><h2 style="font-size:2.4rem;text-transform:uppercase">${esc(S.names[0]||'You')}<span id="pm-badge"></span></h2></div>
+    <div><div class="eyebrow">Profile</div><h2 style="font-size:2.4rem;text-transform:uppercase">${esc(S.names[0]||'You')}</h2></div>
     <div id="avcard"></div>
     <div id="league">${leagueHtml('card')}</div>
     <div id="spcard"></div>
     <div id="pkcard"></div>
     <div class="record"><div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div></div>
-    <div id="plan"></div>
     <div id="badges">${badgesHtml()}</div>
     <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b><span>Duels played</span> <span data-noi18n>· ${h.length}</span></b><span class="small muted">Ongoing and finished duels</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
     ${accountHtml()}
@@ -3991,7 +3989,7 @@ function viewProfile(){
     <a class="linkbtn" href="/privacy.html">Privacy policy</a>
     <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;
-  bindLeague();bindAccount();if(window.FLDPremium)FLDPremium.card();if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(window.FLDSeason)FLDSeason.paint();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
+  bindLeague();bindAccount();if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(window.FLDSeason)FLDSeason.paint();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
   document.getElementById('seeduels').onclick=()=>{buzz(8);go('duels')};
 }
 // My duels: ongoing duels on top (same phone / computer, and online duels of the last 12 h), finished ones below

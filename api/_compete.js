@@ -13,11 +13,11 @@
 //   tours:act              set of tournaments not finished (the timer moves them on)
 //   tmy:<pid>              set of tournament codes this account is in, 10 days
 //
-// Prizes stay inside the app: coins (cosmetics only), trophies on the profile and premium days. No paid entry,
+// Prizes stay inside the app: coins (cosmetics only), gems and trophies on the profile. No paid entry,
 // nothing with real-world value (French gambling law, App Store rules).
 import crypto from 'node:crypto';
 import { notify } from './_push.js';
-import { addCoins } from './_coins.js';
+import { addCoins, addGems } from './_coins.js';
 
 export const BIG5 = [39, 140, 135, 78, 61];
 export const DOMESTIC_CUPS = new Set([45, 48, 528, 143, 556, 137, 547, 81, 529, 66, 526]);
@@ -53,19 +53,19 @@ export async function afterDuel(redis, meta, pids, tot, profs, board = tot) {
 }
 
 // ---------- prizes ----------
-// trophy: {k, t, at} shown on the profile. premiumDays add to premiumUntil (same field as promo codes, api/_plan.js).
-export async function givePrize(redis, pid, { coins = 0, trophy = null, premiumDays = 0 }, why) {
+// trophy: {k, t, at} shown on the profile.
+export async function givePrize(redis, pid, { coins = 0, gems = 0, trophy = null }, why) {
   const [v] = await redis([['GET', 'pl:' + pid]]);
   if (!v) return;
   const p = JSON.parse(v);
   if (trophy) p.trophies = [{ ...trophy, at: Date.now() }, ...(p.trophies || [])].slice(0, 50);
-  if (premiumDays) p.premiumUntil = Math.max(Date.now(), Number(p.premiumUntil) || 0) + premiumDays * DAY;
   await redis([['SET', 'pl:' + pid, JSON.stringify(p)]]);
   if (coins) await addCoins(redis, pid, coins, why);
+  if (gems) await addGems(redis, pid, gems, why);
 }
 
 // ---------- duel of the day ----------
-export const DOTD_PRIZES = [{ coins: 100, place: 1 }, { coins: 60, place: 2 }, { coins: 30, place: 3 }];
+export const DOTD_PRIZES = [{ coins: 100, gems: 30, place: 1 }, { coins: 60, gems: 20, place: 2 }, { coins: 30, gems: 10, place: 3 }];
 export async function getDotd(redis, day) {
   const [v] = await redis([['GET', 'dotd:' + day]]);
   return v ? JSON.parse(v) : null;
@@ -92,7 +92,7 @@ export async function dotdBoard(redis, d, me) {
   const [paid] = await redis([['GET', 'dotd:paid:' + d.day]]);
   return { top: ids.map((id, i) => ({ id, name: names[i], pts: pts[i] })), count: Number(n) || 0, me: me && myRank != null ? { rank: myRank + 1, pts: Number(myPts) } : null, paid: !!paid, prizes: DOTD_PRIZES };
 }
-// Prizes once the match is long over (4 h after kickoff): top 3 get coins, a trophy and 1 week of premium.
+// Prizes once the match is long over (4 h after kickoff): top 3 get coins and gems (Dec 21: gems replace the old week of premium).
 export async function payDotd(redis, day) {
   const d = await getDotd(redis, day);
   if (!d || Date.now() < Date.parse(d.fx.kickoff) + 4 * 3600e3) return false;
@@ -101,8 +101,8 @@ export async function payDotd(redis, day) {
   const [top] = await redis([['ZREVRANGE', 'fxlb:' + d.apiId, '0', '2']]);
   const title = (d.teams[d.fx.home] || {}).name + ' – ' + (d.teams[d.fx.away] || {}).name;
   for (const [i, pid] of (top || []).entries()) {
-    await givePrize(redis, pid, { coins: DOTD_PRIZES[i].coins, premiumDays: 7, trophy: { k: 'dotd', place: i + 1, t: title, day } }, 'Duel of the day #' + (i + 1));
-    await notify(redis, [pid], 'dotdwin', { a: String(i + 1), b: title, c: String(DOTD_PRIZES[i].coins) }, { h: '#home' }).catch(() => {});
+    await givePrize(redis, pid, { coins: DOTD_PRIZES[i].coins, gems: DOTD_PRIZES[i].gems, trophy: { k: 'dotd', place: i + 1, t: title, day } }, 'Duel of the day #' + (i + 1));
+    await notify(redis, [pid], 'dotdwin', { a: String(i + 1), b: title, c: String(DOTD_PRIZES[i].coins), d: String(DOTD_PRIZES[i].gems) }, { h: '#home' }).catch(() => {});
   }
   return true;
 }
