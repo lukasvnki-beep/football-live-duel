@@ -6,7 +6,9 @@
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
 // POST {action:'freepk', id, token}         -> free daily pack (1 common item), once per Paris day (Dec 16)
 // 'get' also gives the welcome-back gift (WELCOME_BACK) on the first visit after 3+ days away -> {back:{days,coins,gems}}
-// POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins), GEM- (1,000 gems) or FLD- (this season's premium pass) -> {redeemed:{coins|gems|pass}}
+// POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins), GEM- (1,000 gems) or FLD- (this season's premium pass) -> {redeemed:{coins|gems|pass|all}}
+// POST {action:'welcomepk', id, token, item} -> the welcome pack of the guided first duel, once per account: 1 object of WELCOME_POOL.
+//                                              item = the one a guest already opened on the phone -> {got:{id,rar}} (got null = already had it)
 // POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (PREMIUM_TESTERS in Vercel)
 // POST {action:'iap', id, token, product, jws}   -> GEMS bought with Apple in-app purchase (StoreKit 2). OFF until APPLE_IAP=on in Vercel.
 // POST {action:'iap', id, token, product, ptoken} -> GEMS bought with Google Play Billing. OFF until GOOGLE_IAP=on + GOOGLE_PLAY_SA in Vercel.
@@ -25,7 +27,7 @@ import { tokValid } from './_tok.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
-import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
+import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, WELCOME_POOL, OWNER_CODES, ownerCodeHash, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -214,6 +216,19 @@ export default async function handler(req, res) {
       if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next free pack.' });
       const r = await openPack(redis, id, FREE_PACK, rollPack(FREE_PACK, n => crypto.randomInt(n)));
       return res.status(200).json({ ...(await state(id, me, { req, b })), got: r ? r.got : [] });
+    } else if (b.action === 'welcomepk') {
+      let got = null;
+      const [ok] = await redis([['SET', 'wp:' + id, '1', 'NX']]);
+      if (ok) {
+        const [own, av] = await redis([['SMEMBERS', 'own:' + id], ['GET', 'av:' + id]]);
+        const left = WELCOME_POOL.filter(x => !(own || []).includes(x)), pool = left.length ? left : WELCOME_POOL;
+        const pick = WELCOME_POOL.includes(b.item) ? b.item : pool[crypto.randomInt(pool.length)];
+        await redis([['SADD', 'own:' + id, pick]]);
+        // The avatar takes it in hand, unless it already holds something
+        if (av) { const l = JSON.parse(av); if (!l.ob || l.ob === 'noob') await redis([['SET', 'av:' + id, JSON.stringify({ ...l, ob: pick })]]); }
+        got = { id: pick, rar: item(pick).rar };
+      }
+      return res.status(200).json({ ...(await state(id, me, { req, b })), got });
     } else if (b.action === 'daily') {
       const [ok] = await redis([['SET', 'cd:' + id + ':' + parisDay(), '1', 'EX', String(2 * 86400), 'NX']]);
       if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next bonus.' });
@@ -221,6 +236,16 @@ export default async function handler(req, res) {
       await addXp(redis, id, XP.daily);
     } else if (b.action === 'redeem') {
       const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+      const hv = ownerCodeHash(b.code, sha), vip = OWNER_CODES[hv];
+      if (vip) {
+        if (String(me.uname || '').toLowerCase() !== vip.uname) return res.status(400).json({ error: 'This code belongs to another account.' });
+        const [set] = await redis([['SET', 'vcode:' + hv, JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
+        if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
+        if (vip.all) { await redis([['SADD', 'own:' + id, ...CATALOG.filter(x => x.price !== 0).map(x => x.id)]]); await openPremiumPass(redis, id); }
+        if (vip.coins) await addCoins(redis, id, vip.coins, 'code');
+        if (vip.gems) await addGems(redis, id, vip.gems, 'code');
+        return res.status(200).json({ ...(await state(id, me, { req, b })), pass: await passState(redis, id, me), redeemed: { all: !!vip.all, coins: vip.coins || 0, gems: vip.gems || 0 } });
+      }
       const hp = passCodeHash(b.code, sha);
       if (PASS_CODES[hp]) {
         const [used] = await redis([['GET', 'promo:' + hp]]);

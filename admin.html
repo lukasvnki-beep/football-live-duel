@@ -132,7 +132,7 @@ const draw={
     sum.textContent=n+' code(s) FLD- utilisé(s) sur '+b.codes.length+'. Chaque code FLD- débloque le pass premium de la saison en cours.';
     const card=c=>`<div class="card row"><div><b>${esc(c.label)}</b><br>${c.used?'<span class="used">Utilisé</span>':'<span class="free">Libre</span>'}</div>
       <div class="who">${c.used?`${esc(c.used.name||'(sans nom)')}<br>${esc(c.used.email||'')}<br>${when(c.used.at)}`:''}</div></div>`;
-    out.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2>Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'')+(b.gemCodes&&b.gemCodes.length?'<h2>Codes gemmes (1 000 💎 chacun)</h2>'+b.gemCodes.map(card).join(''):'');
+    out.innerHTML=b.codes.map(card).join('')+(b.coinCodes&&b.coinCodes.length?'<h2>Codes pièces (100 000 🪙 chacun)</h2>'+b.coinCodes.map(card).join(''):'')+(b.gemCodes&&b.gemCodes.length?'<h2>Codes gemmes (1 000 💎 chacun)</h2>'+b.gemCodes.map(card).join(''):'')+(b.ownerCodes&&b.ownerCodes.length?'<h2>Tes codes à toi (compte louks)</h2>'+b.ownerCodes.map(card).join(''):'');
   }
 };
 async function go(){

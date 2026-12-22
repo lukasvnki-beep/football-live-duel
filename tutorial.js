@@ -1,9 +1,10 @@
-// Guided first duel (Dec 5, made shorter and strict Dec 20). On the very first launch the app goes straight into a
-// short practice duel against the computer (the practice match). 4 steps, each a small bubble (1/4 … 4/4) next to a
-// glowing ring: only the highlighted thing can be tapped (taps anywhere else are blocked), "Skip" is always visible. Pick 2 players → lock in → kick off → play a power-up → the match runs fast to full time
-// → "Play for real". Then the normal account + name step, then the match list.
-// The computer plays no power-ups and there's no half-time shootout here, so it stays short (about a minute).
-// Replay it any time from Rules ("▶ Guided duel"). index.html: startTut(), endTut(), S.tut, cpuPowers().
+// Guided first duel (Dec 5, strict Dec 20, much shorter Dec 22: Lukas wants 4 quick steps at most, no waiting for full time).
+// On the very first launch the app goes straight into a short practice duel against the computer. Each step is one small
+// bubble (1/4 to 4/4) next to a glowing ring, only the highlighted thing can be tapped, "Skip" is always visible:
+// 1 pick 2 players (locked in by itself) → 2 start the match, one of your players scores at once → 3 you get points
+// → 4 "you can also use power-ups" (nothing to tap) → straight to full time, the win, then the welcome pack
+// (avatar.js welcomePack) and the match list. About 20 seconds.
+// Replay it any time from Rules ("▶ Guided duel"). index.html: startTut(), endTut(), S.tut, tutEngine(), cpuPowers().
 (function () {
   'use strict';
   const CSS = `
@@ -15,15 +16,12 @@
 @keyframes tutpoke{50%{transform:translateY(8px)}}@keyframes tutpokeup{50%{transform:translateY(-8px)}}
 .tuttip{position:fixed;z-index:9993;pointer-events:none;left:0;top:0;opacity:0;transition:transform .25s ease,opacity .2s;background:#64efb0;color:#04150c;font:700 1rem/1.25 Inter,sans-serif;padding:10px 14px;border-radius:16px;width:max-content;max-width:min(300px,calc(100vw - 20px));box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .tuttip b{display:block;font:800 .72rem/1 Inter,sans-serif;letter-spacing:.08em;opacity:.6;margin-bottom:4px}
-.tuttip button{pointer-events:auto;display:block;margin-top:9px;width:100%;border:0;border-radius:10px;padding:9px;background:#04150c;color:#64efb0;font:800 1rem/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase}
 .tuttip.mid{left:50%;top:40%}
 .tuttip.nudge{animation:tutnudge .35s}
 @keyframes tutnudge{25%{margin-left:-6px}75%{margin-left:6px}}
 .tutskip{position:fixed;z-index:9994;top:calc(10px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));right:12px;background:rgba(17,31,49,.95);color:#eaf2fb;border:1px solid #64efb0;border-radius:999px;padding:8px 16px;font:700 .95rem Inter,sans-serif}
-.tutcta{position:fixed;z-index:9994;left:16px;right:16px;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));max-width:520px;margin:0 auto;border:0;border-radius:16px;padding:16px;background:#64efb0;color:#04150c;font:800 1.35rem/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 10px 30px rgba(100,239,176,.35);animation:tutin .4s ease-out both}
-@keyframes tutin{from{transform:translateY(30px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.tutdim,.tuthand i,.tuttip.nudge{animation:none}}`;
-  let iv = null, dim, hand, tip, skip, cta, last = null, liveAt = 0, sped = 0, tries = 0, seenPts = 0;
+  let iv = null, dim, hand, tip, skip, last = null, liveAt = 0, goalAt = 0, pts = 0, over = 0, tries = 0;
   const A = () => window.FLDApp;
 
   function mk(tag, cls, html) { const d = document.createElement(tag); d.className = cls; if (html) d.innerHTML = html; document.body.appendChild(d); return d; }
@@ -32,12 +30,15 @@
     dim = mk('div', 'tutdim'); hand = mk('div', 'tuthand', '<i>👆</i>'); tip = mk('div', 'tuttip');
     skip = mk('button', 'tutskip'); skip.textContent = 'Skip'; skip.onclick = () => end(false);
   }
-  // Only the highlighted thing (or Skip / the bubble's OK / the last button) can be tapped during the guided duel.
+  // Only the highlighted thing (or Skip) can be tapped during the guided duel.
+  let self = false; // a tap made by the guide itself
+  const tap = el => { if (!el || !el.isConnected) return; self = true; try { el.click(); } finally { self = false; } };
   function guard(e) {
+    if (self) return;
     const a = A(); if (!a || !a.S.tut || !dim) return;
     if (a.S.view === 'result') return; // the end screen (winner close-up, rewards) works as usual
     const t = e.target, el = last && last[0];
-    if (t.closest && t.closest('.tutskip,.tutcta,.tuttip')) return;
+    if (t.closest && t.closest('.tutskip')) return;
     if (el && el.contains(t)) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
     if (el && el.isConnected && !inView(el)) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); // bring it back on screen
@@ -46,34 +47,38 @@
   function teardown() {
     clearInterval(iv); iv = null; window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place);
     document.removeEventListener('click', guard, true);
-    [dim, hand, tip, skip, cta].forEach(x => x && x.remove()); dim = hand = tip = skip = cta = null; last = null;
+    [dim, hand, tip, skip].forEach(x => x && x.remove()); dim = hand = tip = skip = null; last = null;
   }
   function begin() {
-    teardown(); build(); liveAt = 0; sped = 0; tries = 0; seenPts = 0;
+    teardown(); build(); liveAt = goalAt = pts = over = tries = 0;
     iv = setInterval(stepTick, 250);
     window.addEventListener('scroll', place, true); window.addEventListener('resize', place);
     document.addEventListener('click', guard, true);
     if (window.FLDStats) FLDStats.step('tut_start');
   }
-  function end(done) {
+  function end(done, account) {
     if (done && window.FLDStats) FLDStats.step('tut_done');
     teardown();
-    if (A() && A().S.tut) A().endTut();
+    const a = A(); if (a && a.S.tut) a.endTut();
+    if (account && a) a.needAccount(() => a.go('home')); // "Create my account to keep it" on the welcome pack
+  }
+  function finish() {
+    if (window.FLDAvatar && FLDAvatar.welcomePack) FLDAvatar.welcomePack(acc => end(true, acc)); else end(true);
   }
 
   const vis = el => { if (!el || !el.isConnected) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const inView = el => { const r = el.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight - 10; };
-  // What to point at right now: [element or null, words, step 1-4, with an OK button]
+  const inView = el => { const r = el.getBoundingClientRect(); return r.top >= 40 && r.bottom <= innerHeight - (el.classList.contains('prow') ? 96 : 10); };
+  // What to point at right now: [element, words, step 1-4, nothing to tap]
   function target() {
     const S = A().S;
     if (S.view === 'draft') {
       const mine = (S.picks && S.picks[0]) || [];
-      if (mine.length >= 2) { const l = document.getElementById('lock'); return l && !l.disabled ? [l, 'Confirm your 2 players', 1] : null; }
-      if (last && last[0] && last[0].classList.contains('prow') && last[0].isConnected && !/✓/.test(last[0].textContent)) return [last[0], mine.length ? 'One more player' : 'Pick 2 players for your team', 1];
+      if (mine.length >= 2) { const l = document.getElementById('lock'); if (l && !l.disabled && !l.dataset.auto) { l.dataset.auto = 1; setTimeout(() => tap(l), 450); } return null; }
+      if (last && last[0] && last[0].classList.contains('prow') && last[0].isConnected && !/✓/.test(last[0].textContent)) return [last[0], mine.length ? 'One more player' : 'Pick 2 players', 1];
       const rows = [...document.querySelectorAll('.prow')].filter(r => vis(r) && !r.disabled && !/✓/.test(r.textContent));
       // in-form midfielders score the most in the practice match
       const r = rows.find(x => /★★★/.test(x.textContent) && /\bMID\b/.test(x.textContent)) || rows.find(x => inView(x) && /★★★/.test(x.textContent)) || rows.find(inView) || rows[0];
-      return r ? [r, mine.length ? 'One more player' : 'Pick 2 players for your team', 1] : null;
+      return r ? [r, mine.length ? 'One more player' : 'Pick 2 players', 1] : null;
     }
     if (S.view === 'reveal') { const k = document.getElementById('ko'); return k ? [k, 'Start the match', 2] : null; }
     if (S.view === 'live') {
@@ -81,26 +86,16 @@
       if (!liveAt) {
         liveAt = Date.now();
         if (!S.pen) S.pen = { at: Date.now(), res: { winner: null, late: true } }; // no half-time shootout in the guided duel
-        speed(2);
       }
-      const used = (S.powers || []).some(p => p.owner === 0);
-      if (used) { if (!sped) { sped = 1; speed(4); } return [null, 'Nice! The match now runs fast to the end.', 4]; }
-      if (!seenPts) { const b = document.getElementById('board'); return b ? [b, 'Your players score points with every action: passes, shots, goals…', 3, 1] : null; }
-      const sh = document.getElementById('sheet');
-      if (sh) {
-        const t = sh.querySelector('[data-pwt]'); if (t) return [t, 'On this player', 4];
-        const d = sh.querySelector('[data-pw="0:double"]:not([disabled])') || sh.querySelector('[data-pw^="0:"]:not([disabled])');
-        return d ? [d, 'Take ×2 points', 4] : null;
-      }
-      const pw = document.getElementById('pwopen');
-      return pw && !pw.disabled ? [pw, 'Use a power-up to score more', 4] : null;
+      const t = Date.now();
+      if (!goalAt) { if (E.cursor >= 1) goalAt = t; return null; } // tutEngine() puts a goal of yours in the 2nd minute
+      if (!pts) { if (t > goalAt + 6000 || (t > goalAt + 900 && !document.querySelector('.fx-goal'))) pts = t; return null; } // after the goal animation
+      if (t < pts + 2400) return [document.getElementById('board'), 'Your player scored: you win points!', 3, 1];
+      if (t < pts + 5000) return [document.getElementById('pwopen'), 'You can also use power-ups', 4, 1];
+      if (!over) { over = 1; const k = document.getElementById('skip'); setTimeout(() => tap(k), 0); }
+      return null;
     }
     return null;
-  }
-  function speed(n) {
-    const S = A().S; if (S.speed === n) return;
-    S.speed = n; A().startTimer();
-    document.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-pressed', String(+x.dataset.s === n)));
   }
   function stepTick() {
     const a = A(); if (!a) return;
@@ -108,16 +103,14 @@
     if (!S.tut) { teardown(); return; }
     if (!['draft', 'reveal', 'live', 'result'].includes(S.view)) { end(false); return; } // left with the back button
     if (S.view === 'result') {
-      if (!cta && !document.getElementById('wcam')) { // after the winner close-up
-        cta = mk('button', 'tutcta'); cta.textContent = 'Play for real ⚽'; cta.onclick = () => { a.buzz && a.buzz(30); end(true); };
-        if (skip) skip.hidden = true;
-      }
-      last = null; place(); return;
+      last = null; place();
+      if (over < 2 && !document.getElementById('wcam')) { over = 2; if (skip) skip.hidden = true; setTimeout(finish, 250); } // after the winner close-up
+      return;
     }
     const t = target();
-    if (t && t[0] && (!last || t[0] !== last[0])) {
-      if (!inView(t[0]) && tries++ < 3) t[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (t && t[0]) { // bring it on screen, above the button bar (again if the page moved meanwhile)
       if (!last || t[0] !== last[0]) tries = 0;
+      if (!inView(t[0]) && tries++ % 4 === 0) t[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
     last = t; place();
   }
@@ -128,9 +121,8 @@
     const key = t[2] + '|' + t[1] + '|' + (t[3] ? 1 : 0);
     if (tip.dataset.k !== key) {       // (the text is translated in place by settings.js)
       tip.dataset.k = key;
-      tip.innerHTML = `<b>${t[2]}/4</b><span></span>${t[3] ? '<button type="button">OK</button>' : ''}`;
+      tip.innerHTML = `<b>${t[2]}/4</b><span></span>`;
       tip.querySelector('span').textContent = t[1];
-      const ok = tip.querySelector('button'); if (ok) ok.onclick = () => { seenPts = 1; A().buzz && A().buzz(15); stepTick(); };
     }
     const show = !!(t[0] && vis(t[0]));
     tip.style.opacity = '1';
@@ -139,7 +131,7 @@
       tip.classList.add('mid'); tip.style.transform = 'translate(-50%,-50%)'; return;
     }
     tip.classList.remove('mid');
-    [dim, hand].forEach(x => x.style.opacity = '1');
+    dim.style.opacity = '1'; hand.style.opacity = t[3] ? '0' : '1';
     const r = t[0].getBoundingClientRect(), pad = 6;
     dim.style.width = (r.width + pad * 2) + 'px'; dim.style.height = (r.height + pad * 2) + 'px';
     dim.style.transform = `translate(${r.left - pad}px,${r.top - pad}px)`;

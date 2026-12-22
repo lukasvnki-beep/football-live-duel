@@ -131,7 +131,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .actionbar div{max-width:480px;margin:0 auto;display:flex;gap:10px}
 .btn{flex:1;padding:15px;border-radius:14px;font-weight:700;font-size:1rem;background:var(--accent);color:var(--accent-ink);text-align:center}
 .btn[disabled]{opacity:.4;cursor:default}
-.btn.ghost{background:var(--panel);color:var(--text);border:1px solid var(--line)}
+.btn.ghost{background:var(--panel);color:var(--text);border:1px solid var(--line);font-size:1rem;padding:14px;border-radius:14px;margin-top:0}
 
 /* Pass screen */
 .pass{min-height:65vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
@@ -436,7 +436,6 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .moregrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:10px}
 .moregrid button,.moregrid a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 4px;border-radius:14px;color:var(--text);font-weight:600;font-size:.82rem;text-align:center;text-decoration:none}
 .moregrid button:active,.moregrid a:active{background:var(--panel)}.moregrid svg{width:26px;height:26px;color:var(--accent)}
-.screen.enter{animation:enter .32s cubic-bezier(.2,.8,.2,1)}
 @keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .skel{border-radius:16px;background:linear-gradient(90deg,var(--panel) 0%,var(--panel2) 50%,var(--panel) 100%);background-size:200% 100%;animation:shimmer 1.2s infinite linear;border:1px solid var(--line)}
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
@@ -668,13 +667,31 @@ div.pen:not(.pill) .cd{font-family:var(--display);font-weight:800;font-size:1.2r
 .f10{text-align:center;font-family:var(--display);font-weight:900;letter-spacing:1px;padding:9px 12px;border-radius:14px;color:#2a1000;background:linear-gradient(90deg,#ff7a3c,#ffd77c,#ff7a3c);background-size:200% 100%;animation:f10 2s linear infinite;box-shadow:0 0 22px rgba(255,140,60,.45)}
 @keyframes f10{to{background-position:-200% 0}}
 /* Badges */
-.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
 .badge{background:var(--panel);border:1px solid var(--line,rgba(255,255,255,.08));border-radius:16px;padding:10px 6px;text-align:center;display:flex;flex-direction:column;gap:3px;align-items:center}
-.badge .bi{font-size:1.8rem;line-height:1}
 .badge b{font-size:.78rem}
 .badge small{font-size:.66rem;color:var(--muted);line-height:1.2}
-.badge.off{opacity:.38;filter:grayscale(1)}
-.badge.on{border-color:var(--gold);box-shadow:0 0 14px rgba(255,215,124,.18)}
+/* Sign-in: same-size round buttons (Dec 22) */
+.sgn{align-items:center;text-align:center;padding:26px 20px 14px}.sgn>img{border-radius:16px;display:block}.sgn>h2{font-size:2rem;text-transform:uppercase;margin:0;line-height:1}
+.sgbox{display:flex;flex-direction:column;gap:10px;width:100%;max-width:420px;margin:0 auto}
+.sgbtn,.gwrap{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:50px;border-radius:999px;border:0;background:#fff;color:#1f1f1f;font:600 1.05rem/1 var(--body);cursor:pointer;flex:none}
+.sgbtn svg{width:21px;height:21px;flex:none}.sgbtn:disabled{opacity:.6}.sgbtn.mail{background:var(--panel2);color:var(--text);box-shadow:inset 0 0 0 1px var(--line)}.sgbtn.go{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.gwrap{display:block;overflow:hidden;color-scheme:light}.gwrap>div{width:80%;height:40px;transform:scale(1.25);transform-origin:0 0;color-scheme:light}
+.sgin{width:100%;height:50px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:0 20px;font:inherit;font-size:1.05rem;text-align:center;box-sizing:border-box}.sgin.code{font-size:1.5rem;letter-spacing:.35em;font-variant-numeric:tabular-nums}
+/* Settings list */
+.ssec{display:flex;flex-direction:column;gap:6px}.ssec>h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 0 14px}
+.slist{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.srow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:4px 14px;box-sizing:border-box;border:0;background:none;color:var(--text);font:inherit;text-align:left;text-decoration:none;position:relative}
+button.srow,a.srow,label.srow{cursor:pointer}button.srow:active,a.srow:active{background:var(--panel2)}
+.srow+.srow::before{content:'';position:absolute;top:0;left:14px;right:0;height:1px;background:var(--line)}
+.srow>span{flex:1 1 auto;min-width:0;font-weight:600}.srow>em{font-size:16px;flex:0 99 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal;color:var(--muted)}
+.srow>select{flex:0 99 auto;min-width:0;max-width:55%;appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-size:16px;text-align:right;text-align-last:right;padding:10px 0;cursor:pointer}.srow option{color:#fff;background:#111f31}
+.srow.dim{opacity:.45}.srow.red{color:var(--red)}.chev{flex:none;width:8px;height:8px;border:solid var(--muted);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 3px 0 2px}
+/* Light transitions (Dec 22): tabs fade, sheets slide up, duel screens and the changing room come from the right. Nothing on the live duel. */
+body{overflow-x:clip}
+.screen.enter{animation:tabin .15s ease-out}.screen.enter.push,.lk-ov{animation:pushin .24s cubic-bezier(.2,.8,.2,1)}
+.sheet:not(#sheet){animation:sheetup .22s cubic-bezier(.2,.8,.2,1)}.scrim:not(#scrim),.delwrap{animation:tabin .15s ease-out}.delwrap .delbox{animation:boxup .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes tabin{from{opacity:0}}@keyframes pushin{from{transform:translateX(100%)}}@keyframes sheetup{from{transform:translateY(100%)}}@keyframes boxup{from{transform:translateY(24px)}}
+.btn,.sgbtn,.tabbar button{transition:transform .1s ease}.btn:active:not([disabled]),.sgbtn:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fx{display:none}}
 </style>
 
@@ -959,7 +976,7 @@ function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);
   if(S.backShop!==view)S.backShop=null;
   if(S.watch&&!['live','result'].includes(view))endWatch();S.view=view;if(view==='live'&&S.reactEng!==S.eng){S.reactEng=S.eng;S.reactSeen=null;S.reactInit=false}if(!['wait','reveal','live','join','flip','draft'].includes(view)&&S.syncT){clearInterval(S.syncT);S.syncT=null}
   if(view==='home'&&S.mode==='online')S.names=store.get('fld.names',['You','Friend']);
-  render();window.scrollTo(0,0);chatUI()}
+  render();window.scrollTo(0,0);chatUI();if(view==='reveal'||view==='live')setTimeout(askPush,1500)}
 // Opened from the Shop ("Earn coins and gems"): a button at the bottom goes back there
 function backShopUI(){let b=document.getElementById('backshop');const on=S.backShop&&S.backShop===S.view;if(!on){if(b)b.remove();return}if(b)return;
   b=document.createElement('button');b.id='backshop';b.innerHTML='<span aria-hidden="true">‹</span><span>Back to the shop</span>';b.onclick=()=>{buzz(8);S.backShop=null;FLDAvatar.toShop('earn')};document.body.appendChild(b)}
@@ -972,7 +989,7 @@ function render(){
   acBadge(TABS.includes(S.view));if(TABS.includes(S.view))fetchInbox();
   if(['friends','ranking','profile','shop','tours','tnew','tour'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
   ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour,shop:viewShop,past:viewPast})[S.view]();
-  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view){sc.classList.add('enter')}S.lastView=S.view;inboxDots();if(window.FLDAvatar&&FLDAvatar.shopDot)FLDAvatar.shopDot();
+  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view&&S.view!=='live'){sc.classList.add('enter');if(['draft','pass','reveal','wait','seek','join','flip','lflip','past'].includes(S.view))sc.classList.add('push')}S.lastView=S.view;inboxDots();if(window.FLDAvatar&&FLDAvatar.shopDot)FLDAvatar.shopDot();
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
 // Signed in or not, shown at the top of every main tab
@@ -1027,7 +1044,6 @@ function viewSignedOut(){
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">${t[0]}</div><h2 style="font-size:2.4rem;text-transform:uppercase">${t[1]}</h2></div>
     <div class="lg" style="text-align:center;align-items:center"><div style="font-size:2.2rem;line-height:1">🔒</div><h3>Sign in to see this</h3>
-      <p class="small muted" style="margin:0">With an account you keep your stats, friends, ranking and badges, on every phone.</p>
       <button class="btn" id="sobtn" style="width:100%">Sign in</button></div>
   </section>`;
   document.getElementById('sobtn').onclick=()=>needAccount(()=>render());
@@ -1090,7 +1106,7 @@ function viewHome(){
       ${signedIn()?'<button class="sppill" id="sppill" aria-label="Season pass" hidden></button>':''}${window.FLDJuggle?FLDJuggle.button():''}<label class="calbtn" aria-label="Pick a day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="pickday" value="${day}"></label><button class="menubtn" id="homemenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
     <div class="daytabs" id="daytabs" role="group" aria-label="Day">${days.some(d=>d.iso===day)?'':`<button data-day="${day}" aria-pressed="true">${new Date(day+'T12:00:00').toLocaleDateString(LOC(),{weekday:'short',day:'numeric',month:'short'})}</button>`}${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}">${d.label}</button>`).join('')}</div>
     ${active?`<button class="resume" id="resume"><span><span class="eyebrow">Duel in progress</span><b>${esc(active.title)}</b><span class="small muted">${esc(active.names[0])} vs ${esc(active.names[1])}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
-    ${online?`<button class="resume" id="oresume"><span><span class="eyebrow">Online duel</span><b>${esc(online.title||'Your duel')}</b><span class="small muted">Tap to open</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
+    ${online?`<button class="resume" id="oresume"><span><span class="eyebrow">Online duel</span><b>${esc(online.title||'Your duel')}</b></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     ${inboxHtml(true)}
     ${signedIn()?'<div id="fpk"></div>':''}
     <div id="dotd">${dotdHtml()}</div>
@@ -1098,7 +1114,6 @@ function viewHome(){
       ${list}
       ${compCard('practice','Practice · fake match, runs fast',SIM_FIXTURES.map(matchRow).join(''))}
     </div>
-    ${ALL_MATCHES?'':'<p class="small muted" style="margin:0;text-align:center">Games of the top 6 teams in England, Spain, Italy, Germany and France, plus their national cups. A duel opens 45 min before kickoff.</p>'}
     ${S.preview?'<div class="prevbanner">🧪 Preview version: these are fake matches, so no API requests are used.</div>':''}
   </section>${day!==today?'<button class="todayfab" id="todayfab">Today</button>':''}`;
   const dt=document.getElementById('daytabs'),cur=dt&&dt.querySelector('[aria-pressed="true"]');
@@ -1948,7 +1963,7 @@ function viewReveal(){
         :`<div class="dchips"><button class="btn" style="padding:10px" data-acc="${i}">${esc(pname(1-i))}: accept</button><button class="btn ghost" style="padding:10px" data-ref="${i}">Refuse</button></div>`}
     </div>`).join('')}
     ${FORFEITS&&S.dares&&(S.dares[0]||S.dares[1])?`<p class="small muted" style="margin:0;text-align:center">Only accepted forfeits count. Anything not accepted at kickoff is dropped.</p>`:''}
-    <p class="small muted" style="margin:0;text-align:center">${note}</p>
+    ${replay?`<p class="small muted" style="margin:0;text-align:center">${note}</p>`:''}
   </section>
   <div class="actionbar"><div><button class="btn" id="ko">${f.kind==='sim'?'Kick off':replay?'Start replay':'Follow live'}</button></div></div>`;
   document.getElementById('back').onclick=()=>go('home');
@@ -2416,8 +2431,12 @@ function pickWeighted(list,wf){const tot=list.reduce((s,p)=>s+wf(p),0);let r=Mat
 function tutEngine(f){let best=null;const mine=(S.picks[0]||[]),cpu=(S.picks[1]||[]);
   for(let k=0;k<40;k++){const E=simEngine(f);const all=E.all();const sum=ids=>all.reduce((a,e)=>a+ids.reduce((b,id)=>b+(e.pts[id]||0),0),0);
     const red=all.some(e=>(e.type==='red'||e.type==='second')&&mine.includes(e.player));const gap=sum(mine)-sum(cpu);
-    if(!red&&gap>=25)return E;if(!best||gap>best[0])best=[gap,E]}
-  return best[1]}
+    if(!red&&gap>=25){best=[gap,E];break}if(!best||gap>best[0])best=[gap,E]}
+  // Dec 22: one of your 2 players scores in the 2nd minute, so the points are understood at once
+  const E=best[1],all=E.all(),vr=all.filter(e=>e.type==='var').map(e=>e.ref);let g=all.find(e=>e.type==='goal'&&mine.includes(e.player)&&!vr.includes(e));
+  if(!g){const id=mine.slice().sort((a,b)=>'GDMF'.indexOf(PL[b].pos[0])-'GDMF'.indexOf(PL[a].pos[0]))[0];g={type:'goal',team:SQUAD[f.home].includes(id)?f.home:f.away,player:id,assist:null,pts:{[id]:POINTS.goal}};all.push(g)}
+  Object.assign(g,{idx:1,lbl:'2′',el:2,ord:2,min:2,half:1});all.sort((x,y)=>x.ord-y.ord);
+  return E}
 function simEngine(f){
   const st1=1+Math.floor(Math.random()*3),st2=2+Math.floor(Math.random()*4);
   const minutes=[];for(let m=1;m<=45+st1;m++)minutes.push({half:1,m});for(let m=46;m<=90+st2;m++)minutes.push({half:2,m});
@@ -2970,7 +2989,7 @@ function evDetail(e){
   else if(e.type==='swap'){body+=`<p style="margin:0"><b>${esc(pname(e.owner))}</b>: ${nm(e.out)} → ${nm(e.player)}</p><p class="small muted" style="margin:0"><span>The new player scores from</span> ${e.from}′.</p>`}
   else{body+=`<p style="margin:0">${evText(e)}</p>`;const ks=Object.keys(e.pts||{});if(ks.length)body+='<div class="dlist">'+ks.map(id=>dRow(nm(id),e.pts[id])).join('')+'</div>'}
   if(e.type!=='power'&&e.type!=='swap'){const sides=ALL().map(i=>{const b=sideEvPts(i,e);if(!b)return '';const m=evMult(i,e);return dRow(`${esc(pname(i))}${m>1?' (×'+m+')':''}`,b*m)}).join('');
-    if(sides)body+=`<p class="small muted" style="margin:8px 0 0">Counted in the duel</p><div class="dlist">${sides}</div><p class="small muted" style="margin:4px 0 0">Active power-ups are added on the player's card.</p>`}
+    if(sides)body+=`<p class="small muted" style="margin:8px 0 0">Counted in the duel</p><div class="dlist">${sides}</div>`}
   return [`${min} · ${evShort(e,null)[0]}`,body];
 }
 // One player's points so far in this match, action by action (All players tab)
@@ -3019,7 +3038,7 @@ function allPlayersHtml(){
   ids=[...new Set([...ids,...held.keys()])].filter(id=>PL[id]);
   if(!ids.length)return '<div class="empty">Players show up here once the match has started.</div>';
   ids.forEach(id=>pp[id]=matchPts(id,pp0));ids.sort((a,b)=>(pp[b]||0)-(pp[a]||0));
-  return `<p class="small muted" style="margin:0 0 6px">All players of the match, ranked by live points. Tap one to see the details.</p><div class="trlist">`+ids.map((id,n)=>{const v=pp[id]||0,h=held.get(id);
+  return `<div class="trlist">`+ids.map((id,n)=>{const v=pp[id]||0,h=held.get(id);
     const me=S.mode==='online'&&S.online?S.online.slot:0;
     return `<button class="aprow ${h!=null?'held'+(h!==me&&S.mode!=='friend'?' opp':''):''}" data-apl="${id}"><span class="rk">${n+1}</span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}${h!=null?` · <span class="chip p${h+1}" data-noi18n>${esc(pname(h))}</span>`:''}</small></span><span class="ap ${v>0?'p':v<0?'n':''}">${nsign(v)}</span></button>`}).join('')+'</div>';
 }
@@ -3211,7 +3230,6 @@ function viewResult(){
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
       :S.dares[w]&&S.dareOk[w]?`<div class="dare-res"><span class="eyebrow" style="color:var(--gold)">🔓 Forfeit unlocked</span><b>${esc(pname(1-w))} must:</b><q>${esc(S.dares[w])}</q><span class="small muted">Chosen by ${esc(pname(w))}</span></div>`
       :`<div class="dare-res">${esc(pname(w))} won but didn't set a forfeit. ${esc(pname(1-w))} got lucky.</div>`):''}
-    ${E.kind==='real'?'<p class="small muted" style="margin:0;text-align:center">Final points use the official full-match stats from API-Football.</p>':''}
     <div class="breakdown"><h3>${esc(pname(0))} · ${tot[0]} pts</h3>${lines(0)}</div>
     <div class="breakdown"><h3>${esc(pname(1))} · ${tot[1]} pts</h3>${lines(1)}</div>
     <button class="btn" id="card" style="background:linear-gradient(160deg,var(--gold),#ffb347);color:#2a1c00">📸 Share result card</button>
@@ -3304,7 +3322,6 @@ async function loadLeague(){
   S.leagueLoading=false;
   const part={profile:'card',friends:'friends',ranking:S.rscope==='friends'?'franks':'top'}[S.view];
   if(part){const el=document.getElementById('league');if(el){el.innerHTML=leagueHtml(part);bindLeague()}}
-  const bd=document.getElementById('badges');if(bd&&S.view==='profile')bd.innerHTML=badgesHtml();
 }
 function leagueHtml(part){
   const me=store.get('fld.me',null),L=S.league;
@@ -3327,7 +3344,6 @@ function leagueHtml(part){
     <div class="addf"><input id="lgcode" maxlength="8" placeholder="Friend code" autocapitalize="off"><button class="btn ghost" id="lgadd" style="padding:10px 14px">Add</button><button class="btn" id="lginv" style="padding:10px 14px">Invite</button></div></div>`;
   return `${inboxHtml('reqs')}<div class="lg">${card}
     <div class="addf"><input id="lgcode" maxlength="8" placeholder="Friend code" autocapitalize="off"><button class="btn ghost" id="lgadd" style="padding:10px 14px">Add</button><button class="btn" id="lginv" style="padding:10px 14px">Invite</button></div>
-    <p class="small muted" style="margin:0">Friends you duel online are added automatically.</p>
     <h3 style="margin-top:6px">Friends ranking</h3>
     <div class="ltable">${rank.length>1?rank.map(row).join(''):`${row(m,0)}<div class="empty" style="padding:12px">Add a friend or play an online duel to start your league.</div>`}</div>
   </div>`;
@@ -3729,8 +3745,8 @@ function viewOnboard(){
   const acct=last&&!signedIn()&&!S.obNoAcct;
   if(last&&signedIn()&&named){store.set('fld.onboarded',1);go('home');return}
   if(acct){S.acctSheet=false;
-    app.innerHTML=`<section class="screen onboard"><div class="ob-card"><div class="ob-i">🔐</div><h2>Your account</h2><p>Play online with friends and keep your stats, friends and badges on every phone.</p></div>
-      ${accountHtml(true)}<div class="ob-dots">${[...OB,0].map((_,n)=>`<i class="${n===OB.length?'on':''}"></i>`).join('')}</div></section>
+    app.innerHTML=`<section class="screen onboard"><div class="ob-card"><div class="ob-i">🔐</div><h2>Your account</h2></div>
+      ${accountHtml()}<div class="ob-dots">${[...OB,0].map((_,n)=>`<i class="${n===OB.length?'on':''}"></i>`).join('')}</div></section>
       <div class="actionbar"><div><button class="btn ghost" id="obnoacct">Not now</button></div></div>`;
     bindAccount();document.getElementById('obnoacct').onclick=()=>{S.obNoAcct=true;viewOnboard()};return}
   app.innerHTML=`<section class="screen onboard">
@@ -3815,22 +3831,6 @@ async function shareCard(btn){
 function toast(msg,ms){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
 
 // ================= Profile =================
-const BADGES=[
-  {i:'🎉',n:'First win',d:'Win a duel',ok:(h)=>h.some(x=>x.out==='W')},
-  {i:'↩️',n:'Comeback king',d:'Win after trailing at half time',ok:h=>h.some(x=>x.comeback)},
-  {i:'⚡',n:'Power-up master',d:'Gain 50+ pts from power-ups in one duel',ok:h=>h.some(x=>(x.pwGain||0)>=50)},
-  {i:'🔥',n:'On fire',d:'Win 3 in a row',ok:(h,me)=>streakMax(h)>=3||(me&&me.best>=3)},
-  {i:'👑',n:'Unstoppable',d:'Win 5 in a row',ok:(h,me)=>streakMax(h)>=5||(me&&me.best>=5)},
-  {i:'🧹',n:'Clean sweep',d:'Win by 100+ pts',ok:h=>h.some(x=>x.out==='W'&&x.tot[0]-x.tot[1]>=100)},
-  {i:'🎯',n:'No swap needed',d:'Win a real match without swapping',ok:h=>h.some(x=>x.out==='W'&&x.real&&x.swap===false)},
-  {i:'📱',n:'Online',d:'Play a duel on two phones',ok:h=>h.some(x=>x.online)},
-  {i:'🤝',n:'Social',d:'Have 3 friends',ok:(h,me,fr)=>fr>=3},
-  {i:'🏟️',n:'Regular',d:'Play 10 duels',ok:h=>h.length>=10}];
-function streakMax(h){let m=0,c=0;[...h].reverse().forEach(x=>{c=x.out==='W'?c+1:0;m=Math.max(m,c)});return m}
-function badgesHtml(){const L=S.league,me=L&&L.me,fr=L&&L.friends?L.friends.filter(x=>x&&(!me||x.id!==me.id)).length:0,h=S.history;
-  const got=BADGES.map(b=>!!b.ok(h,me,fr)),n=got.filter(Boolean).length;
-  return `<div class="section-title"><h2 style="font-size:1.2rem">Badges</h2><span class="small muted">${n}/${BADGES.length} unlocked</span></div>
-    <div class="badges">${BADGES.map((b,k)=>`<div class="badge ${got[k]?'on':'off'}"><span class="bi">${b.i}</span><b>${b.n}</b><small>${b.d}</small></div>`).join('')}</div>`}
 // ================= Accounts: email code or Google, same profile on every phone =================
 async function accFetch(body){
   if(body&&['verify','google','googlecode','apple'].includes(body.action)&&window.FLDSeason){const rf=FLDSeason.refId();if(rf)body={...body,ref:rf}}
@@ -3867,21 +3867,22 @@ function applyAccount(b){
 }
 // Called after each duel and when this phone has duels the account does not have yet
 function syncAccount(){const me=store.get('fld.me',null);if(!me||!store.get('fld.acct',null))return;accFetch({action:'sync',id:me.id,token:me.token,data:localData()}).catch(()=>{})}
-function accountHtml(bare){
-  const acc=store.get('fld.acct',null),A=S.acct||(S.acct={});
-  if(acc)return `<div class="lg" id="acct"><h3>Account</h3><div class="acme"><span class="acbadge on" style="align-self:flex-start"><span class="dot"></span><span>Signed in</span></span><b data-noi18n style="font-size:1.15rem">${esc(acc.uname?'@'+acc.uname:S.names[0]&&S.names[0]!=='You'?S.names[0]:'Player')}</b><span class="small muted" data-noi18n>${acc.email?esc(acc.email):acc.apple?'Apple':'Google'}</span></div><p class="small muted" style="margin:0">Your stats, friends and badges are saved on every phone where you sign in.</p>
-    <div class="addf"><button class="btn ghost" id="acuname" style="padding:10px 14px">${acc.uname?'Change username':'Choose your username'}</button><button class="btn ghost" id="acout" style="padding:10px 14px">Sign out</button></div>
-    ${acc.age&&!acc.teen?`<label class="setrow"><span><b>News and offers by email</b><small>New features, events and offers. You can stop at any time.</small></span><input type="checkbox" class="sw" id="acnews" ${acc.news?'checked':''}></label>`:''}
-    <button class="linkbtn" id="acdata" style="text-align:left">Download my data</button>
-    <button class="linkbtn" id="acdel" style="color:var(--red)">Delete my account</button></div>`;
-  const cfg=S.acctCfg;
-  const N=window.NATIVE,sso=N&&A.step!=='code'&&cfg?`${cfg.apple&&N.platform==='ios'?`<button class="ssobtn" id="acapple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span>Continue with Apple</span></button>`:''}${cfg.googleIos?`<button class="ssobtn" id="acgoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7.1l3.7 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>`:''}`:'';
-  return `<div class="lg" id="acct">${S.acctSheet||bare?'':'<h3>Save your profile</h3><p class="small muted" style="margin:0">Sign in to keep your stats, friends and badges, and play on any phone. Your duels on this phone come with you.</p>'}
-    ${A.step==='code'?`<p class="small" style="margin:0">We sent a 6-digit code to <b>${esc(A.email)}</b>.${A.dev?` Preview test code: <b>${esc(A.dev)}</b>`:''}</p>
-      <div class="addf"><input id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456"><button class="btn" id="acok" style="padding:10px 14px">Sign in</button></div>
-      <button class="linkbtn" id="acback" style="text-align:left;padding:0">Use another email</button>`
-    :`${sso}${cfg&&cfg.google&&!N?'<div id="gbtn" style="min-height:44px;display:flex;justify-content:center"></div>':''}${sso||(cfg&&cfg.google&&!N)?'<div class="ssoor"><span>or with your email</span></div>':''}<div class="addf"><input id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" value="${esc(A.email||'')}"><button class="btn" id="acsend" style="padding:10px 14px">Get code</button></div>`}
-    <p class="small muted" style="margin:0">By signing in you accept our <a href="/terms.html" style="color:inherit">terms of use</a> and our <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
+// Sign-in choices (Dec 22: big buttons of the same size, Apple / Google / email, then one field at a time)
+function accountHtml(){
+  const A=S.acct||(S.acct={}),cfg=S.acctCfg,N=window.NATIVE;
+  const apple=cfg&&cfg.apple&&N&&N.platform==='ios',gNat=N&&cfg&&cfg.googleIos,gWeb=!N&&(cfg?cfg.google:true);
+  const step=A.step||(cfg&&!apple&&!gNat&&!gWeb?'mail':''),any=apple||gNat||gWeb||!cfg;
+  const body=step==='code'?`<p class="small" style="margin:0;text-align:center"><span>Code sent to</span> <b data-noi18n>${esc(A.email)}</b>${A.dev?` · <span>Preview test code:</span> <b>${esc(A.dev)}</b>`:''}</p>
+      <input class="sgin code" id="accode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" aria-label="6-digit code"><button class="sgbtn go" id="acok">Sign in</button>
+      <button class="linkbtn" id="acback">Use another email</button>`
+    :step==='mail'?`<input class="sgin" id="acmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="Your email" aria-label="Your email" value="${esc(A.email||'')}"><button class="sgbtn go" id="acsend">Get my code</button>
+      ${any?'<button class="linkbtn" id="acall">Other ways to sign in</button>':''}`
+    :`${apple?`<button class="sgbtn" id="acapple"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z"/></svg><span>Continue with Apple</span></button>`:''}
+      ${gNat?`<button class="sgbtn" id="acgoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.8 1.1-2.9 0-5.4-2-6.3-4.6H2v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.7 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2a11 11 0 0 0 0 9.8l3.7-2.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7.1l3.7 2.8C6.6 7.4 9.1 5.4 12 5.4z"/></svg><span>Continue with Google</span></button>`:''}
+      ${gWeb?'<div class="gwrap" id="gwrap"><div id="gbtn"></div></div>':''}
+      <button class="sgbtn mail" id="acmailgo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/></svg><span>Continue with email</span></button>`;
+  return `<div class="sgbox" id="acct">${body}
+    <p class="small muted" style="margin:4px 0 0;text-align:center;font-size:.75rem">By signing in you accept our <a href="/terms.html" style="color:inherit">terms of use</a> and our <a href="/privacy.html" style="color:inherit">privacy policy</a>.</p></div>`;
 }
 // Not signed in: shown as a guest, e.g. Guest1234 / Invité1234 (vs computer only)
 function guestName(){let g=store.get('fld.guest','');if(!/^guest\d{4,6}$/.test(g)){g='guest'+String(Math.floor(1000+Math.random()*9000));store.set('fld.guest',g)}
@@ -3896,10 +3897,9 @@ function openUname(then,change){
   const needU=!cur||!!change,needA=!acc.age,yr=new Date().getFullYear();
   const w=document.createElement('div');w.id='unsheet';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','untitle');
   w.innerHTML=`<div class="delbox"><h3 id="untitle" style="margin:0">${!needU?'Your birth year':cur?'Change your username':'Choose your username'}</h3>
-    ${needU?`<p class="small muted" style="margin:0">It's your name in every duel and in the rankings, and how friends find you. Nobody else can have it.</p>
-    <div class="addf"><input id="unin" maxlength="14" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Username" value="${esc(sug)}"></div>
+    ${needU?`<div class="addf"><input id="unin" maxlength="14" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Username" value="${esc(sug)}"></div>
     <p class="small muted" id="unhint" style="margin:0">4 to 14 letters, numbers or _ (no spaces).</p>`:''}
-    ${needA?`<label class="small" for="unby" style="margin:0">Birth year</label><select id="unby" style="padding:10px;border-radius:12px"><option value="">Choose</option>${Array.from({length:90},(_,k)=>yr-4-k).map(y=>`<option value="${y}" data-noi18n>${y}</option>`).join('')}</select>
+    ${needA?`<label class="small" for="unby" style="margin:0">Birth year</label><select id="unby" style="padding:10px;border-radius:12px;font-size:16px;background:var(--bg);color:var(--text);border:1px solid var(--line)"><option value="">Choose</option>${Array.from({length:90},(_,k)=>yr-4-k).map(y=>`<option value="${y}" data-noi18n>${y}</option>`).join('')}</select>
     <p class="small muted" id="unage" style="margin:0">Asked once. It is never shown to other players.</p>
     <label class="tchk" id="unpar" hidden style="font-weight:400;font-size:.85rem"><input type="checkbox" id="unparc"> <span>A parent or guardian agrees that I use Live Duel</span></label>
     <label class="tchk" id="unnews" hidden style="font-weight:400;font-size:.85rem"><input type="checkbox" id="unnewsc"> <span>Send me news and offers by email (optional, you can stop at any time)</span></label>`:''}
@@ -3945,21 +3945,20 @@ function openSignIn(){
   if(document.getElementById('signsheet'))return;
   S.acct={};S.acctSheet=true;
   const w=document.createElement('div');w.id='signsheet';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','signtitle');
-  w.innerHTML=`<div class="delbox"><h3 id="signtitle" style="margin:0">Sign in to play online</h3>
-    <p class="small muted" style="margin:0">Your seat in each duel belongs to your account. If you get disconnected or change phone, sign in again and you're back in your seat. Nobody else can take it.</p>
-    ${accountHtml()}<button class="btn ghost" id="signno">Cancel</button></div>`;
+  w.innerHTML=`<div class="delbox sgn"><img src="/icon-192.png" alt="" width="64" height="64"><h2 id="signtitle">Sign in</h2>
+    ${accountHtml()}<button class="linkbtn" id="signno">Not now</button></div>`;
   document.body.appendChild(w);
   const close=()=>{S.afterSignIn=null;S.acctSheet=false;closeSignIn()};
   w.onclick=e=>{if(e.target===w)close()};w.querySelector('#signno').onclick=close;
-  bindAccount();setTimeout(()=>{const i=document.getElementById('acmail');if(i)i.focus()},50);
+  bindAccount();
 }
 function signOutHere(){const me=store.get('fld.me',null);if(window.NATIVE)NATIVE.pushSignOut(me);if(me)accFetch({action:'signout',id:me.id,token:me.token}).catch(()=>{});
   ['fld.me','fld.acct','fld.history','fld.online','fld.duels','fld.active'].forEach(k=>store.del(k));store.set('fld.names',['You','Friend']);S.names=['You','Friend'];S.history=[];S.league=null;S.acct={};S.mine=null;S.mineAt=0}
-function rerenderAccount(){const el=document.getElementById('acct');if(!el)return;el.outerHTML=accountHtml(S.view==='onboard'&&!document.getElementById('signsheet'));bindAccount()}
+function rerenderAccount(){const el=document.getElementById('acct');if(!el)return;el.outerHTML=accountHtml();bindAccount()}
 async function finishSignIn(p){
   const me=store.get('fld.me',null);
   const b=await accFetch({...p,id:me&&me.id,token:me&&me.token,data:localData()});
-  applyAccount(b);S.mineAt=0;fetchMine();if(window.NATIVE)NATIVE.pushSetup(true);toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
+  applyAccount(b);S.mineAt=0;fetchMine();if(window.NATIVE)NATIVE.pushSetup(false);toast(b.merged?'Signed in. Your stats were added to your account':'Signed in');
   // First sign-in (or an account from before usernames): pick a unique username, then carry on
   if(!b.uname||!b.age){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();openUname(()=>{if(then)then();else render()});return}
   if(document.getElementById('signsheet')){const then=S.afterSignIn;S.afterSignIn=null;S.acctSheet=false;closeSignIn();if(then)then();return}
@@ -3967,16 +3966,20 @@ async function finishSignIn(p){
 }
 function bindAccount(){
   const A=S.acct||(S.acct={}),$=id=>document.getElementById(id);
-  if(!S.acctCfg&&!store.get('fld.acct',null))accFetch().then(c=>{S.acctCfg=c;if(c.google||c.googleIos||c.apple)rerenderAccount()}).catch(()=>{});
+  if(!S.acctCfg&&!store.get('fld.acct',null))accFetch().then(c=>{S.acctCfg=c;if(!S.acct||!S.acct.step)rerenderAccount()}).catch(()=>{});
+  if($('acmailgo'))$('acmailgo').onclick=()=>{buzz(8);S.acct={step:'mail',email:A.email||''};rerenderAccount();const i=$('acmail');if(i)i.focus()};
+  if($('acall'))$('acall').onclick=()=>{S.acct={email:$('acmail').value.trim()};rerenderAccount()};
+  if($('acmail'))$('acmail').onkeydown=e=>{if(e.key==='Enter')$('acsend').click()};
   if($('acsend'))$('acsend').onclick=async()=>{const e=$('acmail').value.trim();if(!e){toast('Enter your email');return}$('acsend').disabled=true;
     try{const b=await accFetch({action:'sendcode',email:e});S.acct={step:'code',email:e,dev:b.devCode||''};rerenderAccount();setTimeout(()=>$('accode')&&$('accode').focus(),50)}catch(x){toast(x.message);$('acsend').disabled=false}};
   if($('acok'))$('acok').onclick=async()=>{const c=$('accode').value.trim();if(c.length!==6){toast('Enter the 6-digit code');return}$('acok').disabled=true;
     try{await finishSignIn({action:'verify',email:A.email,code:c})}catch(x){toast(x.message);$('acok').disabled=false}};
   if($('accode'))$('accode').oninput=e=>{if(e.target.value.replace(/\D/g,'').length===6)$('acok').click()};
-  if($('acback'))$('acback').onclick=()=>{S.acct={email:A.email};rerenderAccount()};
-  if($('gbtn'))loadGoogle().then(g=>{if(!g||!$('gbtn'))return;
+  if($('acback'))$('acback').onclick=()=>{S.acct={step:'mail',email:A.email};rerenderAccount()};
+  if($('gbtn')&&S.acctCfg&&S.acctCfg.google)loadGoogle().then(g=>{if(!g||!$('gbtn'))return;
     g.accounts.id.initialize({client_id:S.acctCfg.google,callback:async r=>{try{await finishSignIn({action:'google',credential:r.credential})}catch(x){toast(x.message)}}});
-    g.accounts.id.renderButton($('gbtn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:280})});
+    // Google draws its own button, 40 px high: enlarged by CSS (.gwrap) to 50 px like the others
+    g.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',shape:'pill',text:'continue_with',logo_alignment:'center',locale:LOC()||'en',width:Math.max(200,Math.min(400,Math.round($('gwrap').clientWidth/1.25)))})});
   const sso=async(b,fn)=>{b.disabled=true;try{const p=await fn();if(p)await finishSignIn(p)}catch(x){toast(x.message)}b.disabled=false};
   if($('acapple'))$('acapple').onclick=e=>sso(e.currentTarget,()=>NATIVE.apple());
   if($('acgoogle'))$('acgoogle').onclick=e=>sso(e.currentTarget,()=>NATIVE.google(S.acctCfg.googleIos));
@@ -4031,53 +4034,63 @@ function confirmDelete(){
     catch(x){toast(x.message);b.disabled=false;b.textContent='Delete for good'}};
   setTimeout(()=>w.querySelector('#delno').focus(),30);
 }
-// ================= Settings: language, music, sound effects, vibration =================
+// ================= Settings (Dec 22: one list page: account, notifications, app, help and legal) =================
+const sRow=(label,val,o={})=>{const t=o.href?'a':o.id||o.attr?'button':'div';
+  return `<${t} class="srow${o.red?' red':''}"${o.id?` id="${o.id}"`:''}${o.href?` href="${o.href}"`:''}${o.attr?' '+o.attr:''}><span>${label}</span>${val?`<em ${o.tr?'':'data-noi18n'}>${val}</em>`:''}${t==='div'||o.red?'':'<i class="chev" aria-hidden="true"></i>'}</${t}>`};
+const sTog=(id,on,label,o={})=>`<label class="srow${o.dim?' dim':''}"><span>${label}</span><input type="checkbox" class="sw" id="${id}" ${on?'checked':''} ${o.dim?'disabled':''}></label>`;
+const sSel=(id,label,opts)=>`<label class="srow"><span>${label}</span><select id="${id}" data-noi18n>${opts}</select><i class="chev" aria-hidden="true"></i></label>`;
+const sSec=(title,rows,id)=>`<div class="ssec"${id?` id="${id}"`:''}><h3>${title}</h3><div class="slist">${rows}</div></div>`;
 function viewSettings(){
-  const FS=window.FLDSettings,o=FS?FS.opt():{all:false,music:true,sfx:true},L=FS?FS.lang():'en',vib=store.get('fld.vib',true),blk=blockedList(),hasAcc=signedIn();
-  const tg=(id,on,title,sub,dis)=>`<label class="setrow${dis?' dim':''}"><span><b>${title}</b>${sub?`<small>${sub}</small>`:''}</span><input type="checkbox" class="sw" id="${id}" ${on?'checked':''}></label>`;
-  const lb=(c,flag,name)=>`<button data-lang="${c}" aria-pressed="${L===c}" data-noi18n style="display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.85rem"><span style="font-size:1.4rem;line-height:1">${flag}</span>${name}</button>`;
-  app.innerHTML=`<section class="screen">
+  const FS=window.FLDSettings,o=FS?FS.opt():{all:false,music:true,sfx:true},L=FS?FS.lang():'en',vib=store.get('fld.vib',true),blk=blockedList(),hasAcc=signedIn(),acc=store.get('fld.acct',null)||{};
+  const cc=sSel('s-cc','Country',countryOpts(store.get('fld.cc','')||(S.league&&S.league.me&&S.league.me.country)||''));
+  const news=hasAcc&&acc.age&&!acc.teen?sTog('acnews',acc.news,'News and offers by email'):'';
+  app.innerHTML=`<section class="screen settings">
     <h2 style="font-size:2.4rem;text-transform:uppercase">Settings</h2>
-    ${hasAcc?accountHtml():`<div class="lg"><h3>Account</h3><p class="small muted" style="margin:0">You're not signed in. Sign in to play online and keep your stats, friends and badges on every phone.</p><button class="btn" id="setsign">Sign in</button></div>`}
-    <div class="lg"><h3>Language</h3><div class="seg" style="grid-template-columns:repeat(3,1fr)">${lb('fr','🇫🇷','Français')}${lb('en','🇬🇧','English')}${lb('es','🇪🇸','Español')}</div></div>
-    <div class="lg"><h3>Country</h3><select id="s-cc" data-noi18n style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line,#294056);background:rgba(255,255,255,.06);color:inherit;font:inherit">${countryOpts(store.get('fld.cc','')||(S.league&&S.league.me&&S.league.me.country)||'')}</select></div>
-    <div class="lg"><h3>Sound</h3>
-      ${tg('s-all',o.all,'Mute everything','Turns off music and sound effects')}
-      ${tg('s-music',o.music,'Music','Background music, like in games',o.all)}
-      ${tg('s-sfx',o.sfx,'Sound effects','Goals, picks, power-ups and taps',o.all)}
-      ${tg('s-vib',vib,'Vibration','Vibrate on goals and power-ups')}
-    </div>
-    ${window.NATIVE&&hasAcc?'<div id="pushset"></div>':''}
-    ${blk.length?`<div class="lg"><h3>Blocked players</h3><p class="small muted" style="margin:0">You don't see their chat messages.</p>
-      ${blk.map((x,i)=>`<div class="setrow"><span data-noi18n><b>${esc(x.name||'Player')}</b></span><button class="btn ghost" data-unblock="${i}" style="padding:8px 14px;width:auto;flex:0 0 auto">Unblock</button></div>`).join('')}</div>`:''}
-    <a class="linkbtn" href="/terms.html" style="text-align:center;padding:0">Terms of use</a>
-    <a class="linkbtn" href="/privacy.html" style="text-align:center;padding:0">Privacy policy</a>
-    <p class="small muted" style="text-align:center;margin:4px 0 0">Not affiliated with any club or player.</p>
+    ${hasAcc?sSec('Account',(acc.email?sRow('Email',esc(acc.email)):sRow('Signed in with',acc.apple?'Apple':'Google'))+sRow('Username',acc.uname?'@'+esc(acc.uname):'–',{id:'acuname'})+cc)
+      :`<button class="btn" id="setsign" style="flex:none">Sign in</button>${sSec('Account',cc)}`}
+    <div id="pushset">${news?sSec('Notifications',news):''}</div>
+    ${sSec('App',sSel('s-lang','Language',[['fr','Français'],['en','English'],['es','Español']].map(([c,n])=>`<option value="${c}" ${L===c?'selected':''}>${n}</option>`).join(''))
+      +sTog('s-music',o.music&&!o.all,'Music')+sTog('s-sfx',o.sfx&&!o.all,'Sound effects')+sTog('s-vib',vib,'Vibration'))}
+    ${blk.length?sSec('Blocked players',blk.map((x,i)=>`<div class="srow"><span data-noi18n>${esc(x.name||'Player')}</span><button class="linkbtn" data-unblock="${i}">Unblock</button></div>`).join('')):''}
+    ${sSec('Help and legal',sRow('Rules','',{id:'s-rules'})+sRow('Contact us','',{href:'mailto:liveduelfootball@gmail.com'})+sRow('Privacy policy','',{href:'/privacy.html'})+sRow('Terms of use','',{href:'/terms.html'})+(hasAcc?sRow('Download my data','',{id:'acdata'}):''))}
+    ${hasAcc?`<div class="ssec"><div class="slist">${sRow('Sign out','',{id:'acout'})}${sRow('Delete my account','',{id:'acdel',red:1})}</div></div>`:''}
+    <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
   </section>`;
   if(hasAcc)bindAccount();else document.getElementById('setsign').onclick=()=>needAccount(()=>render());
   app.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{const l=blockedList();l.splice(+b.dataset.unblock,1);store.set('fld.blocked',l);toast('Unblocked');viewSettings()});
-  app.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{if(FS)FS.setLang(b.dataset.lang);viewSettings()});
-  const on=(id,f)=>{document.getElementById(id).onchange=e=>{f(e.target.checked);viewSettings()}};
-  on('s-all',v=>FS&&FS.setOpt('all',v));
-  on('s-music',v=>FS&&FS.setOpt('music',v));
-  on('s-sfx',v=>{FS&&FS.setOpt('sfx',v);if(v)sfx('pick')});
+  document.getElementById('s-lang').onchange=e=>{if(FS)FS.setLang(e.target.value);viewSettings()};
+  document.getElementById('s-rules').onclick=()=>{buzz(8);go('rules')};
+  const on=(id,f)=>{document.getElementById(id).onchange=e=>{f(e.target.checked)}};
+  // The old "Mute everything" switch is gone: turning one sound back on ends the mute, the other stays off
+  const snd=(k,other)=>v=>{if(!FS)return;const c=FS.opt();if(c.all&&v){FS.setOpt(other,false);FS.setOpt('all',false)}FS.setOpt(k,v)};
+  on('s-music',snd('music','sfx'));
+  on('s-sfx',v=>{snd('sfx','music')(v);if(v)sfx('pick')});
   on('s-vib',v=>{store.set('fld.vib',v);if(v)buzz(40)});
   document.getElementById('s-cc').onchange=e=>{const c=e.target.value;if(!c)return;store.set('fld.cc',c);buzz(8);toast('Saved');
     if(hasAcc)compFetch({action:'setloc',country:c,city:''}).catch(()=>{})};
-  pushSettings();
+  if(window.NATIVE&&hasAcc)pushSettings(news);
 }
-// iPhone app: notifications on/off and the daily "big games" message (saved on the account, see api/push.js)
-async function pushSettings(){
-  const box=document.getElementById('pushset');if(!box||!window.NATIVE)return;
+// Phone app: one switch per kind of notification (saved on the account, see api/push.js and PUSH_TYPES in api/_push.js)
+async function pushSettings(news){
   const c=await NATIVE.pushOn();const me=store.get('fld.me',null);if(!c.on||!me||!document.getElementById('pushset'))return;
-  let pr;try{pr=await NATIVE.pushPost({action:'getprefs',id:me.id,token:me.token});if(pr.error)return}catch(e){return}
-  const tg=(id,on,title,sub,dis)=>`<label class="setrow${dis?' dim':''}"><span><b>${title}</b><small>${sub}</small></span><input type="checkbox" class="sw" id="${id}" ${on?'checked':''}></label>`;
-  const draw=()=>{const b=document.getElementById('pushset');if(!b)return;
-    b.innerHTML=`<div class="lg"><h3>Notifications</h3>${tg('s-push',!pr.off,'Notifications','Duel invites, kick-off in 15 min, goals of your players, lead changes and the final result')}${tg('s-daily',pr.daily,'Big games every day','A message in the morning when big games are on',pr.off)}</div>`;
-    const save=async()=>{try{pr=await NATIVE.pushPost({action:'prefs',id:me.id,token:me.token,off:pr.off,daily:pr.daily})}catch(e){}draw()};
-    b.querySelector('#s-push').onchange=async e=>{pr.off=!e.target.checked;if(!pr.off&&!(await NATIVE.pushSetup(true)))toast('Notifications are off in your iPhone settings. Turn them on in Settings > Live Duel > Notifications.');save()};
+  let pr,ask=false;try{pr=await NATIVE.pushPost({action:'getprefs',id:me.id,token:me.token});if(pr.error)return;ask=NATIVE.pushAskable?await NATIVE.pushAskable():false}catch(e){return}
+  const TY=[['duel','Duel invites and kick-off'],['goal','Goals of your players'],['result','Final results'],['friend','Friend requests']];
+  const draw=()=>{const b=document.getElementById('pushset');if(!b)return;const off=pr.off||ask,no=pr.no||[];
+    b.innerHTML=sSec('Notifications',sTog('s-push',!off,'Allow notifications')+TY.map(([k,t])=>sTog('s-p-'+k,!off&&!no.includes(k),t,{dim:off})).join('')+sTog('s-daily',!off&&pr.daily,'Big games every day',{dim:off})+news);
+    if(news)bindAccount();
+    const save=async()=>{try{const r=await NATIVE.pushPost({action:'prefs',id:me.id,token:me.token,off:pr.off,daily:pr.daily,no:pr.no||[]});if(!r.error)pr=r}catch(e){}draw()};
+    b.querySelector('#s-push').onchange=async e=>{pr.off=!e.target.checked;ask=false;if(!pr.off&&!(await NATIVE.pushSetup(true)))toast('Notifications are off in your phone settings. Turn them on there for Live Duel.');save()};
+    TY.forEach(([k])=>{b.querySelector('#s-p-'+k).onchange=e=>{pr.no=(pr.no||[]).filter(x=>x!==k);if(!e.target.checked)pr.no.push(k);save()}});
     b.querySelector('#s-daily').onchange=e=>{pr.daily=e.target.checked;save()}};
   draw();
+}
+// Notifications are asked for once the first online duel is on, not at sign-in (Dec 22). Only then the phone's own window opens.
+async function askPush(){
+  if(!window.NATIVE||!NATIVE.pushAskable||S.mode!=='online'||S.watch||store.get('fld.pushAsk',0)||!signedIn())return;
+  if(!(await NATIVE.pushAskable())||!['reveal','live'].includes(S.view)||document.getElementById('csheet'))return;
+  store.set('fld.pushAsk',Date.now());
+  const sh=openCSheet('🔔 <span>Get told when your player scores?</span>','<div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" id="pa-no">Later</button><button class="btn" id="pa-yes">Yes</button></div>');
+  sh.querySelector('#pa-no').onclick=closeCSheet;sh.querySelector('#pa-yes').onclick=()=>{closeCSheet();NATIVE.pushSetup(true)};
 }
 let gsiP=null;
 function loadGoogle(){return gsiP||(gsiP=new Promise(ok=>{if(window.google&&google.accounts)return ok(google);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>ok(window.google);s.onerror=()=>{gsiP=null;ok(null)};document.head.appendChild(s)}))}
@@ -4089,22 +4102,18 @@ function viewProfile(){
     <div id="league">${leagueHtml('card')}</div>
     <div id="pkcard"></div>
     <div class="record"><div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div></div>
-    <div id="badges">${badgesHtml()}</div>
-    <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b><span>Duels played</span> <span data-noi18n>· ${h.length}</span></b><span class="small muted">Ongoing and finished duels</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
-    ${accountHtml()}
-    <a class="linkbtn" href="/terms.html">Terms of use</a>
-    <a class="linkbtn" href="/privacy.html">Privacy policy</a>
-    <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.</p>
+    <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b><span>Duels played</span> <span data-noi18n>· ${h.length}</span></b></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
+    <div class="slist">${sRow('Settings','',{id:'goset'})}</div>
   </section>`;
-  bindLeague();bindAccount();if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(window.FLDSeason)FLDSeason.paint();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
+  bindLeague();document.getElementById('goset').onclick=()=>{buzz(8);go('settings')};if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(window.FLDSeason)FLDSeason.paint();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
   document.getElementById('seeduels').onclick=()=>{buzz(8);go('duels')};
 }
 // My duels: ongoing duels on top (same phone / computer, and online duels of the last 12 h), finished ones below
 function viewDuels(){
   fetchMine();const h=S.history,active=store.get('fld.active',null),loc=seatsAll(),seats=[...Object.values(loc).filter(x=>Date.now()-(x.at||0)<12*3600e3),...(signedIn()?S.mine||[]:[]).filter(x=>!loc[x.code])].sort((a,b)=>(b.at||0)-(a.at||0));
-  const go1=(id,eb,t,sub)=>`<button class="resume" ${id}><span><span class="eyebrow">${eb}</span><b data-noi18n>${esc(t)}</b><span class="small muted">${sub}</span></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`;
+  const go1=(id,eb,t,sub)=>`<button class="resume" ${id}><span><span class="eyebrow">${eb}</span><b data-noi18n>${esc(t)}</b>${sub?`<span class="small muted">${sub}</span>`:''}</span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`;
   const ongoing=(active?go1('id="dresume"',active.mode==='cpu'?'Vs computer':'Same phone',active.title,esc(active.names[0])+' vs '+esc(active.names[1])):'')
-    +seats.map(x=>go1(`data-code="${esc(x.code)}"`,'Online duel',x.title||'Your duel','Tap to open')).join('');
+    +seats.map(x=>go1(`data-code="${esc(x.code)}"`,'Online duel',x.title||'Your duel','')).join('');
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">My duels</div><h2 style="font-size:2.4rem;text-transform:uppercase">Your duels</h2></div>
     ${inboxHtml(false)}
@@ -4112,7 +4121,7 @@ function viewDuels(){
     <div class="section-title"><h2 style="font-size:1.2rem">Ongoing</h2></div>
     ${ongoing||'<div class="empty">No duel in progress. Pick a match on the Play tab.</div>'}
     <form class="addf" id="jcform"><input id="jcin" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Duel code (6 characters)" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" style="padding:10px 14px;flex:none;width:auto">Open</button></form>
-    <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2><span class="small muted">${store.get('fld.acct',null)?'Saved in your account':'Saved on this phone'}</span></div>
+    <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2></div>
     <div class="hist">${h.length?h.map((x,k)=>{const tm=x.teams||['',''];return `<button class="hrow" data-past="${k}"><span class="res ${x.out}">${x.out}</span>
       <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
       <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')

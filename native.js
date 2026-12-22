@@ -44,7 +44,7 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
   if (vp) vp.setAttribute('content', 'width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover');
 
   // ---------- 1. Keep the sign-in and settings safe ----------
-  var KEEP = /^fld\.(me|acct|names|history|online|active|duels|pjoin|onboarded|blocked|vib|lang|sound|music|muteAll|mode|np|push)$/;
+  var KEEP = /^fld\.(me|acct|names|history|online|active|duels|pjoin|onboarded|blocked|vib|lang|sound|music|muteAll|mode|np|push|pushAsk|tutDone|wpk)$/;
   var LS = window.localStorage, SP = Storage.prototype, set0 = SP.setItem, rm0 = SP.removeItem;
   var safe = function (p) { if (p && p.catch) p.catch(function () {}); };
   if (Prefs) {
@@ -133,6 +133,11 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
         return p;
       }).then(function (p) { if (p.receive !== 'granted') return false; return Push.register().then(function () { return true; }); });
     }).catch(function () { return false; });
+  }
+  // true = the person has never answered the phone's own "Allow notifications?" window, so we can still ask
+  function pushAskable() {
+    if (!Push || !get('fld.me') || !get('fld.acct')) return Promise.resolve(false);
+    return pushOn().then(function (c) { return c.on ? Push.checkPermissions().then(function (p) { return /prompt/.test(p.receive); }) : false; }).catch(function () { return false; });
   }
   if (Push) {
     Push.addListener('registration', function (t) {
@@ -266,7 +271,7 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
   } : null;
 
   window.NATIVE = { platform: plat, buzz: buzz, share: share, hideSplash: hideSplash, google: google, apple: apple,
-    pushOn: pushOn, pushSetup: pushSetup, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null,
+    pushOn: pushOn, pushSetup: pushSetup, pushAskable: pushAskable, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null,
     payments: FLD_APP_PAYMENTS && !!IAP,
     buyGems: IAP ? buyGems : null, doneGems: doneGems, pendingGems: IAP ? pendingGems : null, gemPrices: IAP ? gemPrices : null,
     badge: badge, la: la };

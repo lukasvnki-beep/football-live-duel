@@ -1,7 +1,7 @@
 // Push notifications: phones register here, and a timer calls the 'tick' every minute.
 //   POST {action:'register', id, token, dev, lang}   this phone (signed in) wants notifications; dev = APNs device token
 //   POST {action:'unregister', id, token, dev}       sign out / notifications turned off on this phone
-//   POST {action:'prefs', id, token, off, daily}     on/off for this account, and the daily "big games" message
+//   POST {action:'prefs', id, token, off, daily, no}  on/off for this account, the daily "big games" message, and the types switched off (PUSH_TYPES in _push.js)
 //   POST {action:'follow', id, token, fx, ko, title, on}  lineup alert for one match (fx = API-Football fixture id)
 //   POST {action:'latoken', id, token, code, lat, lang}   push address of this phone's Live Activity for an online duel (iPhone)
 //   GET  ?job=tick&key=<PUSH_CRON_KEY>               called every minute by a free timer (cron-job.org), see README
@@ -11,7 +11,7 @@
 //
 // Redis keys used here:
 //   pt:<pid>        set of "<lang>|<device token>" (max 5 phones)
-//   pp:<pid>        notification preferences {off, daily}
+//   pp:<pid>        notification preferences {off, daily, no:[types]}
 //   pall            set of profile ids with at least one phone (for the daily message)
 //   pq:ko           sorted set: online duel code -> kickoff time (ms), added in api/duel.js
 //   pn:<...>        "already sent" marks so nothing is sent twice
@@ -21,7 +21,7 @@
 //   la:<code>, la:<code>:st   Live Activity push addresses per seat + last reported duel scores (see api/_push.js)
 import crypto from 'node:crypto';
 import { tokValid } from './_tok.js';
-import { notify, pushOn, apnsOn, fcmOn, FCM_TOKEN, laPush } from './_push.js';
+import { notify, PUSH_TYPES, pushOn, apnsOn, fcmOn, FCM_TOKEN, laPush } from './_push.js';
 import { competeTick } from './_compete.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -250,7 +250,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, on: pushOn() });
     }
     if (b.action === 'prefs') {
-      const pr = { off: !!b.off, daily: b.daily !== false };
+      const pr = { off: !!b.off, daily: b.daily !== false, no: Object.keys(PUSH_TYPES).filter(t => Array.isArray(b.no) && b.no.includes(t)) };
       await redis([['SET', 'pp:' + id, JSON.stringify(pr)]]);
       return res.status(200).json({ ok: true, ...pr });
     }
@@ -284,7 +284,7 @@ export default async function handler(req, res) {
     if (b.action === 'getprefs') {
       const [v] = await redis([['GET', 'pp:' + id]]);
       const pr = v ? JSON.parse(v) : {};
-      return res.status(200).json({ off: !!pr.off, daily: pr.daily !== false, on: pushOn() });
+      return res.status(200).json({ off: !!pr.off, daily: pr.daily !== false, no: pr.no || [], on: pushOn() });
     }
     return res.status(400).json({ error: 'Unknown action.' });
   } catch (e) {
