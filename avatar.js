@@ -1536,15 +1536,51 @@
     const s = sadLook(1 - i);
     return `<div class="av-win a3win">${a3(fix(l), { face: .35, cel: fix(l).cel, loop: true, gap: 900 })}${s ? `<div class="a3lose">${a3(s, { ...SAD, face: -.35 })}</div>` : ''}</div>`;
   }
-  function playWinner() {
-    if (window.FLD3D) { FLD3D.mountAll(document); if (winFor) winCam(winFor.i, winFor.l); return; }
-    const d = document.querySelector('.av-win'); if (!d || d.dataset.done) return; d.dataset.done = '1';
+  // e (Dec 23): {tot(side), out() -> winning side or -1, snd} from the result page: the scene in the stadium.
+  // Returns true when the scene plays the result sound itself, at the moment the winner is known.
+  function playWinner(e) {
+    if (window.FLD3D) { FLD3D.mountAll(document); return e ? endScene(e) : (winFor && winCam(winFor.i, winFor.l), false); }
+    const d = document.querySelector('.av-win'); if (!d || d.dataset.done) return false; d.dataset.done = '1';
     setTimeout(() => { const s = d.firstElementChild; if (s) { s.classList.add('c-' + d.dataset.cel); sparks(d, d.dataset.cel); } }, 300);
+    return false;
+  }
+  // The end of a duel in the stadium (endscene.js + one picture), fetched while the match runs so it opens at once
+  let endLib = null;
+  function preEnd() {
+    if (!endLib) endLib = new Promise((ok, no) => {
+      if (window.FLDEnd) return ok(FLDEnd);
+      const s = document.createElement('script'); s.src = '/endscene.js'; s.onload = () => window.FLDEnd ? ok(FLDEnd) : no(new Error('endscene')); s.onerror = () => { s.remove(); no(new Error('endscene')); }; document.head.appendChild(s);
+    }).then(L => L.preload().then(() => L)).catch(e => { endLib = null; throw e; });
+    return endLib;
+  }
+  let preT = 0;
+  const preSoon = () => { if (!preT && window.FLD3D) preT = setTimeout(() => preEnd().catch(() => { preT = 0; }), 6000); };
+  const seenKey = () => { const S = St(); return [S.mode, S.fixture && S.fixture.id, S.online && S.online.code, (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : '')].join(':'); };
+  function endScene(e) {
+    const S = St(), a = lookOfSide(0), b = lookOfSide(1); if (!S || !a || !b) return false;
+    const key = seenKey(); if (winSeen === key || document.getElementById('wcam')) return false; winSeen = key;
+    // Me on the left, like during the duel
+    const l0 = S.mode === 'online' && S.online ? S.online.slot : 0, sides = l0 === 1 ? [1, 0] : [0, 1], lk = [fix(a), fix(b)];
+    const who = i => ({ look: lk[i], joy: { ...lk[i], mood: 'joy' }, sad: { ...lk[i], mood: 'sad' }, name: sideName(i), tot: () => e.tot(i) });
+    const sideOf = r => sides[r === 'L' ? 0 : 1], snd = r => { try { APP().sfx(e.snd(r === 'D' ? -1 : sideOf(r))); APP().buzz([30, 60, 90]); } catch (x) {} };
+    const ov = document.createElement('div'); ov.className = 'wcam es'; ov.id = 'wcam'; ov.setAttribute('role', 'dialog'); document.body.appendChild(ov);
+    let gone = false; const close = () => { if (gone) return; gone = true; ov.classList.add('out'); setTimeout(() => ov.remove(), 350); };
+    ov.onclick = close; // not loaded yet: a tap goes to the result
+    // Not there after 4 s (first time, bad network): the close-up from before
+    const late = new Promise((_, no) => setTimeout(() => no(new Error('late')), 4000));
+    Promise.race([preEnd(), late]).then(L => { if (gone) return null; return L.play({
+      box: ov, L: who(sides[0]), R: who(sides[1]), skip: T('Tap to continue'),
+      out: () => { const w = e.out(); return w < 0 ? 'D' : w === sides[0] ? 'L' : 'R'; },
+      tag: r => T(r === 'D' ? 'Draw' : isMine(sideOf(r)) ? 'Victory' : 'Winner'),
+      badge: r => { const x = r === 'D' ? null : lk[sideOf(r)]; return x && BADGE[x.bd] ? `<span class="av-tag">${badgeTag(x.bd)}</span>` : ''; },
+      onReveal: snd, onClose: close }); })
+      .catch(() => { if (gone) return; gone = true; ov.remove(); winSeen = ''; const w = e.out(); snd(w < 0 ? 'D' : w === sides[0] ? 'L' : 'R'); if (w >= 0) winCam(w, lk[w]); });
+    return true;
   }
   // Winner close-up (Dec 7): full screen, the camera on the winner doing their celebration, once per duel. Tap to skip.
   function winCam(i, l) {
     const S = St(); if (!S) return;
-    const key = [S.mode, S.fixture && S.fixture.id, S.online && S.online.code, (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : ''), i].join(':');
+    const key = [S.mode, S.fixture && S.fixture.id, S.online && S.online.code, (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : '')].join(':');
     if (winSeen === key || document.getElementById('wcam')) return; winSeen = key;
     const mine = isMine(i), nm = sideName(i), lose = sadLook(1 - i);
     const ov = document.createElement('div'); ov.className = 'wcam'; ov.id = 'wcam'; ov.setAttribute('role', 'dialog');
@@ -1961,5 +1997,5 @@
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

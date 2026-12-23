@@ -132,7 +132,7 @@ async function run(lang) {
   await p.waitForTimeout(1200); await p.evaluate(() => document.getElementById('penov')?.remove());
   for (let k = ht + 2; k < F.P.FINAL; k += 8) { await tick(k); if (k > ht + 40 && !seen.late) { seen.late = 1; await snap('duel-last-minutes'); } }
   await tick(F.P.FINAL); await step('winner', () => p.waitForFunction(() => window.__sim.S.view === 'result', null, { timeout: 15000 }));
-  await p.waitForTimeout(3500); await p.evaluate(() => document.getElementById('wcam')?.click()); await p.waitForTimeout(3000); await snap('rewards'); await closeAll(); await p.evaluate(() => document.getElementById('wcam')?.remove());
+  for (let i = 0; i < 2; i++) { await p.waitForTimeout(1800); if (i) await snap('end-scene'); await p.evaluate(() => document.getElementById('wcam')?.click()); } await p.waitForTimeout(3000); await snap('rewards'); await closeAll(); await p.evaluate(() => document.getElementById('wcam')?.remove());
   await step('result', async () => {}, true); await snapQ('friend-result');
   await p.reload(); await p.waitForTimeout(1200); await closeAll();
   await step('my-duels', async () => { await p.evaluate(() => { FLDApp.go('duels'); }); await p.waitForTimeout(1000); }, true);

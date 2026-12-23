@@ -44,7 +44,8 @@
   const lum = c => { const [r, g, b] = hex(c); return (r * .3 + g * .59 + b * .11) / 255; };
 
   // ---------- textures (small canvases, cached per look) ----------
-  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); return c; };
+  let texK = 1; // sharper textures for the end-of-duel scene (endscene.js), where the avatars fill the screen
+  const tex = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w * texK; c.height = h * texK; const g = c.getContext('2d'); if (texK > 1) g.scale(texK, texK); draw(g, w, h); return c; };
   // The kit pattern painted on a w x h rectangle. side: 'f' front, 'b' back, 's' side/sleeve
   function kitPaint(g, w, h, l, side) {
     const k1 = KIT[l.k1] || KIT[4], k2 = KIT[l.k2] || KIT[2];
@@ -145,6 +146,9 @@
       if (l.mood === 'sad') { // Dec 21: the loser at the end of a duel: mouth down, worried brows, a tear
         g.fillStyle = l.sk === 6 ? '#7b8796' : skin; g.fillRect(10, ey - 7, 44, 5); g.strokeStyle = hood || ['bald', 'mohawk', 'punk'].includes(hs) ? '#5b3a29' : hc; g.lineWidth = 3; g.beginPath(); g.moveTo(12, ey - 2); g.lineTo(25, ey - 7); g.moveTo(52, ey - 2); g.lineTo(39, ey - 7); g.stroke();
         g.fillStyle = '#7a3b2e'; g.fillRect(25, 49, 14, 3); g.fillRect(22, 51, 4, 4); g.fillRect(38, 51, 4, 4); g.fillStyle = '#7dd3fc'; g.fillRect(14, ey + 10, 4, 7); g.fillRect(13, ey + 13, 6, 4);
+      } else if (l.mood === 'joy') { // Dec 23: the winner on the end screen: a big shout, eyebrows down
+        g.fillStyle = l.sk === 6 ? '#7b8796' : skin; g.fillRect(10, ey - 7, 44, 5); g.strokeStyle = hood || ['bald', 'mohawk', 'punk'].includes(hs) ? '#5b3a29' : hc; g.lineWidth = 3.4; g.beginPath(); g.moveTo(11, ey - 7); g.lineTo(25, ey - 2); g.moveTo(53, ey - 7); g.lineTo(39, ey - 2); g.stroke();
+        g.fillStyle = '#3f1a14'; g.fillRect(21, 46, 22, 3); g.fillRect(23, 49, 18, 8); g.fillRect(26, 57, 12, 2); g.fillStyle = '#fff'; g.fillRect(24, 47, 16, 4); g.fillStyle = '#d9485f'; g.fillRect(27, 54, 10, 4);
       } else { g.fillStyle = '#7a3b2e'; g.fillRect(24, 50, 16, 3); g.fillRect(22, 48, 3, 3); g.fillRect(39, 48, 3, 3); }
       if (l.nk === 'grillz') { g.fillStyle = '#ffd54a'; g.fillRect(24, 49, 16, 4); g.fillStyle = '#fff8d6'; g.fillRect(26, 49, 2, 2); g.fillRect(33, 49, 2, 2); g.fillStyle = '#7a3b2e'; for (let x = 28; x < 40; x += 4) g.fillRect(x, 49, 1, 4); }
       g.fillStyle = 'rgba(232,90,90,.18)'; g.fillRect(8, 42, 9, 5); g.fillRect(47, 42, 9, 5);
@@ -1015,6 +1019,9 @@
   // view: {yaw, pitch, cx, cy, sc} ; returns nothing, draws on g
   function render(g, M, P, view, opt) {
     const o = opt || {}, l = M.l;
+    // o.gl (endscene.js): the boxes are drawn by the graphics chip with real light; only the flat effects are drawn here.
+    // gl = {proj: turned point -> [x, y, depth], back: canvas behind the avatar, boxes(N, ck): where every joint is}
+    const G3 = o.gl || null, gB = G3 ? G3.back : g;
     const V = mul(RX(view.pitch), RY(view.yaw));
     const CO = COSTUME[l.of]; if (CO && CO.idle && P.still) CO.idle(P, o.ck || 0);
     const R = P.root, fl = CO && CO.float ? CO.float(o.ck || 0) : 0; // fl: some costumes hover above the ground
@@ -1030,27 +1037,28 @@
     // Dec 20: parts that move by themselves (ears, tails, capes, propellers...), on a clock that never restarts
     const ck = o.ck || 0;
     for (const [n, par, pv, rot] of M.NODES || []) if (N[par]) N[n] = mul(N[par], joint(pv[0], pv[1], pv[2], rot(ck) || {}));
-    const proj = p => [view.cx + p[0] * view.sc, view.cy - p[1] * view.sc, p[2]];
+    const proj = G3 ? G3.proj : p => [view.cx + p[0] * view.sc, view.cy - p[1] * view.sc, p[2]];
     // Something behind the avatar (the General's flag)
     const atN = (n, x, y, z) => N[n] ? proj(ap(V, ...ap(N[n], x, y, z))) : [view.cx, view.cy, 0];
-    if (CO && CO.back) { g.save(); CO.back(g, view, ck, atN); g.restore(); }
+    if (CO && CO.back) { gB.save(); CO.back(gB, view, ck, atN); gB.restore(); }
     // ground: frame ring + soft shadow (stays on the ground)
     const ring = (r, z) => { const pts = []; for (let a = 0; a < 2 * PI; a += PI / 18) pts.push(proj(ap(V, Math.cos(a) * r, 0, Math.sin(a) * r * z))); return pts; };
     if (!o.noGround) {
-      const sh = ring(5.5 - Math.min(3, Math.max(0, R.y + fl) * .25), 1);
-      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); sh.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill();
-      if (FRC[l.fr]) { const r2 = ring(7, 1); g.strokeStyle = FRC[l.fr]; g.lineWidth = Math.max(1.5, view.sc * .35); g.globalAlpha = .9; g.beginPath(); r2.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.stroke(); g.globalAlpha = 1;
-        frameDeco(g, l.fr, a => proj(ap(V, Math.cos(a) * 7, 0, Math.sin(a) * 7)), view.sc, ck, false); }
+      if (!G3) { const sh = ring(5.5 - Math.min(3, Math.max(0, R.y + fl) * .25), 1);
+      g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); sh.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.fill(); }
+      if (FRC[l.fr]) { const r2 = ring(7, 1); gB.strokeStyle = FRC[l.fr]; gB.lineWidth = Math.max(1.5, view.sc * .35); gB.globalAlpha = .9; gB.beginPath(); r2.forEach((p, i) => i ? gB.lineTo(p[0], p[1]) : gB.moveTo(p[0], p[1])); gB.closePath(); gB.stroke(); gB.globalAlpha = 1;
+        frameDeco(gB, l.fr, a => proj(ap(V, Math.cos(a) * 7, 0, Math.sin(a) * 7)), view.sc, ck, false); }
     }
     // What an object needs to draw itself away from the hand (Dec 21)
     const oc = { sc: view.sc, gx: view.cx, gy: view.cy - fl * view.sc, W: o.W || view.cx * 2, H: o.H || view.cy, l, at: atN, w: (x, y, z) => proj(ap(V, x, y, z || 0)),
       spr(name, x, y, q) { const im = sprite(name, l); if (!im) return; const s = 9 * view.sc * (q.k || 1); g.save(); if (q.a != null) g.globalAlpha = q.a; g.translate(x, y); if (q.rot) g.rotate(q.rot); g.scale(q.sx == null ? 1 : q.sx, q.sy == null ? 1 : q.sy); if (q.spin) g.rotate(q.spin); g.drawImage(im, -s / 2, -(56 + (q.cy || 0)) / 64 * s, s, s); g.restore(); } };
     const ob = M.hold ? P.ob || (OB_IDLE[M.hold] ? OB_IDLE[M.hold](ck) : {}) : null;
-    if (ob) { (OB_PARTS[M.hold] || []).forEach(n => sprite(n, l)); oc.grip = oc.hand = atN('foreL', 0, -4.3, 0); oc.top = atN('head', 0, 8, 0); oc.mouth = atN('head', 0, 1.8, 3.6); if (ob.back) { g.save(); ob.back(g, oc); g.restore(); } }
-    if (P.under) { g.save(); P.under(g, oc); g.restore(); }
+    if (ob) { (OB_PARTS[M.hold] || []).forEach(n => sprite(n, l)); oc.grip = oc.hand = atN('foreL', 0, -4.3, 0); oc.top = atN('head', 0, 8, 0); oc.mouth = atN('head', 0, 1.8, 3.6); if (ob.back) { gB.save(); ob.back(gB, oc); gB.restore(); } }
+    if (P.under) { gB.save(); P.under(gB, oc); gB.restore(); }
+    if (G3) G3.boxes(N, ck);
     const L = [-.45, .75, .55], ln = Math.hypot(...L); L[0] /= ln; L[1] /= ln; L[2] /= ln;
     const list = [];
-    for (const b of M.B) {
+    if (!G3) for (const b of M.B) {
       if (!N[b.node]) continue;
       const W = mul(V, mul(N[b.node], T(b.c[0], b.c[1], b.c[2])));
       const col = typeof b.all === 'function' ? b.all(ck) : b.all;
@@ -1249,7 +1257,7 @@
   let raf = 0;
   function tick(now) {
     raf = 0;
-    let big = false; for (const a of live) if (a.big && a.el.isConnected) big = true;
+    let big = !!window.FLD3D.hold; for (const a of live) if (a.big && a.el.isConnected) big = true;
     for (const a of [...live]) {
       if (!a.el.isConnected) { live.delete(a); continue; }
       // A full-screen moment (goal, versus, winner) is on: the avatars hidden behind it wait, so small phones stay smooth
@@ -1320,7 +1328,11 @@
     });
   }
 
-  window.FLD3D = { snap, mount, mountAll, fix, fits, size: l => { const m = build(fix(l)); return { tall: m.tall, wide: m.wide }; }, CEL_LEN, BOOT, EMOTE_POSE, OB_LEN,
+  // endscene.js: a model with sharp textures, its pose at time t, and one frame of it (see o.gl in render)
+  const scene = { mul, model(look) { texK = 4; try { return build(fix(look)); } finally { texK = 1; } }, pose: (cel, t, m) => pose(cel, t, m.hold), len: (cel, m) => cel === 'ob' ? OB_LEN[m.hold] || 2.6 : CEL_LEN[cel] || 2.4, FACES, hex,
+    draw(g, m, P, view, W, H, ck, gl) { render(g, m, P, view, { W, H, ck, gl }); } };
+
+  window.FLD3D = { scene, hold: false, wake: () => kick(), snap, mount, mountAll, fix, fits, size: l => { const m = build(fix(l)); return { tall: m.tall, wide: m.wide }; }, CEL_LEN, BOOT, EMOTE_POSE, OB_LEN,
     // for avatar3d-extra.js, which adds celebrations, emotes, objects and costumes to these tables
     kit: { COSTUME, MOVES, OB_ACT, OB_SIZE, OB_IDLE, OB_ROOM, OB_PARTS, SKIN, HC, KIT, KC, BURST, GPULSE, PI, ease, wave, env, rnd, dots, star, arcs, notes, twinkle, glow, bolt, hue, shadeOf, fillAll, hoodBoxes, AT_MOUTH, IN_FRONT } };
 })();
