@@ -347,7 +347,7 @@ export async function openPack(redis, pid, pk, ids) {
   return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
 }
 
-export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
+export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
 const FIELDS = { hs: 'hair', hc: 'hc', kp: 'kit', hd: 'head', ey: 'eyes', nk: 'neck', of: 'outfit', fr: 'frame', bd: 'badge', cel: 'cel', ob: 'hold' };
 // Old looks (before Dec 20) had one "extra" (ac): it moves to its slot
 const AC_TO = { headband: 'hd', cap: 'hd', crown: 'hd', horns: 'hd', halo: 'hd', shades: 'ey', visor: 'ey', chain: 'nk', earring: 'nk' };
@@ -362,11 +362,13 @@ export function cleanLook(l, owned) {
     const it = item(String(l[f] || ''));
     out[f] = l[f] === 'none' && DEFAULT_LOOK[f] === 'none' ? 'none' : it && it.type === type && (it.price === 0 || owned.has(it.id)) ? it.id : DEFAULT_LOOK[f];
   }
+  // The emotes picked for duels (Dec 23): 'hi,gg,lol', 5 at most, only free or owned ones
+  out.em = [...new Set(String(l.em || '').slice(0, 200).split(','))].filter(x => { const it = item(x); return it && it.type === 'emote' && (it.price === 0 || owned.has(x)); }).slice(0, 5).join(',');
   return out;
 }
 
 // A player's look for a duel seat, with their win streak (st) going into the duel: 3+ = fire on the avatar (Dec 6)
-const withSt = (av, pl) => { let st = 0; try { st = (pl && JSON.parse(pl).streak) || 0; } catch (e) {} return av ? { ...av, st } : st >= 3 ? { st } : null; };
+const withSt = (av, pl) => { let st = 0; try { st = (pl && JSON.parse(pl).streak) || 0; } catch (e) {} return av ? { ...av, em: undefined, st } : st >= 3 ? { st } : null; };
 export async function lookOf(redis, pid) {
   if (!pid) return null;
   const [v, pl] = await redis([['GET', 'av:' + pid], ['GET', 'pl:' + pid]]);

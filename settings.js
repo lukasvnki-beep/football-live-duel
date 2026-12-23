@@ -624,7 +624,12 @@ daily bonus|bonus du jour|bono diario
 Daily bonus|Bonus du jour|Bono diario
 Welcome gift|Cadeau de bienvenue|Regalo de bienvenida
 Celebrate|Célébrer|Celebrar
-More emotes|Plus d’emotes|Más emotes
+Change my emotes|Changer mes emotes|Cambiar mis emotes
+My emotes in duels|Mes emotes en duel|Mis emotes en duelo
+My celebration|Ma célébration|Mi celebración
+Plays by itself when your players score or assist.|Elle se joue toute seule quand tes joueurs marquent ou font une passe décisive.|Se reproduce sola cuando tus jugadores marcan o dan una asistencia.
+5 emotes at most. Take one off first.|5 emotes maximum. Enlève-en une d’abord.|5 emotes como máximo. Quita uno primero.
+Keep at least one emote.|Garde au moins une emote.|Deja al menos un emote.
 Opponent|Adversaire|Rival
 Shop|Boutique|Tienda
 Plain|Uni|Lisa
