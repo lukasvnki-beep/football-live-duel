@@ -1413,6 +1413,30 @@ Disco ball|Boule à facettes|Bola de discoteca
 Dancing cactus|Cactus danseur|Cactus bailarín
 Mini stadium|Mini-stade|Miniestadio
 Mini galaxy|Mini-galaxie|Minigalaxia
+The Turf Master|Le Jardinier du stade|El Jardinero del estadio
+Snow Globe|Boule à neige|Bola de nieve
+Vending Machine|Distributeur|Máquina expendedora
+Captain Bumble|Capitaine Bourdon|Capitán Abejorro
+Wind-up Toy|Jouet mécanique|Juguete de cuerda
+The Lighthouse|Le Phare|El Faro
+Stadium Statue|Statue du stade|Estatua del estadio
+Six-Armed Keeper|Gardien à six bras|Portero de seis brazos
+Runaway Maki|Maki en fuite|Maki a la fuga
+Lava lamp|Lampe à lave|Lámpara de lava
+Stunt kite|Cerf-volant|Cometa acrobática
+Goldfish bowl|Bocal à poisson rouge|Pecera
+Cuckoo clock|Horloge à coucou|Reloj de cuco
+Chameleon|Caméléon|Camaleón
+Gumball machine|Machine à chewing-gums|Máquina de chicles
+Pocket volcano|Volcan de poche|Volcán de bolsillo
+Jar of fireflies|Bocal de lucioles|Tarro de luciérnagas
+Flying toy train|Petit train volant|Trenecito volador
+ACHOO!|ATCHOUM !|¡ACHÍS!
+CUCKOO!|COUCOU !|¡CUCÚ!
+CLICK|CLIC|CLIC
+SNAP!|CLAC !|¡CLAC!
+YUM!|MIAM !|¡ÑAM!
+CHOO CHOO!|TCHOU TCHOU !|¡CHU CHU!
 Failed flip|Salto raté|Voltereta fallida
 Pitch nap|Sieste sur la pelouse|Siesta en el césped
 Photo with the crowd|Photo avec le public|Foto con el público

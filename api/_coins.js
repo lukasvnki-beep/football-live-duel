@@ -128,6 +128,9 @@ const C = {
   // Dec 22: 7 clichés of the pitch, all our own (never a real player, coach or club)
   conductor: ['outfit', -1, 'legendary'], diver: ['outfit', -1, 'legendary'], mrvar: ['outfit', -1, 'legendary'], furycoach: ['outfit', -1, 'legendary'], cyborg: ['outfit', -1, 'legendary'], sandking: ['outfit', -1, 'legendary'], grandpa: ['outfit', -1, 'legendary'],
   snowman: ['outfit', -1, 'legendary'], golem: ['outfit', -1, 'legendary'], jelly: ['outfit', -1, 'legendary'], phoenix: ['outfit', -1, 'legendary'],
+  // January 2027: 9 more, each with its own little habit, all our own designs
+  turfman: ['outfit', -1, 'legendary'], snowglob: ['outfit', -1, 'legendary'], vendmac: ['outfit', -1, 'legendary'], bumble: ['outfit', -1, 'legendary'], windup: ['outfit', -1, 'legendary'],
+  lightho: ['outfit', -1, 'legendary'], statue: ['outfit', -1, 'legendary'], sixarms: ['outfit', -1, 'legendary'], maki: ['outfit', -1, 'legendary'],
   // Dec 22: creators' skins. Price -3 = only with a creator's code (api/_creators.js): never in packs, never in the shop
   crstream: ['outfit', -3, 'legendary'], crvlog: ['outfit', -3, 'legendary'], crmic: ['outfit', -3, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
@@ -144,6 +147,8 @@ const C = {
   // Dec 22: 8 more, each from its own little world
   toaster: ['hold', -1, 'common'], candyfl: ['hold', -1, 'rare'], dancact: ['hold', -1, 'rare'], claw: ['hold', -1, 'epic'], discoball: ['hold', -1, 'epic'],
   octopus: ['hold', -1, 'legendary'], stadium: ['hold', -1, 'legendary'], minigal: ['hold', -1, 'legendary'],
+  // January 2027: 9 more
+  lavalamp: ['hold', -1, 'common'], kite: ['hold', -1, 'common'], fishbowl: ['hold', -1, 'rare'], cuckoo: ['hold', -1, 'rare'], chamel: ['hold', -1, 'rare'], gumball: ['hold', -1, 'epic'], volcano: ['hold', -1, 'epic'], fireflies: ['hold', -1, 'legendary'], flytrain: ['hold', -1, 'legendary'],
   // Frames around the avatar
   nofr: ['frame', 0], silver: ['frame', 300], goldfr: ['frame', 800], neonfr: ['frame', 900], fire: ['frame', 1200], icefr: ['frame', 1200], diamond: ['frame', 2500],
   copperfr: ['frame', -1, 'common'], mintfr: ['frame', -1, 'common'], skyfr: ['frame', -1, 'common'], rosefr: ['frame', -1, 'common'],
@@ -228,13 +233,15 @@ export const POOL_N = Object.fromEntries(RARS.map(r => [r, POOL[r].length]));
 export const DAILY_GEMS = { common: 30, rare: 60, epic: 120, legendary: 250 };
 // The Dec 22 items join the daily shop from this day on, so a shop that players already saw today doesn't change under them
 const LATE = new Set('conductor diver mrvar furycoach cyborg sandking grandpa toaster candyfl dancact claw discoball octopus stadium minigal failflip nap crowdpic slowclap snooze donewt tissue cinema magnify tomorrow'.split(' ')), LATE_FROM = '2026-12-26';
+// Same for the January items: a shop already running never changes under players' eyes
+const LATE2 = new Set('turfman snowglob vendmac bumble windup lightho statue sixarms maki lavalamp kite fishbowl cuckoo chamel gumball volcano fireflies flytrain'.split(' ')), LATE2_FROM = '2027-01-18';
 const DAILY_SKIP = new Set(['hc']); // hair colour swatches have no tile
 export function dailyShop(day) {
   let h = 2166136261; for (const ch of 'fld-shop:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   const rnd = n => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0; return h % n; };
   const big = rnd(3) === 0 ? 'legendary' : 'epic', out = [], types = new Set();
   for (const r of ['common', 'common', 'rare', big]) {
-    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !(day < LATE_FROM && LATE.has(id)) && !out.includes(id));
+    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !(day < LATE_FROM && LATE.has(id)) && !(day < LATE2_FROM && LATE2.has(id)) && !out.includes(id));
     // try to show 4 different kinds of things (a hat, an emote, a costume...)
     const fresh = pool.filter(id => !types.has(C[id][0])), pick = (fresh.length ? fresh : pool)[rnd((fresh.length ? fresh : pool).length)];
     out.push(pick); types.add(C[pick][0]);
@@ -259,7 +266,7 @@ export function nextParisMonday(t = Date.now()) { let m = nextParisDay(t); while
 export const WEEKLY_GEMS = 250;
 const LEG_FITS = Object.keys(C).filter(id => C[id][0] === 'outfit' && C[id][1] !== -3 && rarOf(-1, C[id][2]) === 'legendary');
 // A new costume changes the draw below, so the week already on sale when it is added is written here: the offer never changes mid-week.
-const WEEK_FIXED = { '2026-12-27': 'pirate', '2027-01-03': 'banana' };
+const WEEK_FIXED = { '2026-12-27': 'pirate', '2027-01-03': 'banana', '2027-01-10': 'phoenix', '2027-01-17': 'goldwar' };
 export function weeklyOffer(t = Date.now()) {
   const ends = nextParisMonday(t), key = new Date(ends).toISOString().slice(0, 10);
   if (WEEK_FIXED[key]) return { id: WEEK_FIXED[key], gems: WEEKLY_GEMS, ends };
