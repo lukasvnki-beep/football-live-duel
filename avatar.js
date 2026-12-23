@@ -17,7 +17,7 @@
   const KIT = ['#e63946', '#1d4ed8', '#ffffff', '#111827', '#16a34a', '#facc15', '#7c3aed', '#f97316', '#0ea5e9', '#9f1239', '#64748b', '#ec4899'];
   const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542', mint: '#6ee7b7', coral: '#fb7185', lilac: '#c4b5fd', navy: '#1e3a8a', copper: '#b45309', lime: '#a3e635', sky: '#7dd3fc', peach: '#fdba74' };
   const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
-  const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
+  const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
   const CPU = { sk: 6, hs: 'bald', hc: 'grey', kp: 'neon', k1: 3, k2: 8, n: 0, ey: 'shades', hd: 'antenna', fr: 'neonfr', bd: 'tactician', cel: 'robot' };
   const STARTERS = [
     { id: 'striker', name: 'The Striker', look: { sk: 1, hs: 'short', hc: 'black', kp: 'plain', k1: 0, k2: 2, n: 9, bt: 1, ac: 'none', cel: 'pump' } },
@@ -82,12 +82,12 @@
     turfman: 'The Turf Master', snowglob: 'Snow Globe', vendmac: 'Vending Machine', bumble: 'Captain Bumble', windup: 'Wind-up Toy', lightho: 'The Lighthouse', statue: 'Stadium Statue', sixarms: 'Six-Armed Keeper', maki: 'Runaway Maki',
     lavalamp: 'Lava lamp', kite: 'Stunt kite', fishbowl: 'Goldfish bowl', cuckoo: 'Cuckoo clock', chamel: 'Chameleon', gumball: 'Gumball machine', volcano: 'Pocket volcano', fireflies: 'Jar of fireflies', flytrain: 'Flying toy train',
     failflip: 'Failed flip', nap: 'Pitch nap', crowdpic: 'Photo with the crowd',
-    donewt: 'Done already?', slowclap: 'Slow clap', snooze: 'So boring…', tissue: 'Need a tissue?', cinema: 'What a movie', tomorrow: 'Come back tomorrow', magnify: "Where's your score?",
+    donewt: 'Done already?', slowclap: 'Slow clap', snooze: 'So boring…', tissue: 'Need a tissue?', cinema: 'What a movie', tomorrow: 'Come back tomorrow', magnify: "Where's your score?", groove: 'Bench groove',
   };
   const EMO = { hi: '👋', gg: '🤝', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯',
     easy: '🥱', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵', splits: '🤸', shake: '🕺',
     salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲', rain: '💸', micdrop: '🎤', sign67: '🪧', moonwalk: '🌙',
-    donewt: '⌚', slowclap: '👏', snooze: '😪', tissue: '🤧', cinema: '🎬', tomorrow: '🚪', magnify: '🔍' };
+    donewt: '⌚', slowclap: '👏', snooze: '😪', tissue: '🤧', cinema: '🎬', tomorrow: '🚪', magnify: '🔍', groove: '🪩' };
   const EMO_TXT = { gg: 'GG', called: 'Called it', easy: 'EZ', loser: 'L', sx7: '6-7', sign67: '67' };
   // Dec 16: each emote makes its own little sound (Settings > Sound effects / Mute all turn it off)
   const emoSound = id => { try { window.FLDSettings && FLDSettings.sfx('em_' + id); } catch (e) {} };
@@ -441,6 +441,13 @@
   let skew = 0;    // server clock minus this phone's clock (countdowns use the server's time)
   const myLook = () => ({ ...((data && data.look) || LS.get('fld.av', null) || fromName((me() || {}).name)), st: data ? data.streak : LS.get('fld.st', 0) });
   const owned = () => new Set([...FREE, ...((data && data.own) || LS.get('fld.own', []))]);
+  // Dec 23: the emotes shown in a duel are the ones picked in the Changing room (5 at most, saved in the look as 'hi,gg,lol').
+  // Nothing picked yet: the first 5 the player owns.
+  const EM_MAX = 5;
+  function emPicks(l) {
+    const own = owned(), ok = x => EMO[x] && own.has(x), p = [...new Set(String((l && l.em) || '').split(','))].filter(ok);
+    return (p.length ? p : Object.keys(EMO).filter(ok)).slice(0, EM_MAX);
+  }
   // Country hints for the paid-pack rule (Dec 7). They can only ADD a restriction on the server, never lift one:
   // app country, phone store country (once the store plugin gives it), language region and time zone.
   const TZC = { 'Europe/Brussels': 'BE', 'Asia/Shanghai': 'CN', 'Asia/Urumqi': 'CN', 'Europe/Amsterdam': 'NL' };
@@ -567,6 +574,7 @@
 .av-pop button{width:44px;height:44px;border-radius:12px;border:0;background:var(--panel);font-size:1.4rem;cursor:pointer;color:inherit}
 .av-pop button:active{transform:scale(.9)}
 .av-pop .avshop{width:auto;flex:1 1 100%;height:34px;font-size:.85rem;font-weight:700;color:var(--accent)}
+.av-em{display:grid;grid-template-columns:repeat(var(--n,5),44px);max-width:none}.av-em .avshop{grid-column:1/-1;width:100%}
 .av-card{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 18px;max-width:200px}
 .av-card b{font-size:1rem}
 .av-tag{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}
@@ -696,6 +704,12 @@
 .lk-it.arm .pr{color:var(--bg);background:var(--gold);border-radius:999px;padding:1px 8px}
 .lk-it.no{animation:cshake .08s linear 4}
 .lk-it.nofit>:not(.lk-nf){opacity:.32;filter:grayscale(1)}.lk-nf{position:absolute;top:50%;left:50%;transform:translate(-50%,-80%);font-style:normal;font-size:1.5rem;line-height:1;z-index:1}
+.lk-pick{position:sticky;top:0;z-index:3;flex:none;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.lk-pick p{margin:0;font-size:.78rem;color:var(--muted);line-height:1.3}.lk-pick b{font-size:.9rem}.lk-pick.em{flex-direction:column;align-items:stretch;gap:6px}
+.lk-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.lk-slots>*{position:relative;height:46px;border-radius:12px;border:2px solid var(--accent);background:var(--panel);font-size:1.5rem;line-height:1;padding:0;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lk-slots>i{border:2px dashed var(--line);background:none;cursor:default}
+.lk-slots small{position:absolute;top:-6px;right:-5px;width:17px;height:17px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);font-size:.6rem;font-weight:900;line-height:15px;text-align:center;color:var(--muted)}
 .lk-cel{display:block;margin:-4px auto 0;max-width:100%}.lk-it.lock .lk-cel{opacity:.75}
 .lk-sw{display:flex;flex-wrap:wrap;gap:8px}
 .lk-sw button{width:38px;height:38px;border-radius:50%;border:3px solid var(--panel2);cursor:pointer;position:relative;padding:0}
@@ -914,7 +928,8 @@
     p.className = 'av-pop ' + (cls || ''); p.innerHTML = html; document.body.appendChild(p);
     const w = p.offsetWidth;
     p.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    p.style.top = (r.bottom + 8) + 'px';
+    // Under the avatar, or above it when there is no room left at the bottom of the screen
+    p.style.top = (r.bottom + 8 + p.offsetHeight > innerHeight - 8 ? Math.max(8, r.top - p.offsetHeight - 8) : r.bottom + 8) + 'px';
     setTimeout(() => document.addEventListener('pointerdown', outside, true), 0);
     return p;
   }
@@ -925,8 +940,9 @@
     const mine = S && !S.watch && ((S.mode === 'online' && S.online && S.online.slot === i) || (S.mode === 'cpu' && i === 0));
     if (mine) {
       if (S.mode === 'online' && APP().chatBusy) APP().chatBusy();
-      const own = owned(), list = Object.keys(EMO).filter(x => own.has(x));
-      const p = popAt(b, list.map(x => `<button data-emo="${x}" aria-label="${E(T(NAMES[x]))}">${EMO[x]}</button>`).join('') + (isIn() ? '<button class="avshop">More emotes</button>' : ''));
+      const list = emPicks(myLook());
+      const p = popAt(b, list.map(x => `<button data-emo="${x}" aria-label="${E(T(NAMES[x]))}">${EMO[x]}</button>`).join('') + (isIn() ? '<button class="avshop">Change my emotes</button>' : ''), 'av-em');
+      p.style.setProperty('--n', Math.max(4, list.length));
       p.onclick = e2 => {
         const t = e2.target.closest('button'); if (!t) return;
         if (t.classList.contains('avshop')) { closePop(); open('emote'); return; }
@@ -1086,7 +1102,7 @@
   const clampN = v => Math.max(1, Math.min(99, Math.round(Number(v)) || 1));
 
   function tile(id, inner, field) {
-    const nf = !fitsNow(field, id), own = owned(), has = own.has(id), on = field && shown()[field] === id, pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
+    const nf = !fitsNow(field, id), own = owned(), has = own.has(id), on = field ? shown()[field] === id : tab === 'emote' && emPicks(draft).includes(id), pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
     const tag = has ? '' : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}${appStoreOn() ? `<small class="eur">${gemEur(gp)}</small>` : ''}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
     return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}${nf ? ' nofit' : ''}"${nf ? ' data-nf aria-disabled="true"' : ''} data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${has && newSet().has(id) ? `<span class="nwi">${T('New')}</span>` : ''}${nf ? '<i class="lk-nf" aria-hidden="true">🚫</i>' : ''}${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
   }
@@ -1172,8 +1188,8 @@
       <input type="range" class="lk-nr" id="lk-nr" min="1" max="99" step="1" value="${clampN(draft.n)}" aria-label="Number">`;
     if (tab === 'frame') return `${count('frame')}<div class="lk-grid">${ids('frame').map(id => tile(id, mini({ fr: id }), 'fr')).join('')}</div>`;
     if (tab === 'badge') return `${count('badge')}<div class="lk-grid">${ids('badge').map(id => tile(id, `<span class="em"><i class="bdg b-${BADGE_ANIM[id] || 'bob'}">${BADGE[id]}</i></span>`, 'bd')).join('')}</div>`;
-    if (tab === 'cel') return `${count('cel')}<div class="lk-grid">${ids('cel').map(id => tile(id, celArt(id, 84), 'cel')).join('')}</div>`;
-    if (tab === 'emote') return `${count('emote')}<div class="lk-grid">${ids('emote').map(id => tile(id, `<span class="em">${EMO[id]}</span>`, '')).join('')}</div>`;
+    if (tab === 'cel') return `<div class="lk-pick"><span><b>${T('My celebration')} · ${E(T(NAMES[draft.cel] || draft.cel))}</b><p>${T('Plays by itself when your players score or assist.')}</p></span></div>${count('cel')}<div class="lk-grid">${ids('cel').map(id => tile(id, celArt(id, 84), 'cel')).join('')}</div>`;
+    if (tab === 'emote') { const em = emPicks(draft); return `<div class="lk-pick em"><b>${T('My emotes in duels')} <span data-noi18n>${em.length}/${EM_MAX}</span></b><div class="lk-slots">${em.map(x => `<button data-unem="${x}" aria-label="${E(T('Take off'))}: ${E(T(NAMES[x]))}">${EMO[x]}<small aria-hidden="true">✕</small></button>`).join('')}${'<i></i>'.repeat(EM_MAX - em.length)}</div></div>${count('emote')}<div class="lk-grid">${ids('emote').map(id => tile(id, `<span class="em">${EMO[id]}</span>`, '')).join('')}</div>`; }
     // Coins: earn, buy (only once Apple purchases are on), history
     const p = data.pay;
     return `<div class="lk-log"><div><span>${T('Each point you score in an online duel')}</span><b>+1</b></div><div><span>${T('Daily bonus')}</span><b>+${p.daily}</b></div>
@@ -1222,6 +1238,7 @@
     const lb = ov.querySelector('.lk-body'); lb.scrollTop = sc; if (sc) requestAnimationFrame(() => { if (lb.isConnected && Math.abs(lb.scrollTop - sc) > 2) lb.scrollTop = sc; });
     ov.querySelector('#lk-close').onclick = closeLocker;
     ov.querySelector('#lk-save').onclick = saveLook; saveBtn(ov);
+    ov.querySelectorAll('[data-unem]').forEach(b => b.onclick = () => { arm = null; msg = ''; pickEmote(b.dataset.unem); });
     ov.querySelectorAll('[data-un]').forEach(b => b.onclick = () => takeOff(b.dataset.un));
     const gi = ov.querySelector('#lk-get'); if (gi) gi.onclick = () => getIt(blk[0]);
     ov.querySelector('#lk-coins').onclick = () => { closeLocker(); toShop('earn'); };
@@ -1251,7 +1268,7 @@
       if (!owned().has(id)) return preview(id, f, b);
       arm = null; msg = '';
       if (f === 'cel') { setLook(f, id); celebratePreview(ov.querySelector('#lk-av'), id); return; }
-      if (!f) { previewEmote(id); return; }
+      if (!f) { pickEmote(id); return; }
       if (f === 'of') { draft = { ...draft, of: id }; if (tryOn) { tryOn = { ...tryOn }; delete tryOn.of; } msg = hidMsg(); }
       setLook(f, id);
       if (f === 'ob') playOb();
@@ -1275,6 +1292,13 @@
     else if (lk3 && lk3el && lk3el.isConnected) setTimeout(() => lk3 && lk3.play(f === 'bd' || f === 'fr' ? 'wave' : shown().cel || 'pump'), 60);
   }
   function celebratePreview(el, cel) { if (lk3 && lk3el && lk3el.isConnected) { lk3.play(cel); sparks(el, cel); return; } const s = el.firstElementChild; if (!s) return; s.classList.remove(...[...s.classList].filter(c => c.startsWith('c-'))); void s.getBoundingClientRect(); s.classList.add('c-' + cel); sparks(el, cel); setTimeout(() => s.classList.remove('c-' + cel), 1700); }
+  // Dec 23: tap an emote you own to put it in your 5 for duels, tap it again to take it out (at least one stays)
+  function pickEmote(id) {
+    const em = emPicks(draft), has = em.includes(id), stop = has ? em.length < 2 : em.length >= EM_MAX;
+    if (stop) { msg = T(has ? 'Keep at least one emote.' : '5 emotes at most. Take one off first.'); draw(); } else setLook('em', (has ? em.filter(x => x !== id) : [...em, id]).join(','));
+    if (stop) { const t = document.querySelector('#lk-ov .lk-slots'); if (t) t.classList.add('nope'); }
+    if (!has) previewEmote(id);
+  }
   // Tap an emote (Dec 7): the avatar plays it, with the emoji bubble above its head. Locked ones play too, before you buy.
   function previewEmote(id) {
     const el = document.getElementById('lk-av'); if (!el) return;

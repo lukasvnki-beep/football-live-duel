@@ -608,7 +608,12 @@ daily bonus|bonus del giorno
 Daily bonus|Bonus del giorno
 Welcome gift|Regalo di benvenuto
 Celebrate|Esulta
-More emotes|Altre emote
+Change my emotes|Cambia le mie emote
+My emotes in duels|Le mie emote in duello
+My celebration|La mia esultanza
+Plays by itself when your players score or assist.|Parte da sola quando i tuoi giocatori segnano o fanno un assist.
+5 emotes at most. Take one off first.|Massimo 5 emote. Togline prima una.
+Keep at least one emote.|Tieni almeno una emote.
 Opponent|Avversario
 Shop|Negozio
 Plain|Tinta unita
@@ -1416,6 +1421,7 @@ Slow clap|Applauso lento
 So boring…|Che noia…
 Need a tissue?|Un fazzoletto?
 What a movie|Che film
+Bench groove|Groove da panchina
 Where's your score?|Dov'è il tuo punteggio?
 This doesn't go with your costume.|Non va con il tuo costume.
 Hidden by this costume|Nascosto da questo costume

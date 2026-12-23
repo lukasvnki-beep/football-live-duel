@@ -344,6 +344,31 @@
   EM('magnify', 3.8, (P, t, k) => { const f = seg(t, 2.2, 2.5), b = env(t, 3.8, .3), x = sin(t * 2.6); P.root.x = 3.2 * x * (1 - f) * b; P.root.ry = .45 * cos(t * 2.6) * (1 - f) * b; P.root.y = -1.2 * b * (1 - f); P.torso.x = (.75 - .5 * f) * b; P.head.x = (.25 - .05 * f) * b; P.legL = { x: -.35 * b + .3 * sin(t * 9) * (1 - f) * b, z: .1 }; P.legR = { x: .1 * b - .3 * sin(t * 9) * (1 - f) * b, z: -.1 }; P.armR = { z: -.2, x: (-1.15 - .1 * f) * b }; P.foreR = { x: -.35 * b, z: .3 * b }; P.armL = { z: .3 + .4 * b, x: .35 * b }; P.foreL = { x: -1.5 * b }; if (f) P.head.z = .12 * sin(t * 9) * f;
     P.efx = (g, c) => { const s = c.sc, h = c.handR, r = s * mix(2.8, 4.2, f), p = [h[0] - s * .4, h[1] - s * (1.6 + 2.6 * f)]; line(g, [h, [p[0], p[1] + r * .6]], s * .9, '#78350f'); oval(g, p[0], p[1], r, r, '#e0f2fe', .92); if (f > .2) { const q = f * (1 + .08 * sin(t * 12)); text(g, '0', p[0], p[1] + r * .06, r * 1.5 * q, '#dc2626', 1, '#fff'); text(g, 'pt', p[0] + r * .5, p[1] + r * .55, r * .42 * q, '#7f1d1d'); } else { const n = Math.floor(t * 5) % 3; text(g, '?', p[0], p[1], r * 1.3, '#94a3b8'); } g.strokeStyle = '#334155'; g.lineWidth = s * .7; g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.stroke(); line(g, [[p[0] - r * .55, p[1] - r * .45], [p[0] - r * .15, p[1] - r * .7]], s * .4, '#fff', .9); if (!f) for (let i = 0; i < 3; i++) { const u = (t * .8 + i / 3) % 1; text(g, '?', c.top[0] + (i - 1) * s * 3.4, c.top[1] - s * (1 + u * 4), s * 2, '#fde68a', sin(u * PI)); } }; });
 
+  // Bench groove (Dec 23): our own dance, 12 beats of 0.38 s. Hands rolling, side lunges drawing the VAR screen, knee lifts,
+  // a full turn, then a low wide freeze pointing at the sky. The floor lights up on every beat.
+  const GB = .38;
+  EM('groove', 4.9, (P, t, k) => {
+    const out = 1 - seg(t, 4.6, 4.9), b = t / GB, n = Math.floor(b), u = b - n, hit = ease(u / .35), d = n % 2 ? 1 : -1, bob = sin(u * PI);
+    // where = what the dancer does on this beat, glided in from the beat before
+    const at = i => { const s = i % 2 ? 1 : -1;
+      if (i < 3) return { x: .9 * s, y: -.3, lz: .16, rz: -.16, tl: .1 * s, AL: [.35, -.95, -1.25, -.6], AR: [-.35, -.95, -1.25, .6], hz: .14 * s, hx: .1 };
+      if (i < 7) { const up = i < 5; return { x: 2.6 * s, y: -1.5, lz: s > 0 ? .62 : .3, rz: s > 0 ? -.3 : -.62, tl: -.12 * s, AL: up ? [2.35, -.5, -.9, 0] : [.75, -.7, -.9, 0], AR: up ? [-2.35, -.5, -.9, 0] : [-.75, -.7, -.9, 0], hz: -.12 * s, hx: up ? -.12 : .12 }; }
+      if (i < 11) return { x: 0, y: .5, lz: .05, rz: -.05, kn: s, tl: .13 * s, AL: s > 0 ? [.4, .55, -.7, 0] : [.5, -2.1, -.5, 0], AR: s > 0 ? [-.5, -2.1, -.5, 0] : [-.4, .55, -.7, 0], hz: .1 * s, hx: 0 };
+      return { x: 0, y: -2.2, lz: .72, rz: -.72, tl: -.16, AL: [.9, .2, -1.7, 0], AR: [-2.7, -.1, 0, 0], hz: .18, hx: -.22 }; };
+    const A = n ? at(Math.min(n - 1, 11)) : { x: 0, y: 0, lz: .02, rz: -.02, tl: 0, AL: [.12, 0, -.15, 0], AR: [-.12, 0, -.15, 0], hz: 0, hx: 0 }, Z = at(Math.min(n, 11));
+    const g1 = f => mix(A[f] || 0, Z[f] || 0, hit) * out, v = (f, i) => mix(A[f][i], Z[f][i], hit);
+    P.root.x = g1('x'); P.root.y = g1('y') + (n < 11 ? .7 * bob * out : 0); P.torso.z = g1('tl'); P.head.z = g1('hz'); P.head.x = g1('hx') + (n < 11 ? .1 * bob : 0); P.head.y = 0;
+    P.legL = { x: 0, z: .02 + g1('lz') }; P.legR = { x: 0, z: -.02 + g1('rz') };
+    const kn = n > 6 && n < 11 ? bob : 0; if (kn) { P[d > 0 ? 'legL' : 'legR'].x = -1.25 * kn; }
+    for (const [f, a, q] of [['AL', 'armL', 'foreL'], ['AR', 'armR', 'foreR']]) { const s = a === 'armL' ? 1 : -1; P[a] = { z: mix(.12 * s, v(f, 0), out), x: v(f, 1) * out }; P[q] = { x: mix(-.15, v(f, 2), out), z: v(f, 3) * out }; }
+    // hands rolling round each other, then one full turn on the knee lifts
+    if (n < 3) { const r = t * 13; P.armL.x += .28 * sin(r) * k; P.armR.x -= .28 * sin(r) * k; P.foreL.x += .3 * cos(r) * k; P.foreR.x -= .3 * cos(r) * k; }
+    P.root.ry = 2 * PI * seg(t, 9 * GB, 11 * GB);
+    P.under = (g, c) => { const col = ['#22d3ee', '#4ade80', '#facc15', '#f472b6']; for (let i = 0; i < 8; i++) { const x = -10.5 + (i % 4) * 7, z = i < 4 ? -3.5 : 3.5, on = (i * 3 + n) % 4 < 2; shape(g, [c.w(x - 3.2, -.1, z - 3.2), c.w(x + 3.2, -.1, z - 3.2), c.w(x + 3.2, -.1, z + 3.2), c.w(x - 3.2, -.1, z + 3.2)], col[(i + n) % 4], (on ? .55 : .16) * (1 - .5 * u) * k * out); } };
+    P.efx = (g, c) => { const s = c.sc; if (n > 2 && n < 7) { const q = [c.top[0], c.top[1] + s * 5], w = s * 6.8, h = s * 5.2, a = (n < 6 ? 1 : 1 - u) * .85; g.globalAlpha = a; g.strokeStyle = '#4ade80'; g.lineWidth = s * .45; g.setLineDash([s * 1.6, s * .9]); g.lineDashOffset = -t * s * 14; g.strokeRect(q[0] - w, q[1] - h, w * 2, h * 2 + s * 2); g.setLineDash([]); g.globalAlpha = 1; }
+      for (let i = 0; i < 4; i++) { const q = (t * .7 + i / 4) % 1, x = (i % 2 ? 1 : -1) * s * (7 + 2 * sin(t * 4 + i)); text(g, i % 3 ? '♪' : '♫', c.gx + x, c.gy - s * (10 + q * 17), s * 2.4, ['#4ade80', '#22d3ee', '#facc15', '#f472b6'][i], sin(q * PI) * k * out); }
+      if (n >= 11) for (let i = 0; i < 6; i++) { const r = lin(t, 11 * GB, 12.4 * GB), a = i / 6 * 2 * PI; star(g, c.handR[0] + cos(a) * s * (1 + 4 * r), c.handR[1] + sin(a) * s * (1 + 4 * r), s * .8, '#fde047', (1 - r)); } }; });
+
   // Prophecy had borrowed another move: now it reads a crystal ball
   F.CEL_LEN.crystal = 2.8; MOVES.crystal = (P, t) => { const a = env(t, 2.8, .3), s = sin(t * 4); for (const [n, d] of [['L', 1], ['R', -1]]) { P['arm' + n] = { z: d * (.35 + .12 * s) * a, x: (-1 - .12 * cos(t * 4 + d)) * a }; P['fore' + n] = { x: -.5 * a, z: -d * .25 * a }; } P.head.x = .3 * a; P.torso.x = .15 * a; P.head.z = .06 * s;
     P.efx = (g, c) => { const p = c.at('torso', 0, 3.4, 9.5), r = c.sc * 3 * a; glow(g, p[0], p[1], r * 2.1, '192,132,252', .7 * a); const gr = g.createRadialGradient(p[0] - r * .3, p[1] - r * .4, 0, p[0], p[1], r); gr.addColorStop(0, '#f5f3ff'); gr.addColorStop(.5, '#a78bfa'); gr.addColorStop(1, '#4c1d95'); g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], Math.max(0, r), 0, 7); g.fill(); ball(g, p[0] + sin(t * 3) * r * .3, p[1], r * .38 * abs(sin(t * 1.6)), t * 3); for (let i = 0; i < 5; i++) { const q = t * 2 + i * 1.257; star(g, p[0] + cos(q) * r * 1.6, p[1] + sin(q) * r * 1.2, c.sc * .7, i % 2 ? '#fde68a' : '#f0abfc', a); } }; };

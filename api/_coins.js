@@ -182,6 +182,8 @@ const C = {
   sign67: ['emote', -1, 'legendary'], moonwalk: ['emote', -1, 'epic'],
   // Dec 22: teasing emotes, never an insult
   slowclap: ['emote', -1, 'common'], snooze: ['emote', -1, 'common'], donewt: ['emote', -1, 'rare'], tissue: ['emote', -1, 'rare'], cinema: ['emote', -1, 'epic'], magnify: ['emote', -1, 'epic'], tomorrow: ['emote', -1, 'legendary'],
+  // Dec 23: a dance (our own steps and music)
+  groove: ['emote', -1, 'epic'],
   // 💎 Gem exclusives (Dec 7): only with gems, shown with their price, nothing random
   royal: ['kit', -2, 'legendary', 300], prism: ['kit', -2, 'legendary', 300], gemfr: ['frame', -2, 'epic', 200],
   jewel: ['badge', -2, 'epic', 150], starry: ['emote', -2, 'rare', 80], mind: ['emote', -2, 'rare', 80],
@@ -197,7 +199,7 @@ export const item = id => Object.prototype.hasOwnProperty.call(C, id) ? { id, ty
 // Text shown in chat for an emote (older app versions show this)
 export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯 Called it', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯', easy: '🥱 EZ', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵 L', splits: '🤸', shake: '🕺',
   salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲 6-7', rain: '💸', micdrop: '🎤', sign67: '🪧 67', moonwalk: '🌙 Moonwalk',
-  donewt: '⌚ …?', slowclap: '👏 … 👏', snooze: '😪', tissue: '🤧', cinema: '🎬🍿', tomorrow: '🚪👋', magnify: '🔍 0' };
+  donewt: '⌚ …?', slowclap: '👏 … 👏', snooze: '😪', tissue: '🤧', cinema: '🎬🍿', tomorrow: '🚪👋', magnify: '🔍 0', groove: '🪩🎶' };
 
 // ---------- Packs (Dec 6) ----------
 // Opened with coins won by playing, or (Dec 7, behind GEM_PACKS) with 💎 gems where the law allows it: see lootRule() below.
@@ -235,13 +237,14 @@ export const DAILY_GEMS = { common: 30, rare: 60, epic: 120, legendary: 250 };
 const LATE = new Set('conductor diver mrvar furycoach cyborg sandking grandpa toaster candyfl dancact claw discoball octopus stadium minigal failflip nap crowdpic slowclap snooze donewt tissue cinema magnify tomorrow'.split(' ')), LATE_FROM = '2026-12-26';
 // Same for the January items: a shop already running never changes under players' eyes
 const LATE2 = new Set('turfman snowglob vendmac bumble windup lightho statue sixarms maki lavalamp kite fishbowl cuckoo chamel gumball volcano fireflies flytrain'.split(' ')), LATE2_FROM = '2027-01-18';
+const LATE3 = new Set(['groove']), LATE3_FROM = '2026-12-29'; // the Bench groove emote
 const DAILY_SKIP = new Set(['hc']); // hair colour swatches have no tile
 export function dailyShop(day) {
   let h = 2166136261; for (const ch of 'fld-shop:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   const rnd = n => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0; return h % n; };
   const big = rnd(3) === 0 ? 'legendary' : 'epic', out = [], types = new Set();
   for (const r of ['common', 'common', 'rare', big]) {
-    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !(day < LATE_FROM && LATE.has(id)) && !(day < LATE2_FROM && LATE2.has(id)) && !out.includes(id));
+    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !(day < LATE_FROM && LATE.has(id)) && !(day < LATE2_FROM && LATE2.has(id)) && !(day < LATE3_FROM && LATE3.has(id)) && !out.includes(id));
     // try to show 4 different kinds of things (a hat, an emote, a costume...)
     const fresh = pool.filter(id => !types.has(C[id][0])), pick = (fresh.length ? fresh : pool)[rnd((fresh.length ? fresh : pool).length)];
     out.push(pick); types.add(C[pick][0]);
@@ -347,7 +350,7 @@ export async function openPack(redis, pid, pk, ids) {
   return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
 }
 
-export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob' };
+export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
 const FIELDS = { hs: 'hair', hc: 'hc', kp: 'kit', hd: 'head', ey: 'eyes', nk: 'neck', of: 'outfit', fr: 'frame', bd: 'badge', cel: 'cel', ob: 'hold' };
 // Old looks (before Dec 20) had one "extra" (ac): it moves to its slot
 const AC_TO = { headband: 'hd', cap: 'hd', crown: 'hd', horns: 'hd', halo: 'hd', shades: 'ey', visor: 'ey', chain: 'nk', earring: 'nk' };
@@ -362,11 +365,13 @@ export function cleanLook(l, owned) {
     const it = item(String(l[f] || ''));
     out[f] = l[f] === 'none' && DEFAULT_LOOK[f] === 'none' ? 'none' : it && it.type === type && (it.price === 0 || owned.has(it.id)) ? it.id : DEFAULT_LOOK[f];
   }
+  // The emotes picked for duels (Dec 23): 'hi,gg,lol', 5 at most, only free or owned ones
+  out.em = [...new Set(String(l.em || '').slice(0, 200).split(','))].filter(x => { const it = item(x); return it && it.type === 'emote' && (it.price === 0 || owned.has(x)); }).slice(0, 5).join(',');
   return out;
 }
 
 // A player's look for a duel seat, with their win streak (st) going into the duel: 3+ = fire on the avatar (Dec 6)
-const withSt = (av, pl) => { let st = 0; try { st = (pl && JSON.parse(pl).streak) || 0; } catch (e) {} return av ? { ...av, st } : st >= 3 ? { st } : null; };
+const withSt = (av, pl) => { let st = 0; try { st = (pl && JSON.parse(pl).streak) || 0; } catch (e) {} return av ? { ...av, em: undefined, st } : st >= 3 ? { st } : null; };
 export async function lookOf(redis, pid) {
   if (!pid) return null;
   const [v, pl] = await redis([['GET', 'av:' + pid], ['GET', 'pl:' + pid]]);
