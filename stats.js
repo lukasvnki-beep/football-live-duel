@@ -1,6 +1,8 @@
 // Anonymous usage stats + crash reports (Dec 5). Server side: api/ping.js.
 // Stats: which screens are used and where people stop (open → match → draft → live → result).
 // No cookie, no id saved on the phone, no email sent. Only "I'm here" says which account it is, when signed in. Only the real site counts (not previews or tests).
+// Time on screen (Dec 23, Lukas): seconds per part of the app, only while it is really on screen, sent in small totals with the
+// "I'm here" message or when the app is left. Nothing is saved on the phone for it (privacy.html says so).
 // Crashes: the error message and where it happened, so it can be fixed fast (at most 5 per launch).
 (function () {
   'use strict';
@@ -17,8 +19,10 @@
 
   function flush(beacon) {
     clearTimeout(t); t = null;
+    const u = takeTime(beacon);
     if (!q.length || !ON) { q.length = 0; return; }
     const e = q.splice(0, 40), msg = { e };
+    if (u) msg.u = u;
     // Signed in: say who is here, for the live map of the admin page (forgotten after 15 minutes, api/_kpi.js)
     if (e.some(x => x[0] === 'on')) try { const m = JSON.parse(localStorage.getItem('fld.me') || 'null'); if (m && m.id && m.token && localStorage.getItem('fld.acct')) msg.who = { id: m.id, token: m.token }; } catch (x) {}
     const body = JSON.stringify(msg);
@@ -30,13 +34,53 @@
   function push(x) { if (!ON) return; q.push(x); if (!t) t = setTimeout(flush, 4000); }
   function step(s) { if (seenF.has(s)) return; seenF.add(s); push(['f', s]); }
   function onView(v) {
-    view = String(v || '');
+    tick();
+    view = String(v || ''); part = where();
     if (!/^[a-z0-9_]{1,24}$/.test(view)) return;
     if (!seenV.has(view)) { seenV.add(view); push(['v', view]); }
     if (VIEW_STEP[view]) step(VIEW_STEP[view]);
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(true); });
-  window.addEventListener('pagehide', () => flush(true));
+
+  // ---- time on screen ----
+  const AWAY = 5 * 60e3; // back after more than 5 minutes away = a new visit
+  const sec = {}; // milliseconds not sent yet, per part of the app
+  let lastOn = 0, part = 'other', visit = 0, dayDone = '';
+  const native = plat === 'ios' || plat === 'android';
+  // A page reloaded in the browser is still the same visit. In the app, a reload only happens when coming back to it.
+  try { const n = performance.getEntriesByType('navigation')[0]; if (native || document.wasDiscarded || !n || n.type !== 'reload') visit = 1; } catch (e) { visit = 1; }
+  function where() {
+    if (document.querySelector('.ito')) return 'other';
+    if (document.querySelector('.jg-ov')) return 'keep';
+    if (document.getElementById('lk-ov')) return 'locker';
+    const a = window.FLDApp;
+    return view === 'live' && !(a && a.S && a.S.tut) ? 'live' : view === 'shop' ? 'shop' : 'other'; // the guided duel is not a live duel
+  }
+  function tick() {
+    if (document.visibilityState === 'hidden') return;
+    const now = Date.now(), gap = now - lastOn;
+    if (lastOn && gap > AWAY) visit = 1;
+    else if (gap > 0 && gap < 15e3) sec[part] = (sec[part] || 0) + gap; // a longer gap = the phone was asleep
+    lastOn = now; part = where();
+  }
+  function leave() { // last seconds before the app goes out of sight
+    const gap = Date.now() - lastOn; if (lastOn && gap > 0 && gap < 15e3) sec[part] = (sec[part] || 0) + gap;
+    if (lastOn) lastOn = Date.now();
+  }
+  function back() { const gap = Date.now() - lastOn; if (lastOn && gap > AWAY) visit = 1; lastOn = Date.now(); part = where(); }
+  // Puts the time in the queue when it is worth a message. Returns the account id when this phone has not been counted today yet.
+  function takeTime(leaving) {
+    const ms = Object.values(sec).reduce((a, b) => a + b, 0);
+    if (!ON || ms < (leaving ? (visit ? 2e3 : 10e3) : 120e3)) return '';
+    const o = {}; for (const k in sec) { const s = Math.floor(sec[k] / 1000); if (s) { o[k] = s; sec[k] -= s * 1000; } }
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }), fresh = day !== dayDone; dayDone = day;
+    q.unshift(['t', o, visit, fresh ? 1 : 0]); visit = 0;
+    if (fresh) try { const m = JSON.parse(localStorage.getItem('fld.me') || 'null'); if (m && m.id && localStorage.getItem('fld.acct')) return m.id; } catch (e) {}
+    return '';
+  }
+  if (document.visibilityState !== 'hidden') back();
+  setInterval(tick, 5e3);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { leave(); flush(true); } else back(); });
+  window.addEventListener('pagehide', () => { if (document.visibilityState !== 'hidden') leave(); flush(true); });
 
   // ---- crashes ----
   let sent = 0; const sentK = new Set();

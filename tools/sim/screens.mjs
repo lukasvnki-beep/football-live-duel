@@ -58,7 +58,8 @@ async function run(lang) {
   // ---- first visit
   await p.goto(URL0);
   await step('first-language', () => p.waitForSelector('.ito [data-l]'));
-  await step('first-character', () => click(`.ito [data-l="${lang}"]`));
+  await step('first-language-chosen', async () => { await click(`.ito [data-l="${lang}"]`); await p.waitForSelector('#itgo:enabled'); });
+  await step('first-character', () => click('#itgo'));
   await step('guided-1', async () => { await click('.ito [data-c="1"]'); await click('#itgo'); await p.waitForSelector('.tuttip'); await p.waitForTimeout(700); });
   const guided = () => p.evaluate(() => { const d = document.querySelector('.tutdim'); if (!d || d.style.opacity !== '1') return false; const r = d.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const b = e && e.closest('.prow,#ko'); if (b) { b.click(); return true; } return false; });
   const t0 = Date.now(); let seen = {};

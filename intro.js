@@ -1,4 +1,4 @@
-// First launch (Dec 7, cut to 2 screens Dec 20): 1) welcome + language (one tap moves on), 2) 1 of 4 starter
+// First launch (Dec 7, cut to 2 screens Dec 20): 1) welcome + language (tap to choose, Continue to confirm: Dec 23, against wrong taps), 2) 1 of 4 starter
 // characters. The country is guessed from the phone's language settings and can be changed later in the Profile.
 // Shown once, before the guided first duel (tutorial.js). Saved on this phone; pushed to the account at sign-in
 // (avatar.js sends the look when the account has none yet, index.html sends the country if the account has none).
@@ -24,7 +24,9 @@
 .ito .chars img{width:100%;max-width:70px;height:auto}
 .ito .go{margin-top:12px;width:100%;max-width:420px;align-self:center;border:0;border-radius:16px;padding:16px;background:var(--accent,#64efb0);color:#04150c;font:800 1.3rem/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
 .ito .go:disabled{opacity:.45}
-.ito .ball{width:84px;height:84px;margin:0 auto;display:block}`;
+.ito .ball{width:84px;height:84px;margin:0 auto;display:block}
+@media (max-height:740px){.ito .ball{width:56px;height:56px}.ito .mid{gap:6px}.ito .langs{gap:7px}.ito .langs button{padding:9px 16px;font-size:1.05rem}}
+@media (max-height:600px){.ito .ball{display:none}.ito h1{font-size:2rem}.ito .langs button{padding:4px 14px}.ito .go{padding:13px}}`;
   let step = 0, ov = null, lang = 'en', pick = 0, cc = '', big = null, done = null;
 
   function guessCountry() {
@@ -41,7 +43,8 @@
     if (step === 0) {
       ov.innerHTML = `${dots}<div class="mid"><img class="ball" src="/icon.svg" alt=""><h1>Football Live Duel</h1><p class="sub">${T('Pick 2 players. Watch live. Beat your friends.')}</p>
         <div class="langs">${[['fr', '🇫🇷', 'Français'], ['en', '🇬🇧', 'English'], ['es', '🇪🇸', 'Español'], ['de', '🇩🇪', 'Deutsch'], ['it', '🇮🇹', 'Italiano']]
-        .map(([k, f, n]) => `<button data-l="${k}" class="${lang === k ? 'on' : ''}" data-noi18n><span style="font-size:1.6rem">${f}</span>${n}</button>`).join('')}</div></div>`;
+        .map(([k, f, n]) => `<button data-l="${k}" class="${lang === k ? 'on' : ''}" aria-pressed="${lang === k}" data-noi18n><span style="font-size:1.6rem">${f}</span>${n}</button>`).join('')}</div></div>
+        <button class="go" id="itgo">${T('Continue')}</button>`;
     } else {
       const S = starters(), c = S[pick] || S[0];
       ov.innerHTML = `${dots}<h1>${T('Choose your character')}</h1><p class="sub">${T('You can change everything later in the changing room.')}</p>
@@ -50,9 +53,19 @@
         <button class="go" id="itgo">${T("Let's go")}</button>`;
       if (c && window.FLD3D) { big = FLD3D.mount(ov.querySelector('#itbig'), c.look, { face: .4, drag: true, cel: 'wave' }); }
     }
-    ov.querySelectorAll('[data-l]').forEach(b => b.onclick = async () => { lang = b.dataset.l; if (window.FLDSettings) await FLDSettings.setLang(lang); if (step === 0) next(); });
+    ov.querySelectorAll('[data-l]').forEach(b => b.onclick = () => choose(b.dataset.l));
     ov.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { pick = Number(b.dataset.c); paint(); if (big) big.play('pump'); });
     const go = ov.querySelector('#itgo'); if (go) go.onclick = next;
+  }
+  // Only selects: the screen switches to that language, and Continue moves on (locked while German or Italian downloads)
+  async function choose(l) {
+    lang = l;
+    ov.querySelectorAll('[data-l]').forEach(b => { const on = b.dataset.l === l; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    ov.querySelector('#itgo').disabled = true;
+    if (window.FLDSettings) await FLDSettings.setLang(l);
+    if (!ov || step !== 0 || lang !== l) return; // another language was tapped meanwhile
+    if (window.FLDSettings) lang = FLDSettings.lang(); // download failed: back to the language on screen
+    paint(); const b = ov.querySelector('[data-l].on'); if (b) b.focus({ preventScroll: true });
   }
   function next() {
     try { window.FLDApp && FLDApp.buzz && FLDApp.buzz(15); } catch (e) {}
