@@ -2705,7 +2705,6 @@ function endForfeit(old){
 }
 function viewForfeit(ff){
   const f=S.fixture,me=S.online.slot,win=ff.s!==me,w=1-ff.s,AV=window.FLDAvatar;
-  if(S.resSndFor!==ff.at){S.resSndFor=ff.at;sfx(win?'win':'lose')}
   const av=i=>{const l=AV&&AV.lookOfSide(i);return l?`<span style="line-height:0">${AV.svg(l,{size:48,face:i===0?1:-1,num:false})}</span>`:''};
   const RW=win&&S.reward&&S.reward.code===S.online.code?S.reward.r:null,RT=RW&&AV&&AV.duelTotal?AV.duelTotal(RW):null;
   app.innerHTML=`<section class="screen">
@@ -2722,7 +2721,8 @@ function viewForfeit(ff){
   <div class="actionbar"><div><button class="btn" id="home">New match</button></div></div>`;
   document.getElementById('home').onclick=()=>go('home');
   if(RW)app.querySelectorAll('[data-rw]').forEach(b=>b.onclick=()=>AV.duelReward(RW));
-  if(AV&&win)AV.playWinner();
+  const late=AV&&win&&AV.playWinner({tot:i=>ff.tot[i],out:()=>w,snd:()=>'win'});
+  if(S.resSndFor!==ff.at){S.resSndFor=ff.at;if(!late)sfx(win?'win':'lose')}
 }
 
 // ================= Live view =================
@@ -2804,7 +2804,7 @@ function viewLive(){
   const leave=()=>{stopTimer();closeSheet();if(E.kind==='real'&&!E.replay){E.stop()}go('home')};
   document.getElementById('back').onclick=leave;S.leaveLive=leave;
   {const m=document.getElementById('lvmute'),n=document.getElementById('lvmenu');muteBtn();if(m)m.onclick=()=>{FLDSettings.setOpt('all',!muted());buzz(8);muteBtn()};if(n)n.onclick=()=>{buzz(8);openSheet('menu')}}
-  if(window.FLDAvatar&&!multi())FLDAvatar.liveStrip(document.getElementById('lv3'));
+  if(window.FLDAvatar&&!multi()){FLDAvatar.liveStrip(document.getElementById('lv3'));FLDAvatar.preSoon()}
   if(timed){
     document.getElementById('pause').onclick=ev=>{S.paused=!S.paused;ev.target.textContent=S.paused?'Play':'Pause';updateLive()};
     app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;app.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));startTimer()});
@@ -3055,7 +3055,7 @@ function viewResult(){
   if(multi())return viewResultMulti();
   const f=S.fixture,E=S.eng,t=E.tally(),a=powerAdjust(),tot=finalTots();
   const w=tot[0]>tot[1]?0:tot[1]>tot[0]?1:-1;
-  if(S.resSndFor!==E){S.resSndFor=E;const me=S.mode==='online'&&S.online?S.online.slot:0;sfx(w<0?'draw':(w===me||S.mode==='friend')?'win':'lose')}
+  const endSnd=x=>x<0?'draw':(x===mySide||S.mode==='friend')?'win':'lose';
   const sc=[0,1].map(i=>sideScore(i,t,a));
   // Avatars next to the final score, and the coins this online duel paid (Dec 5)
   const AV=window.FLDAvatar&&(S.mode==='online'||S.mode==='cpu')?FLDAvatar:null,mySide=S.mode==='online'&&S.online?S.online.slot:0;
@@ -3088,7 +3088,9 @@ function viewResult(){
   <div class="actionbar"><div>${f.kind==='sim'?'<button class="btn ghost" id="home">New match</button><button class="btn" id="again">Rematch</button>':'<button class="btn" id="home">New match</button>'}</div></div>`; // a real match that is over can't be played again
   document.getElementById('home').onclick=()=>go('home');
   {const ag=document.getElementById('again');if(ag)ag.onclick=()=>startDuel(f,S.mode==='friend'?1-S.first:0)}
-  if(AV)AV.playWinner();
+  // The scene in the stadium shows first, once: it reads the score again at the reveal (the server can correct it in between)
+  const late=AV&&AV.playWinner({tot:i=>finalTots()[i],out:()=>{const x=finalTots();return x[0]>x[1]?0:x[1]>x[0]?1:-1},snd:endSnd});
+  if(S.resSndFor!==E){S.resSndFor=E;if(!late)sfx(endSnd(w))}
   ['rwagain','rwagain2'].forEach(id=>{const b=document.getElementById(id);if(b&&RW)b.onclick=()=>AV.duelReward(RW)});
   // Rewarded ad (Dec 6): optional, doubles the coins this online duel paid. Once per duel (the server checks).
   const adb=document.getElementById('adx2');
