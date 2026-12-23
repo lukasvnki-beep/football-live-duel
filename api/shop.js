@@ -25,6 +25,7 @@
 // POST {action:'cpuxp', id, token, pts, fx} -> a finished real-match duel against the computer: a little pass XP + half the points in coins (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
+import { track, visit } from './_kpi.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
@@ -67,16 +68,22 @@ const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Pari
 // Apple StoreKit 2 signed transaction (JWS): check the certificate chain up to Apple's root and the signature.
 // Apple Root CA - G3, SHA-256 fingerprint (check it again against apple.com/certificateauthority before turning IAP on).
 const APPLE_ROOT_G3 = '63343ABFB89A6A03EBB57E9B3F5FA7BE7C4F5C756F3017B3A8C488C3653E9179';
-function appleTx(jws) {
+const OID_RECEIPT = Buffer.from('060a2a864886f76364060b01', 'hex'), OID_WWDR = Buffer.from('060a2a864886f76364060201', 'hex'); // 1.2.840.113635.100.6.11.1 and .6.2.1
+export function appleTx(jws) {
   const [h64, p64, s64] = String(jws || '').split('.');
   if (!h64 || !p64 || !s64) return null;
   const head = JSON.parse(Buffer.from(h64, 'base64url').toString());
   const chain = (head.x5c || []).map(c => new crypto.X509Certificate(Buffer.from(c, 'base64')));
-  if (head.alg !== 'ES256' || chain.length < 3) return null;
+  if (head.alg !== 'ES256' || chain.length !== 3) return null;
   for (let i = 0; i < chain.length - 1; i++) if (!chain[i].verify(chain[i + 1].publicKey)) return null;
+  // Apple signs many other things under the same root (developers' own certificates too): only the App Store's receipt
+  // certificate counts, marked by these two Apple numbers (same check as Apple's own server library)
+  if (!chain[0].raw.includes(OID_RECEIPT) || !chain[1].raw.includes(OID_WWDR) || chain[0].ca || !chain[1].ca) return null;
   if (chain[chain.length - 1].fingerprint256.replace(/:/g, '') !== APPLE_ROOT_G3) return null;
   const ok = crypto.verify('sha256', Buffer.from(h64 + '.' + p64), { key: chain[0].publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(s64, 'base64url'));
-  return ok ? JSON.parse(Buffer.from(p64, 'base64url').toString()) : null;
+  if (!ok) return null;
+  const tx = JSON.parse(Buffer.from(p64, 'base64url').toString()), at = Number(tx.signedDate) || Date.now();
+  return chain.every(c => Date.parse(c.validFrom) <= at + 60e3 && Date.parse(c.validTo) >= at - 60e3) ? tx : null;
 }
 
 // Google Play Billing (Dec 20): check a purchase token with the Google Play Developer API, using a service account
@@ -116,6 +123,7 @@ async function loot(req, id, me, b) {
 async function state(id, me, ctx) {
   // Welcome gift once per account
   const [first, prev] = await redis([['SET', 'cw:' + id, '1', 'NX'], ['SET', 'seen:' + id, String(Date.now()), 'GET', 'EX', String(120 * 86400)]]);
+  await visit(redis, id, prev, !!first); // who comes back, for the admin page
   if (first) await addCoins(redis, id, PAY.welcome, 'welcome');
   // Welcome back (Dec 16): first visit after a few days away. seen:<pid> is written on every visit, so this only happens once per absence.
   let back = null;
@@ -127,6 +135,22 @@ async function state(id, me, ctx) {
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: packsNow(), dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
     log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av, freePack: !fp, back, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
     poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), week: weeklyOffer(), boost: boostNow(), firstX2: !gf, now: Date.now(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
+}
+
+// A paid purchase, in one step (Dec 23): remember the purchase, give the gems, count them for the month, and double the first
+// one. Before, a cut between "remembered" and "given" lost gems the player had paid for. Returns the gems given (0 = already given).
+const GRANT = `if redis.call('EXISTS',KEYS[1])==1 then return 0 end
+redis.call('SET',KEYS[1],ARGV[1])
+local n=tonumber(ARGV[2]) local t=n
+redis.call('LPUSH',KEYS[3],ARGV[3])
+redis.call('INCRBY',KEYS[4],n) redis.call('EXPIRE',KEYS[4],3456000)
+if redis.call('SETNX',KEYS[5],'1')==1 then t=n*2 redis.call('LPUSH',KEYS[3],ARGV[4]) end
+redis.call('INCRBY',KEYS[2],t) redis.call('LTRIM',KEYS[3],0,49)
+return t`;
+export async function grantGems(redis, id, key, n, why) {
+  const log = w => JSON.stringify({ n, why: w.slice(0, 40), at: Date.now() });
+  const [t] = await redis([['EVAL', GRANT, '5', key, 'gems:' + id, 'gemlog:' + id, 'gbm:' + id + ':' + month(), 'gfirst:' + id, id, String(n), log(why), log('first')]]);
+  return Number(t) || 0;
 }
 
 export default async function handler(req, res) {
@@ -291,13 +315,11 @@ export default async function handler(req, res) {
         if (!tx || tx.bundleId !== BUNDLE || !PACKS[tx.productId] || tx.revocationDate) return res.status(400).json({ error: 'This purchase could not be checked.' });
         key = 'iap:' + tx.transactionId; where = 'apple:';
       }
-      const [fresh] = await redis([['SET', key, id, 'NX']]);
-      if (fresh) await Promise.all([addGems(redis, id, PACKS[tx.productId], where + tx.productId), redis([['INCRBY', 'gbm:' + id + ':' + month(), String(PACKS[tx.productId])], ['EXPIRE', 'gbm:' + id + ':' + month(), String(40 * 86400)]])]);
-      // Dec 20: first gem purchase of an account = the same amount again as a gift (once, not timed). The gift doesn't count in the under-18 limit.
-      let gift = 0;
-      if (fresh) { const [f1] = await redis([['SET', 'gfirst:' + id, '1', 'NX']]); if (f1) { gift = PACKS[tx.productId]; await addGems(redis, id, gift, 'first'); } }
+      // First gem purchase of an account = the same amount again as a gift (Dec 20). The gift doesn't count in the under-18 limit.
+      const bought = await grantGems(redis, id, key, PACKS[tx.productId], where + tx.productId);
+      if (bought) await track(redis, { ['buy:' + tx.productId]: 1, gbuy: PACKS[tx.productId], gin: bought - PACKS[tx.productId] });
       if (b.ptoken) await googleConsume(b.product, String(b.ptoken).slice(0, 600));
-      return res.status(200).json({ ...(await state(id, me, { req, b })), bought: fresh ? PACKS[tx.productId] + gift : 0 });
+      return res.status(200).json({ ...(await state(id, me, { req, b })), bought });
     } else if (b.action !== 'get') {
       return res.status(400).json({ error: 'Unknown action.' });
     }

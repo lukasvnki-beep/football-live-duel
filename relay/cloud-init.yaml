@@ -13,16 +13,17 @@ write_files:
     content: |
       // Tiny relay that runs on Lukas's own Hetzner server, so API-Football always sees ONE dedicated IP.
       // Vercel (api/football.js) calls this relay instead of API-Football directly.
-      // - Only the same 3 read-only API paths the app uses are allowed.
+      // - Only the same 4 read-only API paths the app uses are allowed.
       // - The caller must send the same API key that is stored on this server (Vercel already has it),
       //   so strangers cannot use this server to talk to API-Football.
-      // - A global cap of 30 calls per minute protects the IP even if something goes wrong.
+      // - A global cap of 200 calls per minute protects the IP even if something goes wrong (API-Football's Pro plan allows 300;
+      //   a Saturday with 15 matches at once needs about 60).
       import http from 'node:http';
       import crypto from 'node:crypto';
 
       const KEY = process.env.API_FOOTBALL_KEY || '';
-      const ALLOWED = new Set(['fixtures', 'fixtures/lineups', 'players/squads']);
-      const PER_MIN = 30;
+      const ALLOWED = new Set(['fixtures', 'fixtures/lineups', 'players/squads', 'standings']);
+      const PER_MIN = 200;
       let win = 0, count = 0;
 
       const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };

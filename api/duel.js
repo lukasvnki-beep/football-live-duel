@@ -24,6 +24,7 @@
 // and nobody else can take it.
 
 import { tokValid } from './_tok.js';
+import { track, played } from './_kpi.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { liveUrl, livePush } from './_live.js';
@@ -35,6 +36,7 @@ import { finalMatch, liveMatch, minuteNow, startOf, holders, finalScore, liveSco
 import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_season.js';
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 import { guardChat } from './_chatguard.js';
+import { editProfile } from './_profile.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -140,7 +142,7 @@ function view(d, slot) {
     dareOk: !!p.dareOk,
     capt: (both || i === slot) ? (p.capt === 1 ? 1 : 0) : 0,
   });
-  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], live: liveUrl(d.meta.code, slot), pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null,
+  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, mm: !!d.meta.mm, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], live: liveUrl(d.meta.code, slot), pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null,
     // The official result, saved once at full time: every phone shows this score (Dec 21)
     final: d.final ? { tot: d.final.tot, at: d.final.at } : null };
 }
@@ -382,6 +384,7 @@ export default async function handler(req, res) {
         ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
       ]);
       await addGame(redis, pl.who, pl.p);
+      await track(redis, { inv: 1 });
       const d = await load(meta.code);
       await ensureJc(d).catch(() => {});
       return res.status(200).json({ token, state: view(d, 0) });
@@ -454,6 +457,7 @@ export default async function handler(req, res) {
           ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
         ]);
         await addGame(redis, c.pid, op);
+        await track(redis, { mm: 1 });
         await addGame(redis, pl.who, pl.p);
         await notify(redis, [c.pid], 'found', { a: filterText(clean(b.name, 14)) || 'Player' }, { h: '#duel-' + meta.code }).catch(() => {});
         return res.status(200).json({ token: t1, state: view(await load(meta.code), 1) });
@@ -569,6 +573,7 @@ export default async function handler(req, res) {
       }
       await redis(remember(pid, code));
       await addGame(redis, pl.who, pl.p);
+      if (!d.meta.tour) await track(redis, { join: 1 });
       // Coin flip: decides who picks first. With 3-4 players: a random draft order once everyone is in.
       if (d.max === 2) await redis([['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: Date.now() }), 'EX', String(TTL), 'NX']]);
       if (d.max > 2 && d.p.filter(Boolean).length + 1 === d.max) {
@@ -596,6 +601,10 @@ export default async function handler(req, res) {
     if (b.action === 'reseat') {
       // Make a one-time link that gives the OTHER seat back to whoever opens it (2 hours)
       if (d.max !== 2 || !d.p[1 - slot]) return res.status(409).json({ error: 'Your opponent has not joined yet.' });
+      // Between friends only (Dec 23): against a stranger or in a tournament it could hand the opponent's seat to somebody else.
+      // They get back in with their own account.
+      if (d.meta.mm || d.meta.tour) return res.status(409).json({ error: 'Your opponent can come back with their own account.' });
+      if (d.final) return res.status(409).json({ error: 'This duel is over.' });
       const rs = crypto.randomBytes(12).toString('hex');
       await redis([['SET', k + ':rs:' + (1 - slot), hashTok(rs), 'EX', '7200']]);
       return res.status(200).json({ rs, state: view(d, slot) });
@@ -631,6 +640,7 @@ export default async function handler(req, res) {
         const cmds = d.p.map((_, s2) => s2).map(s2 => { const mine = all.filter(x => x.s === s2); const p = d.p[s2];
           return ['SET', k + ':p' + s2, JSON.stringify({ ...p, picks: mine.map(x => x.id), players: mine.map(x => x.pl), ready: true }), 'KEEPTTL']; });
         await redis(cmds);
+        await Promise.all([track(redis, { start: 1 }), played(redis, d.p.map(p => p.pid))]);
         // The duel starts here, not when a phone opens the live screen (Dec 22): drafted before kickoff = the whole match counts
         const x = await liveMatch(redis, keyOf(d)).catch(() => null);
         if (x || !(Date.now() > Date.parse(d.meta.fx.kickoff))) {
@@ -719,6 +729,7 @@ export default async function handler(req, res) {
       if (gave) { board[slot] = 0; tot[slot] = 0; tot[1 - slot] = Math.max(0, tot[1 - slot]) + 50; }
       const [first] = await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now(), ...(sc ? { sc } : {}) }), 'EX', String(TTL), 'NX']]);
       if (gave && !first) return res.status(409).json({ error: 'This duel is over.' });
+      if (first) await track(redis, gave ? { gave: 1 } : { end: 1 });
       if (gave) await redis([['SET', k + ':ff', JSON.stringify({ s: slot, tot, min, at: Date.now() }), 'EX', String(TTL)]]);
       const pids = [d.p[0].pid, d.p[1].pid];
       // Full-time notification to both players (the one whose app is closed finds out this way)
@@ -741,7 +752,7 @@ export default async function handler(req, res) {
           const s0 = tot[0] > tot[1] ? 1 : tot[0] < tot[1] ? 0 : 0.5, e0 = 1 / (1 + Math.pow(10, (elo[1] - elo[0]) / 400));
           const ch = Math.round(32 * (s0 - e0));
           profs[0].elo = elo[0] + ch; profs[1].elo = elo[1] - ch;
-          profs.forEach((pr, i) => { pr.eloLast = i ? -ch : ch; cmds.push(['ZADD', 'lb:elo', String(pr.elo), pids[i]]); });
+          profs.forEach((pr, i) => { pr.eloLast = i ? -ch : ch; });
         }
         // Rewards (Dec 16): tier bonus and promotion gift, weekly x2 match, a few gems. Worked out before the profiles are saved (tierTop).
         const fxm = d.meta && d.meta.fx || {}, ko = Date.parse(String(fxm.kickoff || ''));
@@ -771,15 +782,24 @@ export default async function handler(req, res) {
           return r;
         }));
         profs.forEach((pr, i) => { if (pr && xpRes[i]) { pr.lvl = xpRes[i].lvl; if (rw[i]) rw[i].xp = xpRes[i]; } });
-        profs.forEach((pr, i) => {
-          if (!pr) return;
+        // Saved on the profile as it is now, not as it was read above: the phone sends its history at the same moment
+        const both = !!(profs[0] && profs[1]);
+        await Promise.all([0, 1].map(async i => {
+          const was = profs[i]; if (!was) return;
           const res2 = tot[i] > tot[1 - i] ? 'w' : tot[i] < tot[1 - i] ? 'l' : 'd';
-          pr[res2] = (pr[res2] || 0) + 1; pr.games = (pr.games || 0) + 1; pr.pts = (pr.pts || 0) + tot[i];
-          pr.streak = res2 === 'w' ? (pr.streak || 0) + 1 : 0; pr.best = Math.max(pr.best || 0, pr.streak);
-          cmds.push(['SET', 'pl:' + pids[i], JSON.stringify(pr)], ['ZADD', 'lb:wins', String(pr.w || 0), pids[i]]);
-        });
-        cmds.push(['SADD', 'fr:' + pids[0], pids[1]], ['SADD', 'fr:' + pids[1], pids[0]]);
-        await redis(cmds);
+          const pr = profs[i] = await editProfile(redis, pids[i], p => {
+            if (both) { p.elo = (p.elo || 1000) + was.eloLast; p.eloLast = was.eloLast; }
+            if (was.tierTop) p.tierTop = Math.max(p.tierTop || 0, was.tierTop);
+            if (was.lvl != null) p.lvl = Math.max(p.lvl || 0, was.lvl);
+            p[res2] = (p[res2] || 0) + 1; p.games = (p.games || 0) + 1; p.pts = (p.pts || 0) + tot[i];
+            p.streak = res2 === 'w' ? (p.streak || 0) + 1 : 0; p.best = Math.max(p.best || 0, p.streak);
+          });
+          if (!pr) { rw[i] = null; return; } // account deleted meanwhile
+          if (both) cmds.push(['ZADD', 'lb:elo', String(pr.elo), pids[i]]);
+          cmds.push(['ZADD', 'lb:wins', String(pr.w || 0), pids[i]]);
+        }));
+        if (profs[0] && profs[1]) cmds.push(['SADD', 'fr:' + pids[0], pids[1]], ['SADD', 'fr:' + pids[1], pids[0]]);
+        if (cmds.length) await redis(cmds);
         // Head-to-head record, duel of the day board, country/city rankings, tournament progress (api/_compete.js)
         await afterDuel(redis, d.meta, pids, tot, profs, board).catch(() => {});
         // Coins (Dec 7): the points you scored in the duel = the coins you win (accounts only, never negative).

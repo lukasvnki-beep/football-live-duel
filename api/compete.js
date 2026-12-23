@@ -5,6 +5,7 @@ import { tokValid } from './_tok.js';
 import { notify } from './_push.js';
 import { checkGame, addGame } from './_plan.js';
 import { filterText } from './_filter.js';
+import { editProfile } from './_profile.js';
 import {
   clean, okCode, newCode, bigLeague, parisDay, citySlug, locKeys, getDotd, proposeDotd, dotdBoard, payDotd,
   loadTour, advanceTour, ROUND_NAMES, TOUR_PRIZES, DOTD_PRIZES,
@@ -120,7 +121,9 @@ export default async function handler(req, res) {
       me.country = nxt.country; me.city = nxt.city;
       // Only players with ranked duels go in the local boards (same as the world Elo list)
       const [inWorld] = await redis([['ZSCORE', 'lb:elo', id]]);
-      await redis([['SET', 'pl:' + id, JSON.stringify(me)], ...old.filter(k => !now.includes(k)).map(k => ['ZREM', k, id]), ...(inWorld != null ? now.map(k => ['ZADD', k, String(elo), id]) : [])]);
+      if (!await editProfile(redis, id, p => { p.country = nxt.country; p.city = nxt.city; })) return res.status(403).json({ error: 'Please sign in again.' });
+      const zs = [...old.filter(k => !now.includes(k)).map(k => ['ZREM', k, id]), ...(inWorld != null ? now.map(k => ['ZADD', k, String(elo), id]) : [])];
+      if (zs.length) await redis(zs);
       return res.status(200).json({ ok: true, country: me.country, city: me.city });
     }
     if (b.action === 'rank') {

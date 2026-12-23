@@ -28,7 +28,7 @@ Date.now = () => clk().T; // each duel has its own clock
 const html = read('index.html');
 let code = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
 const mark = 'window.FLDApp={'; if (!code.includes(mark)) throw new Error('page changed: ' + mark + ' not found');
-code = code.replace(mark, 'window.__sim={S,PL,SQUAD,POWER,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,syncOnce,swapUsed,activateSwaps,applyOnline,realEngine,fxFromApi,sideScore,powerAdjust,giveUpBlock};' + mark);
+code = code.replace(mark, 'window.__sim={S,PL,SQUAD,POWER,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,syncOnce,swapUsed,ghostPts,activateSwaps,applyOnline,realEngine,fxFromApi,sideScore,powerAdjust,giveUpBlock};' + mark);
 let shared = ''; try { shared = read('score.js'); } catch (e) { /* versions before Dec 22 have everything in the page */ }
 const pageScript = new vm.Script(shared + '\n;' + code, { filename: 'page.js' });
 const any = () => { const f = function () { return any1; }; return new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : k === 'forEach' || k === 'then' ? (k === 'then' ? undefined : () => {}) : any1, set: () => true, apply: () => any1, construct: () => any1, has: () => true }); };
@@ -131,6 +131,17 @@ async function oneDuel(n, phones) {
   stats.msPerScore += performance.now() - t;
   if (r.status !== 200) { bug('final refused', tag + ' ' + r.status + ' ' + r.body.error); return; }
   const o = r.body.state.final.tot;
+  // A traded player's points must be split between before and after the trade, never counted twice (Dec 23)
+  for (const s of [0, 1]) {
+    const { S, sideScore, ghostPts } = phones[s].sim, t = S.eng.tally(), rows = [0, 1].flatMap(i => Array.from(sideScore(i, t).rows));
+    for (const w of Array.from(S.swaps).filter(w => !w.pend)) {
+      if (S.swaps.filter(v => v.out === w.out || v.in === w.out).length > 1) continue;
+      const g = rows.find(g => g.id === w.out && g.endHow === 'swap'); if (!g || g.startKeys) continue;
+      const parts = g.pts + ghostPts(w, t), whole = t.pp[w.out] || 0;
+      if (Math.abs(parts - whole) > 0.01) bug('traded player: before + after ≠ his total', tag + ` ${w.out} ${g.pts} + ${ghostPts(w, t)} ≠ ${whole}`);
+      stats.tradeSums = (stats.tradeSums || 0) + 1;
+    }
+  }
   if (a.join() !== b.join()) bug('the two phones differ', tag + ` ${a} / ${b}`);
   if (o.join() !== a.join()) bug('server score ≠ phone score', tag + ` server ${o} phones ${a} late draft ${k0} powers ${JSON.stringify(r.body.state.powers.map(p => [p.owner, p.type, p.from, p.pend]))}`);
   stats.finished++; stats.best = Math.max(stats.best, ...o); if (Math.max(...o) > 200) stats.over200++;
