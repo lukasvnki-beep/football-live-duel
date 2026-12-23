@@ -1,5 +1,5 @@
 // Key numbers of the admin page (Dec 23, Lukas): who comes back, who plays, invites, coins, and the live world map.
-// The admin page only ever sees totals. Paris days. Nothing here may break or block the game: every error is swallowed.
+// The admin page only ever sees totals, except the usernames of the accounts on the app right now (who, below). Paris days. Nothing here may break or block the game: every error is swallowed.
 //
 // Totals, kept 120 days:
 //   k:<day>         hash of counters (FIELDS below)
@@ -11,6 +11,9 @@
 // Live map:
 //   live            sorted set "<country>:<1 if in a live duel>:<random number of this launch>" -> time. Lines older than 5 minutes are not counted
 //                   and are removed; the whole key goes 15 minutes after the last phone.
+//   who             sorted set "<country>:<1 if in a live duel>:<pid>" -> time: the signed-in accounts among them, so the admin page can show their
+//                   usernames (Dec 23, Lukas). Same 5 and 15 minutes. Never holds the random number: the two lists can't be joined.
+import { tokValid } from './_tok.js';
 const DAY = 86400e3, KEEP = 120 * 86400;
 export const LIVE_MS = 5 * 60e3;
 export const ON = process.env.VERCEL_ENV !== 'preview'; // previews share nothing with the real numbers
@@ -68,17 +71,33 @@ export async function played(redis, pids) {
 // ---------- Live map ----------
 export const okCC = c => { c = String(c || '').toUpperCase(); return /^[A-Z]{2}$/.test(c) && c !== 'XX' ? c : '??'; }; // ?? = country unknown
 export function liveCmds(cc, duel, rand, now = Date.now()) {
-  const c = [['ZADD', 'live', String(now), okCC(cc) + ':' + (duel ? 1 : 0) + ':' + rand], ['EXPIRE', 'live', '900']];
-  if (Math.random() < 0.1) c.push(['ZREMRANGEBYSCORE', 'live', '-inf', String(now - LIVE_MS)]);
-  return c;
+  return hereCmds('live', cc, duel, rand, now);
 }
+const hereCmds = (key, cc, duel, id, now) => [['ZADD', key, String(now), okCC(cc) + ':' + (duel ? 1 : 0) + ':' + id], ['EXPIRE', key, '900'], ['ZREMRANGEBYSCORE', key, '-inf', String(now - LIVE_MS)]];
+// The same for a signed-in account. The sign-in key is checked, so nobody can show up under someone else's name.
+export async function whoCmds(redis, cc, duel, id, token, now = Date.now()) {
+  if (!/^[a-z0-9]{8}$/.test(String(id)) || typeof token !== 'string' || token.length > 200) return [];
+  try {
+    const [v] = await redis([['GET', 'pl:' + id]]), p = v ? JSON.parse(v) : null;
+    return p && p.uname && await tokValid(redis, id, p, token) ? hereCmds('who', cc, duel, id, now) : [];
+  } catch (e) { console.error('kpi', e && e.message); return []; }
+}
+// Our own checks, search engines and link previews are not players
+export const isBot = ua => !ua || /(?<!cu)bot\b|(?<!cu)bot[\/;]|crawl|spider|headless|lighthouse|curl|wget|python|node|undici|axios|vercel|facebookexternalhit|preview/i.test(ua);
 export async function liveNow(redis, now = Date.now()) {
-  const [, l] = await redis([['ZREMRANGEBYSCORE', 'live', '-inf', String(now - LIVE_MS)], ['ZRANGE', 'live', '0', '-1']]);
+  const old = String(now - LIVE_MS), [, l, , w] = await redis([['ZREMRANGEBYSCORE', 'live', '-inf', old], ['ZRANGE', 'live', '0', '-1'], ['ZREMRANGEBYSCORE', 'who', '-inf', old], ['ZRANGE', 'who', '0', '-1']]);
   // Oldest first: a phone that has just started its duel has two lines, the newer one wins
   const phones = {};
   for (const m of l || []) { const [cc, d, r] = String(m).split(':'); phones[r] = [cc, d === '1']; }
   const cc = {}; let now_ = 0, duel = 0;
   for (const [c, d] of Object.values(phones)) { now_++; const x = cc[c] || (cc[c] = { n: 0, duel: 0 }); x.n++; if (d) { duel++; x.duel++; } }
+  // Usernames, by country: the 300 latest are enough for the page. An account deleted meanwhile has no profile any more: left out.
+  const acc = {}; for (const m of w || []) { const [c, d, id] = String(m).split(':'); delete acc[id]; acc[id] = [c, d === '1']; }
+  const ids = Object.keys(acc).slice(-300).reverse();
+  if (ids.length) (await redis([['MGET', ...ids.map(id => 'pl:' + id)]]))[0].forEach((v, i) => {
+    let p = null; try { p = JSON.parse(v); } catch (e) {}
+    const [c, d] = acc[ids[i]]; if (p && p.uname && cc[c]) (cc[c].who || (cc[c].who = [])).push({ name: p.uname, duel: d });
+  });
   return { now: now_, duel, cc };
 }
 

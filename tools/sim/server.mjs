@@ -104,7 +104,7 @@ export async function callApi(name, { method = 'GET', query = {}, body = null, h
   return new Promise(ok => {
     const res = { _s: 200, _h: {}, setHeader(k, v) { this._h[k.toLowerCase()] = v; }, getHeader(k) { return this._h[k.toLowerCase()]; }, status(s) { this._s = s; return this; },
       json(b) { ok({ status: this._s, body: b }); return this; }, send(b) { ok({ status: this._s, body: b }); return this; }, end(b) { ok({ status: this._s, body: b }); return this; }, redirect(s, u) { ok({ status: s, body: u }); } };
-    const req = { method, query, body, headers: { 'x-forwarded-for': '10.0.0.1', ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) }, url: '/api/' + name };
+    const req = { method, query, body, headers: { 'x-forwarded-for': '10.0.0.1', 'user-agent': 'Mozilla/5.0 (iPhone) Mobile/15E148', ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), v])) }, url: '/api/' + name };
     Promise.resolve(h(req, res)).catch(e => ok({ status: 500, body: { error: 'CRASH ' + (e && e.stack || e) } }));
   });
 }

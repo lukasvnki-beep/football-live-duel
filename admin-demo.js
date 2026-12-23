@@ -21,8 +21,9 @@
   };
   const base = { FR: 61, BE: 13, CH: 9, ES: 8, GB: 6, DE: 5, IT: 5, MA: 6, DZ: 3, SN: 3, CI: 2, CA: 4, US: 3, BR: 3, PT: 2, TN: 2, RE: 1, MX: 1, NL: 1, JP: 1, AU: 1 };
   const online = () => { const h = new Date().getTime(), n = 200, slots = Array.from({ length: n }, (_, i) => Math.round(12 + 128 * Math.exp(-(((i - 172) / 20) ** 2)) + 46 * Math.exp(-(((i - 96) / 24) ** 2)) + 6 * rnd())); return { now: 142, peak: 163, slots, end: h }; };
+  const NM = ['Exemple_Leo', 'Exemple_Ines', 'Exemple_Tom', 'Exemple_Sam', 'Exemple_Nora', 'Exemple_Max', 'Exemple_Lina', 'Exemple_Hugo'];
   window.FLDDEMO = async b => {
-    if (b.action === 'live') { const cc = {}; let now = 0, duel = 0; for (const k in base) { const n = Math.max(1, base[k] + Math.round((rnd() - .5) * 3)), d = Math.round(n * .6); cc[k] = { n, duel: d }; now += n; duel += d; } return { now, duel, cc }; }
+    if (b.action === 'live') { const cc = {}; let now = 0, duel = 0; for (const k in base) { const n = Math.max(1, base[k] + Math.round((rnd() - .5) * 3)), d = Math.round(n * .6); cc[k] = { n, duel: d, who: Array.from({ length: Math.round(n * .7) }, (_, i) => ({ name: NM[i % 8] + (k.charCodeAt(0) + i), duel: i < d * .7 })) }; now += n; duel += d; } return { now, duel, cc }; }
     if (b.action === 'online') return online();
     if (b.action === 'kpi') return kpi;
     if (b.action === 'overview') return { days: over, errs: [] };

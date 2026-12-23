@@ -1,12 +1,12 @@
 // Anonymous usage stats + crash reports (Dec 5). Server side: api/ping.js.
 // Stats: which screens are used and where people stop (open → match → draft → live → result).
-// No cookie, no id saved on the phone, no name or email sent. Only the real site counts (not previews or tests).
+// No cookie, no id saved on the phone, no email sent. Only "I'm here" says which account it is, when signed in. Only the real site counts (not previews or tests).
 // Crashes: the error message and where it happened, so it can be fixed fast (at most 5 per launch).
 (function () {
   'use strict';
   const PROD = location.hostname === 'football-live-duel.vercel.app';
   let dev = false; try { dev = localStorage.getItem('fld.statsdev') === '1'; } catch (e) {}
-  const ON = PROD || dev;
+  const ON = (PROD && !navigator.webdriver) || dev; // webdriver = a browser driven by a test, not a player
   const plat = (() => {
     try { const c = window.Capacitor; if (c && c.isNativePlatform && c.isNativePlatform()) return c.getPlatform(); } catch (e) {}
     return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'pwa' : 'web';
@@ -18,7 +18,10 @@
   function flush(beacon) {
     clearTimeout(t); t = null;
     if (!q.length || !ON) { q.length = 0; return; }
-    const body = JSON.stringify({ e: q.splice(0, 40) });
+    const e = q.splice(0, 40), msg = { e };
+    // Signed in: say who is here, for the live map of the admin page (forgotten after 15 minutes, api/_kpi.js)
+    if (e.some(x => x[0] === 'on')) try { const m = JSON.parse(localStorage.getItem('fld.me') || 'null'); if (m && m.id && m.token && localStorage.getItem('fld.acct')) msg.who = { id: m.id, token: m.token }; } catch (x) {}
+    const body = JSON.stringify(msg);
     try {
       if (beacon && navigator.sendBeacon && navigator.sendBeacon('/api/ping', new Blob([body], { type: 'application/json' }))) return;
       fetch('/api/ping', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});

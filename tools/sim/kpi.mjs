@@ -38,15 +38,28 @@ goTo('2027-02-14T12:00:00Z'); const K2 = await admin('kpi', { days: 7 }), w2 = K
 ok('weekend still on: not judged yet', w2.open && !w2.done && K2.wau[0] === 10 && K2.wau[1] === 40, [w2, K2.wau]);
 
 // ---- Live map: country, duel, leaving
-const ping = (cc, e) => callApi('ping', { method: 'POST', headers: { 'x-vercel-ip-country': cc }, body: { e: [e] } });
+const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+const ping = (cc, e, who, h) => callApi('ping', { method: 'POST', headers: { 'x-vercel-ip-country': cc, 'user-agent': UA, ...h }, body: { e: [e], ...(who && { who }) } });
 goTo('2027-03-01T20:00:00Z');
 for (let i = 0; i < 30; i++) await ping(i < 20 ? 'FR' : i < 28 ? 'SN' : '<script>', ['on', 'phone' + String(i).padStart(4, '0')]);
 shift += 240e3; for (let i = 0; i < 12; i++) await ping('FR', ['on', 'phone' + String(i).padStart(4, '0'), 'd']); // 12 now in a duel
 let L = await admin('live'); ok('30 phones, 12 in a duel, 3 lines', L.now === 30 && L.duel === 12 && L.cc.FR.n === 20 && L.cc.SN.n === 8 && L.cc['??'].n === 2, L);
 shift += 120e3; L = await admin('live'); ok('the others left', L.now === 12 && Object.keys(L.cc).length === 1, L);
 ok('nothing left behind', Number(await get('ZCARD', 'live')) === 12 && Number(await get('TTL', 'live')) <= 900);
-await callApi('ping', { method: 'POST', headers: { 'x-vercel-ip-country': 'BE', 'x-forwarded-for': '81.2.69.142' }, body: { e: [['open', 'ios', 'fr'], ['f', 'intro']] } });
+await callApi('ping', { method: 'POST', headers: { 'x-vercel-ip-country': 'BE', 'user-agent': UA, 'x-forwarded-for': '81.2.69.142' }, body: { e: [['open', 'ios', 'fr'], ['f', 'intro']] } });
 ok('openings per country', (await admin('kpi', { days: 7 })).days[0].cc.BE === 1);
+// Usernames of signed-in accounts, apart from the anonymous numbers
+const A = await Promise.all(['Lea_1', 'Tom_2'].map(async uname => { const id = crypto.randomBytes(4).toString('hex'), token = crypto.randomBytes(16).toString('hex'); await rds([['SET', 'pl:' + id, JSON.stringify({ name: uname, uname, email: uname + '@sim.local' })], ['SADD', 'tk:' + id, crypto.createHash('sha256').update(token).digest('hex')]]); return { id, token }; }));
+shift += 600e3;
+await ping('BE', ['on', 'aaaaaaaa1'], A[0]); await ping('FR', ['on', 'aaaaaaaa2'], A[1]); shift += 1000; await ping('FR', ['on', 'aaaaaaaa2', 'd'], A[1]);
+await ping('FR', ['on', 'aaaaaaaa3']); await ping('FR', ['on', 'aaaaaaaa4'], { id: A[0].id, token: 'wrong' }); // no account, then someone using another player's id
+await ping('US', ['on', 'aaaaaaaa5'], null, { 'user-agent': 'curl/8.5.0' }); await ping('US', ['on', 'aaaaaaaa6'], null, { 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)' }); await ping('US', ['on', 'aaaaaaaa7'], null, { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/140.0.0.0' });
+L = await admin('live');
+ok('usernames by country, wrong key ignored', L.now === 4 && L.cc.BE.who.length === 1 && L.cc.BE.who[0].name === 'Lea_1' && !L.cc.BE.who[0].duel && L.cc.FR.n === 3 && L.cc.FR.who.length === 1 && L.cc.FR.who[0].name === 'Tom_2' && L.cc.FR.who[0].duel, L);
+ok('bots and our checks are not players', !L.cc.US, L);
+ok('username list goes after 15 minutes and never holds the random number', Number(await get('TTL', 'who')) <= 900 && !(await get('ZRANGE', 'who', '0', '-1')).join().includes('aaaaaaaa'));
+await callApi('account', { method: 'POST', body: { action: 'delete', ...A[0] } }); L = await admin('live'); ok('deleted account: username gone', L.cc.BE.n === 1 && !L.cc.BE.who, L);
+shift += 301e3; L = await admin('live'); ok('names leave with the phones', L.now === 0 && Number(await get('ZCARD', 'who')) === 0, L);
 const keys = await get('KEYS', '*'); let txt = ''; for (const k of keys) { const t = await get('TYPE', k); txt += k + (t === 'string' ? await get('GET', k) : t === 'hash' ? (await get('HGETALL', k)).join() : t === 'zset' ? (await get('ZRANGE', k, '0', '-1')).join() : ''); }
 ok('no IP address anywhere', !txt.includes('81.2.69.142'));
 ok('wrong key sees nothing', (await callApi('admin', { method: 'POST', body: { key: 'x', action: 'live' } })).status === 403);
