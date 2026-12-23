@@ -297,7 +297,7 @@ void main(){
       // Too slow? Fewer than 24 pictures a second during 0.9 s: simpler version, from now on (very slow: straight to the flat one)
       if (window.FLDEnd.force == null && ms > 300 && prev) {
         if (!since || ms - prev > 700) { since = ms; seen = 0; } else seen++; // a long gap: the app was in the background
-        if (ms - since > 900) { const fps = seen / (ms - since) * 1000; if (fps < 24 && q > 0) { q = fps < 8 ? 0 : q - 1; save(q); setup(); } since = 0; }
+        if (ms - since > 900) { const fps = seen / (ms - since) * 1000; if (fps < 24 && q > 0) { q = fps < 8 ? 0 : q - 1; save(q); setup(); frame(ms); } since = 0; }
       }
       if (ms > LIFE) { close(); return; } raf = requestAnimationFrame(loop);
     }

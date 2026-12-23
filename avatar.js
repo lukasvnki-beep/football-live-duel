@@ -632,6 +632,8 @@
 .vs3-s b{font-family:var(--display);font-size:1.7rem;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.6);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vs3-vs{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:2;font-family:var(--display);font-weight:900;font-size:4rem;line-height:1;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.5)}
 .wcam{position:fixed;inset:0;z-index:70;background:radial-gradient(80% 60% at 50% 55%,#1b3a5c 0%,#08111e 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;animation:wcin .35s ease-out;cursor:pointer}
+/* the stadium scene covers the result page from its first picture (a fade let the final score show through) */
+.wcam.es{background:#071020}.wcam.es:not(.out){animation:none}.wcam.es .es-st{animation:esin .35s ease-out}@keyframes esin{from{opacity:0}}
 .wcam.out{animation:wcout .35s ease-in forwards}
 @keyframes wcin{from{opacity:0;transform:scale(1.08)}}@keyframes wcout{to{opacity:0}}
 .wc-rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg,rgba(255,215,124,.09) 0 8deg,transparent 8deg 22deg);animation:wcspin 18s linear infinite}
@@ -1555,7 +1557,10 @@
   }
   let preT = 0;
   const preSoon = () => { if (!preT && window.FLD3D) preT = setTimeout(() => preEnd().catch(() => { preT = 0; }), 6000); };
-  const seenKey = () => { const S = St(); return [S.mode, S.fixture && S.fixture.id, S.online && S.online.code, (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : '')].join(':'); };
+  // One duel = one key. Offline the same match can be played again (Rematch), so each game counts on its own
+  const games = new WeakMap(); let gameN = 0;
+  const gameNo = g => { if (!g) return 0; if (!games.has(g)) games.set(g, ++gameN); return games.get(g); };
+  const seenKey = () => { const S = St(); return [S.mode, S.fixture && S.fixture.id, S.mode === 'online' ? S.online && S.online.code : gameNo(S.eng), (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : '')].join(':'); };
   function endScene(e) {
     const S = St(), a = lookOfSide(0), b = lookOfSide(1); if (!S || !a || !b) return false;
     const key = seenKey(); if (winSeen === key || document.getElementById('wcam')) return false; winSeen = key;
@@ -1580,7 +1585,7 @@
   // Winner close-up (Dec 7): full screen, the camera on the winner doing their celebration, once per duel. Tap to skip.
   function winCam(i, l) {
     const S = St(); if (!S) return;
-    const key = [S.mode, S.fixture && S.fixture.id, S.online && S.online.code, (APP().pname ? APP().pname(0) + '|' + APP().pname(1) : '')].join(':');
+    const key = seenKey();
     if (winSeen === key || document.getElementById('wcam')) return; winSeen = key;
     const mine = isMine(i), nm = sideName(i), lose = sadLook(1 - i);
     const ov = document.createElement('div'); ov.className = 'wcam'; ov.id = 'wcam'; ov.setAttribute('role', 'dialog');
