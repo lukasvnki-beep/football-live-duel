@@ -1,6 +1,7 @@
 // Unique usernames (Dec 10): every account picks one after its first sign-in (min 4 characters).
 // un:<lowercase name> -> profile id. The username is also the account's display name everywhere (duels, ranking).
 import { filterText } from './_filter.js';
+import { editProfile } from './_profile.js';
 export const UN_RE = /^[A-Za-z0-9_]{4,14}$/;
 const RESERVED = /^(guest|invite|admin|support|moderat|staff|liveduel|footballliveduel|official|system|null|undefined)/i;
 const del = "if redis.call('GET',KEYS[1])==ARGV[1] then return redis.call('DEL',KEYS[1]) end return 0";
@@ -15,9 +16,9 @@ export async function setUname(redis, id, p, raw) {
     if (!ok) { const [cur] = await redis([['GET', 'un:' + low]]); if (cur !== id) return { error: 'This username is already taken. Pick another one.', taken: true }; }
     if (old) await redis([['EVAL', del, '1', 'un:' + old, id]]).catch(() => {});
   }
-  p.uname = u; p.name = u;
-  if (p.data) p.data.name = u;
-  await redis([['SET', 'pl:' + id, JSON.stringify(p)]]);
+  const set = x => { x.uname = u; x.name = u; if (x.data) x.data.name = u; };
+  if (!await editProfile(redis, id, set)) { await redis([['EVAL', del, '1', 'un:' + low, id]]).catch(() => {}); return { error: 'Please sign in again.' }; }
+  set(p);
   return { uname: u };
 }
 export async function unameFree(redis, id, raw) {

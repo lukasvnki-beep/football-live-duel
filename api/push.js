@@ -102,7 +102,7 @@ async function liveGoals(now, log) {
     if (!f) continue;
     log.fixtures++;
     const score = `${f.teams.home.name} ${f.goals.home ?? 0}–${f.goals.away ?? 0} ${f.teams.away.name}`;
-    const goals = (f.events || []).filter(e => e.type === 'Goal' && e.detail !== 'Missed Penalty' && e.detail !== 'Own Goal' && e.player && e.player.id);
+    const goals = (f.events || []).filter(e => e.type === 'Goal' && e.detail !== 'Missed Penalty' && e.detail !== 'Own Goal' && !/shoot-?out/i.test(e.comments || '') && e.player && e.player.id);
     for (const { code } of duels) await laTick(code, f, log).catch(() => {});
     for (const { code, d } of duels) {
       const own = await holders(code, d.p);

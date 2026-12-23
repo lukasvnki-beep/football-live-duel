@@ -8,6 +8,7 @@
 //   inv:<id>     hash: duel invites from friends waiting for this player (duel code -> {from, name, title, at}), 3 days
 import { tokValid } from './_tok.js';
 import { notify } from './_push.js';
+import { editProfile } from './_profile.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -32,6 +33,7 @@ async function getMany(ids) {
   const [vals] = await redis([['MGET', ...ids.map(i => 'pl:' + i)]]);
   return ids.map((id, n) => vals[n] ? pub(id, JSON.parse(vals[n])) : null).filter(Boolean);
 }
+const friendSig = id => crypto.createHmac('sha256', String(TOKEN || 'x') + ':friend').update(String(id)).digest('hex').slice(0, 12);
 const isAccount = p => !!(p && (p.email || p.google || p.apple));
 const INV_TTL = 3 * 24 * 3600;
 // Friend requests and duel invites waiting for this player. Invites whose duel expired or is already full are dropped.
@@ -88,7 +90,7 @@ export default async function handler(req, res) {
         for (const p of [...friends, ...topList]) if (look[p.id]) p.av = look[p.id];
       }
       const box = await inbox(id);
-      return res.status(200).json({ me: { ...pub(id, me), rank: rk == null ? null : rk + 1, trophies: (me.trophies || []).slice(0, 20), country: me.country || '', city: me.city || '' }, friends, top: topList, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '', data: me.data || null, ...box });
+      return res.status(200).json({ fs: friendSig(id), me: { ...pub(id, me), rank: rk == null ? null : rk + 1, trophies: (me.trophies || []).slice(0, 20), country: me.country || '', city: me.city || '' }, friends, top: topList, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '', data: me.data || null, ...box });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
@@ -105,18 +107,20 @@ export default async function handler(req, res) {
     if (b.action === 'rename') {
       // Accounts with a username keep it as their name (change it with the username screen)
       if (me.uname) return res.status(200).json({ me: pub(b.id, me) });
-      me.name = clean(b.name, 14) || me.name;
-      if (me.data) me.data.name = me.name;
-      await redis([['SET', 'pl:' + b.id, JSON.stringify(me)]]);
-      return res.status(200).json({ me: pub(b.id, me) });
+      const nm = clean(b.name, 14) || me.name;
+      const p = await editProfile(redis, b.id, x => { if (x.uname) return false; x.name = nm; if (x.data) x.data.name = nm; });
+      return res.status(200).json({ me: pub(b.id, p || me) });
     }
+    // Somebody opened a player's own invite link (#friend-<id>-<sig>): friends at once, the owner of the link agreed by
+    // sharing it. Without the right signature (Dec 23) it is a normal friend request: ids are visible in the rankings.
+    if (b.action === 'addfriend' && b.sig !== friendSig(String(b.code || ''))) { b.action = 'request'; b.to = b.code; }
     if (b.action === 'addfriend') {
       const code = String(b.code || '').toLowerCase().trim();
       if (!okId(code) || code === b.id) return res.status(400).json({ error: 'That friend code is not valid.' });
       const [exists] = await redis([['EXISTS', 'pl:' + code]]);
       if (!exists) return res.status(404).json({ error: 'No player has that friend code.' });
-      await redis([['SADD', 'fr:' + b.id, code], ['SADD', 'fr:' + code, b.id]]);
-      return res.status(200).json({ ok: true });
+      await makeFriends(b.id, code);
+      return res.status(200).json({ ok: true, friends: true });
     }
     if (b.action === 'inbox') return res.status(200).json(await inbox(b.id));
     // Friend request: by friend code, from the ranking, or to the other player of an online duel you are in
@@ -159,8 +163,8 @@ export default async function handler(req, res) {
       if (p1) return res.status(409).json({ error: 'Your friend already joined.' });
       const m = JSON.parse(meta), t = m.teams || {}, nm = x => (t[x] && t[x].name) || x;
       const inv = { from: b.id, name: me.name || 'Player', title: nm(m.fx.home) + ' vs ' + nm(m.fx.away), kickoff: m.fx.kickoff || '', at: Date.now() };
-      await redis([['HSET', 'inv:' + to, dc, JSON.stringify(inv)], ['EXPIRE', 'inv:' + to, String(INV_TTL)]]);
-      await notify(redis, [to], 'invite', { a: inv.name, b: inv.title }, { h: '#duel-' + dc }, { badge: await waiting(to) }).catch(() => {});
+      const [fresh] = await redis([['HSET', 'inv:' + to, dc, JSON.stringify(inv)], ['EXPIRE', 'inv:' + to, String(INV_TTL)]]);
+      if (fresh) await notify(redis, [to], 'invite', { a: inv.name, b: inv.title }, { h: '#duel-' + dc }, { badge: await waiting(to) }).catch(() => {});
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'dropinv') {

@@ -13,6 +13,9 @@
   // One line per text: English | French | Spanish. German and Italian are in lang/de.js and lang/it.js (loaded only when
   // needed): a new text needs a line there too. tools/check-lang.mjs finds what is missing.
   const DICT = `
+Duel me on this match:|Affronte-moi en duel sur ce match :|Rétame en este partido:
+Join here and we draft our players:|Rejoins-moi ici et on choisit nos joueurs :|Únete aquí y elegimos nuestros jugadores:
+Add me on Football Live Duel and let's duel on the next match|Ajoute-moi sur Football Live Duel et affrontons-nous au prochain match|Añádeme en Football Live Duel y hagamos un duelo en el próximo partido
 Plus 1 coin every 15 points|Et 1 pièce tous les 15 points|Y 1 moneda cada 15 puntos
 Nothing received? Check your spam folder.|Rien reçu ? Regarde dans tes spams.|¿No ha llegado nada? Mira en tu carpeta de spam.
 Pick a match to find an opponent|Choisis un match pour trouver un adversaire|Elige un partido para buscar un rival
@@ -947,7 +950,7 @@ Locked|Bloqué|Bloqueado
 Active ·|Actif ·|Activo ·
 ′ left|′ restantes|′ restantes
 Used|Utilisé|Usado
-Locked in the final 10′|Bloqué dans les 10 dernières′|Bloqueado en los 10′ finales
+Locked in the final 10′|Bloqué dans les 10 dernières minutes|Bloqueado en los 10′ finales
 Tap to use|Touche pour utiliser|Toca para usar
 Wait for play|Attends que le jeu reprenne|Espera a que se juegue
 Flip the points of which of their players?|Inverser les points de quel joueur adverse ?|¿Invertir los puntos de cuál de sus jugadores?
@@ -1165,7 +1168,7 @@ swapped in at|échangé à|cambiado en el
 subbed off|remplacé|sustituido
 swapped out at|sorti par échange à|sacado por cambio en el
 No scoring events|Aucune action qui rapporte des points|Sin acciones con puntos
-🔥 Final 10′ (×2)|🔥 10 dernières′ (×2)|🔥 10′ finales (×2)
+🔥 Final 10′ (×2)|🔥 10 dernières min (×2)|🔥 10′ finales (×2)
 Points scored from the 80th minute count double|Les points marqués à partir de la 80e minute comptent double|Los puntos desde el minuto 80 cuentan doble
 Ⓒ Captain bonus (×1.5)|Ⓒ Bonus capitaine (×1,5)|Ⓒ Bonus de capitán (×1,5)
 Half of the captain's points added on top|La moitié des points du capitaine en plus|La mitad de los puntos del capitán, de extra
@@ -1197,7 +1200,7 @@ How to play|Comment jouer|Cómo se juega
 Pick a real match and choose 2 players. Your friend picks theirs.|Prends un vrai match et choisis 2 joueurs. Ton ami choisit les siens.|Elige un partido real y escoge 2 jugadores. Tu amigo elige los suyos.
 Follow the match live. Every pass, shot, tackle and goal scores points.|Suis le match en direct. Chaque passe, tir, tacle et but rapporte des points.|Sigue el partido en directo. Cada pase, tiro, entrada y gol da puntos.
 Use power-ups and your swap at the right moment. Highest score wins.|Utilise tes bonus et ton échange au bon moment. Le meilleur score gagne.|Usa tus poderes y tu cambio en el momento justo. Gana la puntuación más alta.
-🔥 Final 10′.|🔥 10 dernières′.|🔥 10′ finales.
+🔥 Final 10′.|🔥 10 dernières minutes.|🔥 10′ finales.
 From the 80th minute every point counts double, and power-ups can no longer be used. Your swap still works.|À partir de la 80e minute chaque point compte double, et les bonus ne sont plus utilisables. Ton échange marche toujours.|Desde el minuto 80 cada punto cuenta doble y ya no se pueden usar poderes. Tu cambio sigue funcionando.
 How points work|Comment marchent les points|Cómo funcionan los puntos
 Penalty saved (goalkeeper)|Penalty arrêté (gardien)|Penalti parado (portero)

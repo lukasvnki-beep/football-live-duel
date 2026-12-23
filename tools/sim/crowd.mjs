@@ -122,6 +122,26 @@ if (mode === 'access') {
   for (const action of ['buy', 'jstart', 'wear', 'open', 'pack']) await bad(`shop "${action}" with someone else's id is refused`, shop({ action, id: A.id, token: X.token, item: 'crown', pack: 'gold' }));
   const q = await acc({ action: 'sendcode', email: 'victim@sim.local' }); let got = 0; for (let i = 0; i < 30; i++) if ((await acc({ action: 'verify', email: 'victim@sim.local', code: String(i).padStart(6, '0') })).status === 200) got++;
   ok(!got || q.body.devCode < '000030', '30 guesses of a sign-in code: none works'); const late = await acc({ action: 'verify', email: 'victim@sim.local', code: q.body.devCode }); ok(late.status !== 200, 'after too many wrong guesses even the right code is dead (answer ' + late.status + ')');
+  // Dec 23: the same guesses, all at the same moment
+  const q2 = await acc({ action: 'sendcode', email: 'victim2@sim.local' }), all = await Promise.all(Array.from({ length: 60 }, (_, i) => acc({ action: 'verify', email: 'victim2@sim.local', code: i === 40 ? q2.body.devCode : String(i).padStart(6, '0') })));
+  ok(all.filter(r => /Wrong code/.test(r.body.error || '')).length <= 4 && all.filter(r => r.status === 200).length <= 1, '60 guesses at once: at most 5 are looked at');
+  const q3 = await acc({ action: 'sendcode', email: 'twice@sim.local' }), two = await Promise.all([1, 2].map(() => acc({ action: 'verify', email: 'twice@sim.local', code: q3.body.devCode })));
+  ok(two.filter(r => r.status === 200).length === 1, 'a double tap on "Sign in" makes one account, not two');
+  // Profile changes at the same moment must all be kept
+  const { editProfile } = await import('../../api/_profile.js'), rq = c => R(c), pl = async i => JSON.parse((await R([['GET', 'pl:' + i]]))[0] || 'null');
+  await Promise.all([...Array.from({ length: 8 }, () => editProfile(rq, A.id, p => { p.w = (p.w || 0) + 1; })), acc({ action: 'sync', id: A.id, token: A.token, data: { name: 'x', history: [{ at: 1, code: 'abc' }] } }), acc({ action: 'about', id: A.id, token: A.token, by: 1990, news: true })]);
+  const pa = await pl(A.id); ok(pa.w === 8 && pa.data.history.length === 1 && pa.news && pa.news.on, '10 profile changes at once are all kept');
+  // Friends only with the other one's agreement
+  const lg = b => callApi('league', { method: 'POST', body: b, headers: { 'x-forwarded-for': X.ip } }), fr = async () => (await R([['SISMEMBER', 'fr:' + A.id, X.id]]))[0];
+  const f1 = await lg({ action: 'addfriend', id: X.id, token: X.token, code: A.id }); ok(f1.body.sent && !(await fr()), 'knowing an id is not enough to become friends: it sends a request');
+  const fs = (await callApi('league', { query: { id: A.id, token: A.token } })).body.fs, f2 = await lg({ action: 'addfriend', id: X.id, token: X.token, code: A.id, sig: fs }); ok(f2.body.friends && await fr(), 'the link shared by the player makes friends at once');
+  // The seat-back link: friends' duels only
+  const rs1 = await duel(d.P[0], { action: 'reseat', code: d.code, token: d.tok[0] }); ok(rs1.status === 200, 'seat-back link works between friends');
+  const mk = 'duel:' + d.code + ':meta', m0 = JSON.parse((await R([['GET', mk]]))[0]); await R([['SET', mk, JSON.stringify({ ...m0, mm: true }), 'KEEPTTL']]);
+  await bad('no seat-back link against a stranger', duel(d.P[0], { action: 'reseat', code: d.code, token: d.tok[0] })); await R([['SET', mk, JSON.stringify(m0), 'KEEPTTL']]);
+  // Paid gems: once per purchase, even when the phone sends it twice at the same moment
+  const { grantGems } = await import('../../api/shop.js'), g3 = await Promise.all([1, 2, 3].map(() => grantGems(rq, A.id, 'iap:test1', 550, 'apple:x'))), g4 = await grantGems(rq, A.id, 'iap:test2', 100, 'apple:x');
+  ok(g3.filter(Boolean).join() === '1100' && g4 === 100 && Number((await R([['GET', 'gems:' + A.id]]))[0]) === 1200, 'a purchase sent 3 times at once pays once, the first one doubled');
   const pub = JSON.stringify((await look(d.code, d.tok[0])).body); ok(!/@sim\.local/.test(pub) && !pub.includes(d.tok[1]) && !pub.includes(B.token), 'a player never receives the other one\'s email or keys');
   const w = JSON.stringify((await look(d.code)).body); ok(!/@sim\.local/.test(w) && !w.includes(d.tok[0]) && !w.includes(d.tok[1]), 'nor does someone who only has the link');
 }

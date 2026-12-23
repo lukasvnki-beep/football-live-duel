@@ -15,6 +15,7 @@
 //
 // Prizes stay inside the app: coins (cosmetics only), gems and trophies on the profile. No paid entry,
 // nothing with real-world value (French gambling law, App Store rules).
+import { editProfile } from './_profile.js';
 import crypto from 'node:crypto';
 import { notify } from './_push.js';
 import { addCoins, addGems } from './_coins.js';
@@ -55,11 +56,8 @@ export async function afterDuel(redis, meta, pids, tot, profs, board = tot) {
 // ---------- prizes ----------
 // trophy: {k, t, at} shown on the profile.
 export async function givePrize(redis, pid, { coins = 0, gems = 0, trophy = null }, why) {
-  const [v] = await redis([['GET', 'pl:' + pid]]);
-  if (!v) return;
-  const p = JSON.parse(v);
-  if (trophy) p.trophies = [{ ...trophy, at: Date.now() }, ...(p.trophies || [])].slice(0, 50);
-  await redis([['SET', 'pl:' + pid, JSON.stringify(p)]]);
+  const p = await editProfile(redis, pid, x => { if (!trophy) return false; x.trophies = [{ ...trophy, at: Date.now() }, ...(x.trophies || [])].slice(0, 50); });
+  if (!p) return;
   if (coins) await addCoins(redis, pid, coins, why);
   if (gems) await addGems(redis, pid, gems, why);
 }

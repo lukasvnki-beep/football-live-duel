@@ -13,6 +13,7 @@ import { unsubLink } from './account.js';
 import { onSlot } from './ping.js';
 import { listCreators, saveCreator } from './_creators.js';
 import { setUname } from './_uname.js';
+import { editProfile } from './_profile.js';
 import { SM_DUELS, smKey, chooseSource } from './_sm.js';
 import { afGet, recAdd, recDel, recList, recReport, compareNow } from './_rec.js';
 import crypto from 'node:crypto';
@@ -88,7 +89,7 @@ export default async function handler(req, res) {
       const old = p.name || '';
       for (let i = 0; i < 5; i++) {
         const r = await setUname(redis, pid, p, 'Player' + crypto.randomInt(100000, 1000000));
-        if (r.uname) { p.unameReset = Date.now(); await redis([['SET', 'pl:' + pid, JSON.stringify(p)]]); return res.status(200).json({ old, uname: r.uname }); }
+        if (r.uname) { await editProfile(redis, pid, x => { x.unameReset = Date.now(); }); return res.status(200).json({ old, uname: r.uname }); }
       }
       return res.status(500).json({ error: 'Try again.' });
     }

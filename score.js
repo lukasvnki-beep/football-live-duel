@@ -78,6 +78,8 @@ function eventPointsFromTotals(st){return st.goals*POINTS.goal+st.assists*POINTS
 function parseEvents(raw,f){
   const out=[];const lastGoalBy={};
   (raw||[]).forEach((e,i)=>{
+    // Cup matches: the kicks of the shootout after extra time come as goals too, and they are not match goals
+    if(/shoot-?out/i.test(e.comments||''))return;
     const el=(e.time&&e.time.elapsed)||0,ex=(e.time&&e.time.extra)||0;
     const lbl=ex?`${el}+${ex}′`:`${el}′`;const ord=el+ex/100+i/100000;
     const team=teamKey(e.team);const pid=regPlayer(e.player,team);const aid=regPlayer(e.assist,team);
@@ -191,12 +193,18 @@ const sAt=g=>g.startAt!=null?g.startAt:g.startKeys?g.swapAt:null,eAt=g=>g.endAt!
 const segHas=(g,e)=>byMin(g,e)?(g.startKeys?evMin(e)>=sAt(g):true)&&(g.endKeys?evMin(e)<eAt(g):true):(!g.startKeys||!g.startKeys.has(evKey(e)))&&(!g.endKeys||g.endKeys.has(evKey(e)));
 function segPts(g,t){
   const E=S.eng;if(!g.startKeys&&!g.endKeys)return t.pp[g.id]||0;
-  // With the server timeline, stat lines are counted by minute too; without it (timeline down), the stats snapshot taken when the trade started
-  const tl=E.kind==='real'&&!E.replay&&!!E.tlX&&g.swapAt!=null;
-  let v=0;E.shown().forEach(e=>{if((e.type!=='stats'||E.kind==='sim'||(tl&&e.tl))&&e.pts[g.id]&&segHas(g,e))v+=e.pts[g.id]});
+  // With the server timeline, stat lines are counted by minute too; without it (timeline down, or nothing in it for this
+  // player), the stats snapshot taken when the trade started
+  const tl=E.kind==='real'&&!E.replay&&g.swapAt!=null&&!!(E.tlX&&E.tlX.tl&&(E.tlX.tl[String(g.id).slice(1)]||[]).length);
+  let v=0,lines=0;E.shown().forEach(e=>{if(!e.pts[g.id])return;if(e.tl)lines+=e.pts[g.id];if((e.type!=='stats'||E.kind==='sim'||(tl&&e.tl))&&segHas(g,e))v+=e.pts[g.id]});
   if(E.kind==='real'){
-    if(!E.replay&&!tl)v+=statPoints(statDiff(g.endSnap||E.stats[g.id]||{},g.startSnap||null));
-    else if(E.final&&E.stats[g.id]){const fr=Math.min(1,(g.swapAt||0)/Math.max(90,E.maxMin));v+=Math.round(statPoints(E.stats[g.id])*(g.endKeys?fr:1-fr))}
+    const all=E.stats[g.id];
+    if(E.final&&all){
+      // Official totals. The timeline lines are already counted above: only a late correction is left, for whoever holds
+      // him at the end (Dec 23: the whole total used to be shared out a second time). No timeline: shared by minutes held.
+      if(tl)v+=g.endKeys?0:statPoints(all)-lines;
+      else{const max=Math.max(90,E.maxMin),fr=((g.endKeys?Math.min(max,eAt(g)||0):max)-(g.startKeys?Math.min(max,sAt(g)||0):0))/max;v+=Math.round(statPoints(all)*fr)}
+    }else if(!E.replay&&!tl)v+=statPoints(statDiff(g.endSnap||all||{},g.startSnap||null));
   }
   return v;
 }
