@@ -1421,6 +1421,7 @@ Slow clap|Langsames Klatschen
 So boring…|So langweilig …
 Need a tissue?|Ein Taschentuch?
 What a movie|Was für ein Film
+Bench groove|Bank-Groove
 Where's your score?|Wo ist dein Punktestand?
 This doesn't go with your costume.|Das passt nicht zu deinem Kostüm.
 Hidden by this costume|Von diesem Kostüm verdeckt

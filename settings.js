@@ -1450,6 +1450,7 @@ Slow clap|Applaudissements lents|Aplauso lento
 So boring…|Quel ennui…|Qué aburrido…
 Need a tissue?|Un mouchoir ?|¿Un pañuelo?
 What a movie|Quel cinéma|Vaya película
+Bench groove|Groove du banc|Ritmo de banquillo
 Where's your score?|Il est où ton score ?|¿Dónde está tu puntuación?
 This doesn't go with your costume.|Ça ne va pas avec ton costume.|Esto no pega con tu disfraz.
 Hidden by this costume|Caché par ce costume|Oculto por este disfraz
@@ -1842,6 +1843,7 @@ Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros d
     em_cinema(t) { [60, 64, 67, 72].forEach((m, i) => tone(sfxBus, hz(m), t + 0.05 + i * 0.09, 0.5, { type: 'sawtooth', vol: 0.045, q: 1500, a: 0.01 })); for (let i = 0; i < 6; i++) noise(sfxBus, t + 0.8 + i * 0.24, 0.05, { vol: 0.06, freq: 2600 + (i % 3) * 500, q: 1.4 }); [0, 0.17, 0.34, 0.51].forEach((d, i) => tone(sfxBus, 420 - i * 25, t + 2.35 + d, 0.11, { type: 'triangle', vol: 0.1, f2: 300 })); duck(1.5); },
     em_tomorrow(t) { [0.2, 0.5, 0.8].forEach((b, i) => tone(sfxBus, hz(76 - i * 4), t + b, 0.22, { type: 'sine', vol: 0.09, a: 0.01 })); noise(sfxBus, t + 1.6, 0.34, { vol: 0.04, freq: 500, a: 0.2 }); noise(sfxBus, t + 1.94, 0.22, { vol: 0.24, type: 'lowpass', freq: 700, a: 0.001 }); tone(sfxBus, 90, t + 1.94, 0.25, { type: 'sine', vol: 0.25, a: 0.002, f2: 45 }); },
     em_magnify(t) { for (let i = 0; i < 5; i++) tone(sfxBus, hz([57, 60, 63, 60, 57][i]), t + 0.15 + i * 0.4, 0.16, { type: 'triangle', vol: 0.09, a: 0.01 }); tone(sfxBus, 620, t + 2.35, 0.12, { type: 'sine', vol: 0.12, f2: 1200, a: 0.003 }); [70, 69, 68, 64].forEach((m, i) => tone(sfxBus, hz(m - 12), t + 2.6 + i * 0.22, 0.24, { type: 'sawtooth', vol: 0.05, q: 900, a: 0.02 })); duck(2); },
+    em_groove(t) { const G = 0.38, B = [45, 45, 48, 43, 45, 50, 48, 43, 45, 45, 52]; for (let i = 0; i < 11; i++) { const b = t + i * G; tone(sfxBus, 130, b, 0.14, { type: 'sine', vol: 0.22, a: 0.002, f2: 46 }); noise(sfxBus, b + G / 2, 0.04, { vol: 0.05, type: 'highpass', freq: 7000 }); if (i % 2) noise(sfxBus, b, 0.1, { vol: 0.1, freq: 1700, q: 0.8, a: 0.001 }); tone(sfxBus, hz(B[i]), b + G / 2, 0.17, { type: 'sawtooth', vol: 0.09, q: 650, a: 0.004 }); if (i > 2) tone(sfxBus, hz([69, 72, 76, 74][i % 4]), b + (i % 3 ? 0 : G / 2), 0.13, { type: 'square', vol: 0.03, q: 2000, a: 0.004 }); } [69, 72, 76, 81].forEach(m => tone(sfxBus, hz(m), t + 11 * G, 0.45, { type: 'sawtooth', vol: 0.035, q: 1800, a: 0.004 })); tone(sfxBus, 120, t + 11 * G, 0.3, { type: 'sine', vol: 0.26, a: 0.002, f2: 42 }); duck(4.8); },
     em_hear(t) { tone(sfxBus, 280, t + 0.2, 0.3, { type: 'triangle', vol: 0.1, f2: 560, a: 0.04 }); tone(sfxBus, 320, t + 0.75, 0.35, { type: 'triangle', vol: 0.1, f2: 720, a: 0.04 }); }
   };
   // A voice-like note that rises then falls, with vibrato (crying, sad trombone)

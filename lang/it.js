@@ -1421,6 +1421,7 @@ Slow clap|Applauso lento
 So boring…|Che noia…
 Need a tissue?|Un fazzoletto?
 What a movie|Che film
+Bench groove|Groove da panchina
 Where's your score?|Dov'è il tuo punteggio?
 This doesn't go with your costume.|Non va con il tuo costume.
 Hidden by this costume|Nascosto da questo costume

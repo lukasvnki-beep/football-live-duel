@@ -82,12 +82,12 @@
     turfman: 'The Turf Master', snowglob: 'Snow Globe', vendmac: 'Vending Machine', bumble: 'Captain Bumble', windup: 'Wind-up Toy', lightho: 'The Lighthouse', statue: 'Stadium Statue', sixarms: 'Six-Armed Keeper', maki: 'Runaway Maki',
     lavalamp: 'Lava lamp', kite: 'Stunt kite', fishbowl: 'Goldfish bowl', cuckoo: 'Cuckoo clock', chamel: 'Chameleon', gumball: 'Gumball machine', volcano: 'Pocket volcano', fireflies: 'Jar of fireflies', flytrain: 'Flying toy train',
     failflip: 'Failed flip', nap: 'Pitch nap', crowdpic: 'Photo with the crowd',
-    donewt: 'Done already?', slowclap: 'Slow clap', snooze: 'So boring…', tissue: 'Need a tissue?', cinema: 'What a movie', tomorrow: 'Come back tomorrow', magnify: "Where's your score?",
+    donewt: 'Done already?', slowclap: 'Slow clap', snooze: 'So boring…', tissue: 'Need a tissue?', cinema: 'What a movie', tomorrow: 'Come back tomorrow', magnify: "Where's your score?", groove: 'Bench groove',
   };
   const EMO = { hi: '👋', gg: '🤝', lol: '😂', hot: '🔥', cool: '😎', cold: '🥶', shh: '🤫', sleep: '💤', cry: '😭', called: '🎯', brick: '🧱', popcorn: '🍿', clown: '🤡', king: '👑', goat: '🐐', ghost: '👻', skull: '💀', rocket: '🚀', alien: '👽', crystal: '🔮', starry: '🤩', mind: '🤯',
     easy: '🥱', hear: '👂', chicken: '🐔', spit: '💦', baby: '🍼', loser: '🫵', splits: '🤸', shake: '🕺',
     salute: '🫡', shrug: '🤷', think: '🤔', facepalm: '🤦', bow: '🙇', kiss: '😘', flex: '💪', scared: '😱', dab: '🙆', rage: '😡', sus: '🤨', swing: '💃', cook: '🧑‍🍳', sx7: '🤲', rain: '💸', micdrop: '🎤', sign67: '🪧', moonwalk: '🌙',
-    donewt: '⌚', slowclap: '👏', snooze: '😪', tissue: '🤧', cinema: '🎬', tomorrow: '🚪', magnify: '🔍' };
+    donewt: '⌚', slowclap: '👏', snooze: '😪', tissue: '🤧', cinema: '🎬', tomorrow: '🚪', magnify: '🔍', groove: '🪩' };
   const EMO_TXT = { gg: 'GG', called: 'Called it', easy: 'EZ', loser: 'L', sx7: '6-7', sign67: '67' };
   // Dec 16: each emote makes its own little sound (Settings > Sound effects / Mute all turn it off)
   const emoSound = id => { try { window.FLDSettings && FLDSettings.sfx('em_' + id); } catch (e) {} };
