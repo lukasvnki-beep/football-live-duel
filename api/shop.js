@@ -25,6 +25,7 @@
 // POST {action:'cpuxp', id, token, pts, fx} -> a finished real-match duel against the computer: a little pass XP + half the points in coins (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { tokValid } from './_tok.js';
+import { track, visit } from './_kpi.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
@@ -122,6 +123,7 @@ async function loot(req, id, me, b) {
 async function state(id, me, ctx) {
   // Welcome gift once per account
   const [first, prev] = await redis([['SET', 'cw:' + id, '1', 'NX'], ['SET', 'seen:' + id, String(Date.now()), 'GET', 'EX', String(120 * 86400)]]);
+  await visit(redis, id, prev, !!first); // who comes back, for the admin page
   if (first) await addCoins(redis, id, PAY.welcome, 'welcome');
   // Welcome back (Dec 16): first visit after a few days away. seen:<pid> is written on every visit, so this only happens once per absence.
   let back = null;
@@ -315,6 +317,7 @@ export default async function handler(req, res) {
       }
       // First gem purchase of an account = the same amount again as a gift (Dec 20). The gift doesn't count in the under-18 limit.
       const bought = await grantGems(redis, id, key, PACKS[tx.productId], where + tx.productId);
+      if (bought) await track(redis, { ['buy:' + tx.productId]: 1, gbuy: PACKS[tx.productId], gin: bought - PACKS[tx.productId] });
       if (b.ptoken) await googleConsume(b.product, String(b.ptoken).slice(0, 600));
       return res.status(200).json({ ...(await state(id, me, { req, b })), bought });
     } else if (b.action !== 'get') {

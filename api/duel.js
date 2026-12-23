@@ -24,6 +24,7 @@
 // and nobody else can take it.
 
 import { tokValid } from './_tok.js';
+import { track, played } from './_kpi.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
 import { liveUrl, livePush } from './_live.js';
@@ -383,6 +384,7 @@ export default async function handler(req, res) {
         ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
       ]);
       await addGame(redis, pl.who, pl.p);
+      await track(redis, { inv: 1 });
       const d = await load(meta.code);
       await ensureJc(d).catch(() => {});
       return res.status(200).json({ token, state: view(d, 0) });
@@ -455,6 +457,7 @@ export default async function handler(req, res) {
           ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
         ]);
         await addGame(redis, c.pid, op);
+        await track(redis, { mm: 1 });
         await addGame(redis, pl.who, pl.p);
         await notify(redis, [c.pid], 'found', { a: filterText(clean(b.name, 14)) || 'Player' }, { h: '#duel-' + meta.code }).catch(() => {});
         return res.status(200).json({ token: t1, state: view(await load(meta.code), 1) });
@@ -570,6 +573,7 @@ export default async function handler(req, res) {
       }
       await redis(remember(pid, code));
       await addGame(redis, pl.who, pl.p);
+      if (!d.meta.tour) await track(redis, { join: 1 });
       // Coin flip: decides who picks first. With 3-4 players: a random draft order once everyone is in.
       if (d.max === 2) await redis([['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: Date.now() }), 'EX', String(TTL), 'NX']]);
       if (d.max > 2 && d.p.filter(Boolean).length + 1 === d.max) {
@@ -636,6 +640,7 @@ export default async function handler(req, res) {
         const cmds = d.p.map((_, s2) => s2).map(s2 => { const mine = all.filter(x => x.s === s2); const p = d.p[s2];
           return ['SET', k + ':p' + s2, JSON.stringify({ ...p, picks: mine.map(x => x.id), players: mine.map(x => x.pl), ready: true }), 'KEEPTTL']; });
         await redis(cmds);
+        await Promise.all([track(redis, { start: 1 }), played(redis, d.p.map(p => p.pid))]);
         // The duel starts here, not when a phone opens the live screen (Dec 22): drafted before kickoff = the whole match counts
         const x = await liveMatch(redis, keyOf(d)).catch(() => null);
         if (x || !(Date.now() > Date.parse(d.meta.fx.kickoff))) {
@@ -724,6 +729,7 @@ export default async function handler(req, res) {
       if (gave) { board[slot] = 0; tot[slot] = 0; tot[1 - slot] = Math.max(0, tot[1 - slot]) + 50; }
       const [first] = await redis([['SET', k + ':final', JSON.stringify({ tot, by: slot, at: Date.now(), ...(sc ? { sc } : {}) }), 'EX', String(TTL), 'NX']]);
       if (gave && !first) return res.status(409).json({ error: 'This duel is over.' });
+      if (first) await track(redis, gave ? { gave: 1 } : { end: 1 });
       if (gave) await redis([['SET', k + ':ff', JSON.stringify({ s: slot, tot, min, at: Date.now() }), 'EX', String(TTL)]]);
       const pids = [d.p[0].pid, d.p[1].pid];
       // Full-time notification to both players (the one whose app is closed finds out this way)

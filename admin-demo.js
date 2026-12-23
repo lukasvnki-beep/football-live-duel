@@ -1,0 +1,33 @@
+// Made-up numbers for /admin.html#demo, so the page can be seen full before there are players. Never mixed with the real ones.
+(function () {
+  'use strict';
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, near = (n, q = .2) => Math.max(0, Math.round(n * (1 - q + 2 * q * rnd())));
+  const day = i => new Date(Date.now() - i * 864e5).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+  const CC = { FR: 100, BE: 21, CH: 14, ES: 17, GB: 13, DE: 11, IT: 10, MA: 9, DZ: 6, SN: 5, CI: 4, CA: 7, US: 6, BR: 5, PT: 4, NL: 3, TN: 3, MX: 3, AR: 2, RE: 2, JP: 1, AU: 1, SE: 1, PL: 2, TR: 2 };
+  const split = (n, o) => { const t = Object.values(o).reduce((a, b) => a + b, 0), r = {}; for (const k in o) { const v = Math.round(near(n * o[k] / t, .25)); if (v) r[k] = v; } return r; };
+  const DAYS = Array.from({ length: 60 }, (_, i) => {
+    const d = day(i), wd = new Date(d + 'T12:00').getDay(), we = [5, 6, 0].includes(wd) ? 1.7 : wd === 2 || wd === 3 ? 1.25 : 1, g = we * Math.max(.12, 1 - i / 62), act = near(410 * g, .08), nw = near((i === 9 || i === 10 ? 160 : 62) * g, .15);
+    return { d, act, nw, opens: near(act * 2.6, .1), start: near(170 * g, .12), cpu: near(110 * g, .12), i };
+  });
+  const over = DAYS.slice(0, 30).map(x => ({ day: x.d, visitors: Math.round(x.act * 1.45), opens: split(x.opens, { ios: 46, android: 21, pwa: 14, web: 19 }), lang: split(x.opens, { fr: 62, en: 15, es: 11, de: 6, it: 5, other: 1 }),
+    views: split(x.opens * 3, { home: 40, live: 22, draft: 14, result: 12, shop: 10, profile: 8, ranking: 7, duels: 6, friends: 4, settings: 2 }),
+    funnel: { open: x.opens, intro: near(x.nw * 2.3, .05), intro_done: near(x.nw * 2.1, .04), tut_start: near(x.nw * 1.95, .04), tut_done: near(x.nw * 1.7, .04), match: near(x.opens * .7), draft: near(x.start * 2), live: near(x.start * 3), result: near(x.start * 1.8), online: near(x.start * 1.4), seek: near(x.start * .5), signin: near(x.nw * 1.1) }, errors: x.i % 6 === 2 ? { a: 2 } : {} }));
+  const fri = (() => { let n = Math.round(Date.parse(day(0) + 'T00:00:00Z') / 864e5); return n - (n + 6) % 7; })(), dn = n => new Date(n * 864e5).toISOString().slice(0, 10), today = Math.round(Date.parse(day(0) + 'T00:00:00Z') / 864e5);
+  const kpi = {
+    days: DAYS.map(x => ({ day: x.d, active: x.act, cc: split(x.opens, CC), k: { start: x.start, end: Math.round(x.start * .9), gave: Math.round(x.start * .06), cpu: x.cpu, inv: near(x.start * .95, .1), join: near(x.start * .62, .1), mm: near(x.start * .38, .1), cin: x.start * 260, cout: x.start * 188, gin: x.start * 9, gout: x.start * 5 } })),
+    weeks: Array.from({ length: 9 }, (_, i) => { const f = fri - 7 * i, n = [640, 905, 861, 742, 655, 520, 410, 300, 190][i], r = [0, .36, .34, .31, .32, .28, .26, .22, .24][i]; const open = today >= f + 7; return { fri: dn(f), n, back: open ? Math.round(n * (today > f + 10 ? r : r * .4)) : 0, done: today > f + 10, open }; }),
+    cohorts: DAYS.map(x => ({ day: x.d, age: x.i, n: x.nw, r1: x.i ? Math.round(x.nw * .47) : 0, r7: x.i > 7 ? Math.round(x.nw * .29) : 0, r30: x.i > 30 ? Math.round(x.nw * .16) : 0, p: Math.round(x.nw * .58) })),
+    wau: [1340, 1190], mau: [3620, 2480]
+  };
+  const base = { FR: 61, BE: 13, CH: 9, ES: 8, GB: 6, DE: 5, IT: 5, MA: 6, DZ: 3, SN: 3, CI: 2, CA: 4, US: 3, BR: 3, PT: 2, TN: 2, RE: 1, MX: 1, NL: 1, JP: 1, AU: 1 };
+  const online = () => { const h = new Date().getTime(), n = 200, slots = Array.from({ length: n }, (_, i) => Math.round(12 + 128 * Math.exp(-(((i - 172) / 20) ** 2)) + 46 * Math.exp(-(((i - 96) / 24) ** 2)) + 6 * rnd())); return { now: 142, peak: 163, slots, end: h }; };
+  window.FLDDEMO = async b => {
+    if (b.action === 'live') { const cc = {}; let now = 0, duel = 0; for (const k in base) { const n = Math.max(1, base[k] + Math.round((rnd() - .5) * 3)), d = Math.round(n * .6); cc[k] = { n, duel: d }; now += n; duel += d; } return { now, duel, cc }; }
+    if (b.action === 'online') return online();
+    if (b.action === 'kpi') return kpi;
+    if (b.action === 'overview') return { days: over, errs: [] };
+    if (b.action === 'creators') return { list: [{ name: 'Créateur A', code: 'EXEMPLE1', all: 212, fresh: 171, month: 90, on: 1 }, { name: 'Créateur B', code: 'EXEMPLE2', all: 134, fresh: 98, month: 60, on: 1 }, { name: 'Créateur C', code: 'EXEMPLE3', all: 47, fresh: 31, month: 47, on: 1 }] };
+    if (b.action === 'reports') return { reports: [] };
+    throw new Error('Cet onglet n\'a pas d\'exemple.');
+  };
+})();

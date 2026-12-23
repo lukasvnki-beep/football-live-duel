@@ -20,15 +20,19 @@
 //      and never become coins: money can never pay for something random (Belgium and others treat that as gambling).
 //   Neither currency ever buys points, power-ups or any advantage in a duel.
 
+import { track, ON, parisDay as kDay } from './_kpi.js';
+// Totals for the admin page: gems / coins given to players (codes and tests left out, bought gems apart)
+const given = (f, n, why) => !ON || /^(code|test)$/.test(why) || n < 0 ? [] : [['HINCRBY', 'k:' + kDay(), /^(apple|google):/.test(why) ? 'gbuy' : f, String(Math.round(n))]];
+
 export async function addGems(redis, pid, n, why) {
   if (!pid || !Number.isFinite(n) || !n) return null;
-  const [bal] = await redis([['INCRBY', 'gems:' + pid, String(Math.round(n))], ['LPUSH', 'gemlog:' + pid, JSON.stringify({ n: Math.round(n), why: String(why || '').slice(0, 40), at: Date.now() })], ['LTRIM', 'gemlog:' + pid, '0', '49']]);
+  const [bal] = await redis([['INCRBY', 'gems:' + pid, String(Math.round(n))], ['LPUSH', 'gemlog:' + pid, JSON.stringify({ n: Math.round(n), why: String(why || '').slice(0, 40), at: Date.now() })], ['LTRIM', 'gemlog:' + pid, '0', '49'], ...given('gin', n, why)]);
   return Number(bal) || 0;
 }
 
 export async function addCoins(redis, pid, n, why) {
   if (!pid || !Number.isFinite(n) || !n) return null;
-  const [bal] = await redis([['INCRBY', 'coins:' + pid, String(Math.round(n))], ['LPUSH', 'coinlog:' + pid, JSON.stringify({ n: Math.round(n), why: String(why || '').slice(0, 40), at: Date.now() })], ['LTRIM', 'coinlog:' + pid, '0', '49']]);
+  const [bal] = await redis([['INCRBY', 'coins:' + pid, String(Math.round(n))], ['LPUSH', 'coinlog:' + pid, JSON.stringify({ n: Math.round(n), why: String(why || '').slice(0, 40), at: Date.now() })], ['LTRIM', 'coinlog:' + pid, '0', '49'], ...given('cin', n, why)]);
   return Number(bal) || 0;
 }
 
@@ -296,6 +300,7 @@ export async function openPackGems(redis, pid, pk, ids) {
   ids.forEach(id => args.push(id, String(DUP_BACK[item(id).rar] || 0)));
   const [r] = await redis([['EVAL', OPENG, '5', 'gems:' + pid, 'own:' + pid, 'gemlog:' + pid, 'coins:' + pid, 'coinlog:' + pid, ...args]]);
   if (!Array.isArray(r) || Number(r[0]) === -1 && r.length === 1) return null;
+  await track(redis, { gout: pk.gems });
   return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
 }
 
@@ -331,6 +336,7 @@ export async function openPack(redis, pid, pk, ids) {
   ids.forEach(id => args.push(id, String(DUP_BACK[item(id).rar] || 0)));
   const [r] = await redis([['EVAL', OPEN, '3', 'coins:' + pid, 'own:' + pid, 'coinlog:' + pid, ...args]]);
   if (!Array.isArray(r) || Number(r[0]) === -1 && r.length === 1) return null;
+  await track(redis, { cout: pk.price });
   return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
 }
 
@@ -381,6 +387,7 @@ export async function canEmote(redis, pid, id) {
 const BUY = "if redis.call('SISMEMBER',KEYS[2],ARGV[1])==1 then return -2 end local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[2]) if b<p then return -1 end redis.call('DECRBY',KEYS[1],p) redis.call('SADD',KEYS[2],ARGV[1]) redis.call('LPUSH',KEYS[3],ARGV[3]) redis.call('LTRIM',KEYS[3],0,49) return b-p";
 export async function buy(redis, pid, it) {
   const [r] = await redis([['EVAL', BUY, '3', 'coins:' + pid, 'own:' + pid, 'coinlog:' + pid, it.id, String(it.price), JSON.stringify({ n: -it.price, why: 'shop:' + it.id, at: Date.now() })]]);
+  if (Number(r) >= 0) await track(redis, { cout: it.price });
   return Number(r);
 }
 
@@ -389,11 +396,13 @@ const BUYG = "if redis.call('SISMEMBER',KEYS[2],ARGV[1])==1 then return -2 end l
 export async function buyGems(redis, pid, it) {
   if (!it || !(it.gems > 0)) return -3;
   const [r] = await redis([['EVAL', BUYG, '3', 'gems:' + pid, 'own:' + pid, 'gemlog:' + pid, it.id, String(it.gems), JSON.stringify({ n: -it.gems, why: 'shop:' + it.id, at: Date.now() })]]);
+  if (Number(r) >= 0) await track(redis, { gout: it.gems });
   return Number(r);
 }
 // Spend gems on something that is not an item (the season pass premium track). Returns the new balance or -1.
 const SPENDG = "local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[1]) if b<p then return -1 end redis.call('DECRBY',KEYS[1],p) redis.call('LPUSH',KEYS[2],ARGV[2]) redis.call('LTRIM',KEYS[2],0,49) return b-p";
 export async function spendGems(redis, pid, n, why) {
   const [r] = await redis([['EVAL', SPENDG, '2', 'gems:' + pid, 'gemlog:' + pid, String(n), JSON.stringify({ n: -n, why, at: Date.now() })]]);
+  if (Number(r) >= 0) await track(redis, { gout: n });
   return Number(r);
 }

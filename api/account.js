@@ -195,8 +195,9 @@ function aboutOf(p, by) {
 
 // Everything we hold about an account, for "Download my data" (GDPR art. 15 and 20). Secrets (session keys, Apple token) left out.
 async function exportData(id, p) {
-  const [by, coins, coinlog, gems, gemlog, own, av, fr, h2h, pp, cch] = await redis([['GET', 'by:' + id], ['GET', 'coins:' + id], ['LRANGE', 'coinlog:' + id, '0', '-1'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '-1'],
-    ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['SMEMBERS', 'fr:' + id], ['HGETALL', 'h2h:' + id], ['GET', 'pp:' + id], ['SMEMBERS', 'cch:' + id]]).catch(() => []);
+  const [by, coins, coinlog, gems, gemlog, own, av, fr, h2h, pp, cch, seen, kj, kp] = await redis([['GET', 'by:' + id], ['GET', 'coins:' + id], ['LRANGE', 'coinlog:' + id, '0', '-1'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '-1'],
+    ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['SMEMBERS', 'fr:' + id], ['HGETALL', 'h2h:' + id], ['GET', 'pp:' + id], ['SMEMBERS', 'cch:' + id], ['GET', 'seen:' + id], ['GET', 'kj:' + id], ['GET', 'kp:' + id]]).catch(() => []);
+  const dayTxt = n => n == null ? null : new Date(Number(n) * 86400e3).toISOString().slice(0, 10);
   const js = v => { try { return typeof v === 'string' && /^[[{"]/.test(v) ? JSON.parse(v) : v; } catch (e) { return v; } };
   const ids = (fr || []).filter(okId);
   const names = ids.length ? (await redis([['MGET', ...ids.map(f => 'pl:' + f)]]))[0].map(v => { try { return JSON.parse(v).name; } catch (e) { return null; } }) : [];
@@ -206,6 +207,7 @@ async function exportData(id, p) {
     account: { email: p.email || null, signIn: [p.email && 'email code', p.google && 'Google', p.apple && 'Apple'].filter(Boolean), birthYear: by ? Number(by) : null },
     profile, coins: Number(coins) || 0, coinHistory: (coinlog || []).map(js), gems: Number(gems) || 0, gemHistory: (gemlog || []).map(js),
     items: own || [], avatar: js(av), friends: ids.map((f, i) => ({ id: f, name: names[i] || null })), headToHead: h2h || [], notificationSettings: js(pp), creatorCodes: cch || [],
+    visits: { first: dayTxt(kj), last: seen ? new Date(Number(seen)).toISOString() : null, lastWeekPlayed: dayTxt(kp) },
     note: 'Online duels and their chat are erased 3 days after each duel. Usage stats are anonymous and are not linked to your account.',
   };
 }
@@ -228,7 +230,7 @@ async function mailNameReport(r) {
 export async function deleteAccount(id, me) {
   const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
   const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-  cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'wp:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id, 'jb:' + id, 'jp:' + id, 'jad:' + id, 'cc:' + id, 'cch:' + id, 'ccl:' + id, 'cwarn:' + id, 'cmute:' + id, 'xp:' + id, 'seen:' + id, 'gfirst:' + id, 'gbm:' + id + ':' + new Date().toISOString().slice(0, 7), 'jr:' + id, 'lfm:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id], ['ZREM', 'lb:jug', id], ['ZREM', 'lb:jp', id], ['SREM', 'news', id]);
+  cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'wp:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id, 'jb:' + id, 'jp:' + id, 'jad:' + id, 'cc:' + id, 'cch:' + id, 'ccl:' + id, 'cwarn:' + id, 'cmute:' + id, 'xp:' + id, 'seen:' + id, 'gfirst:' + id, 'gbm:' + id + ':' + new Date().toISOString().slice(0, 7), 'jr:' + id, 'lfm:' + id, 'kj:' + id, 'kf:' + id, 'kp:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id], ['ZREM', 'lb:jug', id], ['ZREM', 'lb:jp', id], ['SREM', 'news', id]);
   for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
   if (me.uname) cmds.push(['DEL', 'un:' + String(me.uname).toLowerCase()]);
   if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
