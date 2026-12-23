@@ -2323,6 +2323,7 @@ function drawChat(scroll){
   sh.querySelector('header b').textContent='Chat with '+other;
   const jc=S.online.state&&S.online.state.jc,cj=sh.querySelector('#cjc');if(cj)cj.innerHTML=jc?`<span>Duel code</span> <b class="jc" data-noi18n>${esc(jc)}</b>`:'';
   const cf=sh.querySelector('#cfriend');cf.hidden=!canAddFr(os);cf.textContent=(S.frSent||{})[S.online.code+':'+os]?'✓ Friend':'+ Friend';
+  const cb=sh.querySelector('#cback');if(cb)cb.hidden=!!(S.online.state&&(S.online.state.mm||S.online.state.tour)); // friends' duels only
   const bb=sh.querySelector('#cblock');if(!bb.dataset.arm){bb.textContent=muted?'Unblock':'Block';bb.setAttribute('aria-label',muted?'Unblock this player':'Block this player')}
   const list=(S.online.chat||[]).filter(m=>!hiddenFrom(m.s));
   const box=sh.querySelector('#clist');const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
@@ -3207,7 +3208,7 @@ function bindLeague(){
     try{const b=await leagueFetch({body:{action:'request',id:me.id,token:me.token,to:code}});toast(frToast(b));document.getElementById('lgcode').value='';loadLeague()}catch(e){toast(e.message)}};
   bindInbox();
   const iv=document.getElementById('lginv');
-  if(iv)iv.onclick=async()=>{const me=store.get('fld.me',null);const url=location.origin+location.pathname+'#friend-'+me.id;const msg=`Add me on Football Live Duel and let's duel on the next match ⚽ ${url}`;
+  if(iv)iv.onclick=async()=>{const me=store.get('fld.me',null);const url=location.origin+location.pathname+'#friend-'+me.id+(S.league&&S.league.fs?'-'+S.league.fs:'');const msg=`Add me on Football Live Duel and let's duel on the next match ⚽ ${url}`;
     if(window.NATIVE){try{await NATIVE.share({text:msg})}catch(e){}return}
     try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied')}catch(e){toast(url)}};
@@ -3292,11 +3293,11 @@ function bindFriendInvite(){
     try{await leagueFetch({body:{action:'invite',id:me.id,token:me.token,to:b.dataset.invite,duel:S.online.code}});S.invSent={...(S.invSent||{}),[k]:1};b.textContent='✓ Invited';b.classList.add('ghost');toast('Invite sent')}
     catch(e){toast(e.message)}b.disabled=false});
 }
-async function openFriendLink(code){
+async function openFriendLink(code,sig){
   history.replaceState(null,'',location.pathname);
-  if(!signedIn()){needAccount(()=>openFriendLink(code));return}
+  if(!signedIn()){needAccount(()=>openFriendLink(code,sig));return}
   const me=store.get('fld.me',null);
-  if(me&&me.id!==code){try{await leagueFetch({body:{action:'addfriend',id:me.id,token:me.token,code}});toast('Friend added to your league')}catch(e){toast(e.message)}}
+  if(me&&me.id!==code){try{const b=await leagueFetch({body:{action:'addfriend',id:me.id,token:me.token,code,sig}});toast(b.already?'Already friends':b.friends?'Friend added to your league':'Friend request sent')}catch(e){toast(e.message)}}
   S.league=null;go('friends');
 }
 
@@ -3984,12 +3985,12 @@ function viewDuels(){
 
 const hb=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(hb){store.set('fld.back',{code:hb[1],rs:hb[2],at:Date.now()});history.replaceState(null,'',location.pathname)}
 const bk=store.get('fld.back',null),bkOk=bk&&Date.now()-(bk.at||0)<2*3600e3;if(bk&&!bkOk)store.del('fld.back');
-const hm=location.hash.match(/^#duel-([a-z0-9]{8})$/),hf=location.hash.match(/^#friend-([a-z0-9]{8})$/),ht=location.hash.match(/^#tour-([a-z0-9]{8})$/);
+const hm=location.hash.match(/^#duel-([a-z0-9]{8})$/),hf=location.hash.match(/^#friend-([a-z0-9]{8})(?:-([a-f0-9]{12}))?$/),ht=location.hash.match(/^#tour-([a-z0-9]{8})$/);
 addEventListener('hashchange',()=>{const b2=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(b2){history.replaceState(null,'',location.pathname);store.set('fld.back',{code:b2[1],rs:b2[2],at:Date.now()});claimBack(b2[1],b2[2]);return}const m=location.hash.match(/^#duel-([a-z0-9]{8})$/);if(m&&S.joinCode!==m[1])openOnline(m[1]);const t=TOURS&&location.hash.match(/^#tour-([a-z0-9]{8})$/);if(t){history.replaceState(null,'',location.pathname);openTour(t[1])}});
 const pj=store.get('fld.pjoin',null),pjOk=pj&&Date.now()-(pj.at||0)<3*3600e3&&!seatFor(pj.code);if(pj&&!pjOk)store.del('fld.pjoin');
 const lastD=store.get('fld.last',null),lastOk=!!(lastD&&Date.now()-(lastD.at||0)<4*3600e3&&!location.hash);if(lastD&&!lastOk)store.del('fld.last');
 fetchMine();
-if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht&&TOURS){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(lastOk&&lastD.code)openOnline(lastD.code);else if(lastOk&&lastD.cpu&&store.get('fld.active',null))resumeDuel();else if(hf)openFriendLink(hf[1]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
+if(bkOk)claimBack(bk.code,bk.rs);else if(hm)openOnline(hm[1]);else if(ht&&TOURS){history.replaceState(null,'',location.pathname);store.set('fld.onboarded',1);openTour(ht[1])}else if(pjOk)openOnline(pj.code);else if(lastOk&&lastD.code)openOnline(lastD.code);else if(lastOk&&lastD.cpu&&store.get('fld.active',null))resumeDuel();else if(hf)openFriendLink(hf[1],hf[2]);else if(!store.get('fld.onboarded',0)&&!store.get('fld.history',[]).length){const first=()=>{if(window.FLDTut&&!store.get('fld.tutDone',0))startTut();else{S.view='onboard';S.obStep=0;render()}};if(window.FLDIntro&&FLDIntro.needed()){render();FLDIntro.start(first)}else first()}else render();
 setTimeout(hideSplash,900);
 setTimeout(checkUname,1500);
 // Welcome-back gift and free daily pack status (Dec 16): ask the shop once at start when signed in

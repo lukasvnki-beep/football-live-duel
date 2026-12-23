@@ -27,7 +27,7 @@ export function nowOf(x) {
   const who = p => p ? { id: p.id, name: p.name } : p, team = t => ({ id: t && t.id, name: t && t.name });
   const st = x.fixture.status;
   return { at: Date.now(), c, goals: x.goals, fixture: { id: x.fixture.id, date: x.fixture.date, status: { short: st.short, elapsed: st.elapsed, extra: st.extra } },
-    events: (x.events || []).map(e => ({ time: e.time, type: e.type, detail: e.detail, team: team(e.team), player: who(e.player), assist: who(e.assist) })),
+    events: (x.events || []).map(e => ({ time: e.time, type: e.type, detail: e.detail, team: team(e.team), player: who(e.player), assist: who(e.assist), ...(e.comments ? { comments: e.comments } : {}) })),
     lineups: (x.lineups || []).map(t => ({ team: team(t.team), startXI: (t.startXI || []).map(p => ({ player: who(p.player) })) })) };
 }
 // The live match as the server knows it: the short copy + the stat timeline, or null

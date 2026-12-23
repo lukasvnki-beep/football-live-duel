@@ -1,9 +1,11 @@
 #!/bin/bash
-# Adds instant chat (live.mjs) to the Hetzner server that already runs the relay. Safe to run again, also to update.
+# Adds instant chat (live.mjs) to the Hetzner server that already runs the relay, and updates the relay itself (relay.mjs).
+# Safe to run again, also to update.
 #   curl -fsSL https://raw.githubusercontent.com/lukasvnki-beep/football-live-duel/main/relay/install-live.sh | bash
-# The relay is not touched. If anything goes wrong, the web server's old settings are put back.
+# If anything goes wrong, the old relay and the web server's old settings are put back.
 set -euo pipefail
 SRC=${LIVE_SRC:-https://raw.githubusercontent.com/lukasvnki-beep/football-live-duel/main/relay/live.mjs}
+RSRC=${RELAY_SRC:-https://raw.githubusercontent.com/lukasvnki-beep/football-live-duel/main/relay/relay.mjs}
 CF=/etc/caddy/Caddyfile
 [ "$(id -u)" = 0 ] || { echo "Run this as root."; exit 1; }
 [ -s /etc/relay.env ] || { echo "The relay is not installed on this server (/etc/relay.env is missing)."; exit 1; }
@@ -31,6 +33,19 @@ U
 systemctl daemon-reload
 systemctl enable live >/dev/null 2>&1
 systemctl restart live
+
+# The relay: new version only if it is different, and the old one comes back if the new one doesn't answer
+RM=/opt/relay/relay.mjs
+if [ -s "$RM" ]; then
+  curl -fsSL "$RSRC" -o /tmp/relay-new.mjs
+  node --check /tmp/relay-new.mjs
+  if ! cmp -s /tmp/relay-new.mjs "$RM"; then
+    cp "$RM" "$RM.before"; cat /tmp/relay-new.mjs > "$RM"
+    systemctl restart relay; sleep 2
+    if curl -fsS http://127.0.0.1:8080/health | grep -q '"ok":true'; then echo "relay updated."
+    else cp "$RM.before" "$RM"; systemctl restart relay; echo "The new relay did not start: the old one is back."; fi
+  fi
+fi
 
 if ! grep -q '/live/' "$CF"; then
   cp "$CF" "$CF.before-live"
