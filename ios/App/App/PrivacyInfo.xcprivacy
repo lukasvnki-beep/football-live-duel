@@ -3,7 +3,8 @@
 <!-- App privacy manifest (Dec 15 2026). Must match the App Store privacy answers and privacy.html.
      Email: sign-in + news emails (only with consent). UserID: username/account id. GameplayContent: duels, stats.
      OtherUserContent: chat and reports. CoarseLocation: country/city the player picks for rankings. OtherDataTypes: birth year. DeviceID: push token.
-     ProductInteraction + CrashData: anonymous stats and crash reports (api/ping.js), not linked to the account. No tracking. -->
+     ProductInteraction: anonymous stats (api/ping.js) + first / last visit day of an account, to count who comes back (api/_kpi.js), so linked.
+     CrashData: crash reports (api/ping.js), not linked to the account. No tracking. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -89,7 +90,7 @@
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeProductInteraction</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
-			<false/>
+			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>

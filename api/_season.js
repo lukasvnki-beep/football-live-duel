@@ -16,6 +16,7 @@ import { addCoins, addGems, item, openPack, rollPack, FREE_PACK } from './_coins
 import crypto from 'node:crypto';
 import { isPremium } from './_plan.js';
 import { notify } from './_push.js';
+import { track, played } from './_kpi.js';
 
 // Dec 20 (Lukas): an average player should finish the pass in about 10 online duels (was ~25), so tiers cost 60 XP
 // (20 tiers = 1,200 XP: 10 duels ~ 850 XP + first wins of the day + weekly missions).
@@ -125,6 +126,7 @@ export const CPU_COIN_MAX = 150;
 export async function cpuXp(redis, pid, pts, fx) {
   const f = String(fx || '').replace(/\D/g, '').slice(0, 12);
   if (f) { const [ok] = await redis([['SET', 'cpuf:' + pid + ':' + f, '1', 'NX', 'EX', String(3 * 86400)]]); if (!ok) return { xp: false, coins: 0 }; }
+  await Promise.all([track(redis, { cpu: 1 }), played(redis, [pid])]);
   const k = 'sx:cpu:' + pid + ':' + parisDay();
   const [n] = await redis([['INCR', k], ['EXPIRE', k, String(2 * 86400)]]);
   if (n > XP.cpuMax) return { xp: false, coins: 0 };

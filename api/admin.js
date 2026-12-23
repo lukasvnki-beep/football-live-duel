@@ -1,6 +1,8 @@
 // Admin page data (admin.html), protected by the admin key (api/_admin.js). Read-only.
 // POST {key, action:'overview', days}  usage stats per day (api/ping.js) + recent crashes
 // POST {key, action:'online'}          phones with the app open now (last 5 to 10 min) and today's highest number
+// POST {key, action:'live'}            the world map: phones with the app open now, by country (api/_kpi.js)
+// POST {key, action:'kpi', days}       who comes back, who plays, invites, coins, countries (api/_kpi.js)
 // POST {key, action:'creators'}        creator codes with their sign-ups; action:'creator' {code,name,skin,on} saves one
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
 // POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 accounts and 1000 guests max)
@@ -11,6 +13,7 @@
 import { adminOk } from './_admin.js';
 import { unsubLink } from './account.js';
 import { onSlot } from './ping.js';
+import { kpiReport, liveNow } from './_kpi.js';
 import { listCreators, saveCreator } from './_creators.js';
 import { setUname } from './_uname.js';
 import { SM_DUELS, smKey, chooseSource } from './_sm.js';
@@ -53,11 +56,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ days: per, errs: (out[out.length - 1] || []).map(json).filter(Boolean) });
     }
 
+    if (b.action === 'live') return res.status(200).json(await liveNow(redis));
+    if (b.action === 'kpi') return res.status(200).json(await kpiReport(redis, Math.min(60, Math.max(7, Number(b.days) || 30))));
     if (b.action === 'online') {
       const now = Date.now(), day = parisDay(now), slots = [];
       for (let t = now - 300e3; t > now - 86400e3 && parisDay(t) === day; t -= 300e3) slots.push(onSlot(t));
       const [live, ...past] = await redis([['PFCOUNT', onSlot(now), onSlot(now - 300e3)], ...slots.map(s => ['PFCOUNT', s])]);
-      return res.status(200).json({ now: Number(live) || 0, peak: Math.max(Number(live) || 0, ...past.map(Number)) });
+      return res.status(200).json({ now: Number(live) || 0, peak: Math.max(Number(live) || 0, ...past.map(Number)), slots: past.map(Number).reverse(), end: now });
     }
 
     if (b.action === 'creators') return res.status(200).json({ list: await listCreators(redis) });

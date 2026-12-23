@@ -79,6 +79,7 @@
     lang = (window.FLDSettings && FLDSettings.lang()) || 'en';
     cc = LS.get('fld.cc', '') || guessCountry();
     step = 0; pick = 0;
+    if (window.FLDStats) FLDStats.step('intro');
     ov = document.createElement('div'); ov.className = 'ito'; ov.setAttribute('role', 'dialog'); document.body.appendChild(ov);
     paint();
   }

@@ -3,7 +3,7 @@
 // POST {e:[...]}   usage events from the app, in one small batch:
 //   ['open', platform, lang]   the app was opened (one per launch)
 //   ['v', view]                a screen was seen (once per screen per launch)
-//   ['on', n]                 the app is open on screen, every 4 minutes. n = a random number made at each launch, never saved on the phone
+//   ['on', n, 'd']            the app is open on screen, every 4 minutes. n = a random number made at each launch, never saved on the phone; 'd' = in a live duel
 //   ['f', step]                a funnel step was reached (once per step per launch)
 // No cookie, no device id, nothing about the person is stored. Daily visitors are counted with a
 // HyperLogLog of sha256(daily secret salt + IP + browser), so the same phone can't be followed from one day to the next,
@@ -14,9 +14,12 @@
 //   an email goes to GMAIL_USER (at most 12 emails a day in total). No player name or email is sent.
 //
 // Keys: st:<day>:uv (HLL visitors) st:<day>:open (hash platform -> launches) st:<day>:v (hash view -> count)
+//       st:<day>:cc (hash country -> launches: the host works the country out from the connection, country only, the IP is not kept)
+//       live (who is here now, by country: api/_kpi.js)
 //       on:<5-minute slot> (HLL, how many phones have the app open, kept 26 h)
 //       st:<day>:f (hash step -> count) st:<day>:lang  errs (list) errn:<day> (hash kind -> count) errm:<kind> (mail sent)
 import crypto from 'node:crypto';
+import { liveCmds, okCC } from './_kpi.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -33,7 +36,7 @@ async function redis(cmds) {
 const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const parisDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 const okName = s => typeof s === 'string' && /^[a-z0-9_]{1,24}$/.test(s);
-export const STEPS = ['open', 'intro_done', 'match', 'mode', 'draft', 'live', 'result', 'signin', 'tut_start', 'tut_done', 'online', 'seek'];
+export const STEPS = ['open', 'intro', 'intro_done', 'match', 'mode', 'draft', 'live', 'result', 'signin', 'tut_start', 'tut_done', 'online', 'seek'];
 export const onSlot = (t = Date.now()) => 'on:' + Math.floor(t / 300e3);
 const PLATFORMS = ['ios', 'android', 'pwa', 'web'];
 const LANGS = ['en', 'fr', 'es', 'de', 'it', 'other'];
@@ -98,15 +101,15 @@ export default async function handler(req, res) {
       if (x[0] === 'open') {
         const plat = PLATFORMS.includes(x[1]) ? x[1] : 'web', lang = LANGS.includes(x[2]) ? x[2] : 'other';
         const [, sv] = await redis([['SET', 'st:salt:' + day, crypto.randomBytes(16).toString('hex'), 'EX', '93600', 'NX'], ['GET', 'st:salt:' + day]]);
-        cmds.push(['PFADD', k + 'uv', sha(sv + ip + ua).slice(0, 20)], ['HINCRBY', k + 'open', plat, '1'], ['HINCRBY', k + 'lang', lang, '1'], ['HINCRBY', k + 'f', 'open', '1']);
+        cmds.push(['PFADD', k + 'uv', sha(sv + ip + ua).slice(0, 20)], ['HINCRBY', k + 'open', plat, '1'], ['HINCRBY', k + 'lang', lang, '1'], ['HINCRBY', k + 'cc', okCC(req.headers['x-vercel-ip-country']), '1'], ['HINCRBY', k + 'f', 'open', '1']);
       } else if (x[0] === 'on') {
-        if (/^[a-z0-9]{6,12}$/.test(String(x[1]))) { const s = onSlot(); cmds.push(['PFADD', s, String(x[1])], ['EXPIRE', s, '93600']); only = true; }
+        if (/^[a-z0-9]{6,12}$/.test(String(x[1]))) { const s = onSlot(); cmds.push(['PFADD', s, String(x[1])], ['EXPIRE', s, '93600'], ...liveCmds(req.headers['x-vercel-ip-country'], x[2] === 'd', String(x[1]))); only = true; }
       } else if (x[0] === 'v' && okName(x[1])) cmds.push(['HINCRBY', k + 'v', x[1], '1']);
       else if (x[0] === 'f' && STEPS.includes(x[1]) && x[1] !== 'open') cmds.push(['HINCRBY', k + 'f', x[1], '1']);
     }
     if (only && ev.length === 1) await redis(cmds);
     else if (cmds.length) {
-      ['uv', 'open', 'lang', 'v', 'f'].forEach(s => cmds.push(['EXPIRE', k + s, String(KEEP)]));
+      ['uv', 'open', 'lang', 'cc', 'v', 'f'].forEach(s => cmds.push(['EXPIRE', k + s, String(KEEP)]));
       await redis(cmds);
     }
     return res.status(204).end();

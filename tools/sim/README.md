@@ -22,6 +22,7 @@ node tools/sim/sources.mjs                # API-Football / Sportmonks comparison
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)
 node tools/sim/app-batch.mjs              # creator codes (one a month, never twice, double taps), chat warning and 24 h mute, online counter (a few seconds)
+node tools/sim/kpi.mjs                    # the admin page's key numbers with days going by (who comes back, weekends), live map by country, no IP kept (a few seconds)
 node tools/check-filter.mjs               # the chat filter in 5 languages: what is refused, what gets stars, what must stay as it is
 node tools/check-lang.mjs                 # texts missing in German or Italian
 ```
