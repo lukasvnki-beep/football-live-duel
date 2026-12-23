@@ -24,6 +24,7 @@ main.wide{max-width:1120px}
 .k-two{display:grid;gap:12px}@media(min-width:900px){.k-two{grid-template-columns:1fr 1fr}.k-live{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(260px,1fr);gap:14px;align-items:start}}
 .k-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:6px 0;align-items:baseline}
 .k-bar i{grid-column:1/-1;display:block;height:8px;border-radius:0 4px 4px 0;background:var(--c,#338ced);min-width:2px}
+.k-who{display:flex;flex-wrap:wrap;gap:4px 6px;margin:2px 0 10px}.k-who span{background:#1b3148;border-radius:8px;padding:2px 8px;font-size:.86rem;overflow-wrap:anywhere}.k-who .no{background:none;padding-left:2px;color:var(--muted)}
 .k-bar b{font-variant-numeric:tabular-nums}
 .k-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0;min-width:0}
 .k-two .k-card{margin:0}.k-cols{align-items:start}.k-cols>div{display:grid;gap:12px;min-width:0}
@@ -81,7 +82,7 @@ details.k-card summary{cursor:pointer;font-weight:700}`;
     g += labels.map((l, i) => `<rect x="${x(i) - step / 2}" y="0" width="${step}" height="${H}" fill="transparent" data-tip="${C.esc((o.tips ? o.tips[i] : l) + '\n' + series.map(s => `${s.name} : ${C.fmt(s.v[i])}`).join('\n'))}"/>`).join('');
     return (series.length > 1 ? `<div class="k-leg">${series.map(s => `<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')}</div>` : '') + `<div class="k-plot"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${C.esc(o.label || '')}">${g}</svg></div>`;
   }
-  const bars = (C, rows, color, max) => { const m = max || Math.max(1, ...rows.map(r => r[1])); return rows.map(([l, n, t]) => `<div class="k-bar"><span>${l}</span><b>${t || C.fmt(n)}</b><i style="width:${100 * n / m}%;--c:${color || BLUE}${n ? '' : ';visibility:hidden'}"></i></div>`).join('') || '<p class="muted small">Rien encore.</p>'; };
+  const bars = (C, rows, color, max) => { const m = max || Math.max(1, ...rows.map(r => r[1])); return rows.map(([l, n, t, x]) => `<div class="k-bar"><span>${l}</span><b>${t || C.fmt(n)}</b><i style="width:${100 * n / m}%;--c:${color || BLUE}${n ? '' : ';visibility:hidden'}"></i></div>${x || ''}`).join('') || '<p class="muted small">Rien encore.</p>'; };
 
   // ---------- World map ----------
   const VIEWS = { w: [0, 0, 1000, 436], e: [418, 38, 190, 98] };
@@ -103,20 +104,22 @@ details.k-card summary{cursor:pointer;font-weight:700}`;
     let [L, on, K] = await Promise.all([C.api('/api/admin', { action: 'live' }), on0, kp]); C.cache.kpi = K;
     if (!C.alive()) return;
     const st = C.cache.lv || (C.cache.lv = { p: 'now', z: 'w' });
-    C.sum.textContent = 'La page se met à jour toute seule toutes les 15 secondes. On voit le pays, jamais la ville ni le nom.';
+    C.sum.textContent = 'La page se met à jour toute seule toutes les 15 secondes. On voit le pays et le pseudo, jamais la ville.';
     C.out.innerHTML = `<div class="k-h"><div class="k-hero"><span class="k-on"></span> <span id="lv-n"></span><small>joueurs sur l'app maintenant</small></div>
       <div class="k-side"><span id="lv-d"></span><small>en plein duel</small></div><div class="k-side"><span id="lv-c"></span><small>pays en ce moment</small></div><div class="k-side"><span id="lv-p"></span><small>record du jour</small></div></div>
       <div class="row" style="flex-wrap:wrap;gap:4px 14px"><div class="seg" id="lv-per">${[['now', 'Maintenant'], ['day', 'Aujourd\'hui'], ['week', '7 jours']].map(([k, t]) => `<button data-p="${k}">${t}</button>`).join('')}</div><div class="seg" id="lv-zoom"><button data-z="w">Monde</button><button data-z="e">Europe</button></div></div>
       <div class="k-live"><div><div class="k-map" id="lv-map"></div><p class="small muted" id="lv-note" style="margin:8px 2px"></p>
       <div class="k-card"><h2>Joueurs en même temps, aujourd'hui</h2><p class="small muted">Pour voir à quelle heure les gens viennent. Il y aura des pics avant et pendant les matchs.</p><div id="lv-h"></div></div></div><div class="k-card" style="margin-top:0"><h2>Pays</h2><div id="lv-list"></div></div></div>`;
     const counts = () => st.p === 'now' ? Object.fromEntries(Object.entries(L.cc).map(([k, x]) => [k, x.n])) : sumOf(K.days.slice(0, st.p === 'day' ? 1 : 7).map(d => d.cc));
+    // Usernames under a country. No account = no username
+    const who = k => { const x = L.cc[k] || { n: 0 }, w = x.who || [], cut = w.slice(0, 20), no = Math.max(0, x.n - w.length); return `<div class="k-who">${cut.map(p => `<span>${C.esc(p.name)}${p.duel ? ' <b title="en plein duel">⚔️</b>' : ''}</span>`).join('')}${w.length > 20 ? `<span class="no">+ ${C.fmt(w.length - 20)} autres</span>` : ''}${no ? `<span class="no">${w.length ? '+ ' : ''}${C.fmt(no)} sans compte</span>` : ''}</div>`; };
     const paint = () => {
       const cc = counts(), now = st.p === 'now', rows = Object.entries(cc).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]), t = total(cc);
       $('lv-n').textContent = C.fmt(L.now); $('lv-d').textContent = C.fmt(L.duel); $('lv-c').textContent = C.fmt(Object.keys(L.cc).filter(okcc).length); $('lv-p').textContent = C.fmt(Math.max(on.peak, L.now));
       C.out.querySelectorAll('[data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === st.p)); C.out.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', b.dataset.z === st.z));
       $('lv-map').innerHTML = mapSvg(C, cc, now ? GREEN : BLUE, now, st.z);
-      $('lv-note').textContent = now ? 'Plus le point est gros, plus il y a de joueurs. Quand quelqu\'un ferme l\'app, son point disparaît en 5 minutes au plus.' : 'Nombre d\'ouvertures de l\'app par pays. Une même personne peut ouvrir l\'app plusieurs fois.';
-      $('lv-list').innerHTML = rows.length ? bars(C, rows.slice(0, 12).map(([k, n]) => [`${flag(k)} ${C.esc(cname(k))}`, n, `${C.fmt(n)} <span class="muted small">${pct(n, t)} %</span>`]), now ? GREEN : BLUE) + (rows.length > 12 ? `<p class="small muted" style="margin:6px 0 0">+ ${rows.length - 12} autres pays</p>` : '') : '<p class="muted">Personne pour l\'instant.</p>';
+      $('lv-note').textContent = now ? 'Plus le point est gros, plus il y a de joueurs. Quand quelqu\'un ferme l\'app, son point disparaît en 5 minutes au plus. ⚔️ = en plein duel.' : 'Nombre d\'ouvertures de l\'app par pays. Une même personne peut ouvrir l\'app plusieurs fois.';
+      $('lv-list').innerHTML = rows.length ? bars(C, rows.slice(0, 12).map(([k, n]) => [`${flag(k)} ${C.esc(cname(k))}`, n, `${C.fmt(n)} <span class="muted small">${pct(n, t)} %</span>`, now ? who(k) : '']), now ? GREEN : BLUE) + (rows.length > 12 ? `<p class="small muted" style="margin:6px 0 0">+ ${rows.length - 12} autres pays</p>` : '') : '<p class="muted">Personne pour l\'instant.</p>';
     };
     const hours = () => { // the last value of each half hour would hide peaks: keep the highest one
       const s = on.slots || [], per = 6, v = [], lab = []; const t0 = on.end - s.length * 300e3;

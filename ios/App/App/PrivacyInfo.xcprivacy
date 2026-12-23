@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- App privacy manifest (Dec 15 2026). Must match the App Store privacy answers and privacy.html.
      Email: sign-in + news emails (only with consent). UserID: username/account id. GameplayContent: duels, stats.
-     OtherUserContent: chat and reports. CoarseLocation: country/city the player picks for rankings. OtherDataTypes: birth year. DeviceID: push token.
+     OtherUserContent: chat and reports. CoarseLocation: country/city the player picks for rankings, country of the connection next to the username for 15 minutes (api/_kpi.js). OtherDataTypes: birth year. DeviceID: push token.
      ProductInteraction: anonymous stats (api/ping.js) + first / last visit day of an account, to count who comes back (api/_kpi.js), so linked.
      CrashData: crash reports (api/ping.js), not linked to the account. No tracking. -->
 <plist version="1.0">
