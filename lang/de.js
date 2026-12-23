@@ -1404,4 +1404,36 @@ Nothing opens? Write to liveduelfootball@gmail.com|Öffnet sich nichts? Schreib 
 Match|Spiel
 The Grand Maestro|Der große Maestro
 Date|Datum
+Clear sky|Klarer Himmel
+Some clouds|Einige Wolken
+Cloudy|Bewölkt
+Fog|Nebel
+Rain|Regen
+Sleet|Schneeregen
+Snow|Schnee
+Storm|Gewitter
+Weather:|Wetter:
+Last player stats received at|Letzte Spielerstatistiken: Minute
+They come every 5 to 15 minutes. Goals and cards are faster.|Sie kommen alle 5 bis 15 Minuten. Tore und Karten sind schneller da.
+Promo or creator code|Promo- oder Creator-Code
+Your code|Dein Code
+Creator code|Creator-Code
+Exclusive skin, only with this code|Exklusiver Skin, nur mit diesem Code
+You already had this skin|Diesen Skin hattest du schon
+Wear it|Anziehen
+Code already used|Code schon benutzt
+You have already used this creator's code. Each code works once per player.|Den Code dieses Creators hast du schon benutzt. Jeder Code gilt nur einmal pro Spieler.
+One creator code per month|Ein Creator-Code pro Monat
+You can use another creator's code soon.|Bald kannst du den Code eines anderen Creators benutzen.
+Next code in|Nächster Code in
+days|Tagen
+day|Tag
+Use this code? You get coins and an exclusive skin. One creator code per month.|Diesen Code benutzen? Du bekommst Münzen und einen exklusiven Skin. Ein Creator-Code pro Monat.
+Use the code|Code benutzen
+The Streamer|Der Streamer
+The Vlogger|Der Vlogger
+The Commentator|Der Kommentator
+You can't write in the chat for 24 hours. Emotes still work.|Du kannst 24 Stunden lang nicht im Chat schreiben. Emotes gehen weiterhin.
+Message not sent. Insults, hate and threats are not allowed. Next time: no chat for 24 hours.|Nachricht nicht gesendet. Schwere Beleidigungen, Hass und Drohungen sind verboten. Nächstes Mal: 24 Stunden kein Chat.
+Links, phone numbers and emails can't be sent in the chat.|Links, Telefonnummern und E-Mails können im Chat nicht gesendet werden.
 `;

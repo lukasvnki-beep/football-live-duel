@@ -7,6 +7,9 @@ const MATCHES = [
   { id: 900001, offset: 0, home: { id: 9001, name: 'Northport FC' }, away: { id: 9002, name: 'Valecrest United' } },
   { id: 900002, offset: 20 * 60e3, home: { id: 9003, name: 'Riverside Athletic' }, away: { id: 9004, name: 'Kingsmoor City' } },
 ];
+// Shirt colours like the real API gives them with the lineups (blue-black, sky blue, white, and a red that clashes with the next team's)
+const KIT = { 9001: ['024ec0', '0dd6f6'], 9002: ['8db2ed', '292c4b'], 9003: ['c8102e', 'ffffff'], 9004: ['d3122a', '111111'] };
+const colorsOf = id => { const [p, n] = KIT[id]; return { player: { primary: p, number: n, border: p }, goalkeeper: { primary: 'f0e62a', number: '111111', border: 'f0e62a' } }; };
 const FIRST = ['Leo', 'Mateo', 'Jonas', 'Rafa', 'Kai', 'Theo', 'Nico', 'Luca', 'Sami', 'Elias', 'Noah', 'Ivo', 'Milan', 'Ben', 'Oscar', 'Yann', 'Tomas', 'Hugo'];
 const LAST = ['Moreau', 'Okafor', 'Lindqvist', 'Barros', 'Hale', 'Navarro', 'Kovac', 'Duarte', 'Brandt', 'Silva', 'Mensah', 'Rossi', 'Varga', 'Keller', 'Novak', 'Ortiz', 'Berg', 'Laurent'];
 const POS = ['G', 'D', 'D', 'D', 'D', 'M', 'M', 'M', 'F', 'F', 'F', 'G', 'D', 'D', 'M', 'M', 'F', 'F'];
@@ -101,7 +104,7 @@ export function mock(path, q) {
   if (!m) return [];
   const c = clock(m, now), sc = script(m, c.cycle);
   if (path === 'fixtures/lineups') {
-    return sc.teams.map(t => ({ team: t.team, startXI: t.players.slice(0, 11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })), substitutes: t.players.slice(11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })) }));
+    return sc.teams.map(t => ({ team: { ...t.team, colors: colorsOf(t.team.id) }, startXI: t.players.slice(0, 11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })), substitutes: t.players.slice(11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })) }));
   }
   // fixtures?id= : events, lineups and player stats so far
   const evs = c.status === 'NS' ? [] : sc.events.filter(e => e.time.elapsed <= c.min);
@@ -115,6 +118,6 @@ export function mock(path, q) {
       cards: { yellow: Math.min(1, yellow), red: yellow > 1 ? 1 : 0 }, tackles: { total: f(rt.tack), interceptions: f(rt.inter), blocks: f(rt.inter / 2) }, offsides: p.pos === 'F' ? f(0.008) : 0, shots: { on: f(rt.shotOn) + goals, total: f(rt.shotOn) + goals + f(rt.shotOff) },
       passes: { total: passes + fail, accuracy: String(passes), key: f(rt.key) + assists }, dribbles: { success: f(rt.drib), attempts: f(rt.drib) + f(rt.drib * 0.8), past: f(rt.tack / 3) }, duels: { won: f(rt.duel) }, fouls: { drawn: f(rt.fd), committed: f(rt.fc) }, penalty: {} }] };
   }) }));
-  const lineups = sc.teams.map(t => ({ team: t.team, startXI: t.players.slice(0, 11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })) }));
+  const lineups = sc.teams.map(t => ({ team: { ...t.team, colors: colorsOf(t.team.id) }, startXI: t.players.slice(0, 11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })) }));
   return [{ ...fixtureObj(m, c, evs), events: evs, players, lineups }];
 }

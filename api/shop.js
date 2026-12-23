@@ -7,6 +7,7 @@
 // POST {action:'freepk', id, token}         -> free daily pack (1 common item), once per Paris day (Dec 16)
 // 'get' also gives the welcome-back gift (WELCOME_BACK) on the first visit after 3+ days away -> {back:{days,coins,gems}}
 // POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins), GEM- (1,000 gems) or FLD- (this season's premium pass) -> {redeemed:{coins|gems|pass|all}}
+//                                             or a creator's code (api/_creators.js) -> {redeemed:{coins, creator, skin, dup}}, refused: {error, title, days, creatorNo}
 // POST {action:'welcomepk', id, token, item} -> the welcome pack of the guided first duel, once per account: 1 object of WELCOME_POOL.
 //                                              item = the one a guest already opened on the phone -> {got:{id,rar}} (got null = already had it)
 // POST {action:'test', id, token}           -> +1000 coins and +100 gems, testers only (PREMIUM_TESTERS in Vercel)
@@ -27,6 +28,7 @@ import { tokValid } from './_tok.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
+import { findCreator, useCreator } from './_creators.js';
 import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, WELCOME_POOL, OWNER_CODES, ownerCodeHash, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -255,6 +257,12 @@ export default async function handler(req, res) {
         if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
         await openPremiumPass(redis, id);
         return res.status(200).json({ ...(await state(id, me, { req, b })), pass: await passState(redis, id, me), redeemed: { pass: true } });
+      }
+      const cr = await findCreator(redis, b.code);
+      if (cr) {
+        const r = await useCreator(redis, id, me, cr);
+        if (r.error) return res.status(409).json({ ...r, creatorNo: true });
+        return res.status(200).json({ ...(await state(id, me, { req, b })), redeemed: r });
       }
       const hc = coinCodeHash(b.code, sha), hg = gemCodeHash(b.code, sha), gem = !COIN_CODES[hc] && !!GEM_CODES[hg];
       if (!COIN_CODES[hc] && !gem) return res.status(400).json({ error: 'This code does not exist.' });

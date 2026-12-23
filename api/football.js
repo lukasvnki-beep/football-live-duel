@@ -14,6 +14,7 @@ import { mock } from './_mock.js';
 import { tlUpdate } from './_tl.js';
 import { isFinal, overLong, frozenFixture, freezeFixture } from './_final.js';
 import { nowOf, matchKey } from './_score.js';
+import { weatherAt, fakeWeather } from './_weather.js';
 import { SM_DUELS, applySource } from './_sm.js';
 
 // Stat timeline shared by every phone (see _tl.js). Kept in Redis; without Redis (preview links), in this function's memory.
@@ -59,6 +60,7 @@ const ALLOWED = {
   'fixtures/lineups': { params: ['fixture'] },
   'players/squads':   { params: ['team'] },
   'standings':        { params: ['league', 'season'] },   // top 6 of the 5 big leagues, for the "big matches" list
+  'weather':          { params: ['id'] },                 // not API-Football: the weather where this match is played (_weather.js)
 };
 const CHECK = {
   date: v => /^\d{4}-\d{2}-\d{2}$/.test(v),
@@ -98,6 +100,27 @@ function cacheSeconds(path, q) {
   return 60;
 }
 
+// The weather of a match. The stadium's town comes from the match itself: the day's list or the last answer if we have it,
+// else one API-Football call. Kept half an hour in Redis for everybody, plus in the CDN.
+async function weather(res, id, key) {
+  const store = R_URL && R_TOK, k = 'wx:' + id;
+  const done = (w, s) => { res.setHeader('Cache-Control', `public, s-maxage=${s}, stale-while-revalidate=${s}`); return res.status(200).json({ errors: [], response: w ? [w] : [] }); };
+  try {
+    if (store) { const [v] = await redis([['GET', k]]); if (v) return done(JSON.parse(v), 900); }
+    let x = null;
+    for (const [ck, m] of memo) if (ck.startsWith('fixtures?')) { x = (m.body.response || []).find(y => y.fixture && String(y.fixture.id) === id); if (x) break; }
+    if (!x) {
+      if (blockedUntil > Date.now() || busyUntil > Date.now() || (quotaLeft != null && quotaLeft <= RESERVE)) return done(null, 120);
+      const b = await (await fetch(BASE + 'fixtures?id=' + id, { headers: { 'x-apisports-key': key } })).json();
+      x = b && Array.isArray(b.response) && b.response[0];
+    }
+    const v = x && x.fixture && x.fixture.venue;
+    const w = v && v.city ? await weatherAt(v.city, x.league && x.league.country, x.fixture.date) : null;
+    if (store) await redis([['SET', k, JSON.stringify(w), 'EX', w ? '1800' : '600']]);
+    return done(w, w ? 900 : 300);
+  } catch (e) { return done(null, 120); }
+}
+
 function fail(res, status, msg) {
   res.setHeader('Cache-Control', 'no-store');
   return res.status(status).json({ errors: { request: msg } });
@@ -126,6 +149,11 @@ export default async function handler(req, res) {
   }
   if (path === 'standings' && (!picked.league || !picked.season)) return fail(res, 400, 'Missing league or season.');
   if (path === 'fixtures' && !picked.date && !picked.id && !picked.live) return fail(res, 400, 'Missing date or id.');
+  if (path === 'weather') {
+    if (!picked.id) return fail(res, 400, 'Missing id.');
+    if (USE_MOCK) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ errors: [], response: [fakeWeather(Number(picked.id) + Date.now() / 600e3)] }); }
+    return weather(res, picked.id, key);
+  }
 
   if (USE_MOCK) {
     res.setHeader('Cache-Control', 'no-store');

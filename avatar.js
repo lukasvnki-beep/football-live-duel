@@ -77,6 +77,7 @@
     // Dec 22: 8 objects, 7 characters, 3 celebrations, 7 teasing emotes (drawn in avatar3d-extra.js)
     candyfl: 'Candyfloss', claw: 'Claw machine', octopus: 'Juggling octopus', toaster: 'Toaster', discoball: 'Disco ball', dancact: 'Dancing cactus', stadium: 'Mini stadium', minigal: 'Mini galaxy',
     conductor: 'The Grand Maestro', diver: 'The Diver', mrvar: 'Mister VAR', furycoach: 'The Furious Coach', cyborg: 'The Cyborg Striker', sandking: 'The Sandpit King', grandpa: 'Grandpa Golden Ball',
+    crstream: 'The Streamer', crvlog: 'The Vlogger', crmic: 'The Commentator',
     failflip: 'Failed flip', nap: 'Pitch nap', crowdpic: 'Photo with the crowd',
     donewt: 'Done already?', slowclap: 'Slow clap', snooze: 'So boring…', tissue: 'Need a tissue?', cinema: 'What a movie', tomorrow: 'Come back tomorrow', magnify: "Where's your score?",
   };
@@ -435,11 +436,12 @@
     try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; if (TZC[tz]) out.push(TZC[tz]); else if (/^America\/(Sao_Paulo|Fortaleza|Recife|Bahia|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Araguaina|Maceio|Santarem|Noronha|Eirunepe)$/.test(tz)) out.push('BR'); } catch (e) {}
     return { hints: out.filter(x => /^[A-Za-z]{2}$/.test(x || '')).slice(0, 8) };
   }
+  let askT = 0, asking = false; // a creator's code waiting to be used (askCreator)
   async function api(body) {
     const m = me() || {};
     const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...hints(), ...(body || {}) }) });
     const b = await r.json().catch(() => ({}));
-    if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; if (b.loot && data) data.loot = b.loot; throw e; }
+    if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; if (b.creatorNo) e.creatorNo = b; if (b.loot && data) data.loot = b.loot; throw e; }
     if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
@@ -449,6 +451,9 @@
     if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) { const r = await api({ action: 'look', look: il }); if (b.got) r.got = b.got; return r; } }
     // Welcome back (Dec 16): first visit after a few days away
     if (b.back) setTimeout(() => rewardPop({ title: 'Welcome back', sub: b.back.days + ' ' + T('days away'), coins: b.back.coins, gems: b.back.gems }), 400);
+    // Creators' skins only show once you have them: they come with a creator's code, never from packs or the shop
+    if (b.catalog) b.catalog = b.catalog.filter(x => x.price !== -3 || (b.own || []).includes(x.id));
+    clearTimeout(askT); askT = setTimeout(askCreator, 900);
     data = b; if (b.now) skew = b.now - Date.now(); LS.set('fld.fpk', { ready: !!b.freePack, next: b.shopNext || 0 }); setTimeout(shopDot, 0); LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0);
     return b;
   }
@@ -732,6 +737,7 @@
 .rw-bar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.rw-bar i{display:block;height:100%;border-radius:99px;transition:width 1s cubic-bezier(.2,.8,.3,1)}
 .rw-up{color:var(--accent);font-weight:800;font-size:.85rem;animation:lkg 1.2s ease-in-out infinite}.rw-dn{color:var(--red);font-weight:800;font-size:.85rem}
 .rwp .btn{width:auto;min-width:200px}
+.ccp-av{width:min(70vw,250px);height:min(38vh,290px)}#ccp .rw-box h2{overflow-wrap:anywhere}
 .pk-free .pk-art{background:linear-gradient(150deg,#b9f6d8,#2fd48d 55%,#0f6b48)}
 .pk-goldpk .pk-art{background:linear-gradient(150deg,#fff1a8,#e2a81f 55%,#8a5a00)}
 .pk-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -1173,6 +1179,7 @@
     if (w === 'Season pass') return T('Season pass');
     if (w.startsWith('pack:')) return T(PKN[w.slice(5)] || 'Pack');
     if (w.startsWith('ad:')) return T('Ad watched');
+    if (w.startsWith('creator:')) return T('Creator code') + ' ' + w.slice(8);
     if (w === 'dup') return T('Duplicates');
     if (w === 'back') return T('Welcome back');
     if (w.startsWith('level:')) return T('Level') + ' ' + w.slice(6);
@@ -1718,8 +1725,8 @@
       <div class="sp-daily">${ds.map(x => `<div class="sp-it" style="--rc:${RARC[x.rar] || RARC.common}">${x.price === -2 ? `<span class="sp-exc">💎 ${T('Exclusive')}</span>` : ''}<button class="sp-look" data-look="${x.id}" aria-label="${E(T('See it on your avatar'))}: ${E(T(NAMES[x.id] || x.id))}"><span class="sp-it-art">${artOf(x, 72)}</span><b>${E(T(NAMES[x.id] || x.id))}</b></button><span class="rr">${T(cap(x.rar || 'common'))}</span>${buyBtn(x.id, x.gems)}</div>`).join('')}</div>` : ''}
     ${window.NATIVE ? appStoreOn() ? `<div class="sp-sec" id="sp-gems"><h3>${T('Get gems')}</h3></div>
     ${data.firstX2 ? `<div class="sp-first">🎉 <span>${T('First purchase: double gems')}</span></div>` : ''}
-    <div class="sp-gemshop">${gemShop()}</div>` : '' : `<div class="sp-sec" id="sp-code"><h3>${T('Promo code')}</h3></div>
-    <div class="lk-code"><input id="lk-code" aria-label="${E(T('Promo code'))}" placeholder="XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
+    <div class="sp-gemshop">${gemShop()}</div>` : '' : `<div class="sp-sec" id="sp-code"><h3>${T('Promo or creator code')}</h3></div>
+    <div class="lk-code"><input id="lk-code" aria-label="${E(T('Promo or creator code'))}" placeholder="${E(T('Your code'))}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
     ${data.canTest && !window.NATIVE ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}${foot}`;
   }
   // The small links at the bottom of each tab open a sheet: how to earn, history, my collection
@@ -1812,10 +1819,54 @@
     R.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await buyGemsFlow(b.dataset.gpack); } catch (e) { msg = e.message || ''; spPaint(); } finally { b.disabled = false; } });
     const u = R.querySelector('#lk-use'); if (u) u.onclick = async () => {
       const c = R.querySelector('#lk-code').value.trim(); if (!c) return;
-      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; if ((g.pass || g.all) && window.FLDSeason) FLDSeason.load(true); msg = g.all ? '🔓 ' + T('Everything is unlocked') : g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { msg = e.message; }
+      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; if (g.creator) { spPaint(); card(); return creatorPop(g); } if ((g.pass || g.all) && window.FLDSeason) FLDSeason.load(true); msg = g.all ? '🔓 ' + T('Everything is unlocked') : g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { if (e.creatorNo) return creatorNo(e.creatorNo); msg = e.message; }
       spPaint(); window.scrollTo(0, 0); card();
     };
     const t = R.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000 🪙 · +100 💎');
+  }
+  // ---------- Creator codes (Dec 22): website only, like every code field (Apple: no codes that give things inside the app) ----------
+  // A creator's link (#code-NAME): kept 30 days on this phone, asked as soon as the player is signed in.
+  const cm = location.hash.match(/^#code-([A-Za-z0-9]{3,16})$/);
+  if (cm) { LS.set('fld.ccode', { code: cm[1].toUpperCase(), at: Date.now() }); history.replaceState(null, '', location.pathname); }
+  function codeBox(html, look) {
+    document.getElementById('ccp')?.remove();
+    const ov = document.createElement('div'); ov.className = 'rwp'; ov.id = 'ccp'; ov.setAttribute('role', 'dialog');
+    ov.innerHTML = `<div class="rw-box">${html}</div>`; document.body.appendChild(ov);
+    const el = ov.querySelector('.ccp-av'); let c3 = null;
+    if (el && look) { if (window.FLD3D) c3 = FLD3D.mount(el, look, { face: .3, big: true, room: .2 }); else el.innerHTML = svg(look, { size: 170, full: true }); }
+    const close = () => { if (c3) c3.stop(); ov.remove(); };
+    ov.querySelectorAll('[data-x]').forEach(b => b.onclick = close);
+    return { ov, close };
+  }
+  function creatorPop(g) {
+    const it = g.skin, look = it ? { ...fix(myLook()), st: 0, of: it } : null;
+    const { ov, close } = codeBox(`<span class="eyebrow" style="color:var(--gold)">${T('Creator code')}</span><h2 data-noi18n>${E(g.creator)}</h2>
+      ${it ? `<div class="ccp-av"></div><b>${E(T(NAMES[it] || it))}</b><span class="small muted">${T(g.dup ? 'You already had this skin' : 'Exclusive skin, only with this code')}</span>` : ''}
+      <div class="rw-items"><div class="rw-it"><span class="rw-ic">🪙</span><b class="num" data-noi18n>+${coinsTxt(g.coins)}</b><small>${T('Coins')}</small></div></div>
+      ${it ? `<button class="btn" id="ccp-wear">${T('Wear it')}</button>` : ''}<button class="btn ghost" data-x>${T('Continue')}</button>`, look);
+    try { APP().sfx && APP().sfx('win'); APP().buzz && APP().buzz([30, 60, 90]); } catch (e) {}
+    const w = ov.querySelector('#ccp-wear'); if (w) w.onclick = () => { close(); draft = fix(myLook()); setLook('of', it); spPaint(); card(); };
+  }
+  function creatorNo(b) {
+    codeBox(`<span style="font-size:3rem;line-height:1">🎟️</span><h2>${T(b.title)}</h2><p style="margin:0">${T(b.error)}</p>
+      ${b.days ? `<p class="muted" style="margin:0"><span>${T('Next code in')}</span> <b data-noi18n>${b.days} ${T(b.days > 1 ? 'days' : 'day')}</b></p>` : ''}<button class="btn" data-x>${T('Continue')}</button>`);
+    try { APP().sfx && APP().sfx('nope'); APP().buzz && APP().buzz([40, 30, 40]); } catch (e) {}
+  }
+  function askCreator() {
+    const c = LS.get('fld.ccode', null); if (!c || asking || !isIn() || window.NATIVE) return;
+    if (Date.now() - (c.at || 0) > 30 * 86400e3) return LS.set('fld.ccode', null);
+    // Never over a duel, the first launch or another pop-up
+    if (['live', 'draft', 'flip', 'reveal', 'wait', 'seek'].includes((APP().S || {}).view) || document.querySelector('.ito,.tuttip,.rwp,.wcam,.sheet')) { clearTimeout(askT); askT = setTimeout(askCreator, 5000); return; }
+    asking = true;
+    const { ov, close } = codeBox(`<span class="eyebrow" style="color:var(--gold)">${T('Creator code')}</span><h2 data-noi18n>${E(c.code)}</h2><p style="margin:0">${T('Use this code? You get coins and an exclusive skin. One creator code per month.')}</p>
+      <button class="btn" id="ccp-ok">${T('Use the code')}</button><button class="btn ghost" id="ccp-no">${T('Not now')}</button>`);
+    ov.querySelector('#ccp-no').onclick = () => { LS.set('fld.ccode', null); asking = false; close(); };
+    ov.querySelector('#ccp-ok').onclick = async e => {
+      e.target.disabled = true; LS.set('fld.ccode', null);
+      try { const b = await api({ action: 'redeem', code: c.code }); close(); card(); if ((b.redeemed || {}).creator) creatorPop(b.redeemed); }
+      catch (x) { close(); if (x.creatorNo) creatorNo(x.creatorNo); else APP().toast && APP().toast(x.message); }
+      asking = false;
+    };
   }
   function spGo(R) {
     R.querySelectorAll('[data-go]').forEach(b => b.onclick = () => {

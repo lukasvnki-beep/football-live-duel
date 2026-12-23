@@ -57,5 +57,11 @@
 
   let lang = 'en'; try { lang = (JSON.parse(localStorage.getItem('fld.lang') || 'null') || (navigator.language || 'en')).slice(0, 2); } catch (e) {}
   push(['open', plat, ['en', 'fr', 'es', 'de', 'it'].includes(lang) ? lang : 'other']);
+  // "I'm here", for the online counter of the admin page: every 4 minutes while the app is on screen (random number, new at each launch)
+  const me = Math.random().toString(36).slice(2, 12).padEnd(6, '0');
+  let last = 0;
+  const here = () => { if (document.visibilityState === 'hidden' || Date.now() - last < 235e3) return; last = Date.now(); push(['on', me]); };
+  here(); setInterval(here, 240e3);
+  document.addEventListener('visibilitychange', here);
   window.FLDStats = { view: onView, step, report };
 })();

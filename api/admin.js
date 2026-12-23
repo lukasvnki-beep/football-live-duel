@@ -1,13 +1,17 @@
 // Admin page data (admin.html), protected by the admin key (api/_admin.js). Read-only.
 // POST {key, action:'overview', days}  usage stats per day (api/ping.js) + recent crashes
+// POST {key, action:'online'}          phones with the app open now (last 5 to 10 min) and today's highest number
+// POST {key, action:'creators'}        creator codes with their sign-ups; action:'creator' {code,name,skin,on} saves one
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
-// POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 max)
+// POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 accounts and 1000 guests max)
 // POST {key, action:'newsletter'}      players who ticked "news and offers by email": email, name, language, date, unsubscribe link
 // POST {key, action:'resetname', pid}  moderation: replace a reported username with a neutral one (the player picks a new one)
 // POST {key, action:'src…'}            API-Football / Sportmonks comparison (api/_rec.js): srcday {date}, srcrec {id}, srcdel {id},
 //                                      srcreport {id}, srccheck {id} (finished match), srcset {id, src} (source of a match's duels)
 import { adminOk } from './_admin.js';
 import { unsubLink } from './account.js';
+import { onSlot } from './ping.js';
+import { listCreators, saveCreator } from './_creators.js';
 import { setUname } from './_uname.js';
 import { SM_DUELS, smKey, chooseSource } from './_sm.js';
 import { afGet, recAdd, recDel, recList, recReport, compareNow } from './_rec.js';
@@ -48,6 +52,16 @@ export default async function handler(req, res) {
       const per = days.map((d, i) => { const o = out.slice(i * 6, i * 6 + 6); return { day: d, visitors: Number(o[0]) || 0, opens: obj(o[1]), lang: obj(o[2]), views: obj(o[3]), funnel: obj(o[4]), errors: obj(o[5]) }; });
       return res.status(200).json({ days: per, errs: (out[out.length - 1] || []).map(json).filter(Boolean) });
     }
+
+    if (b.action === 'online') {
+      const now = Date.now(), day = parisDay(now), slots = [];
+      for (let t = now - 300e3; t > now - 86400e3 && parisDay(t) === day; t -= 300e3) slots.push(onSlot(t));
+      const [live, ...past] = await redis([['PFCOUNT', onSlot(now), onSlot(now - 300e3)], ...slots.map(s => ['PFCOUNT', s])]);
+      return res.status(200).json({ now: Number(live) || 0, peak: Math.max(Number(live) || 0, ...past.map(Number)) });
+    }
+
+    if (b.action === 'creators') return res.status(200).json({ list: await listCreators(redis) });
+    if (b.action === 'creator') { const r = await saveCreator(redis, b); return res.status(r.error ? 400 : 200).json(r); }
 
     if (b.action === 'reports') {
       const [r] = await redis([['LRANGE', 'reports', '0', '99']]);
@@ -100,7 +114,7 @@ export default async function handler(req, res) {
       players.sort((a, b) => b.at - a.at);
       const acc = players.filter(p => p.via !== 'guest');
       return res.status(200).json({ total: players.length, accounts: acc.length,
-        coins: players.reduce((s, p) => s + p.coins, 0), gems: players.reduce((s, p) => s + p.gems, 0), players: players.slice(0, 1000), partial: cur !== '0' });
+        coins: players.reduce((s, p) => s + p.coins, 0), gems: players.reduce((s, p) => s + p.gems, 0), players: [...acc.slice(0, 1000), ...players.filter(p => p.via === 'guest').slice(0, 1000)].sort((a, b) => b.at - a.at), partial: cur !== '0' });
     }
     if (String(b.action).startsWith('src')) {
       const id = String(b.id || '');

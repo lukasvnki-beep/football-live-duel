@@ -34,6 +34,7 @@ import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
 import { finalMatch, liveMatch, minuteNow, startOf, holders, finalScore, liveScore, matchKey } from './_score.js';
 import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_season.js';
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
+import { guardChat } from './_chatguard.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -654,7 +655,9 @@ export default async function handler(req, res) {
       // Emote (Dec 5): shown as a bubble next to the sender's avatar. Free emotes or ones bought in the shop.
       const em = b.em ? String(b.em) : '';
       if (em && !(await canEmote(redis, me.pid, em))) return res.status(403).json({ error: 'Get this emote in the shop first.' });
-      const text = em ? EMOTE_TXT[em] : filterText(clean(b.text, 200));
+      const gd = em ? { text: EMOTE_TXT[em] } : await guardChat(redis, me.pid, clean(b.text, 200)); // insults, links, 24 h mute
+      if (gd.error) return res.status(403).json(gd);
+      const text = gd.text;
       if (!text) return res.status(400).json({ error: 'Empty message.' });
       const lk = code + ':' + slot, now = Date.now();
       if (now - (lastSay.get(lk) || 0) < (em ? 1500 : 300)) return res.status(429).json({ error: 'Slow down a little.' });

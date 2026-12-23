@@ -1433,6 +1433,38 @@ Nothing opens? Write to liveduelfootball@gmail.com|Rien ne s'ouvre ? Écris à l
 Match|Match|Partido
 The Grand Maestro|Le Grand Maestro|El Gran Maestro
 Date|Date|Fecha
+Clear sky|Ciel dégagé|Cielo despejado
+Some clouds|Quelques nuages|Algunas nubes
+Cloudy|Nuageux|Nublado
+Fog|Brouillard|Niebla
+Rain|Pluie|Lluvia
+Sleet|Neige fondue|Aguanieve
+Snow|Neige|Nieve
+Storm|Orage|Tormenta
+Weather:|Météo :|El tiempo:
+Last player stats received at|Dernières stats des joueurs reçues à la|Últimas estadísticas recibidas en el
+They come every 5 to 15 minutes. Goals and cards are faster.|Elles arrivent toutes les 5 à 15 minutes. Les buts et les cartons sont plus rapides.|Llegan cada 5 a 15 minutos. Los goles y las tarjetas llegan antes.
+Promo or creator code|Code promo ou créateur|Código promocional o de creador
+Your code|Ton code|Tu código
+Creator code|Code créateur|Código de creador
+Exclusive skin, only with this code|Skin exclusif, seulement avec ce code|Skin exclusivo, solo con este código
+You already had this skin|Tu avais déjà ce skin|Ya tenías este skin
+Wear it|Le porter|Ponérmelo
+Code already used|Code déjà utilisé|Código ya usado
+You have already used this creator's code. Each code works once per player.|Tu as déjà utilisé le code de ce créateur. Chaque code marche une seule fois par joueur.|Ya has usado el código de este creador. Cada código funciona una vez por jugador.
+One creator code per month|Un code créateur par mois|Un código de creador al mes
+You can use another creator's code soon.|Tu pourras bientôt utiliser le code d'un autre créateur.|Pronto podrás usar el código de otro creador.
+Next code in|Prochain code dans|Próximo código en
+days|jours|días
+day|jour|día
+Use this code? You get coins and an exclusive skin. One creator code per month.|Utiliser ce code ? Tu reçois des pièces et un skin exclusif. Un seul code créateur par mois.|¿Usar este código? Recibes monedas y un skin exclusivo. Un código de creador al mes.
+Use the code|Utiliser le code|Usar el código
+The Streamer|Le Streameur|El Streamer
+The Vlogger|Le Vlogueur|El Vlogger
+The Commentator|Le Commentateur|El Comentarista
+You can't write in the chat for 24 hours. Emotes still work.|Tu ne peux plus écrire dans le chat pendant 24 heures. Les emotes marchent toujours.|No puedes escribir en el chat durante 24 horas. Los emotes siguen funcionando.
+Message not sent. Insults, hate and threats are not allowed. Next time: no chat for 24 hours.|Message pas envoyé. Les insultes graves, la haine et les menaces sont interdites. La prochaine fois : 24 heures sans chat.|Mensaje no enviado. Los insultos graves, el odio y las amenazas están prohibidos. La próxima vez: 24 horas sin chat.
+Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros de téléphone et e-mails ne peuvent pas être envoyés dans le chat.|No se pueden enviar enlaces, teléfonos ni correos en el chat.
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]

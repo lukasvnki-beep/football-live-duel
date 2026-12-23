@@ -16,6 +16,7 @@ h1{font-size:1.5rem;margin:0 0 8px}h2{font-size:1.1rem;margin:20px 0 6px}
 .muted{color:var(--muted)}.small{font-size:.86rem}
 nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;position:sticky;top:0;background:var(--bg);z-index:2}
 nav button{background:var(--panel);color:var(--text);border:1px solid var(--line);font-weight:600;white-space:nowrap}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.seg button{background:var(--panel);color:var(--text);border:1px solid var(--line);font-weight:600}.seg button[aria-pressed=true]{background:var(--accent);color:#04150c;border-color:var(--accent)}
 nav button[aria-current=true]{background:var(--accent);color:#04150c;border-color:var(--accent)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center}
@@ -36,7 +37,7 @@ button{background:var(--accent);color:#04150c;font-weight:700;border:0;cursor:po
 <h1>Admin</h1>
 <form id="f" hidden><p class="muted">Clé admin :</p><input id="k" type="password" autocomplete="off"> <button>Voir</button></form>
 <nav id="tabs" hidden>
-  <button data-t="stats">📊 Stats</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button><button data-t="src">🔬 Sources</button>
+  <button data-t="stats">📊 Stats</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button><button data-t="creators">🎥 Créateurs</button><button data-t="src">🔬 Sources</button>
 </nav>
 <p class="muted" id="sum"></p>
 <div id="out"></div>
@@ -63,7 +64,7 @@ const addO=(a,b)=>{for(const k in b)a[k]=(a[k]||0)+b[k];return a};
 
 const draw={
   async stats(){
-    const b=cache.stats||(cache.stats=await api('/api/admin',{action:'overview',days:14}));
+    const [b,on]=await Promise.all([cache.stats||api('/api/admin',{action:'overview',days:14}),api('/api/admin',{action:'online'})]);cache.stats=b;
     const d=b.days,t=d[0],w=d.slice(0,7);
     const wk=w.reduce((s,x)=>s+x.visitors,0),opens7=w.reduce((s,x)=>s+sumO(x.opens),0);
     sum.textContent='Compté sans cookie et sans nom : juste des chiffres. Jour = heure de Paris.';
@@ -74,6 +75,7 @@ const draw={
     const vRows=Object.entries(views).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(VIEW[k]||k)}</td><td class="n">${fmt(n)}</td><td style="width:40%"><div class="bar" style="width:${Math.round(100*n/vmax)}%;background:#7cc4ff"></div></td></tr>`).join('');
     const dRows=d.map(x=>`<tr><td>${new Date(x.day+'T12:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})}</td><td class="n">${fmt(x.visitors)}</td><td class="n">${fmt(sumO(x.opens))}</td><td class="n">${fmt(x.funnel.live)}</td><td class="n">${fmt(x.funnel.result)}</td><td class="n ${sumO(x.errors)?'bad':''}">${fmt(sumO(x.errors))}</td></tr>`).join('');
     out.innerHTML=`<div class="kpis">
+      <div class="kpi" style="border-color:var(--accent)"><b><span style="color:var(--accent)">●</span> <span id="onl">${fmt(on.now)}</span></b><span class="small muted">en ligne maintenant<br>record du jour : <span id="onp">${fmt(on.peak)}</span></span></div>
       <div class="kpi"><b>${fmt(t.visitors)}</b><span class="small muted">joueurs aujourd'hui</span></div>
       <div class="kpi"><b>${fmt(wk)}</b><span class="small muted">joueurs (cumul des jours) sur 7 j</span></div>
       <div class="kpi"><b>${fmt(opens7)}</b><span class="small muted">ouvertures sur 7 j</span></div>
@@ -86,6 +88,18 @@ const draw={
       <div class="card small">📱 App iPhone ${fmt(plat.ios)} · 🤖 Android ${fmt(plat.android)} · 🏠 Écran d'accueil ${fmt(plat.pwa)} · 🌐 Navigateur ${fmt(plat.web)}<br>🇫🇷 ${fmt(lang.fr)} · 🇬🇧 ${fmt(lang.en)} · 🇪🇸 ${fmt(lang.es)} · autre ${fmt(lang.other)}</div>
       <h2>Jour par jour</h2>
       <div class="card tw"><table><tr><th>Jour</th><th class="n">Joueurs</th><th class="n">Ouvertures</th><th class="n">En direct</th><th class="n">Résultats</th><th class="n">Bugs</th></tr>${dRows}</table></div>`;
+  },
+  async creators(){
+    const b=await api('/api/admin',{action:'creators'}),SK={crstream:'Le Streameur',crvlog:'Le Vlogueur',crmic:'Le Commentateur'},opt=v=>`<option value="">Aucun skin</option>`+Object.entries(SK).map(([k,n])=>`<option value="${k}" ${v===k?'selected':''}>${n}</option>`).join('');
+    sum.textContent=`${fmt(b.list.reduce((s,c)=>s+c.all,0))} joueur(s) ont entré un code créateur. Chaque joueur reçoit 250 🪙 et le skin choisi. Un seul code par joueur tous les 30 jours, jamais deux fois le même.`;
+    out.innerHTML=`<form class="card" id="cf"><b>Ajouter un créateur</b><div style="display:grid;gap:8px;margin-top:8px">
+      <input id="cn" placeholder="Nom du créateur" maxlength="30" required><input id="cc" placeholder="Son code (ex. MAXFOOT)" maxlength="16" autocapitalize="characters" required><select id="cs" style="font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text)">${opt('')}</select><button>Créer le code</button><span class="small bad" id="ce"></span></div></form>`
+      +b.list.map(c=>`<div class="card"><div class="row"><div><b>${esc(c.name)}</b> · <b class="${c.on?'free':'used'}">${esc(c.code)}</b>${c.on?'':' <span class="small muted">(arrêté)</span>'}<br><span class="small muted">Skin : ${esc(SK[c.skin]||'aucun')} · depuis le ${when(c.at)}</span></div><button data-c="${esc(c.code)}">${c.on?'Arrêter':'Réactiver'}</button></div>
+        <table style="margin-top:6px"><tr><td>Joueurs qui ont entré le code</td><td class="n"><b>${fmt(c.all)}</b></td></tr><tr><td>dont nouvelles inscriptions (compte de moins de 7 jours)</td><td class="n"><b>${fmt(c.fresh)}</b></td></tr><tr><td>ce mois-ci</td><td class="n">${fmt(c.month)}</td></tr></table>
+        <div class="small muted" style="margin-top:6px">Lien à donner : <span style="user-select:all;color:var(--text)">${location.origin}/#code-${esc(c.code)}</span></div></div>`).join('');
+    const say=e=>{document.getElementById('ce').textContent=e.message};
+    document.getElementById('cf').onsubmit=async e=>{e.preventDefault();const v=i=>document.getElementById(i).value;try{await api('/api/admin',{action:'creator',fresh:true,name:v('cn'),code:v('cc'),skin:v('cs')});go()}catch(x){say(x)}};
+    out.querySelectorAll('[data-c]').forEach(x=>x.onclick=async()=>{const c=b.list.find(y=>y.code===x.dataset.c);x.disabled=true;try{await api('/api/admin',{action:'creator',code:c.code,name:c.name,skin:c.skin,on:!c.on});go()}catch(e){say(e);x.disabled=false}});
   },
   async errs(){
     const b=cache.stats||(cache.stats=await api('/api/admin',{action:'overview',days:14}));
@@ -120,11 +134,16 @@ const draw={
     const b=cache.players||(cache.players=await api('/api/admin',{action:'players'}));
     sum.textContent=`${fmt(b.total)} profils, dont ${fmt(b.accounts)} comptes connectés. ${fmt(b.coins)} 🪙 et ${fmt(b.gems||0)} 💎 en tout.${b.partial?' (liste partielle)':''}`;
     out.innerHTML=`<input id="q" placeholder="Chercher un nom, un email, un code ami…" style="width:100%;margin:6px 0">
+      <div class="seg" id="pf"></div>
       <div class="card tw"><table id="pt"></table></div>`;
     const via={apple:'Apple',google:'Google',email:'Email',guest:'Invité'};
-    const rows=q=>{q=q.trim().toLowerCase();const ps=b.players.filter(p=>!q||[p.name,p.email,p.id,p.city].some(x=>String(x||'').toLowerCase().includes(q)));
+    const q=document.getElementById('q'),pf=document.getElementById('pf');let show=cache.pshow||'acc';
+    const kinds=[['acc','Avec un compte',b.accounts],['guest','Invités',b.total-b.accounts],['all','Tous',b.total]],is=p=>show==='all'||(p.via==='guest')===(show==='guest');
+    const chips=()=>{pf.innerHTML=kinds.map(([k,t,n])=>`<button data-k="${k}" aria-pressed="${k===show}">${t} · ${fmt(n)}</button>`).join('')};
+    pf.onclick=e=>{const k=e.target.closest('[data-k]');if(!k)return;show=cache.pshow=k.dataset.k;chips();rows(q.value)};
+    const rows=q=>{q=q.trim().toLowerCase();const ps=b.players.filter(p=>is(p)&&(!q||[p.name,p.email,p.id,p.city].some(x=>String(x||'').toLowerCase().includes(q))));
       document.getElementById('pt').innerHTML=`<tr><th>Joueur</th><th class="n">🪙</th><th class="n">💎</th><th class="n">Elo</th><th class="n">V-N-D</th><th>Depuis</th></tr>`+ps.slice(0,300).map(p=>`<tr><td><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email||via[p.via])} · ${esc(p.id)}${p.country?' · '+esc(p.country)+(p.city?' '+esc(p.city):''):''}</span></td><td class="n">${fmt(p.coins)}</td><td class="n">${fmt(p.gems||0)}</td><td class="n">${p.elo}</td><td class="n">${p.w}-${p.d}-${p.l}</td><td class="small muted">${p.at?new Date(p.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</td></tr>`).join('')+(ps.length>300?`<tr><td colspan="6" class="muted">+ ${ps.length-300} autres, cherche pour affiner.</td></tr>`:'')};
-    const q=document.getElementById('q');q.oninput=()=>rows(q.value);rows('');
+    chips();q.oninput=()=>rows(q.value);rows('');
   },
   async codes(){
     const b=cache.codes||(cache.codes=await api('/api/plan',{action:'admin'}));
@@ -179,5 +198,7 @@ async function go(){
 tabs.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;tab=t.dataset.t;sessionStorage.setItem('fld.admintab',tab);go()};
 f.onsubmit=e=>{e.preventDefault();key=document.getElementById('k').value.trim();go()};
 go();
+// The online counter moves by itself while the page is open
+setInterval(async()=>{const o=document.getElementById('onl');if(!o||document.hidden)return;try{const b=await api('/api/admin',{action:'online'});o.textContent=fmt(b.now);document.getElementById('onp').textContent=fmt(b.peak)}catch(e){}},60e3);
 </script>
 </body></html>
