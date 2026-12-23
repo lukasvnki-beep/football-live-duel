@@ -347,4 +347,6 @@
   // Prophecy had borrowed another move: now it reads a crystal ball
   F.CEL_LEN.crystal = 2.8; MOVES.crystal = (P, t) => { const a = env(t, 2.8, .3), s = sin(t * 4); for (const [n, d] of [['L', 1], ['R', -1]]) { P['arm' + n] = { z: d * (.35 + .12 * s) * a, x: (-1 - .12 * cos(t * 4 + d)) * a }; P['fore' + n] = { x: -.5 * a, z: -d * .25 * a }; } P.head.x = .3 * a; P.torso.x = .15 * a; P.head.z = .06 * s;
     P.efx = (g, c) => { const p = c.at('torso', 0, 3.4, 9.5), r = c.sc * 3 * a; glow(g, p[0], p[1], r * 2.1, '192,132,252', .7 * a); const gr = g.createRadialGradient(p[0] - r * .3, p[1] - r * .4, 0, p[0], p[1], r); gr.addColorStop(0, '#f5f3ff'); gr.addColorStop(.5, '#a78bfa'); gr.addColorStop(1, '#4c1d95'); g.fillStyle = gr; g.beginPath(); g.arc(p[0], p[1], Math.max(0, r), 0, 7); g.fill(); ball(g, p[0] + sin(t * 3) * r * .3, p[1], r * .38 * abs(sin(t * 1.6)), t * 3); for (let i = 0; i < 5; i++) { const q = t * 2 + i * 1.257; star(g, p[0] + cos(q) * r * 1.6, p[1] + sin(q) * r * 1.2, c.sc * .7, i % 2 ? '#fde68a' : '#f0abfc', a); } }; };
+  // Shared with avatar3d-jan.js
+  Object.assign(K, { seg, lin, mix, arms, steps, line, shape, oval, box, text, ball, spray, dust, local, O8, HOLD, free, cyc, px, tie });
 })();

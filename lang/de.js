@@ -1381,6 +1381,30 @@ Disco ball|Discokugel
 Dancing cactus|Tanzender Kaktus
 Mini stadium|Mini-Stadion
 Mini galaxy|Mini-Galaxie
+The Turf Master|Der Rasenmeister
+Snow Globe|Schneekugel
+Vending Machine|Snackautomat
+Captain Bumble|Käpt’n Hummel
+Wind-up Toy|Aufziehfigur
+The Lighthouse|Der Leuchtturm
+Stadium Statue|Stadionstatue
+Six-Armed Keeper|Sechsarmiger Torwart
+Runaway Maki|Maki auf der Flucht
+Lava lamp|Lavalampe
+Stunt kite|Lenkdrachen
+Goldfish bowl|Goldfischglas
+Cuckoo clock|Kuckucksuhr
+Chameleon|Chamäleon
+Gumball machine|Kaugummiautomat
+Pocket volcano|Taschenvulkan
+Jar of fireflies|Glas voller Glühwürmchen
+Flying toy train|Fliegende Spielzeugbahn
+ACHOO!|HATSCHI!
+CUCKOO!|KUCKUCK!
+CLICK|KLICK
+SNAP!|SCHNAPP!
+YUM!|MJAM!
+CHOO CHOO!|TSCHU TSCHU!
 Failed flip|Missglückter Salto
 Pitch nap|Nickerchen auf dem Rasen
 Photo with the crowd|Foto mit den Fans

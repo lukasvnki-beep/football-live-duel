@@ -569,7 +569,7 @@
     let topY = 7.5; const hy = { head: 0 }; for (const [n, par, pv] of NODES) if (hy[par] != null) hy[n] = hy[par] + pv[1];
     for (const b2 of B) if (hy[b2.node] != null) topY = Math.max(topY, hy[b2.node] + b2.c[1] + b2.s[1] / 2);
     if (C && C.ghostly) for (const b2 of B) if (b2.al == null) b2.al = C.ghostly;
-    const tall = Math.max(0, topY - 9.2) + (C && C.float ? 4.5 : 0) + (C && C.fx ? 1 : 0) + (l.ob in OB_SIZE || l.ob in OB_IDLE ? OB_ROOM[l.ob] || 3 : 0);
+    const tall = Math.max(0, topY - 9.2) + (C && C.float ? 4.5 : 0) + (C && C.fx ? 1 : 0) + (C && C.tall || 0) + (l.ob in OB_SIZE || l.ob in OB_IDLE ? OB_ROOM[l.ob] || 3 : 0);
     return { B, l, wide: Math.max(C && C.wide || 0, l.ob in OB_SIZE || l.ob in OB_IDLE ? 22 : 0), skin, NODES, fxOn, tall, hold: l.ob && l.ob !== 'noob' ? l.ob : '' };
   }
   // Hair styles that stick out of the head
