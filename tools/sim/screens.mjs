@@ -1,6 +1,8 @@
 // A new player's first visit, then every screen of the app, in each language: one screenshot per screen, plus the texts
 // left in English, cut or out of the screen. Local only.
 // Usage: node tools/sim/screens.mjs <folder for screenshots> [languages=de,it,fr,es,en] [width=390] [scale=1]
+// APP=ios (or android) in front: shows the app version instead of the website (fake phone plugins), and lists every text
+// a store reviewer would refuse (codes, "coming soon", the other store, test). STORE=on: gem purchases switched on.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { createRequire } from 'node:module';
@@ -8,6 +10,16 @@ import { execSync } from 'node:child_process';
 import { startRedis, startServer, redisPipeline, addFixture, replayIds, FX } from './server.mjs';
 const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch (e) { pw = req(execSync('npm root -g').toString().trim() + '/playwright'); }
 const OUT = process.argv[2] || '/tmp/screens', LANGS = (process.argv[3] || 'de,it,fr,es,en').split(','), W = Number(process.argv[4]) || 390, SCALE = Number(process.argv[5]) || 1;
+const APP = process.env.APP || '', STORE = process.env.STORE === 'on';
+if (STORE) { process.env.APPLE_IAP = 'on'; process.env.GOOGLE_IAP = 'on'; process.env.GOOGLE_PLAY_SA = '{}'; }
+const REFUSED = /coming soon|bientôt|pronto|in arrivo|demnächst|\b(COIN|GEM|FLD)-|promo|creator code|\btest\b|\bbeta\b|website|site web|sitio web|sito web/i;
+// The app's phone plugins, faked: every call answers like a phone where nothing was accepted yet
+const fakePhone = ([plat, store]) => {
+  const ans = { 'Preferences.keys': { keys: [] }, 'PushNotifications.checkPermissions': { receive: 'prompt' }, 'PushNotifications.requestPermissions': { receive: 'denied' },
+    'NativePurchases.getUnfinishedTransactions': { transactions: [] }, 'NativePurchases.getStorefront': { countryCode: 'FRA' }, 'LiveDuel.takeLink': {}, 'LiveDuel.laStart': { ok: true } };
+  window.Capacitor = { isNativePlatform: () => true, getPlatform: () => plat, isPluginAvailable: n => n === 'NativePurchases' && store, nativeCallback: () => {},
+    nativePromise: (n, m, o) => Promise.resolve(n === 'NativePurchases' && m === 'getProducts' ? { products: o.productIdentifiers.map(i => ({ identifier: i, priceString: '1,23 €' })) } : ans[n + '.' + m] || {}) };
+};
 fs.mkdirSync(OUT, { recursive: true });
 const RP = 6811, rd = await startRedis(RP), srv = await startServer({ port: 8811, redisPort: RP }), URL0 = 'http://127.0.0.1:8811/';
 const ids = replayIds(); for (let i = 0; i < 8; i++) { const f = addFixture(6100000 + i, ids[i * 11], i, Date.now() + (i < 6 ? 25 : -60) * 60e3); if (i >= 6) f.k = 55; }
@@ -30,6 +42,7 @@ const scan = () => {
 async function run(lang) {
   const T = texts[lang] = new Map();
   const ctx = await br.newContext({ viewport: { width: W, height: 780 }, deviceScaleFactor: SCALE, hasTouch: true, isMobile: true, serviceWorkers: 'block', locale: LOCALE[lang] });
+  if (APP) await ctx.addInitScript(fakePhone, [APP, STORE]);
   const p = await ctx.newPage(); let at = 'start', n = 0;
   p.setDefaultTimeout(6000);
   p.on('pageerror', e => errs.push(`${lang} ${at}: ${String(e.stack || e).split('\n').slice(0, 2).join(' ')}`));
@@ -130,6 +143,8 @@ await Promise.all(LANGS.map(l => run(l).catch(e => errs.push(l + ' STOPPED: ' + 
 console.log('ERRORS:' + (errs.length ? '' : ' none')); [...new Set(errs)].sort().forEach(e => console.log('- ' + e.slice(0, 260)));
 const EN = /\b(the|you|your|and|with|for|are|not|this|from|will|can|have|get|sign|play|players?|points|coins|match|first|after|before|yet|open|close|back|minutes?|half|goals?|save|win|lost|new|free|today|friends?|of|by|on)\b/i, left = new Map();
 for (const l of LANGS) if (l !== 'en') for (const [t, v] of texts[l]) if (/[A-Za-z]{4}/.test(t) && (EN.test(t) || (texts.en && texts.en.has(t)))) left.set(t, (left.get(t) || v) + ' ' + l);
+if (APP) { const bad = new Map(); for (const l of LANGS) for (const [t, v] of texts[l]) if (REFUSED.test(t) || (APP === 'ios' ? /google play|android/i : /app store|iphone/i).test(t)) bad.set(l + ' ' + v + ': ' + t, 1);
+  console.log('A STORE REVIEWER WOULD REFUSE:' + (bad.size ? '' : ' none')); [...bad.keys()].forEach(t => console.log('- ' + t.slice(0, 200))); }
 console.log('STILL IN ENGLISH (or the same in both languages):'); [...left].sort((a, b) => b[1].length - a[1].length).forEach(([k, v]) => console.log(`- ${k.slice(0, 160)}  [${v}]`));
 console.log('CUT TEXTS:'); [...new Set(cuts)].sort().forEach(c => console.log('- ' + c.slice(0, 200)));
 await br.close(); srv.close(); rd.kill(); process.exit(0);

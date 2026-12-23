@@ -2,6 +2,9 @@
 // The same English texts are in settings.js (DICT, French and Spanish): add a line in the three files for each new text.
 // tools/check-lang.mjs finds what is missing.
 (window.FLD_LANG = window.FLD_LANG || {}).de = `
+Duel me on this match:|Duell gegen mich bei diesem Spiel:
+Join here and we draft our players:|Mach hier mit und wir wählen unsere Spieler:
+Add me on Football Live Duel and let's duel on the next match|Füg mich bei Football Live Duel hinzu und wir duellieren uns beim nächsten Spiel
 Pick a match to find an opponent|Wähle ein Spiel, um einen Gegner zu finden
 You lead|Du führst
 Behind|Zurück

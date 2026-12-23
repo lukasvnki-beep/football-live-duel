@@ -7,6 +7,7 @@
 //   acct:ap:<sub>  profile id for a Sign in with Apple account (iPhone app, needs APPLE_SIGNIN=1 in Vercel)
 //   aprt:<id>      Apple refresh token of that account, kept only to revoke it when the account is deleted (Apple 5.1.1(v))
 //   code:<h>       pending sign-in code (hashed), expires after 10 minutes
+//   coden:<h>      wrong tries of that code
 //   rl:em:<h>      codes sent to that email in the last hour
 //   by:<id>        birth year (asked once at account creation, also used for gem packs; the player can't change it)
 //   news           set of profile ids that ticked "news and offers by email" (consent kept in pl:<id>.news {on, at, lang, src})
@@ -24,6 +25,7 @@ import { tokValid } from './_tok.js';
 import { setUname, unameFree } from './_uname.js';
 import { bindRef, seasonKeysToDelete } from './_season.js';
 import { ageOf } from './_coins.js';
+import { editProfile } from './_profile.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -168,11 +170,14 @@ async function appleRevoke(token) {
   return r.ok;
 }
 
-// Fold a guest profile from this phone into an existing account, then delete the guest profile
-async function mergeInto(aid, a, gid, g) {
+// Fold a guest profile from this phone into an existing account (a = its profile, changed in place)
+function addGuest(a, g) {
   for (const k of ['w', 'd', 'l', 'pts', 'games']) a[k] = (a[k] || 0) + (g[k] || 0);
   a.best = Math.max(a.best || 0, g.best || 0);
   a.data = { name: (a.data && a.data.name) || '', history: mergeHistory(a.data && a.data.history, g.data && g.data.history) };
+}
+// Then move the guest's friends and delete the guest profile
+async function dropGuest(aid, a, gid) {
   const [fr] = await redis([['SMEMBERS', 'fr:' + gid]]);
   const cmds = [];
   (fr || []).filter(f => f !== aid && okId(f)).forEach(f => cmds.push(['SADD', 'fr:' + aid, f], ['SREM', 'fr:' + f, gid], ['SADD', 'fr:' + f, aid]));
@@ -225,7 +230,7 @@ async function mailNameReport(r) {
 export async function deleteAccount(id, me) {
   const [fr] = await redis([['SMEMBERS', 'fr:' + id]]);
   const cmds = (fr || []).filter(okId).map(f => ['SREM', 'fr:' + f, id]);
-  cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'wp:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id, 'jb:' + id, 'jp:' + id, 'jad:' + id, 'cc:' + id, 'cch:' + id, 'ccl:' + id, 'cwarn:' + id, 'cmute:' + id, 'seen:' + id, 'kj:' + id, 'kf:' + id, 'kp:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id], ['ZREM', 'lb:jug', id], ['ZREM', 'lb:jp', id], ['SREM', 'news', id]);
+  cmds.push(['DEL', 'pl:' + id, 'fr:' + id, 'tk:' + id, 'frq:' + id, 'inv:' + id, 'coins:' + id, 'coinlog:' + id, 'gems:' + id, 'gemlog:' + id, 'by:' + id, 'own:' + id, 'av:' + id, 'cw:' + id, 'wp:' + id, 'h2h:' + id, 'tinv:' + id, 'tmy:' + id, 'jb:' + id, 'jp:' + id, 'jad:' + id, 'cc:' + id, 'cch:' + id, 'ccl:' + id, 'cwarn:' + id, 'cmute:' + id, 'xp:' + id, 'seen:' + id, 'gfirst:' + id, 'gbm:' + id + ':' + new Date().toISOString().slice(0, 7), 'jr:' + id, 'lfm:' + id, 'kj:' + id, 'kf:' + id, 'kp:' + id], ['ZREM', 'lb:wins', id], ['ZREM', 'lb:elo', id], ['ZREM', 'lb:jug', id], ['ZREM', 'lb:jp', id], ['SREM', 'news', id]);
   for (const k of locKeys(me)) cmds.push(['ZREM', k, id]);   // country / city rankings
   if (me.uname) cmds.push(['DEL', 'un:' + String(me.uname).toLowerCase()]);
   if (me.email) cmds.push(['DEL', 'acct:em:' + sha(me.email), 'code:' + sha(me.email), 'rl:em:' + sha(me.email)]);
@@ -240,30 +245,40 @@ export async function deleteAccount(id, me) {
   await redis(cmds);
 }
 
+// One try of a sign-in code, in one step (Dec 23): thousands of guesses sent at the same moment used to all count as the first.
+// The right code works once; the 5th wrong one kills it.
+const TRY_CODE = "local v=redis.call('GET',KEYS[1]) if not v then return 'gone' end if string.find(v,ARGV[1],1,true) then redis.call('DEL',KEYS[1],KEYS[2]) return 'ok' end local n=redis.call('INCR',KEYS[2]) redis.call('EXPIRE',KEYS[2],600) if n>=5 then redis.call('DEL',KEYS[1],KEYS[2]) return 'dead' end return 'wrong'";
+
 // Finish a sign-in: find the account for this email/Google id, or turn this phone's profile into one
 async function signIn({ email, gsub, asub, name, premium }, b) {
   const keys = [asub && 'acct:ap:' + asub, gsub && 'acct:g:' + gsub, email && 'acct:em:' + sha(email)].filter(Boolean);
-  const found = (await redis([['MGET', ...keys]]))[0].find(Boolean);
+  let found = (await redis([['MGET', ...keys]]))[0].find(Boolean);
   const gid = okId(b.id) ? String(b.id) : null, guest = gid ? await auth(gid, b.token) : null;
   const local = cleanData(b.data);
-  let id, p, token = crypto.randomBytes(18).toString('hex'), merged = false, isNew = false;
-  if (found && (p = await getProfile(found))) {
-    id = found;
-    if (guest && gid !== id && !guest.email && !guest.google && !guest.apple) { await mergeInto(id, p, gid, guest); merged = true; }
-  } else if (guest && !guest.email && !guest.google && !guest.apple) {
-    id = gid; p = guest; isNew = true; // first sign-in on this phone: the local profile becomes the account
-  } else {
-    isNew = true; id = newId(); p = { name: local.name || clean(name, 14) || 'Player', w: 0, d: 0, l: 0, streak: 0, best: 0, pts: 0, games: 0, at: Date.now() };
+  const token = crypto.randomBytes(18).toString('hex'), isGuest = guest && !guest.email && !guest.google && !guest.apple;
+  if (found && !await getProfile(found)) found = null;
+  const isNew = !found, merged = !!(found && isGuest && gid !== found);
+  let id = found, p;
+  // First sign-in on this phone: the local profile becomes the account
+  if (!found && isGuest) id = gid;
+  else if (!found) {
+    id = newId(); p = { name: local.name || clean(name, 14) || 'Player', w: 0, d: 0, l: 0, streak: 0, best: 0, pts: 0, games: 0, at: Date.now() };
+    await redis([['SET', 'pl:' + id, JSON.stringify(p), 'NX']]);
   }
-  if (email && !p.email) p.email = email;
-  if (gsub) p.google = gsub;
-  if (asub) p.apple = asub;
-  if (premium) p.premium = true; // App Review demo account
-  if (!p.data) p.data = { name: '', history: [] };
-  p.data.history = mergeHistory(p.data.history, local.history);
-  if (!p.data.name) p.data.name = local.name || p.name;
-  p.toks = [...(p.toks || []), sha(token)].slice(-10);
-  const cmds = [['SET', 'pl:' + id, JSON.stringify(p)], ['SADD', 'tk:' + id, sha(token)]];
+  p = await editProfile(redis, id, p => {
+    if (merged) addGuest(p, guest);
+    if (email && !p.email) p.email = email;
+    if (gsub) p.google = gsub;
+    if (asub) p.apple = asub;
+    if (premium) p.premium = true; // App Review demo account
+    if (!p.data) p.data = { name: '', history: [] };
+    p.data.history = mergeHistory(p.data.history, local.history);
+    if (!p.data.name) p.data.name = local.name || p.name;
+    p.toks = [...(p.toks || []), sha(token)].slice(-10);
+  });
+  if (!p) throw new Error('profile gone');
+  if (merged) await dropGuest(id, p, gid);
+  const cmds = [['SADD', 'tk:' + id, sha(token)]];
   if (p.email) cmds.push(['SET', 'acct:em:' + sha(p.email), id]);
   if (p.google) cmds.push(['SET', 'acct:g:' + p.google, id]);
   if (p.apple) cmds.push(['SET', 'acct:ap:' + p.apple, id]);
@@ -279,8 +294,8 @@ async function unsubscribe(req, res) {
   const [id, sig] = String(req.query.unsub).split('.');
   const page = (t, m) => { res.setHeader('Content-Type', 'text/html; charset=utf-8'); return res.status(200).send(`<!doctype html><meta name="viewport" content="width=device-width"><title>Football Live Duel</title><body style="font-family:system-ui,sans-serif;background:#07111f;color:#eef;display:grid;place-items:center;min-height:90vh;text-align:center;padding:20px"><div><h2>${t}</h2><p>${m}</p></div>`); };
   if (!okId(id) || !sig || sig !== unsubSig(id) || !URL_) return page('Link not valid', 'Open Settings in the app to change your emails.');
-  const p = await getProfile(id);
-  if (p) { p.news = { on: false, at: Date.now(), lang: (p.news && p.news.lang) || '', src: 'unsubscribe' }; await redis([['SET', 'pl:' + id, JSON.stringify(p)], ['SREM', 'news', id]]); }
+  await editProfile(redis, id, p => { p.news = { on: false, at: Date.now(), lang: (p.news && p.news.lang) || '', src: 'unsubscribe' }; });
+  await redis([['SREM', 'news', id]]);
   return page('Unsubscribed · Désabonné · Baja confirmada', "You won't get news emails any more. · Tu ne recevras plus d'emails de news. · Ya no recibirás más emails de noticias.");
 }
 
@@ -306,7 +321,7 @@ export default async function handler(req, res) {
       const [, n] = await redis([['SET', 'rl:em:' + h, '0', 'EX', '3600', 'NX'], ['INCR', 'rl:em:' + h]]);
       if (n > 5) return res.status(429).json({ error: 'Too many codes for this email. Try again in an hour.' });
       const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
-      await redis([['SET', 'code:' + h, JSON.stringify({ c: sha(code + h), n: 0 }), 'EX', '600']]);
+      await redis([['SET', 'code:' + h, JSON.stringify({ c: sha(code + h) }), 'EX', '600'], ['DEL', 'coden:' + h]]);
       if (MAIL_ON) {
         try { await sendMail(email, code, String(b.lang || '')); }
         catch (e) {
@@ -328,15 +343,9 @@ export default async function handler(req, res) {
         if (!crypto.timingSafeEqual(Buffer.from(code), Buffer.from(REVIEW.get(email)))) return res.status(400).json({ error: 'Wrong code. Check the email and try again.' });
         return res.status(200).json(await signIn({ email, premium: true }, b));
       }
-      const [v] = await redis([['GET', 'code:' + h]]);
-      if (!v) return res.status(400).json({ error: 'This code has expired. Ask for a new one.' });
-      const c = JSON.parse(v);
-      if (c.c !== sha(code + h)) {
-        c.n++;
-        await redis(c.n >= 5 ? [['DEL', 'code:' + h]] : [['SET', 'code:' + h, JSON.stringify(c), 'KEEPTTL']]);
-        return res.status(400).json({ error: c.n >= 5 ? 'Too many wrong codes. Ask for a new one.' : 'Wrong code. Check the email and try again.' });
-      }
-      await redis([['DEL', 'code:' + h]]);
+      const [r] = await redis([['EVAL', TRY_CODE, '2', 'code:' + h, 'coden:' + h, sha(code + h)]]);
+      if (r === 'gone') return res.status(400).json({ error: 'This code has expired. Ask for a new one.' });
+      if (r !== 'ok') return res.status(400).json({ error: r === 'dead' ? 'Too many wrong codes. Ask for a new one.' : 'Wrong code. Check the email and try again.' });
       return res.status(200).json(await signIn({ email }, b));
     }
 
@@ -370,8 +379,9 @@ export default async function handler(req, res) {
 
     if (b.action === 'sync') { // save this phone's name and duel history to the account
       const local = cleanData(b.data);
-      me.data = { name: local.name || (me.data && me.data.name) || me.name, history: b.data && b.data.clear ? [] : mergeHistory(me.data && me.data.history, local.history) };
-      const [, by] = await redis([['SET', 'pl:' + id, JSON.stringify(me)], ['GET', 'by:' + id]]);
+      const me = await editProfile(redis, id, p => { p.data = { name: local.name || (p.data && p.data.name) || p.name, history: b.data && b.data.clear ? [] : mergeHistory(p.data && p.data.history, local.history) }; });
+      if (!me) return res.status(403).json({ error: 'Please sign in again.' });
+      const [by] = await redis([['GET', 'by:' + id]]);
       return res.status(200).json({ data: me.data, email: me.email || '', google: !!me.google, apple: !!me.apple, uname: me.uname || '', ...aboutOf(me, by) });
     }
 
@@ -384,9 +394,8 @@ export default async function handler(req, res) {
     }
 
     if (b.action === 'signout') {
-      me.toks = (me.toks || []).filter(t => t !== sha(b.token));
-      if (me.tok === sha(b.token)) delete me.tok;
-      await redis([['SET', 'pl:' + id, JSON.stringify(me)], ['SREM', 'tk:' + id, sha(b.token)]]);
+      await editProfile(redis, id, p => { p.toks = (p.toks || []).filter(t => t !== sha(b.token)); if (p.tok === sha(b.token)) delete p.tok; });
+      await redis([['SREM', 'tk:' + id, sha(b.token)]]);
       return res.status(200).json({ ok: true });
     }
 
@@ -405,8 +414,8 @@ export default async function handler(req, res) {
       const by = String(y);
       const cmds = [];
       if (b.news && ageOf(by) >= CONSENT_AGE && !(me.news && me.news.on)) { me.news = { on: true, at: Date.now(), lang: clean(b.lang, 2), src: 'signup' }; cmds.push(['SADD', 'news', id]); }
-      cmds.push(['SET', 'pl:' + id, JSON.stringify(me)]);
-      await redis(cmds);
+      if (!await editProfile(redis, id, p => { if (me.parentOk) p.parentOk = me.parentOk; if (cmds.length) p.news = me.news; })) return res.status(403).json({ error: 'Please sign in again.' });
+      if (cmds.length) await redis(cmds);
       return res.status(200).json(aboutOf(me, by));
     }
 
@@ -415,7 +424,8 @@ export default async function handler(req, res) {
       const on = !!b.on;
       if (on && !(ageOf(by) >= CONSENT_AGE)) return res.status(403).json({ error: 'News emails are for players aged 15 and over.' });
       me.news = { on, at: Date.now(), lang: clean(b.lang, 2) || (me.news && me.news.lang) || '', src: 'settings' };
-      await redis([['SET', 'pl:' + id, JSON.stringify(me)], [on ? 'SADD' : 'SREM', 'news', id]]);
+      if (!await editProfile(redis, id, p => { p.news = me.news; })) return res.status(403).json({ error: 'Please sign in again.' });
+      await redis([[on ? 'SADD' : 'SREM', 'news', id]]);
       return res.status(200).json(aboutOf(me, by));
     }
 
