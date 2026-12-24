@@ -4,6 +4,8 @@
 // Totals, kept 120 days:
 //   k:<day>         hash of counters (FIELDS below)
 //   ka:<day>        HyperLogLog of the accounts that opened the app that day (joined over 7 / 30 days without double counting)
+//                   also t:live t:shop t:locker t:keep t:other = seconds on screen, t:vis = visits (api/ping.js, stats.js)
+//   tu:<day>        HyperLogLog of the people behind those seconds: hash of the account, or of IP + browser without one, with a secret that changes every day
 //   kc:<day>        accounts opened for the first time that day: n, r1 / r7 / r30 (came back at least 1 / 7 / 30 days later), p (played a first duel)
 //   kw:<friday>     football week, Friday to Thursday: n = accounts that played, back = those that played again the next weekend (Friday to Monday)
 // Per account, only to count the lines above; erased with the account:
@@ -33,6 +35,17 @@ export async function track(redis, add) {
     if (c.length) await redis([...c, ['EXPIRE', k, String(KEEP)]]);
   } catch (e) { console.error('kpi', e && e.message); }
 }
+
+// Time on screen, sent by the phone every 4 minutes and when the app is left: at most 10 minutes per message.
+// EXPIRE only with a new visit: fewer commands, and every day has visits.
+export const PARTS = ['live', 'shop', 'locker', 'keep', 'other'];
+export function timeCmds(parts, vis) {
+  if (!ON || !parts || typeof parts !== 'object') return [];
+  const k = 'k:' + parisDay(), out = []; let left = 600;
+  for (const p of PARTS) { const n = Math.min(left, Math.floor(Number(parts[p]))); if (n > 0) { left -= n; out.push(['HINCRBY', k, 't:' + p, String(n)]); } }
+  return out.length && vis === 1 ? [...out, ['HINCRBY', k, 't:vis', '1'], ['EXPIRE', k, String(KEEP)]] : out;
+}
+export const personCmds = hash => ON ? [['PFADD', 'tu:' + parisDay(), hash], ['EXPIRE', 'tu:' + parisDay(), String(KEEP)]] : [];
 
 // An account opened the app. prev = its last visit before this one (ms), first = very first visit of this account
 export async function visit(redis, pid, prev, first) {
@@ -107,10 +120,10 @@ export async function kpiReport(redis, n) {
   const today = num(parisDay()), days = Array.from({ length: n }, (_, i) => dayOf(today - i)), ka = (from, len) => ['PFCOUNT', ...Array.from({ length: len }, (_, i) => 'ka:' + dayOf(today - from - i))];
   const { fri } = weekOf(parisDay()), weeks = Array.from({ length: 9 }, (_, i) => dayOf(fri - 7 * i)), coh = Array.from({ length: 90 }, (_, i) => dayOf(today - i));
   const out = await redis([ka(0, 7), ka(7, 7), ka(0, 30), ka(30, 30),
-    ...days.flatMap(d => [['HGETALL', 'k:' + d], ['PFCOUNT', 'ka:' + d], ['HGETALL', 'st:' + d + ':cc']]),
+    ...days.flatMap(d => [['HGETALL', 'k:' + d], ['PFCOUNT', 'ka:' + d], ['HGETALL', 'st:' + d + ':cc'], ['PFCOUNT', 'tu:' + d]]),
     ...weeks.map(w => ['HGETALL', 'kw:' + w]), ...coh.map(d => ['HGETALL', 'kc:' + d])]);
   let i = 4;
-  const per = days.map(d => { const o = { day: d, k: obj(out[i]), active: Number(out[i + 1]) || 0, cc: obj(out[i + 2]) }; i += 3; return o; });
+  const per = days.map(d => { const o = { day: d, k: obj(out[i]), active: Number(out[i + 1]) || 0, cc: obj(out[i + 2]), ppl: Number(out[i + 3]) || 0 }; i += 4; return o; });
   // A week can be judged once its next weekend is over (the Monday 10 days after its Friday)
   const wk = weeks.map(w => { const o = obj(out[i++]); return { fri: w, n: o.n || 0, back: o.back || 0, done: today > num(w) + 10, open: today >= num(w) + 7 }; });
   const cohorts = coh.map((d, a) => ({ day: d, age: a, ...obj(out[i++]) })).filter(c => c.n);

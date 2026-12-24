@@ -75,6 +75,15 @@ await shop('cpuxp', { pts: 100, fx: '123' }); await shop('cpuxp', { pts: 100, fx
 const k = (await admin('kpi', { days: 7 })), t = k.days[0].k;
 ok('coins earned (welcome + duel) and spent', t.cin > 0 && t.cout === pk.price, t);
 ok('one duel against the computer, one sign-up', t.cpu === 1 && k.cohorts[0].n === 1 && k.cohorts[0].p === 1, [t, k.cohorts]);
+// ---- Time on screen
+const from = (ip, e, u) => callApi('ping', { method: 'POST', headers: { 'user-agent': UA, 'x-forwarded-for': ip }, body: { e, ...(u && { u }) } });
+await from('10.0.0.1', [['t', { live: 200, shop: 40 }, 1, 1]], id); await from('10.0.0.2', [['on', 'bbbbbbbb1'], ['t', { live: 100, locker: 20 }, 0, 1]], id); // same account on Wi-Fi then 4G
+await from('10.0.0.3', [['open', 'ios', 'fr'], ['t', { other: 60, keep: 30, hack: 99, shop: -5 }, 1, 1]]);
+await from('10.0.0.3', [['t', { live: 1e9, other: 50 }, 7, 0], ['t', { live: 500 }, 1, 0]]); // a silly value: 10 minutes at most, one per message
+await from('10.0.0.3', [['t', null, 1, 1], ['t', 'x', 1, 1]]);
+const tk = (await admin('kpi', { days: 7 })).days[0];
+ok('time per part, 2 people, 2 visits', tk.ppl === 2 && tk.k['t:vis'] === 2 && tk.k['t:live'] === 900 && tk.k['t:shop'] === 40 && tk.k['t:locker'] === 20 && tk.k['t:keep'] === 30 && tk.k['t:other'] === 60 && !tk.k['t:hack'], tk);
+ok('time never saved next to an account', !(await get('KEYS', 't*' + id + '*')).filter(x => !x.startsWith('tk:')).length);
 await callApi('account', { method: 'POST', body: { action: 'delete', id, token } });
 ok('account deleted: its visit dates are gone', (await rds([['EXISTS', 'kj:' + id, 'kf:' + id, 'kp:' + id, 'seen:' + id]]))[0] === 0);
 console.log('BUGS FOUND: ' + (bad || 'none')); srv && srv.close && srv.close(); rd.kill(); process.exit(bad ? 1 : 0);

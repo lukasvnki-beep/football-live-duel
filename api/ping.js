@@ -6,6 +6,9 @@
 //   ['on', n, 'd']            the app is open on screen, every 4 minutes. n = a random number made at each launch, never saved on the phone; 'd' = in a live duel
 //   With 'on', a signed-in phone also sends who:{id,token}: its username shows on the admin page while it is here (api/_kpi.js). Kept apart from
 //   everything else, 15 minutes at most. Bots and our own checks are not counted at all.
+//   ['t', {part: seconds}, v, d]  time on screen since the last message, per part of the app (api/_kpi.js PARTS); v = 1 for a new visit (opened, or back
+//                              after 5 minutes away), d = 1 the first time this launch reports that day. With d, a signed-in phone sends u = account id:
+//                              only a hash of it with the daily secret is used, so one person on Wi-Fi then 4G counts once. Never saved.
 //   ['f', step]                a funnel step was reached (once per step per launch)
 // No cookie, no device id, nothing about the person is stored with the statistics. Daily visitors are counted with a
 // HyperLogLog of sha256(daily secret salt + IP + browser), so the same phone can't be followed from one day to the next,
@@ -21,7 +24,7 @@
 //       on:<5-minute slot> (HLL, how many phones have the app open, kept 26 h)
 //       st:<day>:f (hash step -> count) st:<day>:lang  errs (list) errn:<day> (hash kind -> count) errm:<kind> (mail sent)
 import crypto from 'node:crypto';
-import { isBot, liveCmds, okCC, whoCmds } from './_kpi.js';
+import { isBot, liveCmds, okCC, personCmds, timeCmds, whoCmds } from './_kpi.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -96,22 +99,28 @@ export default async function handler(req, res) {
 
     if (isBot(ua)) return res.status(204).end();
     const ev = Array.isArray(b.e) ? b.e.slice(0, 40) : [];
-    if (!ev.length || (ev.length === 1 && ev[0] && ev[0][0] === 'on' ? limited('o:' + ip, 2000) : limited('s:' + ip, 120))) return res.status(204).end();
+    const light = ev.length <= 2 && ev.every(x => x && (x[0] === 'on' || x[0] === 't')); // nothing but "still here" and its time: no need to touch the day's counters
+    if (!ev.length || (light ? limited('o:' + ip, 2000) : limited('s:' + ip, 120))) return res.status(204).end();
     const k = 'st:' + day + ':';
-    const cmds = []; let only = false, who = false; // only = nothing but "still here": no need to touch the day's counters
+    const cmds = []; let who = false, time = false, salt = null;
+    const secret = async () => salt || (salt = (await redis([['SET', 'st:salt:' + day, crypto.randomBytes(16).toString('hex'), 'EX', '93600', 'NX'], ['GET', 'st:salt:' + day]]))[1]);
     for (const x of ev) {
       if (!Array.isArray(x)) continue;
       if (x[0] === 'open') {
         const plat = PLATFORMS.includes(x[1]) ? x[1] : 'web', lang = LANGS.includes(x[2]) ? x[2] : 'other';
-        const [, sv] = await redis([['SET', 'st:salt:' + day, crypto.randomBytes(16).toString('hex'), 'EX', '93600', 'NX'], ['GET', 'st:salt:' + day]]);
+        const sv = await secret();
         cmds.push(['PFADD', k + 'uv', sha(sv + ip + ua).slice(0, 20)], ['HINCRBY', k + 'open', plat, '1'], ['HINCRBY', k + 'lang', lang, '1'], ['HINCRBY', k + 'cc', okCC(req.headers['x-vercel-ip-country']), '1'], ['HINCRBY', k + 'f', 'open', '1']);
       } else if (x[0] === 'on') {
-        if (/^[a-z0-9]{6,12}$/.test(String(x[1]))) { const s = onSlot(); cmds.push(['PFADD', s, String(x[1])], ['EXPIRE', s, '93600'], ...liveCmds(req.headers['x-vercel-ip-country'], x[2] === 'd', String(x[1]))); only = true;
+        if (/^[a-z0-9]{6,12}$/.test(String(x[1]))) { const s = onSlot(); cmds.push(['PFADD', s, String(x[1])], ['EXPIRE', s, '93600'], ...liveCmds(req.headers['x-vercel-ip-country'], x[2] === 'd', String(x[1])));
           if (b.who && !who) { who = true; cmds.push(...await whoCmds(redis, req.headers['x-vercel-ip-country'], x[2] === 'd', b.who.id, b.who.token)); } }
+      } else if (x[0] === 't') {
+        if (time) continue; time = true; // one per message
+        const c = timeCmds(x[1], x[2]); cmds.push(...c);
+        if (c.length && x[3] === 1) cmds.push(...personCmds(sha(await secret() + (/^[a-z0-9]{8}$/.test(String(b.u)) ? 'acct' + b.u : ip + ua)).slice(0, 20)));
       } else if (x[0] === 'v' && okName(x[1])) cmds.push(['HINCRBY', k + 'v', x[1], '1']);
       else if (x[0] === 'f' && STEPS.includes(x[1]) && x[1] !== 'open') cmds.push(['HINCRBY', k + 'f', x[1], '1']);
     }
-    if (only && ev.length === 1) await redis(cmds);
+    if (light) { if (cmds.length) await redis(cmds); }
     else if (cmds.length) {
       ['uv', 'open', 'lang', 'cc', 'v', 'f'].forEach(s => cmds.push(['EXPIRE', k + s, String(KEEP)]));
       await redis(cmds);
