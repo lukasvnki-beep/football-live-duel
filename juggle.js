@@ -114,7 +114,7 @@
   }
 
   function open(src) {
-    if (ov) return;
+    if (ov || (window.FLDCtl && !FLDCtl.ok('keep'))) return;
     buzz(8);
     ov = document.createElement('div'); ov.className = 'jg-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'Keep-ups');
     ov.innerHTML = `<canvas class="jg-cv"></canvas>

@@ -1,11 +1,15 @@
-// Admin page data (admin.html), protected by the admin key (api/_admin.js). Read-only.
+// Admin page data (admin.html), protected by the admin key (api/_admin.js).
 // POST {key, action:'overview', days}  usage stats per day (api/ping.js) + recent crashes
 // POST {key, action:'online'}          phones with the app open now (last 5 to 10 min) and today's highest number
 // POST {key, action:'live'}            the world map: phones with the app open now, by country (api/_kpi.js)
 // POST {key, action:'kpi', days}       who comes back, who plays, invites, coins, countries (api/_kpi.js)
 // POST {key, action:'creators'}        creator codes with their sign-ups; action:'creator' {code,name,skin,on} saves one
+// POST {key, action:'links'}           tracking links with their numbers; action:'link' {name,code} makes one, {slug,del} deletes one (api/_links.js)
+// POST {key, action:'health'}          matches being played, chat line, last alerts; action:'healthmail' sends a test email (api/_health.js)
+// POST {key, action:'control'}         emergency switches and message to players; 'switch' {k,off}, 'message' {t,live,hours} or {stop} (api/_control.js)
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
 // POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 accounts and 1000 guests max)
+// POST {key, action:'gift', pid, cur:'coins'|'gems', n, rid}  gives coins or gems (n under zero takes back); action:'gifts' lists the last ones (api/_gifts.js)
 // POST {key, action:'newsletter'}      players who ticked "news and offers by email": email, name, language, date, unsubscribe link
 // POST {key, action:'resetname', pid}  moderation: replace a reported username with a neutral one (the player picks a new one)
 // POST {key, action:'src…'}            API-Football / Sportmonks comparison (api/_rec.js): srcday {date}, srcrec {id}, srcdel {id},
@@ -15,6 +19,11 @@ import { unsubLink } from './account.js';
 import { onSlot } from './ping.js';
 import { kpiReport, liveNow } from './_kpi.js';
 import { listCreators, saveCreator } from './_creators.js';
+import { adminControl, setSwitch, setMessage } from './_control.js';
+import { listLinks, saveLink } from './_links.js';
+import { healthReport, mailOn, sendMail } from './_health.js';
+import { liveHealthUrl } from './_live.js';
+import { giveGift, listGifts } from './_gifts.js';
 import { setUname } from './_uname.js';
 import { editProfile } from './_profile.js';
 import { SM_DUELS, smKey, chooseSource } from './_sm.js';
@@ -68,6 +77,20 @@ export default async function handler(req, res) {
 
     if (b.action === 'creators') return res.status(200).json({ list: await listCreators(redis) });
     if (b.action === 'creator') { const r = await saveCreator(redis, b); return res.status(r.error ? 400 : 200).json(r); }
+
+    const done = r => res.status(r.error ? 400 : 200).json(r);
+    if (b.action === 'links') return done({ list: await listLinks(redis), creators: (await listCreators(redis)).filter(c => c.on).map(c => ({ code: c.code, name: c.name })) });
+    if (b.action === 'link') return done(await saveLink(redis, b));
+    if (b.action === 'control') return done(await adminControl(redis));
+    if (b.action === 'switch') return done(await setSwitch(redis, b));
+    if (b.action === 'message') return done(await setMessage(redis, b));
+    if (b.action === 'gift') return done(await giveGift(redis, b));
+    if (b.action === 'gifts') return done(await listGifts(redis));
+    if (b.action === 'health') return done(await healthReport(redis, liveHealthUrl()));
+    if (b.action === 'healthmail') {
+      if (!mailOn()) return done({ error: 'Les emails ne sont pas réglés ici.' });
+      await sendMail('Test des alertes', 'Ceci est un test. Si tu lis ce mail, les alertes de Live Duel arrivent bien ici.'); return done({ ok: true });
+    }
 
     if (b.action === 'reports') {
       const [r] = await redis([['LRANGE', 'reports', '0', '99']]);

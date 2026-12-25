@@ -463,9 +463,11 @@
     const m = me() || {};
     const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...hints(), ...(body || {}) }) });
     const b = await r.json().catch(() => ({}));
+    if (b.paused && window.FLDCtl) FLDCtl.refused(b.paused);
     if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; if (b.creatorNo) e.creatorNo = b; if (b.loot && data) data.loot = b.loot; throw e; }
     if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
+    if (b.gift) giftPop(b.gift);
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
     // Welcome pack opened as a guest (Dec 22): the account gets the same object, before the look below puts it in its hand
     const wp = LS.get('fld.wpk', null);
@@ -958,6 +960,7 @@
   let lastEmote = 0;
   async function sendEmote(i, em) {
     const S = St();
+    if (window.FLDCtl && !FLDCtl.ok('emotes')) return;
     if (Date.now() - lastEmote < 1500) return; lastEmote = Date.now();
     bubble(i, em); try { APP().buzz && APP().buzz(15); } catch (e) {}
     if (S.mode === 'online') {
@@ -1215,6 +1218,8 @@
     if (w.startsWith('creator:')) return T('Creator code') + ' ' + w.slice(8);
     if (w === 'dup') return T('Duplicates');
     if (w === 'back') return T('Welcome back');
+    if (w === 'gift') return T('Gift from Live Duel');
+    if (w === 'giftback') return T('Correction');
     if (w.startsWith('level:')) return T('Level') + ' ' + w.slice(6);
     if (w.startsWith('tier:')) return T('Promotion') + ' · ' + T(cap(w.slice(5)));
     return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test', code: 'Code' }[w] || w.replace(/^\w+:/, '') || 'Coins');
@@ -1344,6 +1349,7 @@
   // ---------- Packs (Dec 6) ----------
   // First tap: "Tap again to open". Second tap: pay, the pack shakes, then the items flip in one by one.
   async function openPack(pid, pay, times) {
+    if (window.FLDCtl && !FLDCtl.ok('packs')) return;
     times = times === 5 ? 5 : 1;
     const free = pid === 'free', pk = free ? { id: 'free', price: 0, gems: 0 } : data && (data.boxes || []).find(x => x.id === pid); if (!pk) return;
     const gem = pay === 'gems';
@@ -1694,6 +1700,11 @@
     if (X) setTimeout(() => { const i = ov.querySelector('.xpbar'); if (i) i.style.width = (X.into / X.need * 100) + '%'; }, 500);
     ov.querySelector('#rw-ok').onclick = () => { ov.remove(); refresh(); };
   }
+  // Coins or gems given from the admin page (Dec 25): said once, never in the middle of a duel or over another window
+  function giftPop(g) {
+    if (['live', 'draft', 'flip', 'reveal', 'wait', 'seek'].includes((APP().S || {}).view) || document.querySelector('.ito,.tuttip,.rwp,.wcam,.sheet,#unsheet')) return void setTimeout(() => giftPop(g), 3000);
+    rewardPop({ title: '🎁 ' + T('A gift for you'), sub: 'Gift from Live Duel', coins: g.coins, gems: g.gems });
+  }
   // Everything one duel paid: duel coins, promotion gift, level-up gift
   function duelTotal(r) { const G = r.xp && r.xp.gift; return { coins: r.coins + (r.promo ? r.promo.coins : 0) + (G ? G.coins : 0), gems: r.gems + (r.promo ? r.promo.gems : 0) + (G ? G.gems : 0) }; }
   // After an online duel: the reward the server worked out for this seat (api/duel.js 'final', api/_tier.js)
@@ -1907,7 +1918,7 @@
   // ---------- Creator codes (Dec 22): website only, like every code field (Apple: no codes that give things inside the app) ----------
   // A creator's link (#code-NAME): kept 30 days on this phone, asked as soon as the player is signed in.
   const cm = location.hash.match(/^#code-([A-Za-z0-9]{3,16})$/);
-  if (cm) { LS.set('fld.ccode', { code: cm[1].toUpperCase(), at: Date.now() }); history.replaceState(null, '', location.pathname); }
+  if (cm) { LS.set('fld.ccode', { code: cm[1].toUpperCase(), at: Date.now() }); history.replaceState(null, '', location.pathname + location.search); } // search: a tracking link (?from=) stays in the address
   function codeBox(html, look) {
     document.getElementById('ccp')?.remove();
     const ov = document.createElement('div'); ov.className = 'rwp'; ov.id = 'ccp'; ov.setAttribute('role', 'dialog');

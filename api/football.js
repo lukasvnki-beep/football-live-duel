@@ -14,6 +14,7 @@ import { mock } from './_mock.js';
 import { tlUpdate } from './_tl.js';
 import { isFinal, overLong, frozenFixture, freezeFixture } from './_final.js';
 import { nowOf, matchKey } from './_score.js';
+import { sawMatch, matchFail } from './_health.js';
 import { weatherAt, fakeWeather } from './_weather.js';
 import { SM_DUELS, applySource } from './_sm.js';
 
@@ -231,9 +232,10 @@ export default async function handler(req, res) {
   if (visitors.size > 5000) visitors.clear();
   if (memo.size > 500) memo.clear();
 
+  const lost = (why, account) => oneMatch ? matchFail(redis, picked.id, why, account) : null; // email if it lasts (_health.js)
   const job = (async () => {
     try {
-      const r = await fetch(BASE + path + (qs.toString() ? '?' + qs : ''), { headers: { 'x-apisports-key': key } });
+      const r = await fetch(BASE + path + (qs.toString() ? '?' + qs : ''), { headers: { 'x-apisports-key': key }, signal: AbortSignal.timeout(12e3) });
       const body = await r.json();
       const left = r.headers.get('x-ratelimit-requests-remaining');
       if (left != null) { body.requestsLeftToday = Number(left); quotaLeft = Number(left); }
@@ -245,21 +247,25 @@ export default async function handler(req, res) {
       const errText = errs ? JSON.stringify(body.errors) : '';
       // Too many requests this minute: only a short pause. (Checked before ACCOUNT_ERR: that message can contain
       // the word "subscription", which would stop all live data for 10 minutes.)
-      if (r.status === 429 || (errs && /ratelimit|too many requests/i.test(errText))) { busyUntil = Date.now() + 10e3; return BUSY; }
+      if (r.status === 429 || (errs && /ratelimit|too many requests/i.test(errText))) { busyUntil = Date.now() + 10e3; await lost('trop de requêtes par minute'); return BUSY; }
       if (errs && ACCOUNT_ERR.test(errText)) {
         blockedUntil = Date.now() + 10 * 60e3;
+        await lost(errText, true);
         return { status: 503, cc: 'public, s-maxage=300', body: { errors: { account: UNAVAILABLE }, unavailable: true } };
       }
       if (r.ok && !errs && path === 'fixtures' && picked.id) {
         const x = Array.isArray(body.response) && body.response[0];
+        if (oneMatch && x) await sawMatch(redis, picked.id, x, left != null ? Number(left) : null);
         // Player stats from Sportmonks if this match was set so in admin (off for now, see _sm.js)
         if (SM_DUELS && oneMatch && x) await applySource(redis, picked.id, x);
         const fz = oneMatch && (isFinal(x) || await overLong(redis, picked.id, x).catch(() => false)) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
         if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
       }
       if (r.ok && !errs) { memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body }); return { status: 200, cc: noLu ? 'public, s-maxage=15' : `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`, body }; }
+      await lost(errText || 'erreur ' + r.status);
       return { status: r.ok ? 200 : r.status, cc: 'no-store', soft: !r.ok, body };
     } catch (e) {
+      await lost(e && e.message);
       return { status: 502, cc: 'no-store', soft: true, body: { errors: { request: 'Could not reach API-Football. Try again in a minute.' } } };
     }
   })();

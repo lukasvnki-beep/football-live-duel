@@ -720,6 +720,7 @@ body{overflow-x:clip}
 <script src="/score.js" onerror="setTimeout(()=>location.reload(),3000)"></script>
 <script src="/stats.js"></script>
 <script src="/native.js"></script>
+<script src="/notice.js"></script>
 <script src="/settings.js"></script>
 <script src="/avatar3d.js"></script>
 <script src="/avatar3d-extra.js"></script>
@@ -1011,6 +1012,7 @@ function backShopUI(){let b=document.getElementById('backshop');const on=S.backS
   b=document.createElement('button');b.id='backshop';b.innerHTML='<span aria-hidden="true">‹</span><span>Back to the shop</span>';b.onclick=()=>{buzz(8);S.backShop=null;FLDAvatar.toShop('earn')};document.body.appendChild(b)}
 function render(){
   backShopUI();if(S.view!=='live')pwGlow(null);
+  if(window.FLDCtl)FLDCtl.paint(S.view,S.tut);
   if(window.FLDStats)FLDStats.view(S.view);
   const TABS=['home','duels','shop','friends','ranking','profile','rules','settings','tours'];
   tabbar.hidden=!TABS.includes(S.view);
@@ -1188,8 +1190,9 @@ function openModeSheet(f){
   const sc=document.createElement('div');sc.id='mscrim';sc.className='scrim';sc.onclick=closeModeSheet;
   const sh=document.createElement('div');sh.id='msheet';sh.className='sheet modesheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','How do you want to play?');
   document.body.append(sc,sh);
+  if(mode==='seek'&&ctlOff('seek')||mode!=='friend'&&ctlOff('duels'))mode='cpu';
   const draw=()=>{
-    const opt=(k,ic,t,d,ok=true)=>`<button class="modeopt" data-mode="${k}" aria-pressed="${mode===k}" ${ok?'':'disabled'}><span class="mi">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`;
+    const opt=(k,ic,t,d,ok=true)=>{if(k!=='cpu'&&(ctlOff('duels')||k==='seek'&&ctlOff('seek'))){ok=false;d='Paused for a moment. Back soon.'}return `<button class="modeopt" data-mode="${k}" aria-pressed="${mode===k}" ${ok?'':'disabled'}><span class="mi">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`};
     sh.innerHTML=`<div class="hd"><h3>How do you want to play?</h3><button class="x" data-close="1">Close</button></div>
       <div class="mmatch">${crest(f.home)}<b>${esc(tn(f.home))}</b><span class="vs">vs</span><b>${esc(tn(f.away))}</b>${crest(f.away)}</div>
       <div class="modes">
@@ -1917,6 +1920,8 @@ function ensureSquad(f){if(f&&f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].le
 
 // ================= Online duels (two phones) =================
 const shareUrl=code=>location.origin+location.pathname+'#duel-'+code;
+// Features switched off on the admin page (notice.js)
+const ctlOff=k=>!!(window.FLDCtl&&FLDCtl.off(k));
 async function onlineFetch(opts){
   let r,b;
   // Dec 10: every call carries this phone's sign-in, so the server always finds the account's own seat (no lost keys)
@@ -1924,6 +1929,7 @@ async function onlineFetch(opts){
   try{r=await fetch('/api/duel'+(opts.get?'?'+new URLSearchParams(opts.get):''),opts.body?{method:'POST',headers:{'Content-Type':'application/json',...hd},body:JSON.stringify(opts.body)}:{headers:hd});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(b&&b.signin&&me)store.del('fld.acct');
+  if(b&&b.paused&&window.FLDCtl)FLDCtl.refused(b.paused);
   if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),wait:!!(b&&b.wait),notMine:!!(b&&b.notMine),dup:(b&&b.dup)||'',old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
   return b;
 }
@@ -2217,7 +2223,7 @@ function viewJoin(){
 
 // ---- Chat and quick reactions (online duels only) ----
 const EMOJIS=['😂','🔥','💀','😭','👀','🤡','🙌','⚽','😤','🫡'];
-const chatOn=()=>!S.watch&&S.mode==='online'&&S.online&&S.online.state&&['wait','reveal','live','result'].includes(S.view);
+const chatOn=()=>!ctlOff('chat')&&!S.watch&&S.mode==='online'&&S.online&&S.online.state&&['wait','reveal','live','result'].includes(S.view);
 const muteKey=()=>'fld.mute.'+(S.online&&S.online.code);
 // Block: hides a player's messages in this duel and every later duel (saved on this phone, can be undone in Settings)
 const blockKeyOf=s=>{const o=S.online,p=o&&o.state&&o.state.players&&o.state.players[s];return p&&p.bk?'b:'+p.bk:'d:'+(o&&o.code)+':'+s};
@@ -3687,7 +3693,8 @@ function toast(msg,ms){document.querySelectorAll('.toast').forEach(x=>x.remove()
 // ================= Profile =================
 // ================= Accounts: email code or Google, same profile on every phone =================
 async function accFetch(body){
-  if(body&&['verify','google','googlecode','apple'].includes(body.action)&&window.FLDSeason){const rf=FLDSeason.refId();if(rf)body={...body,ref:rf}}
+  if(body&&['verify','google','googlecode','apple'].includes(body.action)&&window.FLDSeason){const rf=FLDSeason.refId();if(rf)body={...body,ref:rf}
+    if(window.FLDStats&&FLDStats.from)body={...body,from:FLDStats.from}}
   let r,b;try{r=await fetch('/api/account',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});b=await r.json()}
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(!r.ok||b.error)throw new Error(b.error||'Something went wrong.');return b;
@@ -4003,10 +4010,10 @@ setTimeout(()=>{if(signedIn()&&window.FLDAvatar)FLDAvatar.refresh()},3000);
 // New version of the site (Dec 10): the iPhone app or a tab left open keeps running old code until it reloads.
 // Check when the app comes back on screen; reload when a new version is live and nothing is being typed or played live.
 (()=>{let v0=null,at=0;const chk=async()=>{if(Date.now()-at<60000)return;at=Date.now();
-  try{const r=await fetch('/api/ping',{cache:'no-store'});const b=await r.json();if(!b.v)return;if(v0==null){v0=window.FLD_VER=b.v;return}
+  try{const r=await fetch('/api/ping',{cache:'no-store'});const b=await r.json();if(!b.v)return;if(window.FLDCtl&&FLDCtl.set(b))chatUI();if(v0==null){v0=window.FLD_VER=b.v;return}
     if(b.v!==v0){const busy=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)||document.getElementById('signsheet')||document.getElementById('unsheet')||['live','draft','flip','pen'].includes(S.view);
       if(!busy){sessionStorage.setItem('fld.updated','1');location.reload()}}}catch(e){}};
-  chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(!document.hidden)chk()},10*60000)})();
+  chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(!document.hidden)chk()},5*60000)})();
 // No connection: a small red pill at the top until the internet is back
 (()=>{let el=null;const up=()=>{if(navigator.onLine){if(el){el.remove();el=null}}else if(!el){el=document.createElement('div');el.className='offline';el.setAttribute('role','status');el.textContent='No connection';document.body.appendChild(el)}};
   addEventListener('online',()=>{up();if(S.view==='live'&&S.online)syncOnce()});addEventListener('offline',up);up()})();

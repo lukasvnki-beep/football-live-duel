@@ -13,6 +13,8 @@
     try { const c = window.Capacitor; if (c && c.isNativePlatform && c.isNativePlatform()) return c.getPlatform(); } catch (e) {}
     return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone ? 'pwa' : 'web';
   })();
+  // Opened with one of our tracking links (/l/<name>, api/_links.js): the name is only read from the page address, never saved
+  const from = (/[?&]from=([a-z0-9-]{2,24})(?:&|$)/.exec(location.search) || [])[1] || '';
   const VIEW_STEP = { draft: 'draft', pass: 'draft', live: 'live', result: 'result', wait: 'online', join: 'online', seek: 'seek' };
   const q = [], seenV = new Set(), seenF = new Set();
   let t = null, view = '';
@@ -104,11 +106,12 @@
 
   let lang = 'en'; try { lang = (JSON.parse(localStorage.getItem('fld.lang') || 'null') || (navigator.language || 'en')).slice(0, 2); } catch (e) {}
   push(['open', plat, ['en', 'fr', 'es', 'de', 'it'].includes(lang) ? lang : 'other']);
+  if (from) try { const n = performance.getEntriesByType('navigation')[0]; if (!n || n.type === 'navigate') push(['s', from]); } catch (e) {} // a reload is not a new click
   // "I'm here", for the online counter of the admin page: every 4 minutes while the app is on screen (random number, new at each launch)
   const me = Math.random().toString(36).slice(2, 12).padEnd(6, '0');
   let last = 0;
   const here = () => { if (document.visibilityState === 'hidden' || Date.now() - last < 235e3) return; last = Date.now(); push(view === 'live' ? ['on', me, 'd'] : ['on', me]); };
   here(); setInterval(here, 240e3);
   document.addEventListener('visibilitychange', here);
-  window.FLDStats = { view: onView, step, report };
+  window.FLDStats = { view: onView, step, report, from };
 })();

@@ -16,6 +16,7 @@
 //   who             sorted set "<country>:<1 if in a live duel>:<pid>" -> time: the signed-in accounts among them, so the admin page can show their
 //                   usernames (Dec 23, Lukas). Same 5 and 15 minutes. Never holds the random number: the two lists can't be joined.
 import { tokValid } from './_tok.js';
+import { linkFirstDuel } from './_links.js';
 const DAY = 86400e3, KEEP = 120 * 86400;
 export const LIVE_MS = 5 * 60e3;
 export const ON = process.env.VERCEL_ENV !== 'preview'; // previews share nothing with the real numbers
@@ -76,6 +77,7 @@ export async function played(redis, pids) {
       const k = 'kw:' + dayOf(fri), cmds = [['HINCRBY', k, 'n', '1'], ['EXPIRE', k, String(KEEP)], ['GET', 'kj:' + pid], ['SET', 'kf:' + pid, '1', 'NX', 'EX', String(KEEP)]];
       if (we && prev != null && Number(prev) === fri - 7) cmds.push(['HINCRBY', 'kw:' + dayOf(fri - 7), 'back', '1']);
       const r = await redis(cmds);
+      if (r[3] === 'OK') await linkFirstDuel(redis, pid); // tracking links (_links.js)
       if (r[2] != null && r[3] === 'OK') await redis([['HINCRBY', 'kc:' + dayOf(Number(r[2])), 'p', '1']]);
     } catch (e) { console.error('kpi', e && e.message); }
   }));
