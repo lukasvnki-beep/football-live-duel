@@ -37,13 +37,14 @@ button{background:var(--accent);color:#04150c;font-weight:700;border:0;cursor:po
 <h1>Admin</h1>
 <form id="f" hidden><p class="muted">Clé admin :</p><input id="k" type="password" autocomplete="off"> <button>Voir</button></form>
 <nav id="tabs" hidden>
-  <button data-t="live">🌍 En direct</button><button data-t="stats">📊 Chiffres</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button><button data-t="creators">🎥 Créateurs</button><button data-t="src">🔬 Sources</button>
+  <button data-t="live">🌍 En direct</button><button data-t="stats">📊 Chiffres</button><button data-t="links">🔗 Liens</button><button data-t="health">🩺 Santé</button><button data-t="control">🛑 Urgence</button><button data-t="message">📣 Message</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button><button data-t="creators">🎥 Créateurs</button><button data-t="src">🔬 Sources</button>
 </nav>
 <p class="muted" id="sum"></p>
 <div id="out"></div>
 </main>
 <script src="/admin-map.js"></script>
 <script src="/admin-kpi.js"></script>
+<script src="/admin-control.js"></script>
 <script>if(/^#demo\b/.test(location.hash))document.write('<script src="/admin-demo.js"><\/script>')</script>
 <script>
 const out=document.getElementById('out'),sum=document.getElementById('sum'),f=document.getElementById('f'),tabs=document.getElementById('tabs');
@@ -65,12 +66,17 @@ async function api(url,body){
 // Screens and funnel steps, in words
 const VIEW={home:'Accueil (matchs)',draft:'Choix des joueurs',pass:'Passer le téléphone',reveal:'Révélation',live:'Duel en direct',result:'Résultat',profile:'Profil',wait:'Attente ami (en ligne)',seek:'Recherche adversaire',join:'Rejoindre un duel',flip:'Pile ou face',lflip:'Pile ou face (même tél.)',friends:'Amis',ranking:'Classement',rules:'Règles',settings:'Réglages',onboard:'Premier lancement',duels:'Mes duels',tours:'Tournois',tnew:'Nouveau tournoi',tour:'Tournoi',tutorial:'Duel guidé'};
 const STEPS=[['open','A ouvert l\'app'],['tut_start','A commencé le duel guidé'],['tut_done','A fini le duel guidé'],['match','A touché un match'],['draft','A choisi ses joueurs'],['live','A regardé un duel en direct'],['result','A vu un résultat'],['online','Duel en ligne (inviter/rejoindre)'],['seek','A cherché un adversaire'],['signin','S\'est connecté']];
-const ctx=t=>({api,out,sum,fmt,esc,cache,VIEW,STEPS,alive:()=>tab===t});
+const ctx=t=>({api,out,sum,fmt,esc,when,cache,VIEW,STEPS,alive:()=>tab===t});
 
 const draw={
   // World map and key numbers: admin-kpi.js
   async live(){await FLDKPI.live(ctx('live'))},
   async stats(){await FLDKPI.stats(ctx('stats'))},
+  // Tracking links, match health, emergency switches, message to players: admin-control.js
+  async links(){await FLDCTRL.links(ctx('links'))},
+  async health(){await FLDCTRL.health(ctx('health'))},
+  async control(){await FLDCTRL.control(ctx('control'))},
+  async message(){await FLDCTRL.message(ctx('message'))},
   async creators(){
     const b=await api('/api/admin',{action:'creators'}),SK={crstream:'Le Streameur',crvlog:'Le Vlogueur',crmic:'Le Commentateur'},opt=v=>`<option value="">Aucun skin</option>`+Object.entries(SK).map(([k,n])=>`<option value="${k}" ${v===k?'selected':''}>${n}</option>`).join('');
     sum.textContent=`${fmt(b.list.reduce((s,c)=>s+c.all,0))} joueur(s) ont entré un code créateur. Chaque joueur reçoit 250 🪙 et le skin choisi. Un seul code par joueur tous les 30 jours, jamais deux fois le même.`;

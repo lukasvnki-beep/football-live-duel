@@ -30,6 +30,9 @@
     if (b.action === 'overview') return { days: over, errs: [] };
     if (b.action === 'creators') return { list: [{ name: 'Créateur A', code: 'EXEMPLE1', all: 212, fresh: 171, month: 90, on: 1 }, { name: 'Créateur B', code: 'EXEMPLE2', all: 134, fresh: 98, month: 60, on: 1 }, { name: 'Créateur C', code: 'EXEMPLE3', all: 47, fresh: 31, month: 47, on: 1 }] };
     if (b.action === 'reports') return { reports: [] };
+    if (b.action === 'links') return { creators: [{ code: 'EXEMPLE1', name: 'Créateur A' }], list: [{ slug: 'tiktok-bio', name: 'TikTok bio', all: [1840, 212, 131], week: [620, 74, 45] }, { slug: 'createur-a', name: 'Créateur A', code: 'EXEMPLE1', all: [960, 171, 118], week: [310, 52, 37] }] };
+    if (b.action === 'health') { const n = Date.now(), m = (id, t, el, sig, bad) => ({ id, t, st: '2H', el, ex: 0, seen: n - 9e3, sigAt: n - sig, clkAt: n - 2e4, play: true, bad }); return { now: n, db: 12, mail: true, line: { ok: true, n: 87 }, matches: [m(1, 'Redhill – Bluewater', 63, 5e4, ''), m(2, 'Oakfield – Marlow', 58, 78e4, 'stats')], log: [{ at: n - 6e4, ok: 0, title: 'Stats bloquées : Oakfield – Marlow', text: 'Exemple d\'alerte.' }] }; }
+    if (b.action === 'control') return { now: Date.now(), sw: { keep: Date.now() - 36e5 }, msg: null };
     throw new Error('Cet onglet n\'a pas d\'exemple.');
   };
 })();

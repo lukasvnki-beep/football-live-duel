@@ -37,6 +37,8 @@ import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_seaso
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 import { guardChat } from './_chatguard.js';
 import { editProfile } from './_profile.js';
+import { paused } from './_control.js';
+import { trouble } from './_health.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -332,6 +334,7 @@ export default async function handler(req, res) {
   if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
   if (!URL_ || !TOKEN) return res.status(500).json({ error: 'Online play is not set up yet: connect an Upstash Redis database to this project in Vercel > Storage.' });
 
+  let act = '';
   try {
     if (req.method === 'GET') {
       const code = String(req.query.code || '');
@@ -361,7 +364,9 @@ export default async function handler(req, res) {
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 
+    act = String(b.action || '');
     if (b.action === 'create') {
+      const off = await paused(redis, 'duels'); if (off) return res.status(503).json(off);
       // Many players can share one address (4G operators, a bar's wifi): the strict limit is per account (Dec 22)
       if (limited('ip:' + ip, 600)) return res.status(429).json({ error: 'Too many new duels. Try again later.' });
       const bad = fxCheck(b.fx || {});
@@ -412,6 +417,8 @@ export default async function handler(req, res) {
       }
       const got = await found();
       if (got) return res.status(200).json(got.pending ? { waiting: true } : got);
+      const off = await paused(redis, 'seek') || await paused(redis, 'duels');
+      if (off) { await redis([['HDEL', q, me]]); return res.status(503).json(off); }
       const bad = fxCheck(fx);
       if (bad) return res.status(400).json({ error: bad });
       const has = await fxDuel(me, fx);
@@ -664,6 +671,7 @@ export default async function handler(req, res) {
       // Chat message or quick emoji reaction, only between the two players of this duel
       // Emote (Dec 5): shown as a bubble next to the sender's avatar. Free emotes or ones bought in the shop.
       const em = b.em ? String(b.em) : '';
+      const off = await paused(redis, em ? 'emotes' : 'chat'); if (off) return res.status(503).json(off);
       if (em && !(await canEmote(redis, me.pid, em))) return res.status(403).json({ error: 'Get this emote in the shop first.' });
       const gd = em ? { text: EMOTE_TXT[em] } : await guardChat(redis, me.pid, clean(b.text, 200)); // insults, links, 24 h mute
       if (gd.error) return res.status(403).json(gd);
@@ -676,7 +684,7 @@ export default async function handler(req, res) {
       const m = { s: slot, t: text, e: em || (b.emoji && text.length <= 8) ? 1 : 0, at: now, id: crypto.randomBytes(4).toString('hex') };
       if (em) m.em = em;
       if (!(await saveSay(code, slot, m))) return res.status(429).json({ error: 'Slow down a little.' });
-      await livePush(code, m);
+      await livePush(redis, code, m);
       // The app only needs its own message back, not the whole duel (older versions of the page still get it)
       if (b.lite) return res.status(200).json({ m });
     } else if (b.action === 'report') {
@@ -950,6 +958,7 @@ export default async function handler(req, res) {
     if (['final', 'forfeit', 'reward'].includes(b.action)) { const [rv] = await redis([['GET', k + ':rw']]); let r = null; try { r = rv ? JSON.parse(rv)[slot] || null : null; } catch (e) {} return res.status(200).json({ state: st3, reward: r, rwDone: !!rv }); }
     return res.status(200).json({ state: st3 });
   } catch (e) {
+    if (!(e instanceof SyntaxError)) await trouble(redis, act === 'say' ? 'chat' : 'duel', (act ? act + ': ' : '') + ((e && e.message) || e)); // email if it keeps happening (_health.js)
     return res.status(502).json({ error: 'The duel server had a problem. Try again in a moment.', detail: String((e && e.message) || e).slice(0, 120) });
   }
 }

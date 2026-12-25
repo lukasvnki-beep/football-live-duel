@@ -13,6 +13,8 @@
   // One line per text: English | French | Spanish. German and Italian are in lang/de.js and lang/it.js (loaded only when
   // needed): a new text needs a line there too. tools/check-lang.mjs finds what is missing.
   const DICT = `
+This is paused for a moment. Try again a little later.|C'est en pause pour le moment. Réessaie un peu plus tard.|Está en pausa por el momento. Inténtalo un poco más tarde.
+Paused for a moment. Back soon.|En pause pour le moment. Bientôt de retour.|En pausa por el momento. Vuelve pronto.
 Duel me on this match:|Affronte-moi en duel sur ce match :|Rétame en este partido:
 Join here and we draft our players:|Rejoins-moi ici et on choisit nos joueurs :|Únete aquí y elegimos nuestros jugadores:
 Add me on Football Live Duel and let's duel on the next match|Ajoute-moi sur Football Live Duel et affrontons-nous au prochain match|Añádeme en Football Live Duel y hagamos un duelo en el próximo partido

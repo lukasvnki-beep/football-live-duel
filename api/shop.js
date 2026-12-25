@@ -29,6 +29,7 @@ import { track, visit } from './_kpi.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
+import { paused } from './_control.js';
 import { findCreator, useCreator } from './_creators.js';
 import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, WELCOME_POOL, OWNER_CODES, ownerCodeHash, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
 
@@ -167,6 +168,9 @@ export default async function handler(req, res) {
     const me = v ? JSON.parse(v) : null;
     if (!me || !(await tokValid(redis, id, me, b.token)) || !isAccount(me)) return res.status(401).json({ error: 'Sign in to use the shop.', signin: true });
 
+    // Emergency switches (_control.js). 'iap' is never one of them: the player has already paid.
+    const sw = { jstart: 'keep', open: 'packs', freepk: 'packs', buy: 'shop', passgems: 'shop', iapok: 'shop' }[b.action], off = sw && await paused(redis, sw);
+    if (off) return res.status(503).json(off);
     if (b.action === 'jstart') return res.status(200).json(await jStart(redis, id));
     if (b.action === 'jend') { const r = await jEnd(redis, id, b); return res.status(r.error ? 400 : 200).json(r); }
     if (b.action === 'jtop') return res.status(200).json(await jTop(redis, id));

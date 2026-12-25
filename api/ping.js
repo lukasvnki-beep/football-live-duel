@@ -9,10 +9,13 @@
 //   ['t', {part: seconds}, v, d]  time on screen since the last message, per part of the app (api/_kpi.js PARTS); v = 1 for a new visit (opened, or back
 //                              after 5 minutes away), d = 1 the first time this launch reports that day. With d, a signed-in phone sends u = account id:
 //                              only a hash of it with the daily secret is used, so one person on Wi-Fi then 4G counts once. Never saved.
+//   ['s', link]                the app was opened with one of our tracking links (api/_links.js)
 //   ['f', step]                a funnel step was reached (once per step per launch)
 // No cookie, no device id, nothing about the person is stored with the statistics. Daily visitors are counted with a
 // HyperLogLog of sha256(daily secret salt + IP + browser), so the same phone can't be followed from one day to the next,
 // and the IP itself is never saved. Everything expires after 120 days.
+//
+// GET               version of the site, switched-off features and message to players (api/_control.js), kept 15 s by the host for everybody
 //
 // POST {err:{m, s, l, c, k, v}}  a crash in the app (message, file, line, column, stack, screen).
 //   Saved in Redis list `errs` (last 200) and counted per kind; the first time a kind of error shows up in 24 h,
@@ -24,6 +27,8 @@
 //       on:<5-minute slot> (HLL, how many phones have the app open, kept 26 h)
 //       st:<day>:f (hash step -> count) st:<day>:lang  errs (list) errn:<day> (hash kind -> count) errm:<kind> (mail sent)
 import crypto from 'node:crypto';
+import { publicControl } from './_control.js';
+import { clickCmds } from './_links.js';
 import { isBot, liveCmds, okCC, personCmds, timeCmds, whoCmds } from './_kpi.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -68,7 +73,11 @@ export default async function handler(req, res) {
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
   // GET: which version of the site is live (the iPhone app reloads itself when a new one comes out)
-  if (req.method === 'GET') return res.status(200).json({ v: String(process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || 'dev').slice(0, 12) });
+  if (req.method === 'GET') {
+    const c = URL_ && TOKEN ? await publicControl(redis) : { off: [], msg: null };
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15');
+    return res.status(200).json({ v: String(process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || 'dev').slice(0, 12), ...c });
+  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
   if (!URL_ || !TOKEN) return res.status(204).end();
   try {
@@ -102,7 +111,7 @@ export default async function handler(req, res) {
     const light = ev.length <= 2 && ev.every(x => x && (x[0] === 'on' || x[0] === 't')); // nothing but "still here" and its time: no need to touch the day's counters
     if (!ev.length || (light ? limited('o:' + ip, 2000) : limited('s:' + ip, 120))) return res.status(204).end();
     const k = 'st:' + day + ':';
-    const cmds = []; let who = false, time = false, salt = null;
+    const cmds = []; let who = false, time = false, src = false, salt = null;
     const secret = async () => salt || (salt = (await redis([['SET', 'st:salt:' + day, crypto.randomBytes(16).toString('hex'), 'EX', '93600', 'NX'], ['GET', 'st:salt:' + day]]))[1]);
     for (const x of ev) {
       if (!Array.isArray(x)) continue;
@@ -117,6 +126,7 @@ export default async function handler(req, res) {
         if (time) continue; time = true; // one per message
         const c = timeCmds(x[1], x[2]); cmds.push(...c);
         if (c.length && x[3] === 1) cmds.push(...personCmds(sha(await secret() + (/^[a-z0-9]{8}$/.test(String(b.u)) ? 'acct' + b.u : ip + ua)).slice(0, 20)));
+      } else if (x[0] === 's') { if (!src) { src = true; cmds.push(...await clickCmds(redis, x[1])); }
       } else if (x[0] === 'v' && okName(x[1])) cmds.push(['HINCRBY', k + 'v', x[1], '1']);
       else if (x[0] === 'f' && STEPS.includes(x[1]) && x[1] !== 'open') cmds.push(['HINCRBY', k + 'f', x[1], '1']);
     }

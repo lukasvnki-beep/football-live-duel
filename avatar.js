@@ -463,6 +463,7 @@
     const m = me() || {};
     const r = await fetch('/api/shop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'get', id: m.id, token: m.token, ...hints(), ...(body || {}) }) });
     const b = await r.json().catch(() => ({}));
+    if (b.paused && window.FLDCtl) FLDCtl.refused(b.paused);
     if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; if (b.creatorNo) e.creatorNo = b; if (b.loot && data) data.loot = b.loot; throw e; }
     if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
@@ -958,6 +959,7 @@
   let lastEmote = 0;
   async function sendEmote(i, em) {
     const S = St();
+    if (window.FLDCtl && !FLDCtl.ok('emotes')) return;
     if (Date.now() - lastEmote < 1500) return; lastEmote = Date.now();
     bubble(i, em); try { APP().buzz && APP().buzz(15); } catch (e) {}
     if (S.mode === 'online') {
@@ -1344,6 +1346,7 @@
   // ---------- Packs (Dec 6) ----------
   // First tap: "Tap again to open". Second tap: pay, the pack shakes, then the items flip in one by one.
   async function openPack(pid, pay, times) {
+    if (window.FLDCtl && !FLDCtl.ok('packs')) return;
     times = times === 5 ? 5 : 1;
     const free = pid === 'free', pk = free ? { id: 'free', price: 0, gems: 0 } : data && (data.boxes || []).find(x => x.id === pid); if (!pk) return;
     const gem = pay === 'gems';
@@ -1907,7 +1910,7 @@
   // ---------- Creator codes (Dec 22): website only, like every code field (Apple: no codes that give things inside the app) ----------
   // A creator's link (#code-NAME): kept 30 days on this phone, asked as soon as the player is signed in.
   const cm = location.hash.match(/^#code-([A-Za-z0-9]{3,16})$/);
-  if (cm) { LS.set('fld.ccode', { code: cm[1].toUpperCase(), at: Date.now() }); history.replaceState(null, '', location.pathname); }
+  if (cm) { LS.set('fld.ccode', { code: cm[1].toUpperCase(), at: Date.now() }); history.replaceState(null, '', location.pathname + location.search); } // search: a tracking link (?from=) stays in the address
   function codeBox(html, look) {
     document.getElementById('ccp')?.remove();
     const ov = document.createElement('div'); ov.className = 'rwp'; ov.id = 'ccp'; ov.setAttribute('role', 'dialog');
