@@ -29,6 +29,20 @@ ok('link forgotten after the first duel, junk never kept', !(await rds([['KEYS',
 const a4 = await signIn('tom4@sim.local', 'createur-tom'); await callApi('account', { method: 'POST', body: { action: 'delete', id: a4.id, token: a4.token } }); ok('account deleted: link gone', !(await rds([['KEYS', 'lsrc:*']]))[0].length);
 await admin('link', { slug: 'createur-tom', del: true }); ok('link deleted', !(await admin('links')).list.length);
 
+// ---- Gifts from the admin page
+{ const sh = who => callApi('shop', { method: 'POST', body: { action: 'get', id: who.id, token: who.token } }), rid = () => crypto.randomBytes(12).toString('hex'), give = (cur, n, x) => adminR('gift', { pid: a3.id, cur, n, rid: rid(), ...x });
+  const s0 = (await sh(a3)).body, r1 = rid(); ok('no gift at first', s0.gift === null, s0.gift);
+  let r = await give('coins', 500, { rid: r1 }); ok('500 coins given', r.body.bal === s0.coins + 500, r); r = await give('coins', 500, { rid: r1 }); ok('same tap sent twice: given once', r.body.bal === s0.coins + 500 && r.body.again, r);
+  await give('gems', 100); await give('gems', -30);
+  let s = (await sh(a3)).body; ok('player told once, added up', s.gift && s.gift.coins === 500 && s.gift.gems === 70 && s.coins === s0.coins + 500 && s.log[0].why === 'gift' && s.gemLog[0].why === 'giftback', { g: s.gift, l: s.log, m: s.gemLog }); s = (await sh(a3)).body; ok('not told again', s.gift === null, s.gift);
+  r = await give('gems', -5000); ok('never under zero', r.body.bal === 0 && r.body.n === -(s0.gems + 70), r); ok('nothing left to take', (await give('gems', -1)).status === 400); ok('taking back says nothing to the player', (await sh(a3)).body.gift === null);
+  for (const [w, c, n, x] of [['too many coins', 'coins', 100001], ['too many gems', 'gems', 5001], ['half a coin', 'coins', 1.5], ['zero', 'coins', 0], ['text', 'coins', 'abc'], ['other key', 'xp', 5], ['nobody', 'coins', 5, { pid: 'zzzzzzzz' }], ['no tap number', 'coins', 5, { rid: '' }]]) ok('refused: ' + w, (await give(c, n, x)).status === 400);
+  await rds([['SET', 'pl:guest001', JSON.stringify({ name: 'Guest' })]]); ok('refused: guest', (await give('coins', 5, { pid: 'guest001' })).status === 400);
+  ok('wrong key: no gift', (await callApi('admin', { method: 'POST', body: { key: 'x', action: 'gift', pid: a3.id, cur: 'coins', n: 5, rid: rid() } })).status === 403);
+  const all = await Promise.all(Array.from({ length: 20 }, () => give('coins', -100))), end = (await sh(a3)).body.coins; ok('20 at once: still not under zero', end >= 0 && end === Math.max(0, s0.coins + 500 - 2000), { end, all: all.map(x => x.status) });
+  const h = await admin('gifts'); ok('history', h.list.some(x => x.pid === a3.id && x.c === 'coins' && x.n === 500 && x.name) && !JSON.stringify(h).includes('@'), h.list.slice(0, 3));
+  await give('coins', 5); await callApi('account', { method: 'POST', body: { action: 'delete', id: a3.id, token: a3.token } }); ok('account deleted: waiting gift gone, no name in the history', !(await rds([['EXISTS', 'gft:' + a3.id]]))[0] && (await admin('gifts')).list[0].name === ''); }
+
 // ---- Switches
 const shop = (action, x) => callApi('shop', { method: 'POST', body: { action, id: a.id, token: a.token, ...x } });
 const get = async () => (await callApi('ping', {})).body;
@@ -88,7 +102,7 @@ await clean(); mode = 'account'; await watch(1); t = await titles(); ok('account
 mode = 'ok'; await watch(12, () => { pass++; }); t = await titles(); ok('account back', t.length === 2, t);
 await clean(); left = 300; await watch(3, () => pass++); t = await titles(); ok('few requests left: 1 alert', t.length === 1 && /requêtes/.test(t[0]), t); left = 5000;
 // chat line down, then errors in the duel server
-await clean(); shift += 60e3; lineOk = false; for (let i = 0; i < 4; i++) { shift += 40e3; ok('message still saved', (await say()).status === 200); } t = await titles(); ok('instant line down: 1 alert', t.length === 1 && /instantané/.test(t[0]), t);
+await clean(); shift += 60e3; shift += 300e3 - Date.now() % 300e3 - 90e3; /* errors on both sides of a 5-minute mark */ lineOk = false; for (let i = 0; i < 4; i++) { shift += 40e3; ok('message still saved', (await say()).status === 200); } t = await titles(); ok('instant line down: 1 alert', t.length === 1 && /instantané/.test(t[0]), t);
 ok('admin sees the line down', (await admin('health')).line.ok === false); lineOk = true;
 await clean(); await rds([['SET', 'duel:' + code + ':chat', 'broken']]); for (let i = 0; i < 4; i++) { shift += 12e3; await say(); } t = await titles(); ok('chat errors: 1 alert', t.length === 1, t);
 await callApi('duel', { method: 'POST', body: '{bad json' }); ok('a broken request is not our problem', (await titles()).length === 1);

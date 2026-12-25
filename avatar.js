@@ -467,6 +467,7 @@
     if (!r.ok || b.error) { const e = new Error(b.error || 'Something went wrong.'); e.short = b.short; if (b.creatorNo) e.creatorNo = b; if (b.loot && data) data.loot = b.loot; throw e; }
     if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
+    if (b.gift) giftPop(b.gift);
     // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
     // Welcome pack opened as a guest (Dec 22): the account gets the same object, before the look below puts it in its hand
     const wp = LS.get('fld.wpk', null);
@@ -1217,6 +1218,8 @@
     if (w.startsWith('creator:')) return T('Creator code') + ' ' + w.slice(8);
     if (w === 'dup') return T('Duplicates');
     if (w === 'back') return T('Welcome back');
+    if (w === 'gift') return T('Gift from Live Duel');
+    if (w === 'giftback') return T('Correction');
     if (w.startsWith('level:')) return T('Level') + ' ' + w.slice(6);
     if (w.startsWith('tier:')) return T('Promotion') + ' · ' + T(cap(w.slice(5)));
     return T({ welcome: 'Welcome gift', daily: 'Daily bonus', test: 'Test', code: 'Code' }[w] || w.replace(/^\w+:/, '') || 'Coins');
@@ -1696,6 +1699,11 @@
     if (hasT) setTimeout(() => { const i = ov.querySelector('.tbar'); if (i) i.style.width = t1.pct + '%'; }, 700);
     if (X) setTimeout(() => { const i = ov.querySelector('.xpbar'); if (i) i.style.width = (X.into / X.need * 100) + '%'; }, 500);
     ov.querySelector('#rw-ok').onclick = () => { ov.remove(); refresh(); };
+  }
+  // Coins or gems given from the admin page (Dec 25): said once, never in the middle of a duel or over another window
+  function giftPop(g) {
+    if (['live', 'draft', 'flip', 'reveal', 'wait', 'seek'].includes((APP().S || {}).view) || document.querySelector('.ito,.tuttip,.rwp,.wcam,.sheet,#unsheet')) return void setTimeout(() => giftPop(g), 3000);
+    rewardPop({ title: '🎁 ' + T('A gift for you'), sub: 'Gift from Live Duel', coins: g.coins, gems: g.gems });
   }
   // Everything one duel paid: duel coins, promotion gift, level-up gift
   function duelTotal(r) { const G = r.xp && r.xp.gift; return { coins: r.coins + (r.promo ? r.promo.coins : 0) + (G ? G.coins : 0), gems: r.gems + (r.promo ? r.promo.gems : 0) + (G ? G.gems : 0) }; }

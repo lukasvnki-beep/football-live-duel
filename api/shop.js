@@ -24,6 +24,7 @@
 // POST {action:'jstart'|'jend'|'jtop'|'jad', id, token} -> keep-ups mini-game (api/_juggle.js): start a run, end it (coins), records
 // POST {action:'cpuxp', id, token, pts, fx} -> a finished real-match duel against the computer: a little pass XP + half the points in coins (2 a day)
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
+import { newGifts } from './_gifts.js';
 import { tokValid } from './_tok.js';
 import { track, visit } from './_kpi.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
@@ -130,11 +131,12 @@ async function state(id, me, ctx) {
   let back = null;
   const away = prev ? Math.floor((Date.now() - Number(prev)) / 86400e3) : 0;
   if (!first && away >= WELCOME_BACK.days) { back = { days: away, coins: WELCOME_BACK.coins, gems: WELCOME_BACK.gems }; await addCoins(redis, id, back.coins, 'back'); await addGems(redis, id, back.gems, 'back'); }
+  const gift = await newGifts(redis, id).catch(() => null); // given from the admin page, to say once
   const [bal, own, av, dly, log, gems, glog, fp, xpv, gf] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9'], ['EXISTS', 'fp:' + id + ':' + parisDay()], ['GET', 'xp:' + id], ['EXISTS', 'gfirst:' + id]]);
   const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: packsNow(), dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
-    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av, freePack: !fp, back, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
+    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av, freePack: !fp, back, gift, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
     poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), week: weeklyOffer(), boost: boostNow(), firstX2: !gf, now: Date.now(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 

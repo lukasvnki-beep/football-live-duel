@@ -2,6 +2,9 @@
 // The same English texts are in settings.js (DICT, French and Spanish): add a line in the three files for each new text.
 // tools/check-lang.mjs finds what is missing.
 (window.FLD_LANG = window.FLD_LANG || {}).it = `
+A gift for you|Un regalo per te
+Gift from Live Duel|Regalo di Live Duel
+Correction|Correzione
 This is paused for a moment. Try again a little later.|È in pausa per il momento. Riprova un po' più tardi.
 Paused for a moment. Back soon.|In pausa per il momento. Torna presto.
 Duel me on this match:|Sfidami in questa partita:

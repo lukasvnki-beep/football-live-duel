@@ -123,14 +123,18 @@ const draw={
     sum.textContent=`${fmt(b.total)} profils, dont ${fmt(b.accounts)} comptes connectés. ${fmt(b.coins)} 🪙 et ${fmt(b.gems||0)} 💎 en tout.${b.partial?' (liste partielle)':''}`;
     out.innerHTML=`<input id="q" placeholder="Chercher un nom, un email, un code ami…" style="width:100%;margin:6px 0">
       <div class="seg" id="pf"></div>
+      <div id="gv"></div><details class="card" id="gh"><summary>🎁 Historique des cadeaux</summary><div id="gl"></div></details>
       <div class="card tw"><table id="pt"></table></div>`;
+    const c=ctx('players'),gv=document.getElementById('gv'),gh=document.getElementById('gh'),gl=document.getElementById('gl');
+    const hist=()=>FLDCTRL.gifts(c,gl).catch(e=>{gl.textContent='Erreur : '+e.message});gh.ontoggle=()=>{if(gh.open)hist()};
+    document.getElementById('pt').onclick=e=>{const x=e.target.closest('[data-g]');if(x)FLDCTRL.give(c,gv,b.players.find(p=>p.id===x.dataset.g),()=>{rows(q.value);if(gh.open)hist()})};
     const via={apple:'Apple',google:'Google',email:'Email',guest:'Invité'};
     const q=document.getElementById('q'),pf=document.getElementById('pf');let show=cache.pshow||'acc';
     const kinds=[['acc','Avec un compte',b.accounts],['guest','Invités',b.total-b.accounts],['all','Tous',b.total]],is=p=>show==='all'||(p.via==='guest')===(show==='guest');
     const chips=()=>{pf.innerHTML=kinds.map(([k,t,n])=>`<button data-k="${k}" aria-pressed="${k===show}">${t} · ${fmt(n)}</button>`).join('')};
     pf.onclick=e=>{const k=e.target.closest('[data-k]');if(!k)return;show=cache.pshow=k.dataset.k;chips();rows(q.value)};
     const rows=q=>{q=q.trim().toLowerCase();const ps=b.players.filter(p=>is(p)&&(!q||[p.name,p.email,p.id,p.city].some(x=>String(x||'').toLowerCase().includes(q))));
-      document.getElementById('pt').innerHTML=`<tr><th>Joueur</th><th class="n">🪙</th><th class="n">💎</th><th class="n">Elo</th><th class="n">V-N-D</th><th>Depuis</th></tr>`+ps.slice(0,300).map(p=>`<tr><td><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email||via[p.via])} · ${esc(p.id)}${p.country?' · '+esc(p.country)+(p.city?' '+esc(p.city):''):''}</span></td><td class="n">${fmt(p.coins)}</td><td class="n">${fmt(p.gems||0)}</td><td class="n">${p.elo}</td><td class="n">${p.w}-${p.d}-${p.l}</td><td class="small muted">${p.at?new Date(p.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</td></tr>`).join('')+(ps.length>300?`<tr><td colspan="6" class="muted">+ ${ps.length-300} autres, cherche pour affiner.</td></tr>`:'')};
+      document.getElementById('pt').innerHTML=`<tr><th>Joueur</th><th class="n">🪙</th><th class="n">💎</th><th class="n">Elo</th><th class="n">V-N-D</th><th>Depuis</th></tr>`+ps.slice(0,300).map(p=>`<tr><td><b>${esc(p.name)}</b><br><span class="small muted">${esc(p.email||via[p.via])} · ${esc(p.id)}${p.country?' · '+esc(p.country)+(p.city?' '+esc(p.city):''):''}</span>${p.via==='guest'?'':`<br><button class="ghost" data-g="${esc(p.id)}" style="margin-top:4px">🎁 Donner</button>`}</td><td class="n">${fmt(p.coins)}</td><td class="n">${fmt(p.gems||0)}</td><td class="n">${p.elo}</td><td class="n">${p.w}-${p.d}-${p.l}</td><td class="small muted">${p.at?new Date(p.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}):''}</td></tr>`).join('')+(ps.length>300?`<tr><td colspan="6" class="muted">+ ${ps.length-300} autres, cherche pour affiner.</td></tr>`:'')};
     chips();q.oninput=()=>rows(q.value);rows('');
   },
   async codes(){

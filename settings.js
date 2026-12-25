@@ -13,6 +13,9 @@
   // One line per text: English | French | Spanish. German and Italian are in lang/de.js and lang/it.js (loaded only when
   // needed): a new text needs a line there too. tools/check-lang.mjs finds what is missing.
   const DICT = `
+A gift for you|Un cadeau pour toi|Un regalo para ti
+Gift from Live Duel|Cadeau de Live Duel|Regalo de Live Duel
+Correction|Correction|Corrección
 This is paused for a moment. Try again a little later.|C'est en pause pour le moment. Réessaie un peu plus tard.|Está en pausa por el momento. Inténtalo un poco más tarde.
 Paused for a moment. Back soon.|En pause pour le moment. Bientôt de retour.|En pausa por el momento. Vuelve pronto.
 Duel me on this match:|Affronte-moi en duel sur ce match :|Rétame en este partido:

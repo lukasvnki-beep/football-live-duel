@@ -8,7 +8,7 @@
 // Keys: hl:m:<id>   what the last answer looked like {t, st, el, ex, seen, sig, sigAt, clk, clkAt, bad}   hl:now  sorted set of the matches seen
 //       hl:f:<id>   first failed answer since the last good one
 //       hl:al:<what> already told (hl:al:api holds the match id, * = every match)
-//       hl:c:<kind>:<5 minutes>  errors counted      hl:log  last 40 alerts for the admin page      hl:mail:<day>  emails sent
+//       hl:c:<kind>  times of the last errors      hl:log  last 40 alerts for the admin page      hl:mail:<day>  emails sent
 import crypto from 'node:crypto';
 import { totals } from './_tl.js';
 import { NS } from './_control.js';
@@ -86,16 +86,18 @@ const KINDS = {
   line: ['Le chat instantané est coupé', 'Le serveur Hetzner du chat ne répond plus. Les messages passent encore, mais avec quelques secondes de retard.'],
   db: ['La base de données ne répond plus', 'Les duels, le chat et les comptes sont bloqués. Regarde Upstash dans Vercel > Storage.'],
 };
-const TIMES = 3, local = new Map(); // errors in 5 minutes before an email; counted here when the database itself is down
+const TIMES = 3; // errors in 5 minutes before an email
+let local = [];  // counted here when the database itself is down
 export async function trouble(redis, kind, why) {
-  const slot = Math.floor(Date.now() / 300e3), more = `\n\nDétail : ${String(why || '?').slice(0, 200)}`;
+  const now = Date.now(), more = `\n\nDétail : ${String(why || '?').slice(0, 200)}`;
   try {
-    const k = K + 'c:' + kind + ':' + slot, [n] = await redis([['INCR', k], ['EXPIRE', k, '600']]);
-    if (Number(n) >= TIMES) await alarm(redis, kind, KINDS[kind][0], KINDS[kind][1] + ` ${n} erreurs en moins de 5 minutes.` + more, { ttl: 3600 });
+    // The times of the last errors: a true 5 minutes back from now, wherever the clock is
+    const k = K + 'c:' + kind, [, , , first] = await redis([['LPUSH', k, String(now)], ['LTRIM', k, '0', String(TIMES - 1)], ['EXPIRE', k, '600'], ['LINDEX', k, String(TIMES - 1)]]);
+    if (first && now - Number(first) < 5 * MIN) await alarm(redis, kind, KINDS[kind][0], KINDS[kind][1] + ` ${TIMES} erreurs en moins de 5 minutes.` + more, { ttl: 3600 });
   } catch (e) {
-    const l = local.get(slot) || 0; local.clear(); local.set(slot, l + 1);
-    if (l + 1 !== TIMES || Date.now() - (trouble.told || 0) < 3600e3) return;
-    trouble.told = Date.now();
+    local = [now, ...local].slice(0, TIMES);
+    if (local.length < TIMES || now - local[TIMES - 1] >= 5 * MIN || now - (trouble.told || 0) < 3600e3) return;
+    trouble.told = now;
     await sendMail('🚨 ' + KINDS.db[0], KINDS.db[1] + more).catch(x => console.error('health mail failed', x && x.message));
   }
 }

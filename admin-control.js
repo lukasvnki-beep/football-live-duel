@@ -1,5 +1,5 @@
-// Admin page tabs (Dec 25): Liens (tracking links), Santé (match health), Urgence (switches), Message (to the players).
-// Server: api/_links.js, api/_health.js, api/_control.js. Opened by admin.html with the same helpers as admin-kpi.js.
+// Admin page tabs (Dec 25): Liens (tracking links), Santé (match health), Urgence (switches), Message (to the players),
+// and the Donner button of the Joueurs tab. Server: api/_links.js, api/_health.js, api/_control.js, api/_gifts.js. Opened by admin.html with the same helpers as admin-kpi.js.
 (function () {
   'use strict';
   const css = document.createElement('style');
@@ -9,7 +9,7 @@
 .lnk{display:flex;gap:8px;align-items:center}.lnk code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.84rem;color:var(--text);user-select:all}.lnk button{flex:none}
 .st{display:flex;gap:10px;align-items:flex-start}.st i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--accent)}.st i.r{background:var(--red)}.st i.y{background:var(--gold)}.st i.g{background:var(--muted)}
 .sw{flex:none;min-width:104px;min-height:44px}.off{border-color:var(--red)}
-.pv{display:flex;gap:10px;background:#12344a;border:1px solid var(--accent);border-radius:16px;padding:12px 14px;margin-top:8px}.pv p{margin:0;overflow-wrap:anywhere}
+.pv{display:flex;gap:10px;background:#12344a;border:1px solid var(--accent);border-radius:16px;padding:12px 14px;margin-top:8px}.pv[hidden]{display:none}.pv p{margin:0;overflow-wrap:anywhere}
 label.ck{display:flex;gap:10px;align-items:center;min-height:44px}label.ck input{width:20px;height:20px;flex:none}
 .card>.row>div{min-width:0}`;
   document.head.appendChild(css);
@@ -100,5 +100,42 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px}label.ck input
     twice(document.getElementById('mgo'), 'Envoyer à tous les joueurs ?', guard(c, async () => message(c, await c.api('/api/admin', { action: 'message', t: Object.fromEntries(['fr', ...LG.map(x => x[0])].map(k => [k, v('m-' + k)])), live: document.getElementById('ml').checked, hours: Number(v('mh')) }))));
     const ms = document.getElementById('ms'); if (ms) ms.onclick = guard(c, async () => message(c, await c.api('/api/admin', { action: 'message', stop: true })));
   }
-  window.FLDCTRL = { links, health, control, message };
+  // ---------- Joueurs > Donner ----------
+  const CUR = { coins: ['🪙', 'pièces', [100, 500, 1000, 5000]], gems: ['💎', 'gemmes', [10, 50, 100, 500]] };
+  // box: where to draw. p: the player's line, its balance is updated. after(): the list must be drawn again
+  function give(c, box, p, after) {
+    const { esc, fmt } = c; let cur = 'coins', rid = '', said = '';
+    const draw = () => {
+      const [ic, word, quick] = CUR[cur];
+      box.innerHTML = `<div class="card gv"><div class="row"><div><b>${esc(p.name || '(sans nom)')}</b><br><span class="small muted">${esc(p.email || p.id)}</span></div><button class="ghost" data-x>Fermer</button></div>
+        <p style="margin:8px 0">Solde : <b>${fmt(p.coins)} 🪙</b> et <b>${fmt(p.gems)} 💎</b></p>
+        <div class="seg">${Object.entries(CUR).map(([k, x]) => `<button data-c="${k}" aria-pressed="${k === cur}">${x[0]} ${x[1][0].toUpperCase() + x[1].slice(1)}</button>`).join('')}</div>
+        <div class="fld"><input id="gn" inputmode="numeric" autocomplete="off" placeholder="Combien de ${word} ?" aria-label="Combien de ${word} ?"><div class="seg" style="margin:0">${quick.map(q => `<button data-q="${q}">${fmt(q)}</button>`).join('')}</div>
+        <button id="gy">Donner</button><button id="gr" class="ghost">Retirer</button><span class="small" id="gs" role="status">${said}</span></div></div>`;
+      const inp = box.querySelector('#gn'), y = box.querySelector('#gy'), r = box.querySelector('#gr'), st = box.querySelector('#gs'), val = () => Number(inp.value.replace(/[\s\u00a0\u202f]/g, ''));
+      const rest = () => { delete y.dataset.arm; delete r.dataset.arm; y.textContent = 'Donner'; r.textContent = 'Retirer'; rid = ''; };
+      const say = (t, bad) => { st.className = 'small ' + (bad ? 'bad' : 'free'); st.textContent = t; };
+      if (said) st.className = 'small free';
+      inp.oninput = () => { rest(); say(''); };
+      box.querySelector('[data-x]').onclick = () => { box.innerHTML = ''; };
+      box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { cur = b.dataset.c; rid = said = ''; draw(); }; });
+      box.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => { inp.value = b.dataset.q; rest(); say(''); }; });
+      // First tap shows the exact amount and the name, second tap does it. rid stays the same if the network cuts: no double gift
+      const act = (btn, sign) => { btn.onclick = async () => {
+        const v = val(); if (!Number.isInteger(v) || v < 1) return say('Écris un nombre entier, plus grand que zéro.', true);
+        if (!btn.dataset.arm) { rest(); btn.dataset.arm = 1; btn.textContent = `Confirmer : ${sign > 0 ? 'donner' : 'retirer'} ${fmt(v)} ${ic} à ${p.name || 'ce joueur'}`; return; }
+        rid = rid || Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join('');
+        y.disabled = r.disabled = inp.disabled = true;
+        try { const b = await c.api('/api/admin', { action: 'gift', pid: p.id, cur, n: sign * v, rid }); p[cur] = b.bal; rid = ''; said = esc(`✓ ${sign > 0 ? 'Donné' : 'Retiré'} : ${fmt(Math.abs(b.n))} ${ic}. Nouveau solde : ${fmt(b.bal)} ${ic}`); if (box.isConnected) draw(); after(); }
+        catch (e) { y.disabled = r.disabled = inp.disabled = false; say(e.status ? e.message : 'Pas de réponse. Touche encore pour réessayer : rien ne sera compté deux fois.', true); }
+      }; };
+      act(y, 1); act(r, -1);
+    };
+    draw(); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  async function gifts(c, box) {
+    const b = await c.api('/api/admin', { action: 'gifts' }); if (!box.isConnected) return;
+    box.innerHTML = b.list.map(x => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><div><b>${c.esc(x.name || 'Compte supprimé')}</b><br><span class="small muted">${c.when(x.at)}</span></div><b class="${x.n > 0 ? 'free' : 'bad'}" style="white-space:nowrap">${x.n > 0 ? '+' : '−'}${c.fmt(Math.abs(x.n))} ${CUR[x.c][0]}</b></div>`).join('') || '<p class="small muted">Rien pour l\'instant.</p>';
+  }
+  window.FLDCTRL = { give, gifts, links, health, control, message };
 })();
