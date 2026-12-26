@@ -1487,9 +1487,6 @@ Only {n} points to {t}|Noch {n} Punkte bis {t}
 You are at the top rank|Du bist auf dem höchsten Rang
 You reach {t}|Du steigst auf: {t}
 Refreshing…|Wird aktualisiert…
-Pull to refresh|Zum Aktualisieren ziehen
-Release to refresh|Zum Aktualisieren loslassen
-Up to date|Aktuell
 Match finished|Spiel beendet
 Result|Ergebnis
 `;

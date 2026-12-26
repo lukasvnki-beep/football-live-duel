@@ -129,9 +129,6 @@ Only {n} points to {t}|Plus que {n} points avant {t}|Solo {n} puntos para {t}
 You are at the top rank|Tu es au plus haut rang|Estás en el rango más alto
 You reach {t}|Tu passes {t}|Subes a {t}
 Refreshing…|Actualisation…|Actualizando…
-Pull to refresh|Tire pour actualiser|Desliza para actualizar
-Release to refresh|Relâche pour actualiser|Suelta para actualizar
-Up to date|À jour|Actualizado
 Match finished|Match terminé|Partido terminado
 Result|Résultat|Resultado
 Promotion gift|Cadeau de promotion|Regalo de ascenso
