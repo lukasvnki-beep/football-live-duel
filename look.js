@@ -38,29 +38,53 @@
   addEventListener('resize', settle); if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle); move();
 
   // ---------- Pull to refresh ----------
-  // Play: the list follows the finger down and uncovers a tall pitch under the dates. Released, the list leaves by the
-  // bottom, the pitch fills the screen while the matches load, then the fresh list comes back up over it.
-  // Live duel: the same pitch comes down from the top, over the page.
-  const lines = (w, h) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="M14 14H${w - 14}V${h - 14}H14ZM14 ${h / 2}H${w - 14}M${w * .22} 14V${h * .17}H${w * .78}V14M${w * .37} 14V${h * .07}H${w * .63}V14M${w * .22} ${h - 14}V${h * .83}H${w * .78}V${h - 14}M${w * .37} ${h - 14}V${h * .93}H${w * .63}V${h - 14}M${w * .39} ${h * .17}a${w * .13} ${w * .1} 0 0 0 ${w * .22} 0M${w * .39} ${h * .83}a${w * .13} ${w * .1} 0 0 1 ${w * .22} 0"/><circle cx="${w / 2}" cy="${h / 2}" r="${w * .15}"/></svg>`;
-  const setPull = px => { document.body.style.setProperty('--pull', px + 'px'); if (P) P.style.height = px + 'px'; };
+  // Play: the list follows the finger down and uncovers a rounded pitch under the dates. Released, the pitch grows to the
+  // bottom bar while the matches load, then the fresh list comes back up over it.
+  // Live duel: the same card comes down from the top, over the page.
+  // One spring moves the pitch and the list together, so nothing jumps between following the finger and letting go.
+  const lines = (w, h) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect x="14" y="14" width="${w - 28}" height="${h - 28}" rx="18"/><path d="M14 ${h / 2}H${w - 14}M${w * .22} 14V${h * .17 - 8}q0 8 8 8H${w * .78 - 8}q8 0 8 -8V14M${w * .37} 14V${h * .07 - 6}q0 6 6 6H${w * .63 - 6}q6 0 6 -6V14M${w * .22} ${h - 14}V${h * .83 + 8}q0 -8 8 -8H${w * .78 - 8}q8 0 8 8V${h - 14}M${w * .37} ${h - 14}V${h * .93 + 6}q0 -6 6 -6H${w * .63 - 6}q6 0 6 6V${h - 14}M${w * .39} ${h * .17}a${w * .13} ${w * .1} 0 0 0 ${w * .22} 0M${w * .39} ${h * .83}a${w * .13} ${w * .1} 0 0 1 ${w * .22} 0"/><circle cx="${w / 2}" cy="${h / 2}" r="${w * .15}"/></svg>`;
+  let x = 0, v = 0, to = 0, K = 0, raf = 0, last = 0, rest = 0, onRest = null;
+  const paint = () => {
+    if (!P) return; const h = Math.max(0, Math.min(x, H));
+    P.style.clipPath = P.style.webkitClipPath = `inset(0 0 ${(H - h).toFixed(2)}px 0 round 28px)`;
+    // The grass drifts a little slower than the edge, as if it were being unrolled
+    P.firstChild.style.transform = `translate3d(0,${(-(H - h) * .06).toFixed(2)}px,0)`;
+    if (over) return; const l = document.querySelector('.hbelow');
+    // The list stays 14 px under the pitch, and is out of the screen when the pitch is full
+    if (l) l.style.transform = `translate3d(0,${(Math.max(0, x) + 14 * Math.min(1, h / 40) + rest * Math.pow(h / H, 4)).toFixed(2)}px,0)`;
+  };
+  const step = now => {
+    raf = 0; if (!P) return; let dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
+    for (; dt > 0; dt -= .004) { const d = Math.min(dt, .004); v += (K * (to - x) - 2 * Math.sqrt(K) * v) * d; x += v * d; }
+    const near = Math.abs(to - x) < .4 && Math.abs(v) < 8; if (near) { x = to; v = 0; }
+    paint(); if (onRest && Math.abs(to - x) < 6) { const f = onRest; onRest = null; f(); }
+    if (!near) raf = requestAnimationFrame(step);
+  };
+  const go = (target, k) => { to = target; K = k; if (calm()) { x = to; v = 0; } if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
   function pull(px, armed) {
     if (!P) {
-      const d = document.getElementById('daytabs'); over = !d;
-      const top = d ? d.getBoundingClientRect().bottom : 0, w = innerWidth; H = innerHeight - top;
-      P = el('div', 'rpitch' + (over ? ' over' : ''), `<div style="height:${H}px">${lines(w, H)}</div>`); P.style.top = top + 'px';
-      document.body.appendChild(P); if (!over) document.body.classList.add('pulling');
+      const d = document.querySelector('.hbelow'); over = !d; const bar = document.querySelector('.tabbar');
+      const r = d && d.getBoundingClientRect(), left = r ? r.left : 12, w = r ? r.width : innerWidth - 24;
+      P = el('div', 'rpitch' + (over ? ' over' : '')); if (r) P.style.top = r.top + 'px'; P.style.left = left + 'px'; P.style.width = w + 'px';
+      const floor = bar && !bar.hidden && bar.offsetHeight ? bar.getBoundingClientRect().top - 12 : innerHeight - 24;
+      H = over ? 170 : Math.max(200, floor - r.top); rest = over ? 0 : innerHeight - r.top - H; P.style.height = H + 'px';
+      const h = over ? Math.round(w * 1.5) : H; P.innerHTML = `<div style="height:${h}px">${lines(w, h)}</div>`;
+      x = v = 0; onRest = null; paint(); document.body.appendChild(P); document.body.classList.add('pulling');
     }
-    document.body.classList.remove('pullfree'); P.classList.toggle('arm', !!armed); setPull(Math.min(px, H));
+    P.classList.remove('mow'); P.classList.toggle('arm', !!armed);
+    // Gets heavier the further it is pulled, like a native scroll
+    go(H * (1 - Math.exp(-px / H)), 1400);
   }
-  function clear() { if (P) P.remove(); P = null; document.body.classList.remove('pulling', 'pullfree'); document.body.style.removeProperty('--pull'); }
+  function clear() { cancelAnimationFrame(raf); raf = 0; if (P) P.remove(); P = null; onRest = null; document.body.classList.remove('pulling'); const l = document.querySelector('.hbelow'); if (l) l.style.transform = ''; }
   // Slides back; the pitch is taken away once the list covers it again
-  function back() {
-    if (!P) return; const mine = P; document.body.classList.add('pullfree'); void mine.offsetHeight; setPull(0);
-    setTimeout(() => { if (P === mine) clear(); }, calm() ? 0 : 440);
+  function back() { if (!P) return; onRest = null; go(0, 150); const mine = P, t = () => { if (P !== mine || to !== 0) return; if (x < .5) clear(); else setTimeout(t, 40); }; t(); }
+  // Resolves once the pitch is open, so the list is redrawn while nothing moves
+  function fill() {
+    if (!P) return Promise.resolve(); since = Date.now(); P.classList.add('arm', 'mow'); P.setAttribute('role', 'status'); P.setAttribute('aria-label', T('Refreshing…'));
+    return new Promise(r => { onRest = r; setTimeout(r, 900); go(H, 130); });
   }
-  function fill() { if (!P) return; since = Date.now(); document.body.classList.add('pullfree'); void P.offsetHeight; P.classList.add('arm', 'mow'); P.setAttribute('role', 'status'); P.setAttribute('aria-label', T('Refreshing…')); setPull(over ? 150 : H); }
-  // Never a flash: the pitch stays at least 0.9 s. busy() says whether the matches are still loading (8 s at most).
-  function done(busy) { const t = Date.now() - since; if (P && (t < 900 || (busy && busy() && t < 8000))) { setTimeout(() => done(busy), 90); return; } back(); }
+  // Never a flash: the pitch stays at least 1.1 s. busy() says whether the matches are still loading (8 s at most).
+  function done(busy) { const t = Date.now() - since; if (P && (t < 1100 || (busy && busy() && t < 8000))) { setTimeout(() => done(busy), 90); return; } back(); }
 
   // ---------- Confetti: only for a win, a promotion or a rare pack ----------
   const COL = ['#45c158', '#ffffff', '#ffc233', '#5b8cff', '#2f9440'];
