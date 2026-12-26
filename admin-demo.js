@@ -34,6 +34,12 @@
     if (b.action === 'gifts') return { max: { coins: 100000, gems: 5000 }, list: [{ pid: 'exemple0', name: NM[0], c: 'coins', n: 500, bal: 740, at: Date.now() - 36e5 }, { pid: 'exemple1', name: NM[1], c: 'gems', n: -50, bal: 15, at: Date.now() - 72e5 }] };
     if (b.action === 'links') return { creators: [{ code: 'EXEMPLE1', name: 'Créateur A' }], list: [{ slug: 'tiktok-bio', name: 'TikTok bio', all: [1840, 212, 131], week: [620, 74, 45] }, { slug: 'createur-a', name: 'Créateur A', code: 'EXEMPLE1', all: [960, 171, 118], week: [310, 52, 37] }] };
     if (b.action === 'health') { const n = Date.now(), m = (id, t, el, sig, bad) => ({ id, t, st: '2H', el, ex: 0, seen: n - 9e3, sigAt: n - sig, clkAt: n - 2e4, play: true, bad }); return { now: n, db: 12, mail: true, line: { ok: true, n: 87 }, matches: [m(1, 'Redhill – Bluewater', 63, 5e4, ''), m(2, 'Oakfield – Marlow', 58, 78e4, 'stats')], log: [{ at: n - 6e4, ok: 0, title: 'Stats bloquées : Oakfield – Marlow', text: 'Exemple d\'alerte.' }] }; }
+    if (b.action === 'duels') { const n = Date.now(), d = (i, st, tot, a, c, on = [1, 1]) => ({ code: 'exemple' + i, st, at: n - i * 6e4, mm: tot ? i % 2 : 0, tot, sides: [{ name: NM[i % 8], on: on[0], players: a }, c && { name: NM[(i + 3) % 8], on: on[1], players: c }] });
+      return { now: n, live: 4, people: 8, ready: 1, draft: 1, wait: 1, matches: [
+        { k: '1', title: 'Redhill – Bluewater', ko: n - 72 * 6e4, st: '2H', min: 57, goals: [2, 1], seen: n - 12e3, duels: [d(1, 'live', [148, 121], ['T. Moreau', 'J. Hale'], ['K. Brandt', 'L. Silva']), d(2, 'live', [96, 133], ['N. Okafor', 'M. Rossi'], ['T. Moreau', 'O. Berg'], [1, 0]), d(3, 'live', [87, 87], ['J. Hale', 'L. Silva'], ['K. Brandt', 'M. Rossi'])] },
+        { k: '2', title: 'Oakfield – Marlow', ko: n - 60 * 6e4, st: 'HT', min: 45, goals: [0, 0], seen: n - 25e3, duels: [d(4, 'live', [54, 61], ['I. Novak', 'B. Keller'], ['S. Duarte', 'E. Varga'])] },
+        { k: '3', title: 'Northport – Valecrest', ko: n + 20 * 6e4, st: 'NS', min: null, goals: null, seen: 0, duels: [d(5, 'ready', null, ['R. Ortiz', 'A. Laurent'], ['Y. Mensah', 'C. Navarro']), d(6, 'draft', null, ['R. Ortiz'], []), d(7, 'wait', null, [], null, [0, 0])] }] }; }
+    if (b.action === 'duelsay') return { ok: true, n: b.k ? 3 : 1 };
     if (b.action === 'control') return { now: Date.now(), sw: { keep: Date.now() - 36e5 }, msg: null };
     throw new Error('Cet onglet n\'a pas d\'exemple.');
   };
