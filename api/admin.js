@@ -7,6 +7,7 @@
 // POST {key, action:'links'}           tracking links with their numbers; action:'link' {name,code} makes one, {slug,del} deletes one (api/_links.js)
 // POST {key, action:'health'}          matches being played, chat line, last alerts; action:'healthmail' sends a test email (api/_health.js)
 // POST {key, action:'control'}         emergency switches and message to players; 'switch' {k,off}, 'message' {t,live,hours} or {stop} (api/_control.js)
+// POST {key, action:'duels'}           online duels going on, by match, with points; 'duelsay' {code or k (match), t, rid} writes in their chat (api/_duels.js)
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
 // POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 accounts and 1000 guests max)
 // POST {key, action:'gift', pid, cur:'coins'|'gems', n, rid}  gives coins or gems (n under zero takes back); action:'gifts' lists the last ones (api/_gifts.js)
@@ -24,6 +25,7 @@ import { listLinks, saveLink } from './_links.js';
 import { healthReport, mailOn, sendMail } from './_health.js';
 import { liveHealthUrl } from './_live.js';
 import { giveGift, listGifts } from './_gifts.js';
+import { liveDuels, adminSay } from './_duels.js';
 import { setUname } from './_uname.js';
 import { editProfile } from './_profile.js';
 import { SM_DUELS, smKey, chooseSource } from './_sm.js';
@@ -86,6 +88,8 @@ export default async function handler(req, res) {
     if (b.action === 'message') return done(await setMessage(redis, b));
     if (b.action === 'gift') return done(await giveGift(redis, b));
     if (b.action === 'gifts') return done(await listGifts(redis));
+    if (b.action === 'duels') return done(await liveDuels(redis));
+    if (b.action === 'duelsay') return done(await adminSay(redis, b));
     if (b.action === 'health') return done(await healthReport(redis, liveHealthUrl()));
     if (b.action === 'healthmail') {
       if (!mailOn()) return done({ error: 'Les emails ne sont pas réglés ici.' });

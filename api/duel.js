@@ -5,7 +5,7 @@
 //   duel:<code>:rw       end-of-game rewards of both seats (coins, gems, tier), for the pop-up on each phone (api/_tier.js)
 //   duel:<code>:p0 / p1  that player's picks, proposed forfeit, accepted flag (+ hashed token)
 //   duel:<code>:powers   list of power-ups used, in order
-//   duel:<code>:chat     last chat messages and emoji reactions between the two players
+//   duel:<code>:chat     last chat messages and emoji reactions between the two players (s: -1, adm: 1 = written by Lukas in the admin page, _duels.js)
 //   duel:<code>:coin     who picks first ({first: 0|1}), flipped when the friend joins
 //   duel:<code>:adx:<slot> '1' once that player doubled their coins with a rewarded ad
 //   duel:<code>:dp:<n>   the nth draft pick (0-3), order first, other, first, other; no duplicates
@@ -27,6 +27,7 @@ import { tokValid } from './_tok.js';
 import { track, played } from './_kpi.js';
 import crypto from 'node:crypto';
 import { filterText } from './_filter.js';
+import { reserved } from './_uname.js';
 import { liveUrl, livePush } from './_live.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify, laPush } from './_push.js';
@@ -42,7 +43,7 @@ import { trouble } from './_health.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const TTL = 3 * 24 * 3600;
+export const TTL = 3 * 24 * 3600;
 
 async function redis(cmds) {
   const r = await fetch(URL_ + '/pipeline', {
@@ -58,6 +59,8 @@ async function redis(cmds) {
 const hashTok = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const newCode = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const b = crypto.randomBytes(8); for (const x of b) s += a[x % a.length]; return s; };
 const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, n);
+// A name typed on the phone, for an account without a username yet: never one that looks like us (admin, Live Duel…)
+const nameIn = v => { const n = filterText(clean(v, 14)); return reserved(n) ? '' : n; };
 const okCode = c => /^[a-z0-9]{8}$/.test(String(c || ''));
 
 const creates = new Map();
@@ -105,9 +108,14 @@ async function mailReport(r) {
     text: `${r.by} reported ${r.about} in duel ${r.code}.\nReason: ${r.reason || '(none)'}\nReporter profile: ${r.byPid || 'guest'}\nReported profile: ${r.aboutPid || 'guest'}\n\nLast messages:\n${lines || '(no messages)'}\n` });
 }
 
-async function load(code) {
+// What to read for one duel, then the answers put together. Used by load() and by the admin list (_duels.js), which leaves the chat out
+export function duelCmds(code) {
   const k = 'duel:' + code;
-  const [meta, p0, p1, start, coin, d0, d1, d2, d3, pen0, pen1, p2, p3, d4, d5, d6, d7, powers, chat, jc, ff, fin] = await redis([['MGET', k + ':meta', k + ':p0', k + ':p1', k + ':start', k + ':coin', k + ':dp:0', k + ':dp:1', k + ':dp:2', k + ':dp:3', k + ':pen:0', k + ':pen:1', k + ':p2', k + ':p3', k + ':dp:4', k + ':dp:5', k + ':dp:6', k + ':dp:7', k + ':jc', k + ':ff', k + ':final'], ['LRANGE', k + ':powers', '0', '-1'], ['LRANGE', k + ':chat', '-60', '-1']]).then(([m, pw, ch]) => [...m.slice(0, 17), pw, ch, m[17], m[18], m[19]]);
+  return [['MGET', k + ':meta', k + ':p0', k + ':p1', k + ':start', k + ':coin', k + ':dp:0', k + ':dp:1', k + ':dp:2', k + ':dp:3', k + ':pen:0', k + ':pen:1', k + ':p2', k + ':p3', k + ':dp:4', k + ':dp:5', k + ':dp:6', k + ':dp:7', k + ':jc', k + ':ff', k + ':final'], ['LRANGE', k + ':powers', '0', '-1']];
+}
+const load = async code => parseDuel(await redis([...duelCmds(code), ['LRANGE', 'duel:' + code + ':chat', '-60', '-1']]));
+export function parseDuel([vals, powers, chat]) {
+  const [meta, p0, p1, start, coin, d0, d1, d2, d3, pen0, pen1, p2, p3, d4, d5, d6, d7, jc, ff, fin] = vals;
   if (!meta) return null;
   const M = JSON.parse(meta), max = Math.min(4, Math.max(2, M.max || 2));
   M.jc = jc || null;
@@ -119,7 +127,7 @@ async function load(code) {
 // Half-time penalty shootout: each phone takes 5 kicks against the computer keeper; more goals wins ×2 for 5 min.
 // If one player has played and the other hasn't 2 minutes later, the one who played wins.
 const PEN_MS = 120000;
-function penView(d, slot) {
+export function penView(d, slot) {
   const p = d.pen || [null, null];
   if (!p[0] && !p[1]) return null;
   let done = false, winner = null;
@@ -383,7 +391,7 @@ export default async function handler(req, res) {
       const k = 'duel:' + meta.code;
       await redis([
         ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
-        ['SET', k + ':p0', JSON.stringify({ name: unameOf(pl.p) || filterText(clean(b.name, 14)) || 'Player 1', pid: pl.id, ak: idKeys(pl.p), av: await lookOf(redis, pl.id) }), 'EX', String(TTL)],
+        ['SET', k + ':p0', JSON.stringify({ name: unameOf(pl.p) || nameIn(b.name) || 'Player 1', pid: pl.id, ak: idKeys(pl.p), av: await lookOf(redis, pl.id) }), 'EX', String(TTL)],
         ...remember(pl.id, meta.code),
         // For push notifications: "kick-off in 15 min" and goals of your players (api/push.js)
         ...(Date.parse(meta.fx.kickoff) ? [['ZADD', 'pq:ko', String(Date.parse(meta.fx.kickoff)), meta.code]] : []),
@@ -456,8 +464,8 @@ export default async function handler(req, res) {
         const avs = await looksOf(redis, [c.pid, me]);
         await redis([
           ['SET', k + ':meta', JSON.stringify(meta), 'EX', String(TTL)],
-          ['SET', k + ':p0', JSON.stringify({ name: unameOf(op) || filterText(clean(c.e.name, 14)) || 'Player 1', pid: c.pid, ak: idKeys(op), av: avs[0] }), 'EX', String(TTL)],
-          ['SET', k + ':p1', JSON.stringify({ name: unameOf(pl.p) || filterText(clean(b.name, 14)) || 'Player 2', pid: me, ak: idKeys(pl.p), av: avs[1] }), 'EX', String(TTL)],
+          ['SET', k + ':p0', JSON.stringify({ name: unameOf(op) || nameIn(c.e.name) || 'Player 1', pid: c.pid, ak: idKeys(op), av: avs[0] }), 'EX', String(TTL)],
+          ['SET', k + ':p1', JSON.stringify({ name: unameOf(pl.p) || nameIn(b.name) || 'Player 2', pid: me, ak: idKeys(pl.p), av: avs[1] }), 'EX', String(TTL)],
           ['SET', k + ':coin', JSON.stringify({ first: crypto.randomInt(2), at: now }), 'EX', String(TTL)],
           ['SET', 'mm:r:' + c.pid, JSON.stringify({ code: meta.code, token: t0, slot: 0 }), 'EX', '600'],
           ...remember(c.pid, meta.code), ...remember(me, meta.code),
@@ -466,12 +474,12 @@ export default async function handler(req, res) {
         await addGame(redis, c.pid, op);
         await track(redis, { mm: 1 });
         await addGame(redis, pl.who, pl.p);
-        await notify(redis, [c.pid], 'found', { a: filterText(clean(b.name, 14)) || 'Player' }, { h: '#duel-' + meta.code }).catch(() => {});
+        await notify(redis, [c.pid], 'found', { a: nameIn(b.name) || 'Player' }, { h: '#duel-' + meta.code }).catch(() => {});
         return res.status(200).json({ token: t1, state: view(await load(meta.code), 1) });
       }
       // Nobody fits yet: wait in the queue (this phone asks again in a few seconds)
       // Only if nobody took us during this call (else we'd be back in the queue while already in a duel)
-      await redis([['EVAL', QUEUE, '2', q, rk, me, JSON.stringify({ elo, name: filterText(clean(b.name, 14)), bk, blk, since, seen: now })]]);
+      await redis([['EVAL', QUEUE, '2', q, rk, me, JSON.stringify({ elo, name: nameIn(b.name), bk, blk, since, seen: now })]]);
       return res.status(200).json({ waiting: true });
     }
 
@@ -571,7 +579,7 @@ export default async function handler(req, res) {
         if (od && od.max === 2 && !od.p[1] && od.p[0] && od.p[0].pid === pid) { await eraseDuel(od); has = await claimFx(pid, d.meta.fx, code); }
         if (has) return res.status(409).json(DUP(has));
       }
-      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: unameOf(pl.p) || filterText(clean(b.name, 14)) || 'Player ' + (free + 1), pid, ak: idKeys(pl.p), av: await lookOf(redis, pid) }), 'EX', String(TTL), 'NX']]);
+      const ok = await redis([['SET', k + ':p' + free, JSON.stringify({ name: unameOf(pl.p) || nameIn(b.name) || 'Player ' + (free + 1), pid, ak: idKeys(pl.p), av: await lookOf(redis, pid) }), 'EX', String(TTL), 'NX']]);
       if (!ok[0]) {
         // Double tap on Accept: the first tap already gave this account the seat, so the match stays taken
         const [cur] = await redis([['GET', k + ':p' + free]]);
@@ -693,7 +701,7 @@ export default async function handler(req, res) {
       if (first) {
         const o = d.max > 2 && Number.isInteger(b.about) && b.about >= 0 && b.about < d.max && b.about !== slot ? b.about : (slot === 0 ? 1 : 0), rep = { at: Date.now(), code, by: d.p[slot] && d.p[slot].name, byPid: d.p[slot] && d.p[slot].pid || null,
           about: d.p[o] && d.p[o].name, aboutPid: d.p[o] && d.p[o].pid || null, reason: clean(b.reason, 200),
-          chat: d.chat.slice(-30).map(m => ({ who: d.p[m.s] && d.p[m.s].name, t: m.t, at: m.at })) };
+          chat: d.chat.slice(-30).map(m => ({ who: m.adm ? 'Live Duel · Admin' : d.p[m.s] && d.p[m.s].name, t: m.t, at: m.at })) };
         await redis([['LPUSH', 'reports', JSON.stringify(rep)], ['LTRIM', 'reports', '0', '499']]);
         // At most 40 report emails a day: the same mailbox also sends the sign-in codes. Every report stays in the list.
         const mk = 'repmail:' + parisDay(), [nm] = await redis([['INCR', mk], ['EXPIRE', mk, '172800']]);
