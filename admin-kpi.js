@@ -33,16 +33,23 @@ main.wide{max-width:1120px}
 .k-tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}.k-tile b{display:block;font-size:1.8rem;line-height:1.15}.k-tile span{font-weight:600}.k-tile small{display:block;color:var(--muted);margin-top:2px}
 .k-time{grid-template-columns:repeat(3,1fr)}@media(max-width:640px){.k-time{grid-template-columns:1fr 1fr}.k-time>:first-child{grid-column:1/-1}}
 .k-up{color:var(--accent)}.k-down{color:var(--red)}
-.k-ten{display:flex;gap:6px;margin:12px 0 6px;max-width:430px}.k-ten i{flex:1;height:34px;border-radius:7px;background:#24384f;overflow:hidden;display:block}.k-ten i s{display:block;height:100%;background:var(--c)}
-.k-goal{max-width:430px;position:relative;height:20px;font-size:.8rem;color:var(--muted)}.k-goal span{position:absolute;left:30%;border-left:2px solid var(--muted);padding-left:6px;white-space:nowrap}
 .k-plot{position:relative}.k-plot svg{display:block;width:100%;height:auto;overflow:visible}.k-plot text{fill:var(--muted);font-size:11px}
 .k-tip{position:fixed;z-index:9;background:#edf5ff;color:#08111e;border-radius:8px;padding:6px 9px;font-size:.84rem;font-weight:600;pointer-events:none;white-space:pre-line;box-shadow:0 4px 18px #0008}
 .k-leg{display:flex;gap:14px;font-size:.84rem;color:var(--muted);margin-bottom:6px}.k-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
 .k-say{border-left:3px solid var(--gold);padding:6px 10px;margin:10px 0 0;background:#1a2a3e;border-radius:0 8px 8px 0}
-details.k-card summary{cursor:pointer;font-weight:700}`;
+details.k-card summary{cursor:pointer;font-weight:700}
+.k-four{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}@media(min-width:900px){.k-four{grid-template-columns:repeat(4,1fr)}}
+.k-one{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c,var(--line));border-radius:16px;padding:12px 14px;min-width:0}
+.k-one h2{font-size:.95rem;font-weight:600;margin:0;color:var(--muted)}.k-one b{display:block;white-space:nowrap;font-size:clamp(1.65rem,7.4vw,2.1rem);line-height:1.3;letter-spacing:-.01em}.k-one b.txt{font-size:1.5rem;line-height:1.7}.k-one p{margin:2px 0 0;line-height:1.35}.k-one em{display:inline-block;font-style:normal;font-weight:700;font-size:.86rem;color:var(--c);margin-top:6px}
+.k-do{border-left:4px solid var(--gold);background:#1a2a3e;border-radius:0 14px 14px 0;padding:12px 16px;margin:12px 0}.k-do b{display:block}.k-do p{margin:2px 0 0}
+#out .k-card .tw+h2{margin-top:18px}.k-days td:first-child{white-space:nowrap}
+details.k-sec{background:var(--panel);border:1px solid var(--line);border-radius:16px;margin:10px 0}
+.k-sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:12px;padding:13px 16px}.k-sec>summary::-webkit-details-marker{display:none}.k-sec>summary span{flex:1;min-width:0}.k-sec>summary b{display:block}.k-sec>summary small{color:var(--muted);font-size:.86rem}
+.k-sec>summary::after{content:'';width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);flex:none;margin:-4px 4px 0}.k-sec[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.k-sec>div{padding:0 12px 12px}.k-sec .k-card,.k-sec .k-tile{background:#0d1a2b}`;
   document.head.appendChild(css);
 
-  const BLUE = '#338ced', ORANGE = '#e76624', GREEN = '#64efb0', GOLD = '#ffd166';
+  const RED = '#ff6b7a', BLUE = '#338ced', ORANGE = '#e76624', GREEN = '#64efb0', GOLD = '#ffd166';
   let names; try { names = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) {}
   const okcc = c => /^[A-Z]{2}$/.test(c);
   const cname = c => { if (!okcc(c)) return 'Pays inconnu'; try { return (names && names.of(c)) || c; } catch (e) { return c; } };
@@ -67,7 +74,7 @@ details.k-card summary{cursor:pointer;font-weight:700}`;
   const nice = m => { if (m <= 4) return 4; const p = 10 ** Math.floor(Math.log10(m)); return [1, 2, 4, 5, 10].map(x => x * p).find(x => x >= m && (x / 4) % 1 === 0) || Math.ceil(m / p / 4) * 4 * p; };
   // series = [{ name, color, v: [] }] : one series = line with a light area, several = stacked columns
   function plot(C, labels, series, o = {}) {
-    const W = innerWidth < 640 ? 360 : 640, H = o.h || 170, L = 42, R = 14, T = 12, B = 22, n = labels.length, tot = labels.map((_, i) => series.reduce((s, x) => s + x.v[i], 0));
+    const W = innerWidth < 640 ? 360 : o.wide && innerWidth > 900 ? 1060 : 640, H = o.h || 170, L = 42, R = 14, T = 12, B = 22, n = labels.length, tot = labels.map((_, i) => series.reduce((s, x) => s + x.v[i], 0));
     const top = nice(Math.max(1, ...tot)), y = v => T + (H - T - B) * (1 - v / top), step = (W - L - R) / (o.col ? n : Math.max(1, n - 1)), x = i => L + step * (o.col ? i + .5 : i);
     let g = [0, .5, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${y(top * f)}" y2="${y(top * f)}" stroke="#294056"/><text x="${L - 7}" y="${y(top * f) + 4}" text-anchor="end">${C.fmt(top * f)}</text>`).join('');
     const every = Math.max(1, Math.ceil(n / (W < 640 ? 4 : 6)));
@@ -145,39 +152,36 @@ details.k-card summary{cursor:pointer;font-weight:700}`;
   }
 
   // ---------- Tab: Chiffres ----------
+  // Dec 26, Lukas: "I don't understand anything on this page". On arrival: 4 cards, one curve, one thing to do. Everything else is folded.
   const MIN = 20; // below this many players a percentage means nothing yet
   async function stats(C) {
     const [b, K, cr] = await Promise.all([C.cache.stats || C.api('/api/admin', { action: 'overview', days: 30 }), C.cache.kpi || C.api('/api/admin', { action: 'kpi', days: 60 }), C.cache.cr || C.api('/api/admin', { action: 'creators' }).catch(() => ({ list: [] }))]);
     C.cache.stats = b; C.cache.kpi = K; C.cache.cr = cr; if (!C.alive()) return;
-    C.sum.textContent = 'Que des totaux, aucun nom. Un jour commence à minuit, heure de Paris. Un chiffre bouge beaucoup quand il y a peu de joueurs : regarde la tendance.';
+    C.sum.textContent = 'L\'essentiel en 4 chiffres. Le reste est rangé en dessous, à ouvrir si tu veux.';
     const N = C.cache.per || 7, per = N === 7 ? '7 derniers jours' : '30 derniers jours', d = b.days.slice(0, N), kd = K.days.slice(0, N), k = sumOf(kd.map(x => x.k)), kp = sumOf(K.days.slice(N, 2 * N).map(x => x.k)), v = f => k[f] || 0;
     const fun = sumOf(d.map(x => x.funnel)), plat = sumOf(d.map(x => x.opens)), lang = sumOf(d.map(x => x.lang)), views = sumOf(d.map(x => x.views)), cc = sumOf(kd.map(x => x.cc));
     const co = (a, z) => K.cohorts.filter(c => c.age >= a && c.age < z), add = (l, f) => l.reduce((s, c) => s + (c[f] || 0), 0), nw = add(co(0, N), 'n'), nwp = add(co(N, 2 * N), 'n');
     const delta = (a, p) => p >= 5 ? `<span class="${a >= p ? 'k-up' : 'k-down'}">${a >= p ? '▲' : '▼'} ${Math.abs(pct(a - p, p))} %</span> par rapport à avant` : '';
 
     // 1. The number that matters most: who plays again the next weekend
-    const w0 = K.weeks.find(w => w.done && w.n), cur = K.weeks.find(w => w.open && !w.done && w.n), rate = w0 ? w0.back / w0.n : 0, few = !w0 || w0.n < MIN, good = rate >= .3;
-    const hc = few ? '#8fa5bc' : good ? GREEN : GOLD, verdict = !w0 ? '⏳ Premier résultat dès qu\'un week-end suivant est passé' : few ? `⏳ Trop tôt pour conclure : seulement ${C.fmt(w0.n)} joueurs, il en faut au moins ${MIN}` : good ? '✓ Bon signe : tu peux faire de la pub' : '! Pas encore : demande aux joueurs pourquoi avant de faire de la pub';
+    const w0 = K.weeks.find(w => w.done && w.n), cur = K.weeks.find(w => w.open && !w.done && w.n), rate = w0 ? w0.back / w0.n : 0, few = !w0 || w0.n < MIN;
+    const [hc, word] = few ? ['#8fa5bc', ''] : rate >= .3 ? [GREEN, '✓ C\'est bien'] : rate >= .15 ? [GOLD, 'À améliorer'] : [RED, 'Trop peu'];
     const wk = K.weeks.filter(w => w.done && w.n).slice(0, 8).reverse();
-    const hero = `<div class="k-card" style="border-color:${hc}"><h2>⭐ Est-ce qu'ils rejouent le week-end suivant ?</h2><p class="small muted">Le chiffre le plus important. Il dit si le jeu plaît vraiment.</p><div class="k-two"><div>
-      <div class="k-hero">${w0 ? dec(rate * 10) + ' sur 10' : '–'}<small>${w0 ? `Du ${dshort(w0.fri)} au ${dshort(plus(w0.fri, 6))}, ${C.fmt(w0.n)} personnes ont joué. ${C.fmt(w0.back)} ont rejoué le week-end d'après.` : 'Pas encore de résultat.'}</small></div>
-      <div class="k-ten" aria-hidden="true" style="--c:${hc}">${Array.from({ length: 10 }, (_, i) => `<i><s style="width:${100 * Math.max(0, Math.min(1, rate * 10 - i))}%"></s></i>`).join('')}</div><div class="k-goal"><span>objectif : 3 sur 10</span></div>
-      <p style="margin:8px 0 0;font-weight:700">${verdict}</p>${cur ? `<p class="small muted" style="margin:6px 0 0">Week-end en cours : déjà ${C.fmt(cur.back)} sur ${C.fmt(cur.n)} ont rejoué.</p>` : ''}</div>
-      <div>${wk.length > 1 ? `<b class="small">Week-end après week-end</b>${weeksPlot(C, wk)}` : ''}</div></div></div>`;
+    const hero = `<div class="k-card"><h2>Est-ce qu'ils rejouent le week-end suivant ?</h2>${w0 ? `<p class="small muted">Du ${dshort(w0.fri)} au ${dshort(plus(w0.fri, 6))}, ${C.fmt(w0.n)} ${w0.n > 1 ? 'personnes ont' : 'personne a'} joué. ${C.fmt(w0.back)} ${w0.back > 1 ? 'ont' : 'a'} rejoué le week-end d'après. Objectif : 3 sur 10.</p>` : '<p class="small muted">Premier résultat dès qu\'un week-end suivant est passé.</p>'}
+      ${wk.length > 1 ? weeksPlot(C, wk) : ''}${cur ? `<p class="small muted" style="margin:6px 0 0">Week-end en cours : déjà ${C.fmt(cur.back)} sur ${C.fmt(cur.n)} ont rejoué.</p>` : ''}</div>`;
 
     // 2. How many players
     const T = (n, l, s) => `<div class="k-tile"><b>${n}</b><span>${l}</span><small>${s}</small></div>`;
-    const tiles = `<div class="k-tiles">${T(C.fmt(K.days[0].active), 'Joueurs aujourd\'hui', 'avec un compte')}${T(C.fmt(K.wau[0]), 'Joueurs sur 7 jours', delta(K.wau[0], K.wau[1]) || 'chacun compté une fois')}${T(C.fmt(K.mau[0]), 'Joueurs sur 30 jours', delta(K.mau[0], K.mau[1]) || 'chacun compté une fois')}${T(C.fmt(nw), 'Nouveaux inscrits', delta(nw, nwp) || per)}${T(C.fmt(b.days[0].visitors), 'Visiteurs aujourd\'hui', 'même sans compte')}</div>`;
+    const tiles = `<div class="k-tiles">${T(C.fmt(K.wau[0]), 'Joueurs sur 7 jours', delta(K.wau[0], K.wau[1]) || 'chacun compté une fois')}${T(C.fmt(K.mau[0]), 'Joueurs sur 30 jours', delta(K.mau[0], K.mau[1]) || 'chacun compté une fois')}${T(C.fmt(nw), 'Nouveaux inscrits', delta(nw, nwp) || per)}${T(C.fmt(b.days[0].visitors), 'Visiteurs aujourd\'hui', 'même sans compte')}</div>`;
     const dd = K.days.slice(0, 30).reverse(), lb = dd.map(x => dshort(x.day)), byDay = Object.fromEntries(K.cohorts.map(c => [c.day, c.n]));
-    const act = `<div class="k-two"><div class="k-card"><h2>Joueurs par jour</h2><p class="small muted">Comptes qui ont ouvert l'app, sur 30 jours.</p>${plot(C, lb, [{ name: 'Joueurs', color: BLUE, v: dd.map(x => x.active) }], { label: 'Joueurs actifs par jour' })}</div>
-      <div class="k-card"><h2>Nouveaux inscrits par jour</h2><p class="small muted">Un pic après une vidéo ou un créateur = ça marche.</p>${plot(C, lb, [{ name: 'Inscrits', color: BLUE, v: dd.map(x => byDay[x.day] || 0) }], { col: 1, label: 'Nouveaux inscrits par jour' })}</div></div>`;
+    const news = `<div class="k-card"><h2>Nouveaux inscrits par jour</h2><p class="small muted">Un pic après une vidéo ou un créateur = ça marche.</p>${plot(C, lb, [{ name: 'Inscrits', color: BLUE, v: dd.map(x => byDay[x.day] || 0) }], { col: 1, label: 'Nouveaux inscrits par jour' })}</div>`;
 
     // Time on screen (stats.js). The curve starts on the first day it was measured
     const PT = { 't:live': '⚔️ Duel en direct', 't:shop': '🛍️ Boutique', 't:locker': '👕 Vestiaire', 't:keep': '⚽ Jongles', 't:other': '📋 Le reste (matchs, classement, profil…)' };
     const secs = x => Object.keys(PT).reduce((s, f) => s + (x[f] || 0), 0), dur = s => { s = Math.round(s); const m = Math.floor(s / 60), h = Math.floor(m / 60), z = n => String(n).padStart(2, '0'); return h ? `${h} h ${z(m % 60)}` : m ? `${m} min${s % 60 ? ' ' + z(s % 60) : ''}` : s + ' s'; };
     const use = l => { const x = sumOf(l.map(d => d.k)), p = l.reduce((s, d) => s + (d.ppl || 0), 0); return { s: secs(x), vis: x['t:vis'] || 0, p, x }; }, u = use(kd), up = use(K.days.slice(N, 2 * N));
     const cmp = (a, b, p) => p >= MIN ? delta(a, b) : '', td = kd.slice().reverse(), t0 = td.findIndex(d => d.ppl > 0), tc = t0 < 0 ? [] : td.slice(t0);
-    const time = `<div class="k-card"><h2>⏱️ Temps sur l'app</h2><p class="small muted">Compté seulement quand l'app est à l'écran, avec ou sans compte, ${per}.</p>${!u.p ? '<p class="muted">Pas encore de temps mesuré. Les premiers chiffres arrivent avec les prochaines visites.</p>' : `
+    const time = `<div><p class="small muted" style="margin-top:0">Compté seulement quand l'app est à l'écran, avec ou sans compte, ${per}.</p>${!u.p ? '<p class="muted">Pas encore de temps mesuré. Les premiers chiffres arrivent avec les prochaines visites.</p>' : `
       <div class="k-tiles k-time">${T(dur(u.s / u.p), 'Par joueur et par jour', cmp(u.s / u.p, up.s / Math.max(1, up.p), up.p) || 'en moyenne')}${T(u.vis ? dur(u.s / u.vis) : '–', 'Durée d\'une visite', 'en moyenne')}${T(dec(u.vis / u.p), 'Ouvertures par jour', 'par joueur ; revenir après 5 min compte')}</div>
       ${u.p < MIN ? `<p class="small muted">⏳ Encore peu de monde : ces moyennes vont beaucoup bouger.</p>` : ''}
       <div class="k-two"><div><b class="small">Minutes par joueur, jour par jour</b>${tc.length > 1 ? plot(C, tc.map(d => dshort(d.day)), [{ name: 'Minutes par joueur', color: BLUE, v: tc.map(d => d.ppl ? Math.round(secs(d.k) / d.ppl / 6) / 10 : 0) }], { label: 'Minutes par joueur et par jour' }) : '<p class="small muted">La courbe commence dès le deuxième jour.</p>'}</div>
@@ -188,9 +192,12 @@ details.k-card summary{cursor:pointer;font-weight:700}`;
     const ret = `<div class="k-card"><h2>Est-ce qu'ils reviennent ?</h2><p class="small muted">Sur 100 nouveaux inscrits, combien ont rouvert l'app plus tard.</p>${bars(C, [back(1, 2, 'Au moins 1 jour après'), back(7, 14, 'Au moins 7 jours après'), back(30, 37, 'Au moins 30 jours après')], BLUE, 100)}<p class="small muted" style="margin:8px 0 0">C'est normal que ça baisse. Si « 1 jour » est bas, c'est le premier duel qu'il faut améliorer. Si « 30 jours » est bas, il manque une raison de rester.</p></div>`;
 
     // 4. Where new players stop
-    const F = [['A ouvert l\'app pour la première fois', fun.intro || 0], ['A choisi son personnage', fun.intro_done || 0], ['A commencé le duel guidé', fun.tut_start || 0], ['A fini le duel guidé', fun.tut_done || 0], ['A créé un compte', nw], ['A joué son premier vrai duel', add(co(0, N), 'p')]];
-    let worst = null; F.forEach(([l, n], i) => { if (i && F[i - 1][1] >= MIN && n < F[i - 1][1]) { const loss = 1 - n / F[i - 1][1]; if (!worst || loss > worst.loss) worst = { loss, a: F[i - 1][0], b: l }; } });
-    const low = s => s.charAt(0).toLowerCase() + s.slice(1);
+    const path = n => { // the way of a new player over n days, and the step where most people leave
+      const f = sumOf(b.days.slice(0, n).map(x => x.funnel)), c = co(0, n), F = [['A ouvert l\'app pour la première fois', f.intro || 0], ['A choisi son personnage', f.intro_done || 0], ['A commencé le duel guidé', f.tut_start || 0], ['A fini le duel guidé', f.tut_done || 0], ['A créé un compte', add(c, 'n')], ['A joué son premier vrai duel', add(c, 'p')]];
+      let worst = null; F.forEach(([l, n], i) => { if (i && F[i - 1][1] >= MIN && n < F[i - 1][1]) { const loss = 1 - n / F[i - 1][1]; if (!worst || loss > worst.loss) worst = { loss, i, b: l }; } });
+      return { F, worst, ok: F[0][1] >= MIN };
+    };
+    const { F, worst } = path(N), low = s => s.charAt(0).toLowerCase() + s.slice(1);
     const stop = `<div class="k-card"><h2>Où est-ce qu'ils s'arrêtent ?</h2><p class="small muted">Le chemin d'un nouveau joueur, ${per}.</p>${bars(C, F, BLUE, Math.max(1, F[0][1], ...F.map(x => x[1])))}${worst ? `<div class="k-say">Le plus gros arrêt : sur 100 personnes, <b>${Math.round(worst.loss * 100)} partent</b> avant « ${low(worst.b)} ». C'est l'étape à améliorer en premier.</div>` : ''}</div>`;
 
     // 5. Duels and invites
@@ -202,21 +209,49 @@ details.k-card summary{cursor:pointer;font-weight:700}`;
     // 6. Where players come from
     const LG = { fr: '🇫🇷 Français', en: '🇬🇧 Anglais', es: '🇪🇸 Espagnol', de: '🇩🇪 Allemand', it: '🇮🇹 Italien', other: '🌐 Autre' }, PL = { ios: 'App iPhone', android: 'App Android', pwa: 'Site ajouté à l\'écran d\'accueil', web: 'Site dans le navigateur' };
     const rows = (o, f) => { const t = total(o); return Object.entries(o).filter(x => x[1] > 0).sort((a, z) => z[1] - a[1]).slice(0, 8).map(([x, n]) => [f(x), n, `${C.fmt(n)} <span class="muted small">${pct(n, t)} %</span>`]); };
-    const from = `<h2>D'où viennent les joueurs ?</h2><p class="small muted">Ouvertures de l'app, ${per}.</p><div class="k-two"><div class="k-card"><h2>Pays</h2>${bars(C, rows(cc, x => `${flag(x)} ${C.esc(cname(x))}`))}</div><div class="k-card"><h2>Langue</h2>${bars(C, rows(lang, x => LG[x] || x))}</div>
+    const from = `<p class="small muted" style="margin-top:0">Ouvertures de l'app, ${per}.</p><div class="k-two"><div class="k-card"><h2>Pays</h2>${bars(C, rows(cc, x => `${flag(x)} ${C.esc(cname(x))}`))}</div><div class="k-card"><h2>Langue</h2>${bars(C, rows(lang, x => LG[x] || x))}</div>
       <div class="k-card"><h2>Téléphone ou site</h2>${bars(C, rows(plat, x => PL[x] || x))}</div><div class="k-card"><h2>Codes créateurs</h2><p class="small muted">Joueurs qui ont entré le code, depuis le début.</p>${cr.list.length ? bars(C, cr.list.slice(0, 8).map(c => [`${C.esc(c.name)} <span class="muted small">${C.esc(c.code)} · ${C.fmt(c.fresh)} nouveaux</span>`, c.all])) : '<p class="muted small">Aucun créateur pour l\'instant. Tu peux en ajouter dans l\'onglet Créateurs.</p>'}</div></div>`;
 
     // 7. Coins and gems
     const EUR = { 'fld.gems.100': .99, 'fld.gems.550': 4.99, 'fld.gems.1200': 9.99, 'fld.gems.2500': 19.99, 'fld.gems.6500': 49.99 }, buys = Object.entries(k).filter(([f]) => f.startsWith('buy:')), nb = buys.reduce((s, x) => s + x[1], 0), eur = buys.reduce((s, [f, n]) => s + n * (EUR[f.slice(4)] || 0), 0);
-    const money = `<div class="k-two" style="margin-top:12px"><div class="k-card"><h2>🪙 Pièces</h2><p class="small muted">Gagnées en jouant, dépensées dans les packs.</p>${bars(C, [['Gagnées', v('cin')], ['Dépensées', v('cout')]])}<p class="small muted" style="margin:8px 0 0">Si presque rien n'est dépensé, les packs ne donnent pas assez envie.</p></div>
+    const money = `<div class="k-two"><div class="k-card"><h2>🪙 Pièces</h2><p class="small muted">Gagnées en jouant, dépensées dans les packs.</p>${bars(C, [['Gagnées', v('cin')], ['Dépensées', v('cout')]])}<p class="small muted" style="margin:8px 0 0">Si presque rien n'est dépensé, les packs ne donnent pas assez envie.</p></div>
       <div class="k-card"><h2>💎 Gemmes</h2><p class="small muted">Offertes par le jeu, achetées, et dépensées.</p>${bars(C, [['Offertes', v('gin')], ['Achetées', v('gbuy')], ['Dépensées', v('gout')]])}<p class="small muted" style="margin:8px 0 0">${nb ? `<b>${C.fmt(nb)} achat(s)</b>, environ ${eur.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} avant la part d'Apple et Google.` : 'Les achats ne sont pas encore ouverts.'}</p></div></div>`;
 
-    // 8. Everything else, folded
+    // 8. Day by day, steps, screens
     const top = Math.max(1, fun.open || 0), old = C.STEPS.map(([x, l]) => `<tr><td>${l}</td><td class="n">${C.fmt(fun[x])}</td><td class="n muted">${pct(fun[x] || 0, top)} %</td></tr>`).join('');
-    const more = `<details class="k-card"><summary>Tous les détails (jour par jour, écrans)</summary><h2 style="margin-top:12px">Jour par jour</h2><div class="tw"><table><tr><th>Jour</th><th class="n">Visiteurs</th><th class="n">Joueurs</th><th class="n">Inscrits</th><th class="n">Ouvertures</th><th class="n">Temps / joueur</th><th class="n">Duels en ligne</th><th class="n">Ordinateur</th><th class="n">Invitations</th><th class="n">Bugs</th></tr>${b.days.map((x, i) => { const q = K.days[i] || { k: {} }; return `<tr><td>${dshort(x.day)}</td><td class="n">${C.fmt(x.visitors)}</td><td class="n">${C.fmt(q.active)}</td><td class="n">${C.fmt(byDay[x.day])}</td><td class="n">${C.fmt(total(x.opens))}</td><td class="n">${q.ppl ? dur(secs(q.k) / q.ppl) : '–'}</td><td class="n">${C.fmt(q.k.start)}</td><td class="n">${C.fmt(q.k.cpu)}</td><td class="n">${C.fmt(q.k.inv)}</td><td class="n ${total(x.errors) ? 'bad' : ''}">${C.fmt(total(x.errors))}</td></tr>`; }).join('')}</table></div>
+    const more = `<div class="k-card"><h2>Jour par jour</h2><div class="tw k-days"><table><tr><th>Jour</th><th class="n">Visiteurs</th><th class="n">Joueurs</th><th class="n">Inscrits</th><th class="n">Ouvertures</th><th class="n">Temps / joueur</th><th class="n">Duels en ligne</th><th class="n">Ordinateur</th><th class="n">Invitations</th><th class="n">Bugs</th></tr>${b.days.map((x, i) => { const q = K.days[i] || { k: {} }; return `<tr><td>${dshort(x.day)}</td><td class="n">${C.fmt(x.visitors)}</td><td class="n">${C.fmt(q.active)}</td><td class="n">${C.fmt(byDay[x.day])}</td><td class="n">${C.fmt(total(x.opens))}</td><td class="n">${q.ppl ? dur(secs(q.k) / q.ppl) : '–'}</td><td class="n">${C.fmt(q.k.start)}</td><td class="n">${C.fmt(q.k.cpu)}</td><td class="n">${C.fmt(q.k.inv)}</td><td class="n ${total(x.errors) ? 'bad' : ''}">${C.fmt(total(x.errors))}</td></tr>`; }).join('')}</table></div>
       <h2>Étapes, tous les joueurs</h2><p class="small muted">Sur toutes les ouvertures de l'app, ${per}.</p><div class="tw"><table>${old}</table></div>
-      <h2>Écrans les plus vus</h2><p class="small muted">Une fois par écran et par ouverture, ${per}.</p>${bars(C, Object.entries(views).sort((a, z) => z[1] - a[1]).map(([x, n]) => [C.esc(C.VIEW[x] || x), n]))}</details>`;
+      <h2>Écrans les plus vus</h2><p class="small muted">Une fois par écran et par ouverture, ${per}.</p>${bars(C, Object.entries(views).sort((a, z) => z[1] - a[1]).map(([x, n]) => [C.esc(C.VIEW[x] || x), n]))}</div>`;
 
-    C.out.innerHTML = hero + tiles + `<div class="seg" style="margin-top:16px"><button data-n="7" aria-pressed="${N === 7}">7 jours</button><button data-n="30" aria-pressed="${N === 30}">30 jours</button></div>` + act + time + `<div class="k-two k-cols" style="margin-top:12px"><div>${ret}${duel}</div><div>${stop}${inv}</div></div>` + from + money + more;
+    // On arrival: 4 cards. "This week" = the last 7 days, whatever is chosen below
+    const [t0d, y0d] = [K.days[0].active, (K.days[1] || { active: 0 }).active], n7 = add(co(0, 7), 'n'), p7 = add(co(7, 14), 'n'), k7 = sumOf(K.days.slice(0, 7).map(x => x.k)), on7 = k7.start || 0, cpu7 = k7.cpu || 0;
+    const one = (t, n, p, o = {}) => `<div class="k-one"${o.c ? ` style="--c:${o.c}"` : ''}><h2>${t}</h2><b${o.txt ? ' class="txt"' : ''}>${n}</b><p>${p}</p>${o.w ? `<em>${o.w}</em>` : ''}</div>`;
+    const cards = `<div class="k-four">${one('Joueurs aujourd\'hui', C.fmt(t0d), t0d > y0d ? `${C.fmt(t0d - y0d)} de plus qu'hier` : t0d && t0d === y0d ? 'autant qu\'hier' : `hier, journée entière\u00a0: ${C.fmt(y0d)}`) // today isn't over: never "fewer than yesterday"
+    }${one('Nouveaux cette semaine', C.fmt(n7), `${n7 > 1 ? 'nouveaux comptes' : 'nouveau compte'}, ${C.fmt(p7)} la semaine d'avant`)
+    }${few ? one('Ils reviennent ?', 'Trop tôt', w0 ? `pas assez de monde pour savoir : ${C.fmt(w0.n)} ${w0.n > 1 ? 'joueurs' : 'joueur'}, il en faut ${MIN}` : 'pas assez de monde pour savoir', { c: hc, txt: 1 }) : one('Ils reviennent ?', `${dec(rate * 10)} sur 10`, 'rejouent le week-end d\'après', { c: hc, w: word })
+    }${one('Duels cette semaine', C.fmt(on7 + cpu7), `${C.fmt(on7)} en ligne, ${C.fmt(cpu7)} contre l'ordi`)}</div>`;
+    // The curve starts on the first day with a player
+    const a0 = dd.findIndex(x => x.active), da = a0 < 0 ? [] : dd.slice(a0);
+    const curve = `<div class="k-card"><h2>Joueurs par jour</h2><p class="small muted">Ceux qui ont un compte et ont ouvert l'app. Aujourd'hui n'est pas fini.</p>${da.length > 1 ? plot(C, da.map(x => dshort(x.day)), [{ name: 'Joueurs', color: BLUE, v: da.map(x => x.active) }], { wide: 1, label: 'Joueurs par jour' }) : '<p class="muted">La courbe commence dès le deuxième jour.</p>'}</div>`;
+    // One thing to do: the biggest leak of the last 7 days (30 if too few people), then coming back, then bringing people in
+    const FIX = [, ['Beaucoup partent dès le premier écran.', 'C\'est le choix du personnage à rendre plus rapide.'], ['Beaucoup s\'arrêtent avant le duel guidé.', 'C\'est le passage entre le personnage et le duel guidé à améliorer.'], ['Beaucoup quittent le duel guidé avant la fin.', 'C\'est lui à raccourcir ou à rendre plus drôle.'], ['Beaucoup s\'arrêtent avant de créer un compte.', 'C\'est ça à améliorer : leur donner une bonne raison de s\'inscrire.'], ['Beaucoup créent un compte mais ne jouent pas de vrai duel.', 'C\'est ça à améliorer : les amener plus vite sur un match.']];
+    const pa = [path(7), path(30)].find(x => x.ok), bad = pa && pa.worst && pa.worst.loss >= .4 ? pa.worst : null;
+    const [say, how] = bad ? [FIX[bad.i][0], `${Math.round(bad.loss * 10) === 10 ? 'Presque tous' : `Environ ${Math.round(bad.loss * 10)} sur 10`} partent à cette étape. ${FIX[bad.i][1]}`]
+      : !few && rate < .3 ? ['Ils essaient, mais ne reviennent pas assez.', 'Demande à 5 joueurs pourquoi, avant de faire de la pub.']
+      : !few ? ['Ça marche : ils reviennent.', 'C\'est le bon moment pour faire venir plus de monde.']
+      : pa ? ['Les nouveaux vont presque tous au bout.', 'Attends de voir s\'ils reviennent le week-end d\'après.']
+      : ['Fais venir du monde.', 'Il n\'y a pas encore assez de joueurs pour savoir quoi améliorer dans l\'app.'];
+    const todo = `<div class="k-do"><span class="small muted">Quoi faire maintenant</span><b>${say}</b><p>${how}</p></div>`;
+
+    const open = C.cache.open || (C.cache.open = {});
+    const sec = (id, ic, t, s, h) => `<details class="k-sec" data-s="${id}"${open[id] ? ' open' : ''}><summary>${ic}<span><b>${t}</b><small>${s}</small></span></summary><div>${h}</div></details>`;
+    C.out.innerHTML = cards + todo + curve + `<div class="row" style="flex-wrap:wrap;gap:4px 14px;margin-top:22px"><h2 style="margin:0">Pour aller plus loin</h2><div class="seg" style="margin:0"><button data-n="7" aria-pressed="${N === 7}">7 jours</button><button data-n="30" aria-pressed="${N === 30}">30 jours</button></div></div>`
+      + sec('path', '🧭', 'Le parcours', 'Où les nouveaux s\'arrêtent, s\'ils reviennent, les invitations', `<div class="k-two k-cols"><div>${stop}${inv}</div><div>${hero}${ret}</div></div>`)
+      + sec('from', '🌍', 'D\'où ils viennent', 'Pays, langue, téléphone, créateurs', from)
+      + sec('money', '🪙', 'Pièces et gemmes', 'Gagnées, achetées, dépensées', money)
+      + sec('time', '⏱️', 'Temps sur l\'app', 'Combien de temps ils restent, et où', time)
+      + sec('more', '📋', 'Tous les détails', 'Duels, inscrits, jour par jour, écrans', tiles + `<div class="k-two k-cols"><div>${duel}</div><div>${news}</div></div>` + more);
+    C.out.querySelectorAll('[data-s]').forEach(x => { x.ontoggle = () => { open[x.dataset.s] = x.open; }; });
     C.out.onclick = e => { const x = e.target.closest('[data-n]'); if (!x) return; const y = scrollY; C.cache.per = Number(x.dataset.n); stats(C).then(() => scrollTo(0, y)); };
   }
   // Share of players that came back, one column per week, with the "3 in 10" line
