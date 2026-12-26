@@ -122,7 +122,7 @@ async function run(lang) {
   await step('duel-live', () => p.waitForTimeout(2500), true);
   const press = (name, sel) => step('duel-' + name, async () => { const ok = await p.evaluate(s => { const e = [...document.querySelectorAll(s)].find(x => x.offsetParent || getComputedStyle(x).position === 'fixed'); if (e) e.click(); return !!e; }, sel); if (!ok) throw new Error('button not found'); });
   const shut = async () => { await closeAll(); await p.evaluate(() => { window.__sim.S.sheet = null; document.getElementById('chatsheet')?.remove(); }); };
-  await press('power-ups', '#pwopen'); await shut(); await press('chat', '#chatfab'); await shut(); await press('points', '#pts,[id*=point],.livebar ~ * .linkbtn'); await shut();
+  await press('power-ups', '#pwopen'); await shut(); await press('chat', '#chatfab'); await shut(); await press('points', '#ptsopen'); await shut();
   const tabs = await p.evaluate(() => [...document.querySelectorAll('.screen [role=tab], .screen [data-ltab], .screen [data-feed]')].filter(e => e.offsetParent).length);
   for (let i = 0; i < Math.min(5, tabs); i++) await step('duel-tab-' + i, () => p.evaluate(i => [...document.querySelectorAll('.screen [role=tab], .screen [data-ltab], .screen [data-feed]')].filter(e => e.offsetParent)[i].click(), i), true);
   const ht = F.P.frames.findIndex(f => f.status === 'HT'); for (let k = 25; k < ht; k += 8) await tick(k); await tick(ht);

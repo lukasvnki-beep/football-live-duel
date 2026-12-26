@@ -757,7 +757,7 @@ No delay|Keine Verzögerung
 Paused for a few minutes. Try again soon.|Ein paar Minuten Pause. Versuch es gleich noch mal.
 📺 Waiting for your stream delay…|📺 Warten auf deinen Stream…
 All players|Alle Spieler
-📋 Points|📋 Punkte
+Points|Punkte
 Players show up here once the match has started.|Spieler erscheinen hier, sobald das Spiel begonnen hat.
 held by|im Team von
 No actions yet|Noch keine Aktionen
@@ -1034,6 +1034,7 @@ Your picks are locked|Deine Auswahl steht
 Invite your friend|Lade deinen Freund ein
 Send this link to your friend|Schick diesen Link an deinen Freund
 💬 Send on WhatsApp|💬 Per WhatsApp senden
+WhatsApp did not open. Tap Copy link and paste it in your chat.|WhatsApp hat sich nicht geöffnet. Tippe auf Link kopieren und füge ihn in deinen Chat ein.
 Other apps|Andere Apps
 Copy link|Link kopieren
 When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.|Wenn dein Freund da ist, entscheidet ein Münzwurf, wer zuerst wählt. Dann abwechselnd: zweimal je ein Spieler. Niemand kann denselben Spieler nehmen.
@@ -1100,7 +1101,6 @@ Substitution|Auswechslung
 · preview (fake match)|· Vorschau (erfundenes Spiel)
 Pause|Pause
 Speed|Tempo
-Refresh now|Jetzt aktualisieren
 Simulated|Simuliert
 Assist|Vorlage
 Goal|Tor
@@ -1116,7 +1116,6 @@ The score shown is from the last good update.|Du siehst den Stand vom letzten er
 Loading the match…|Spiel wird geladen…
 Waiting for kickoff. Your players' actions will show up here.|Warten auf den Anpfiff. Hier erscheinen die Aktionen deiner Spieler.
 Goals, assists and cards will show up here as they happen.|Tore, Vorlagen und Karten erscheinen hier live.
-Not updated yet|Noch kein Update
 came on|eingewechselt
 swapped in at|getauscht bei
 subbed off|ausgewechselt
@@ -1452,7 +1451,7 @@ Snow|Schnee
 Storm|Gewitter
 Weather:|Wetter:
 Last player stats received at|Letzte Spielerstatistiken: Minute
-They come every 5 to 15 minutes. Goals and cards are faster.|Sie kommen alle 5 bis 15 Minuten. Tore und Karten sind schneller da.
+Goals and cards come faster.|Tore und Karten kommen schneller.
 Promo or creator code|Promo- oder Creator-Code
 Your code|Dein Code
 Creator code|Creator-Code
