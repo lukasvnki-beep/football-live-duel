@@ -41,6 +41,7 @@
     if (!/^[a-z0-9_]{1,24}$/.test(view)) return;
     if (!seenV.has(view)) { seenV.add(view); push(['v', view]); }
     if (VIEW_STEP[view]) step(VIEW_STEP[view]);
+    if (view === 'live' && String(solo()) !== told) { last = 0; here(); } // a duel against the computer starts: say it now, not in 4 minutes
   }
 
   // ---- time on screen ----
@@ -109,8 +110,10 @@
   if (from) try { const n = performance.getEntriesByType('navigation')[0]; if (!n || n.type === 'navigate') push(['s', from]); } catch (e) {} // a reload is not a new click
   // "I'm here", for the online counter of the admin page: every 4 minutes while the app is on screen (random number, new at each launch)
   const me = Math.random().toString(36).slice(2, 12).padEnd(6, '0');
-  let last = 0;
-  const here = () => { if (document.visibilityState === 'hidden' || Date.now() - last < 235e3) return; last = Date.now(); push(view === 'live' ? ['on', me, 'd'] : ['on', me]); };
+  let last = 0, told = '';
+  // Duel against the computer going on: its match and kickoff. The server knows nothing else of a duel played on the phone.
+  const solo = () => { try { const a = JSON.parse(localStorage.getItem('fld.active') || 'null'), ko = a && a.mode === 'cpu' && a.fx && a.fx.apiId ? Date.parse(a.fx.kickoff) : 0; return ko && Date.now() - ko < 4 * 3600e3 ? [a.fx.apiId, ko] : []; } catch (e) { return []; } };
+  const here = () => { if (document.visibilityState === 'hidden' || Date.now() - last < 235e3) return; last = Date.now(); const c = solo(); told = String(c); const i = q.findIndex(x => x[0] === 'on'); if (i >= 0) q.splice(i, 1); push(['on', me, view === 'live' ? 'd' : '', ...c]); };
   here(); setInterval(here, 240e3);
   document.addEventListener('visibilitychange', here);
   window.FLDStats = { view: onView, step, report, from };
