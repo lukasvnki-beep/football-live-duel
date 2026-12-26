@@ -1,4 +1,4 @@
-// Admin tab "Duels en direct" with the REAL app on two headless phones, the real admin page and the real relay/live.mjs (local only, under a minute):
+// Admin tab "Duels en direct" with the REAL app on two headless phones, the real admin page and the real relay/live.mjs (local only, about a minute):
 //   node tools/sim/duels.mjs [folder for screenshots]
 // The list (waiting, drafting, live), points equal to the phones', messages to one duel and to a match, never the players' chat.
 import crypto from 'node:crypto';
@@ -101,6 +101,35 @@ for (const n of ['LiveDuel', 'Live_Duel', 'Admin_1', 'a_dmin']) { const x = awai
   await R([['SET', `duel:${cs[3]}:final`, '{"tot":[1,2]}', 'EX', '60']]); ok('a duel that ends leaves at once', (await list()).live === N);
   const tm = Date.now(), all = await adminR('duelsay', { k: '7100001', t: 'grand soir', rid: rid() }); ok(`message to all of them in ${Date.now() - tm} ms`, all.body.n === N + 1 && Date.now() - tm < 15000, all.body); // the second duel is still choosing players
   const z = (await R(cs.map(c => ['KEYS', `duel:${c}:*`]))).flat(); await R([['DEL', ...z], ['ZREM', 'pq:ko', ...cs]]); }
+// Against the computer: the real app on a phone (signed in), then guests and thousands of others
+{ const C = await phone(); await C.addInitScript(() => localStorage.setItem('fld.statsdev', '1')); const sent = []; C.on('request', q => { if (/api\/ping/.test(q.url()) && q.method() === 'POST') sent.push(q.postData()); });
+  const ua = { 'user-agent': 'Mozilla/5.0 (iPhone)', 'x-forwarded-for': '9.9.9.9' }, ping = (e, who, h) => callApi('ping', { method: 'POST', headers: { ...ua, ...h }, body: { e: [e], who } }), ko = Date.parse(f.kickoff);
+  await C.goto(BASE + '/'); await until(C, () => !!window.__sim); await sleep(4300);
+  ok('nothing about a match before a duel', sent.length > 0 && !sent.some(x => x.includes('7100001')), sent);
+  // The whole path by hand: match, Computer, two players, follow live
+  addFixture(7100003, replayIds()[2], 1, Date.now() + 40e3); await C.reload(); await until(C, () => [...document.querySelectorAll('button')].some(b => /⚔/.test(b.textContent) && b.offsetParent)); await C.evaluate(() => [...document.querySelectorAll('button')].find(b => /⚔/.test(b.textContent) && b.offsetParent).click());
+  await until(C, () => !!document.querySelector('[data-mode=cpu]')); await C.evaluate(() => { document.querySelector('[data-mode=cpu]').click(); document.getElementById('mgo').click(); });
+  for (const n of [3, 6]) { await until(C, () => document.querySelectorAll('.prow:not([disabled])').length > 8); await C.evaluate(n => document.querySelectorAll('.prow:not([disabled])')[n].click(), n); } await C.click('#lock'); await until(C, () => !!document.getElementById('ko'));
+  await C.evaluate(() => document.getElementById('ko').click()); await sleep(4600);
+  const on = sent.map(x => JSON.parse(x)).filter(x => x.e.some(y => y[0] === 'on' && y[3])).pop();
+  ok('a real duel against the computer: the app says it within 5 s', on && on.e.find(y => y[0] === 'on')[3] === 7100003 && on.who.id === C.acc.id, [sent, await C.evaluate(() => window.__sim.S.view)]);
+  if (on) on.e = [['on', 'phone00001', 'd', 7100001, ko]]; // from here on the first match, already under way
+  // The headless browser is a bot for the counters: its own message is sent again as a phone
+  await ping(on.e.find(y => y[0] === 'on'), on.who);
+  let x = await list(), i = await inside({ st: 'cpu' }); ok('counted on the match, with the username', x.cpu === 1 && x.matches[0].cpu === 1 && i.names.join() === 'Bot_' + C.acc.n && i.guests === 0, [x, i]);
+  await ping(on.e.find(y => y[0] === 'on'), on.who); await ping(['on', 'guest00001', 'd', 7100001, ko]); await ping(['on', 'guest00002', '', 7100001, ko], { id: C.acc.id, token: 'wrong' });
+  i = await inside({ st: 'cpu' }); ok('same account once, guests without a name, wrong sign-in key = guest', i.names.length === 1 && i.guests === 2 && i.match.cpu === 3, i);
+  for (const bad of [['on', 'guest00003', 'd', '7100001;x', ko], ['on', 'guest00003', 'd', 7100001, 'x'], ['on', 'guest00003', 'd', 555, ko], ['on', 'guest00003', 'd', { a: 1 }, ko]]) await ping(bad);
+  x = await list(); ok('made-up matches are not listed', x.cpu === 3 && x.matches.length === 1, x);
+  const g = addFixture(7100002, replayIds()[1], 1, Date.now() + 3000); g.k = 20; await callApi('football', { query: { path: 'fixtures', id: '7100002' } }); await fetch(BASE + '/api/football?path=fixtures&id=7100002'); await ping(['on', 'guest00004', 'd', 7100002, Date.parse(g.kickoff)]);
+  x = await list(); const y = await inside({ k: '7100002' }); ok('a match with nobody online: still listed, opens on the computer duels', x.matches.length === 2 && x.matches[1].cpu === 1 && / – /.test(x.matches[1].title) && y.st === 'cpu' && y.guests === 1, [x, y]);
+  const M = 3000; await R([['ZADD', 'cpu:7100001', ...Array.from({ length: M }, (_, i) => [String(Date.now() - 1000 - i), 'z' + String(i).padStart(7, '0') + ':Solo_' + i]).flat()], ...Array.from({ length: M }, (_, i) => ['SET', 'pl:z' + String(i).padStart(7, '0'), JSON.stringify({ uname: 'Solo_' + i }), 'EX', '120'])]);
+  let t = Date.now(); x = await list(); const t1 = Date.now() - t; t = Date.now(); i = await inside({ st: 'cpu', page: 1 }); const t2 = Date.now() - t, s = await inside({ st: 'cpu', q: 'solo_1234' });
+  ok(`3,000 more against the computer: matches in ${t1} ms, a page in ${t2} ms`, x.cpu === M + 4 && i.names.length === 50 && i.pages === 61 && s.names.join() === 'Solo_1234' && Math.max(t1, t2) < 2000, [x, i.pages, s]);
+  await P.reload(); await P.click('[data-t=duels]'); ok('admin page: the count on the match', await until(P, () => /3\D?003 contre l'ordi/.test(document.getElementById('out').innerText)), await P.innerText('#out')); await shot(P, 'ordi-matchs');
+  await P.click('[data-m]'); await until(P, () => !!document.querySelector('[data-k=cpu]')); await P.click('[data-k=cpu]'); ok('admin page: the usernames', await until(P, () => document.querySelectorAll('.nm').length === 50)); await shot(P, 'ordi-liste');
+  await P.click('[data-k=""]'); ok('and back to the online duels', await until(P, () => document.querySelectorAll('[data-d]').length === 2));
+  await R([['ZADD', 'cpu:7100001', ...(await R([['ZRANGE', 'cpu:7100001', '0', '-1']]))[0].flatMap(m => [String(Date.now() - 16 * 60e3), m])]]); ok('gone 15 minutes after the app was closed', (await list()).cpu === 1); }
 // Phone that opens the duel after the message: told once
 const seen = () => B.evaluate(() => { const l = window.__sim.S.online.chat || []; return l.filter(m => m.adm).length; });
 await B.reload(); ok('duel reopened: message not shown twice', await until(B, () => window.__sim && window.__sim.S.online && (window.__sim.S.online.chat || []).length) && await seen() === 3 && !await B.evaluate(() => !!document.querySelector('.toast.adm')));
