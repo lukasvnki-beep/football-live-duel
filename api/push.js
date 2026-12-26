@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { tokValid } from './_tok.js';
 import { notify, PUSH_TYPES, pushOn, apnsOn, fcmOn, FCM_TOKEN, laPush } from './_push.js';
 import { competeTick } from './_compete.js';
+import { lineupsOut } from './_lineups.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -146,28 +147,14 @@ async function laTick(code, f, log) {
   log.la += await laPush(redis, code, nst);
 }
 
-// Lineup alert: when both official starting XIs are out for a followed match (usually about 1 h before kickoff).
-// Each match is checked at most every 4 minutes, from 90 min before kickoff to 15 min after.
+// Lineup alert: the players waiting for a match are told as soon as both official starting XIs are out (api/_lineups.js).
+// Phones make the server look too; this timer covers the matches nobody is looking at.
 async function lineupAlerts(now, log) {
   if (!API_KEY) return;
-  const fxs = await redis([['ZRANGEBYSCORE', 'pq:lu', String(now - 15 * 60e3), String(now + 90 * 60e3), 'WITHSCORES']]).then(r => r[0] || []);
-  for (let i = 0; i < fxs.length && i < 40; i += 2) {
-    const fx = fxs[i], ko = Number(fxs[i + 1]);
-    const [chk] = await redis([['SET', 'pn:luc:' + fx, '1', 'EX', '230', 'NX']]);
-    if (!chk) continue;
-    let r; try { r = await football('fixtures/lineups', { fixture: String(fx) }); } catch (e) { continue; }
-    log.lineupChecks++;
-    if (r.length < 2 || !r.every(t => (t.startXI || []).length >= 11)) continue;
-    const [first] = await redis([['SET', 'pn:lu:' + fx, '1', 'EX', '86400', 'NX']]);
-    await redis([['ZREM', 'pq:lu', fx]]);
-    if (!first) continue;
-    const [pids, title] = await redis([['SMEMBERS', 'lf:' + fx], ['GET', 'lft:' + fx]]);
-    const opens = ko - 45 * 60e3, mins = Math.ceil((opens - Date.now()) / 60e3);
-    const a = title || (r[0].team.name + ' – ' + r[1].team.name);
-    for (let j = 0; j < (pids || []).length; j += 50) {
-      log.lineup += await notify(redis, pids.slice(j, j + 50), mins > 1 ? 'lineupsoon' : 'lineup', { a, b: mins }, { h: '#home' });
-    }
-  }
+  const fxs = await redis([['ZRANGEBYSCORE', 'pq:lu', String(now), String(now + 100 * 60e3)]]).then(r => r[0] || []);
+  const r = await lineupsOut(redis, fxs.slice(0, 40), id => football('fixtures/lineups', { fixture: String(id) }));
+  log.lineupChecks = r.asked; log.lineup = r.sent;
+  if (r.out.length) await redis([['ZREM', 'pq:lu', ...r.out.map(String)]]);
 }
 
 async function dailyBigGames(log) {

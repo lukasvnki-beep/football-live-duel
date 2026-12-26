@@ -5,7 +5,8 @@
 //   lb:wins      sorted set: wins per player
 //   lb:elo       sorted set: Elo rating per player (global top list, online 1v1 duels between accounts)
 //   frq:<id>     hash: friend requests waiting for this player (from id -> time)
-//   inv:<id>     hash: duel invites from friends waiting for this player (duel code -> {from, name, title, at}), 3 days
+//   inv:<id>     hash: duel invites from friends waiting for this player (duel code -> {from, name, title, at}), 3 days, over at kickoff
+//   can:<id>     hash: duels the other player cancelled, to tell this player (duel code -> {by, fx, teams, at}, written by api/duel.js)
 import { tokValid } from './_tok.js';
 import { notify } from './_push.js';
 import { editProfile } from './_profile.js';
@@ -43,7 +44,7 @@ async function waiting(id) {
   return Math.min(99, (Number(a) || 0) + (Number(b) || 0));
 }
 async function inbox(id) {
-  const [rq, iv] = await redis([['HGETALL', 'frq:' + id], ['HGETALL', 'inv:' + id]]);
+  const [rq, iv, cn] = await redis([['HGETALL', 'frq:' + id], ['HGETALL', 'inv:' + id], ['HGETALL', 'can:' + id]]);
   const pairs = a => { const o = []; for (let i = 0; a && i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
   const reqIds = pairs(rq).map(([k]) => k).filter(okId).slice(0, 50);
   const reqs = await getMany(reqIds);
@@ -52,13 +53,19 @@ async function inbox(id) {
     const [vals] = await redis([['MGET', ...invs.flatMap(x => ['duel:' + x.code + ':meta', 'duel:' + x.code + ':p1', 'duel:' + x.code + ':final'])]]);
     const gone = [];
     invs = invs.filter((x, n) => {
-      const ok = vals[3 * n] && !vals[3 * n + 2] && (!vals[3 * n + 1] || (JSON.parse(vals[3 * n + 1]).pid === id));
+      const m = vals[3 * n] ? JSON.parse(vals[3 * n]) : null, ko = m ? Date.parse(m.fx.kickoff || '') : 0;
+      const late = m && !vals[3 * n + 1] && ko > 0 && (m.created || 0) <= ko && Date.now() > ko; // not accepted before kickoff
+      const ok = m && !late && !vals[3 * n + 2] && (!vals[3 * n + 1] || (JSON.parse(vals[3 * n + 1]).pid === id));
       if (!ok) gone.push(x.code);
       return ok;
     });
     if (gone.length) await redis([['HDEL', 'inv:' + id, ...gone]]);
   }
-  return { reqs, invs: invs.sort((a, b) => b.at - a.at) };
+  // Cancelled duels: worth telling only while the match hasn't started
+  const cans = [], old = [];
+  for (const [c, v] of pairs(cn)) { let g = null; try { g = JSON.parse(v); } catch (e) {} if (g && okId(c) && Date.parse(g.fx.kickoff) > Date.now()) cans.push({ code: c, ...g }); else old.push(c); }
+  if (old.length) await redis([['HDEL', 'can:' + id, ...old]]);
+  return { reqs, invs: invs.sort((a, b) => b.at - a.at), cans: cans.sort((a, b) => b.at - a.at) };
 }
 async function makeFriends(a, b) { await redis([['SADD', 'fr:' + a, b], ['SADD', 'fr:' + b, a], ['HDEL', 'frq:' + a, b], ['HDEL', 'frq:' + b, a]]); }
 
@@ -170,6 +177,11 @@ export default async function handler(req, res) {
     if (b.action === 'dropinv') {
       const dc = String(b.duel || '');
       if (okId(dc)) await redis([['HDEL', 'inv:' + b.id, dc]]);
+      return res.status(200).json({ ok: true });
+    }
+    if (b.action === 'dropcan') {
+      const dc = String(b.duel || '');
+      if (okId(dc)) await redis([['HDEL', 'can:' + b.id, dc]]);
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'unfriend') {
