@@ -310,10 +310,6 @@ Changing room|Vestiaire|Vestuario
 Outfit|Tenue|Equipación
 Characters|Personnages|Personajes
 Boots|Crampons|Botas
-The Striker|Le Buteur|El Goleador
-The Maestro|Le Maestro|El Maestro
-The Rock|Le Roc|La Roca
-The Rocket|La Fusée|El Cohete
 Victory|Victoire|Victoria
 Winner|Vainqueur|Ganador
 Tap to continue|Touche pour continuer|Toca para continuar
@@ -321,8 +317,6 @@ Tap to continue|Touche pour continuer|Toca para continuar
 Each point you score in an online duel|Chaque point marqué en duel en ligne|Cada punto que marcas en un duelo en línea
 Welcome|Bienvenue|Bienvenido
 Pick 2 players from a real match|Choisis 2 joueurs d'un vrai match|Elige 2 jugadores de un partido real
-Choose your character|Choisis ton personnage|Elige tu personaje
-You can change everything later in the changing room.|Tu pourras tout changer plus tard au vestiaire.|Podrás cambiarlo todo luego en el vestuario.
 Search|Rechercher|Buscar
 Choose|Choisir|Elegir
 Let's go|C'est parti|¡Vamos!
@@ -747,6 +741,7 @@ Your duels|Tes duels|Tus duelos
 Ongoing|En cours|En curso
 Finished|Terminés|Terminados
 Vs computer|Contre l’ordi|Contra la máquina
+CPU|Ordi|Máquina
 fake match, runs fast|faux match, va vite|partido ficticio, va rápido
 No duel in progress. Pick a match on the Play tab.|Aucun duel en cours. Choisis un match dans l’onglet Jouer.|Ningún duelo en curso. Elige un partido en la pestaña Jugar.
 Opens 45 min before kickoff|Ouvre 45 min avant le coup d’envoi|Abre 45 min antes del inicio
@@ -1323,7 +1318,6 @@ Enter the 6-digit code|Entre le code à 6 chiffres|Escribe el código de 6 cifra
 Signed out|Déconnecté|Sesión cerrada
 Your account and data are deleted|Ton compte et tes données sont supprimés|Tu cuenta y tus datos se han borrado
 Saved on this phone|Sauvegardé sur ce téléphone|Guardado en este móvil
-Real match|Vrai match|Partido real
 Won|Gagnés|Ganados
 Drawn|Nuls|Empates
 Lost|Perdus|Perdidos
@@ -1403,7 +1397,6 @@ First win of the day|1re victoire du jour|1.ª victoria del día
 Weekly missions|Missions de la semaine|Misiones de la semana
 Play 3 online duels|Joue 3 duels en ligne|Juega 3 duelos online
 Win 2 online duels|Gagne 2 duels en ligne|Gana 2 duelos online
-Finish 2 duels against the computer|Termine 2 duels contre l'ordi|Termina 2 duelos contra el ordenador
 Do 25 keep-ups in one run|Fais 25 jongles d'affilée|Haz 25 toques seguidos
 Free pack ready|Pack gratuit prêt|Pack gratis listo
 Next free pack|Prochain pack gratuit|Próximo pack gratis

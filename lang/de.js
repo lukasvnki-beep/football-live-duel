@@ -295,10 +295,6 @@ Changing room|Kabine
 Outfit|Outfit
 Characters|Figuren
 Boots|Schuhe
-The Striker|Der Stürmer
-The Maestro|Der Maestro
-The Rock|Der Fels
-The Rocket|Die Rakete
 Victory|Sieg
 Winner|Sieger
 Tap to continue|Tippen zum Weitermachen
@@ -306,8 +302,6 @@ Tap to continue|Tippen zum Weitermachen
 Each point you score in an online duel|Jeder Punkt in einem Online-Duell
 Welcome|Willkommen
 Pick 2 players from a real match|Wähle 2 Spieler aus einem echten Spiel
-Choose your character|Wähle deine Figur
-You can change everything later in the changing room.|In der Kabine kannst du später alles ändern.
 Search|Suchen
 Choose|Wählen
 Let's go|Los geht's
@@ -731,6 +725,7 @@ Your duels|Deine Duelle
 Ongoing|Laufend
 Finished|Beendet
 Vs computer|Gegen den Computer
+CPU|Computer
 fake match, runs fast|erfundenes Spiel, läuft schnell
 No duel in progress. Pick a match on the Play tab.|Kein laufendes Duell. Wähle ein Spiel im Tab Spielen.
 Opens 45 min before kickoff|Öffnet 45 Min. vor Anpfiff
@@ -1258,7 +1253,6 @@ Enter the 6-digit code|Gib den 6-stelligen Code ein
 Signed out|Abgemeldet
 Your account and data are deleted|Dein Konto und deine Daten sind gelöscht
 Saved on this phone|Auf diesem Handy gespeichert
-Real match|Echtes Spiel
 No duels yet. Pick a match on the Play tab to play your first one.|Noch keine Duelle. Wähle ein Spiel im Tab Spielen für dein erstes.
 Privacy policy|Datenschutzerklärung
 Terms of use|Nutzungsbedingungen
@@ -1335,7 +1329,6 @@ First win of the day|Erster Sieg des Tages
 Weekly missions|Missionen der Woche
 Play 3 online duels|Spiel 3 Online-Duelle
 Win 2 online duels|Gewinne 2 Online-Duelle
-Finish 2 duels against the computer|Beende 2 Duelle gegen den Computer
 Do 25 keep-ups in one run|Schaff 25 beim Jonglieren in einer Runde
 Free pack ready|Gratis-Pack bereit
 Next free pack|Nächstes Gratis-Pack

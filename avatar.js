@@ -19,12 +19,11 @@
   const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
   const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
   const CPU = { sk: 6, hs: 'bald', hc: 'grey', kp: 'neon', k1: 3, k2: 8, n: 0, ey: 'shades', hd: 'antenna', fr: 'neonfr', bd: 'tactician', cel: 'robot' };
-  const STARTERS = [
-    { id: 'striker', name: 'The Striker', look: { sk: 1, hs: 'short', hc: 'black', kp: 'plain', k1: 0, k2: 2, n: 9, bt: 1, ac: 'none', cel: 'pump' } },
-    { id: 'maestro', name: 'The Maestro', look: { sk: 4, hs: 'afro', hc: 'black', kp: 'stripes', k1: 1, k2: 2, n: 10, bt: 0, ac: 'none', cel: 'pump' } },
-    { id: 'rock', name: 'The Rock', look: { sk: 2, hs: 'buzz', hc: 'brown', kp: 'plain', k1: 3, k2: 5, n: 4, bt: 5, ac: 'none', cel: 'pump' } },
-    { id: 'rocket', name: 'The Rocket', look: { sk: 0, hs: 'long', hc: 'blonde', kp: 'stripes', k1: 5, k2: 3, n: 7, bt: 2, ac: 'none', cel: 'pump' } },
-  ];
+  // Everybody starts with the same neutral character in a plain shirt (Dec 26, Lukas: no more choice of 4 characters).
+  // Only the shirt colour is drawn at random, so two new players don't look identical. White shirts get blue shorts.
+  function starter() { const k1 = Math.floor(Math.random() * KIT.length); return { ...DEF, k1, k2: k1 === 2 ? 1 : 2 }; }
+  // First time on this phone, also through a friend's invite link: kept here, and given to the account when it is created
+  if (!LS.get('fld.av', null) && !LS.get('fld.introLook', null) && !me() && !LS.get('fld.onboarded', 0) && !LS.get('fld.intro', 0)) { const l = starter(); LS.set('fld.av', l); LS.set('fld.introLook', l); }
   const NAMES = {
     plain: 'Plain', stripes: 'Stripes', hoops: 'Hoops', half: 'Halves', sash: 'Sash', pin: 'Pinstripes', chevron: 'Chevron', fade: 'Fade',
     camo: 'Camo', neon: 'Neon', lava: 'Lava', ice: 'Ice', gold: 'Gold', galaxy: 'Galaxy',
@@ -468,7 +467,7 @@
     if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     if (b.gift) giftPop(b.gift);
-    // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
+    // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character this phone started with
     // Welcome pack opened as a guest (Dec 22): the account gets the same object, before the look below puts it in its hand
     const wp = LS.get('fld.wpk', null);
     if (wp && wp.id && !wp.done && !(body && body.action === 'welcomepk')) { LS.set('fld.wpk', { ...wp, done: 1 }); try { return await api({ action: 'welcomepk', item: wp.id }); } catch (e) { LS.set('fld.wpk', wp); } }
@@ -616,8 +615,9 @@
 .av-win{display:flex;justify-content:center;line-height:0;margin-bottom:4px}
 /* Dec 7: 3D avatar */
 .a3{display:block}
-.lv3{display:flex;align-items:flex-end;justify-content:space-around;padding:0;margin:-8px 0 -10px;height:176px;background:radial-gradient(60% 70% at 50% 85%,rgba(100,239,176,.10),transparent)}
-.lv3a{width:44%;max-width:200px;height:176px;border-radius:0}
+/* Dec 26: characters a bit smaller in the duel, so the score and players stand out (it was 176px: put it back here) */
+.lv3{--lv3h:140px;display:flex;align-items:flex-end;justify-content:space-around;padding:0;margin:-8px 0 -10px;height:var(--lv3h);background:radial-gradient(60% 70% at 50% 85%,rgba(100,239,176,.10),transparent)}
+.lv3a{width:44%;max-width:200px;height:var(--lv3h);border-radius:0}
 .lv3a:active{transform:none}
 .lv3vs{font-family:var(--display);font-size:1.3rem;color:var(--gold);opacity:.8;align-self:center}
 .a3win{align-items:flex-end}.a3win .a3{width:150px;height:200px}.a3win .a3lose{margin-left:-14px}.a3win .a3lose .a3{width:104px;height:150px}
@@ -1027,7 +1027,7 @@
   function howToEarn() { const p = (data && data.pay) || { daily: 10 }; APP().toast && APP().toast(`🪙 ${T('1 point = 1 coin in online duels')} · +${p.daily} ${T('daily bonus')}`); }
 
   // ---------- Locker / shop ----------
-  // Dec 7 (Lukas): the 4 starting characters are only chosen at first launch (intro.js), so no Characters tab here
+  // No Characters tab: everybody starts with the same neutral character (starter) and changes it piece by piece
   // Dec 20: packs, gems and coins moved to the Shop tab in the bottom bar (shopPage below)
   const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack', free: 'Free daily pack' };
@@ -2013,5 +2013,5 @@
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

@@ -122,7 +122,7 @@
       ${p.premium ? `<p class="pt-ok">⭐ ${T('Premium track unlocked')}</p>` : `<button class="btn gem pt-unlock" id="sp-gems">⭐ ${T('Unlock premium')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span>${A.eurTag(p.passGems || 300)}</button>
         <p class="gm-note">${T('Gets you the whole premium row this season, including the tiers you already passed.')}</p>`}
       ${missionsHtml(p.missions)}
-      <details class="sp-colld"><summary>${T('How to earn XP')}</summary><div class="sp-xp" style="margin-top:10px"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></details>`;
+      <details class="sp-colld"><summary>${T('How to earn XP')}</summary><div class="sp-xp" style="margin-top:10px"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></details>`;
     const tr = el.querySelector('.pt-track');
     const at = tr.children[Math.max(0, p.tier - 1)];
     tr.scrollLeft = trackX != null ? trackX : Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
@@ -130,8 +130,8 @@
     el.querySelectorAll('[data-take]').forEach(b => b.onclick = take);
     const gb = el.querySelector('#sp-gems'); if (gb) gb.onclick = unlockGems;
   }
-  // Weekly missions (Dec 20): 4 missions, same every week, XP paid as soon as one is done
-  const MS = { play: 'Play 3 online duels', win: 'Win 2 online duels', cpu: 'Finish 2 duels against the computer', jug: 'Do 25 keep-ups in one run' };
+  // Weekly missions (Dec 20): 3 missions, same every week, XP paid as soon as one is done
+  const MS = { play: 'Play 3 online duels', win: 'Win 2 online duels', jug: 'Do 25 keep-ups in one run' };
   function missionsHtml(m) {
     if (!m || !m.list) return '';
     return `<div class="sp-ms"><h3><span>${T('Weekly missions')}</span><span class="muted small" data-noi18n>${daysLeft(m.ends) > 1 ? daysLeft(m.ends) + ' ' + T('days left') : T('Last day')}</span></h3>
@@ -281,7 +281,7 @@
     };
   }
 
-  // A finished duel against the computer on a real match: a little season XP and half the points in coins (the server allows 2 a day)
+  // A finished duel against the computer on a real match: half the points in coins, no XP (the server allows 2 a day)
   function cpuDone(pts, fx) { if (!isIn()) return Promise.resolve(null); return shop({ action: 'cpuxp', pts, fx }).then(r => { loadedAt = 0; return r; }).catch(() => null); }
   // After a sign-in created a new account through a friend's link
   function signedIn(b) { LS.del('fld.ref'); LS.del('fld.sp'); loadedAt = 0; if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }

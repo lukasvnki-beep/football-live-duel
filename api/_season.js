@@ -6,7 +6,7 @@
 // Dec 21 (Lukas): the old Premium plan is gone, the season pass premium is the only premium. An account that still had
 // old premium (promo code, prize, demo account) gets the premium pass of the season instead: see passState.
 //   sp:<pid>:<YYYY-MM>     hash: xp, and c:f<n> / c:p<n> once a reward is taken (70 days)
-//   sx:cpu:<pid>:<day>     vs-computer duels that gave XP today (2 days)
+//   sx:cpu:<pid>:<day>     vs-computer duels that gave coins today (2 days)
 // Referrals: a friend opens your link (#ref-<pid>), creates an account, plays a first online duel: 500 coins each.
 //   refby:<pid>   who invited this account (set once, when the account is created)
 //   refs:<pid>    accounts this player invited
@@ -22,7 +22,7 @@ import { track, played } from './_kpi.js';
 // (20 tiers = 1,200 XP: 10 duels ~ 850 XP + first wins of the day + weekly missions).
 export const TIER_XP = 60;
 // firstWin: the first online win of each Paris day gives a bonus. jug: keep-ups steps give a little XP (capped per day).
-export const XP = { finish: 60, win: 40, draw: 20, daily: 20, cpu: 25, cpuMax: 2, firstWin: 50, jugDay: 60 };
+export const XP = { finish: 60, win: 40, draw: 20, daily: 20, cpuMax: 2, firstWin: 50, jugDay: 60 };
 // Keep-ups XP per step reached in one run (10, 25, 50, 100, then 150 and every 50 after)
 export const jugXp = score => [10, 25, 50, 100].filter(t => t <= score).reduce((a, t) => a + (t === 10 ? 5 : t === 25 ? 10 : t === 50 ? 15 : 20), 0) + (score >= 150 ? 25 * (1 + Math.floor((score - 150) / 50)) : 0);
 export const REF_N = 500, REF_MAX = 50;
@@ -44,12 +44,11 @@ const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Pari
 export const seasonKey = (pid, m) => 'sp:' + pid + ':' + (m || parisMonth());
 
 // ---------- Weekly missions (Dec 20) ----------
-// Same 4 missions every week (Paris week, from Monday). Each pays its XP once, as soon as it is done.
-// Key ms:<pid>:<monday> hash: play / win / cpu (counts), jug (best run this week), d:<id> once paid (9 days).
+// Same 3 missions every week (Paris week, from Monday). Each pays its XP once, as soon as it is done.
+// Key ms:<pid>:<monday> hash: play / win (counts), jug (best run this week), d:<id> once paid (9 days).
 export const MISSIONS = [
   { id: 'play', n: 3, xp: 60 },  // play 3 online duels
   { id: 'win', n: 2, xp: 80 },   // win 2 online duels
-  { id: 'cpu', n: 2, xp: 40 },   // finish 2 duels against the computer on real matches
   { id: 'jug', n: 25, xp: 40 },  // 25 keep-ups in one run
 ];
 function weekStart(day) {
@@ -119,7 +118,8 @@ export async function addXp(redis, pid, n) {
   if (gift.gems) await addGems(redis, pid, gift.gems, 'level:' + b);
   return { add: Math.round(n), xp, lvl0: a, lvl: b, gift: b > a ? gift : null, ...levelOf(xp) };
 }
-// A real-match duel against the computer: a little XP, twice a day at most.
+// A real-match duel against the computer: a few coins, twice a day at most. No XP since Dec 26 (Lukas): the level and the
+// season pass only move with online duels, keep-ups and the daily bonus.
 // Coins (Dec 18, Lukas): half the points you scored (online duels pay all of them), on the same 2 duels a day,
 // once per match, at most CPU_COIN_MAX. The duel runs on the phone, so the caps keep a faked score cheap.
 export const CPU_COIN_MAX = 150;
@@ -130,11 +130,9 @@ export async function cpuXp(redis, pid, pts, fx) {
   const k = 'sx:cpu:' + pid + ':' + parisDay();
   const [n] = await redis([['INCR', k], ['EXPIRE', k, String(2 * 86400)]]);
   if (n > XP.cpuMax) return { xp: false, coins: 0 };
-  const ms = await missionTick(redis, pid, 'cpu').catch(() => 0);
-  await addXp(redis, pid, XP.cpu + ms);
   const coins = f ? Math.min(CPU_COIN_MAX, Math.max(0, Math.round((Number(pts) || 0) * 0.5))) : 0;
   if (coins) await addCoins(redis, pid, coins, 'cpu:' + f);
-  return { xp: true, coins };
+  return { xp: false, coins };
 }
 
 export async function passState(redis, pid, me) {

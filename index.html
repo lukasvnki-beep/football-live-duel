@@ -423,6 +423,7 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .comphd .ci{flex:none;width:22px;height:22px;color:var(--accent)}.comphd span{flex:1;min-width:0}
 .comphd .chev{flex:none;width:16px;height:16px;color:var(--muted);transition:transform .2s}.compcard.shut .chev{transform:rotate(180deg)}
 .compcard.shut .mrow{display:none}
+.compcard.prac{margin-top:18px;border-style:dashed;background:none}.prac .comphd{background:none;color:var(--muted);font-weight:600;font-size:.82rem;padding:10px 14px}.prac .comphd .ci{display:none}
 .mrow{display:grid;grid-template-columns:46px 1fr 58px 1fr;align-items:center;gap:6px;width:100%;padding:12px 10px;border-top:1px solid var(--line);color:var(--text);text-align:left;font:inherit;background:none;cursor:pointer}
 .mrow:active{background:rgba(255,255,255,.03)}
 .mrow .h,.mrow .a{display:flex;align-items:center;gap:7px;min-width:0}.mrow .h{justify-content:flex-end;text-align:right}
@@ -526,6 +527,7 @@ body:has(.chatsheet) .toast{bottom:calc(150px + max(env(safe-area-inset-bottom,0
 .record span{font-size:.7rem;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-weight:600}
 .hist{display:flex;flex-direction:column;gap:8px}
 .hrow{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.hkind{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);font-size:.66rem;font-weight:700;vertical-align:1px}
 .res{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-family:var(--display);font-weight:800}
 .res.W{background:rgba(100,239,176,.18);color:var(--accent)}
 .res.L{background:rgba(255,107,107,.16);color:var(--red)}
@@ -1114,9 +1116,10 @@ function matchRow(f){
 }
 const CUP_ICO='<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
-function compCard(key,title,rows){
-  const shut=(S.shut||{})[key];
-  return `<div class="compcard${shut?' shut':''}"><button class="comphd" data-comp="${esc(key)}" aria-expanded="${!shut}">${CUP_ICO}<span>${esc(title)}</span>${CHEV}</button>${rows}</div>`;
+function compCard(key,title,rows,open){
+  // The practice match starts folded, unless there is nothing else to play
+  const prac=key==='practice',own=(S.shut||{})[key],shut=own==null?prac&&!open:own;
+  return `<div class="compcard${prac?' prac':''}${shut?' shut':''}"><button class="comphd" data-comp="${esc(key)}" aria-expanded="${!shut}">${CUP_ICO}<span>${esc(title)}</span>${CHEV}</button>${rows}</div>`;
 }
 function viewHome(){
   // Online duel card (Dec 18): when signed in, only a duel the server still lists (a draft never finished by kickoff is dropped)
@@ -1148,7 +1151,7 @@ function viewHome(){
     ${DOTD?`<div id="dotd">${dotdHtml()}</div>`:''}
     <div class="comps">
       ${list}
-      ${compCard('practice','Practice · fake match, runs fast',SIM_FIXTURES.map(matchRow).join(''))}
+      ${compCard('practice','Practice · fake match, runs fast',SIM_FIXTURES.map(matchRow).join(''),!S.fxLoading&&!list.includes('class="compcard'))}
     </div>
     ${S.preview?'<div class="prevbanner">🧪 Preview version: these are fake matches, so no API requests are used.</div>':''}
   </section>${day!==today?'<button class="todayfab" id="todayfab">Today</button>':''}`;
@@ -1160,7 +1163,7 @@ function viewHome(){
   app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>setDay(b.dataset.day));
   const tf=document.getElementById('todayfab');if(tf)tf.onclick=()=>setDay(today);
   const pd=document.getElementById('pickday');if(pd)pd.onchange=()=>{if(pd.value)setDay(pd.value)};
-  app.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{S.shut=S.shut||{};const k=b.dataset.comp;S.shut[k]=!S.shut[k];const c=b.parentNode;c.classList.toggle('shut',!!S.shut[k]);b.setAttribute('aria-expanded',!S.shut[k])});
+  app.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{S.shut=S.shut||{};const k=b.dataset.comp,c=b.parentNode;S.shut[k]=!c.classList.contains('shut');c.classList.toggle('shut',S.shut[k]);b.setAttribute('aria-expanded',!S.shut[k])});
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>{S.fxDay=null;loadFixtures();viewHome()};
   const rs=document.getElementById('resume');if(rs)rs.onclick=resumeDuel;
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
@@ -2697,7 +2700,7 @@ function finishDuel(){
   if(multi()){if(f.kind==='real')store.del('fld.active');go('result');return}
   const a=powerAdjust(),pwGain=S.powers.reduce((x,p,k)=>x+(p.owner===me?(a.per[k]||0)*(p.type==='neg'||p.type==='freeze'?-1:1):0),0);
   const mt=[tot[me],tot[1-me]],out=outOf(mt),F0=S.online&&S.online.state&&S.online.state.final;
-  addHist(H={at:F0?F0.at:Date.now(),...(S.online?{code:S.online.code}:{}),...(F0?{fin:1}:{}),d:pastRows(me),names:[pname(me),pname(1-me)],tot:mt,score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',
+  addHist(H={at:F0?F0.at:Date.now(),...(S.online?{code:S.online.code}:{}),...(F0?{fin:1}:{}),d:pastRows(me),names:[pname(me),pname(1-me)],tot:mt,score:[t.hs,t.as],teams:[TEAMS[f.home].short,TEAMS[f.away].short],out,real:f.kind==='real',online:S.mode==='online',...(S.mode==='cpu'?{cpu:1}:{}),
     comeback:!!(S.htTot&&S.htTot[me]<S.htTot[1-me]&&out==='W'),pwGain,swap:(S.swaps||[]).some(w=>w.owner===me)});
   if(!S.online)syncAccount(); // online: once the official score is known (above)
   if(f.kind==='real')store.del('fld.active');
@@ -3198,6 +3201,7 @@ async function loadLeague(){
   S.leagueLoading=false;
   const part={profile:'card',friends:'friends',ranking:S.rscope==='friends'?'franks':'top'}[S.view];
   if(part){const el=document.getElementById('league');if(el){el.innerHTML=leagueHtml(part);bindLeague()}}
+  const rec=S.view==='profile'&&document.getElementById('record');if(rec)rec.innerHTML=recordHtml();
 }
 function leagueHtml(part){
   const me=store.get('fld.me',null),L=S.league;
@@ -3973,15 +3977,23 @@ async function askPush(){
 }
 let gsiP=null;
 function loadGoogle(){return gsiP||(gsiP=new Promise(ok=>{if(window.google&&google.accounts)return ok(google);const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>ok(window.google);s.onerror=()=>{gsiP=null;ok(null)};document.head.appendChild(s)}))}
+// Won / drawn / lost on the Profile (Dec 26, Lukas): online duels against people only, never the computer or practice.
+// The account's own count (every duel, kept by the server) once it is loaded, else the online duels kept on this phone.
+function onlineRecord(){
+  const m=S.league&&S.league.me;if(m)return {W:m.w||0,D:m.d||0,L:m.l||0};
+  const c={W:0,D:0,L:0};S.history.forEach(x=>{if(x.online)c[x.out]++});return c}
+function recordHtml(){const c=onlineRecord();return `<div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div>`}
+// Label of a finished duel that doesn't count: computer, practice match, or two players on one phone
+const CPU_NAMES=['Computer','Ordinateur','Ordenador']; // duels saved before Dec 26 only have the name
+const duelKind=x=>x.online?'':!x.real?'Practice':x.cpu||CPU_NAMES.includes(x.names[1])?'CPU':'Same phone';
 function viewProfile(){
-  const h=S.history;const c={W:0,D:0,L:0};h.forEach(x=>c[x.out]++);
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">Profile</div><h2 style="font-size:2.4rem;text-transform:uppercase">${esc(S.names[0]||'You')}</h2></div>
     <div id="avcard"></div>
     <div id="league">${leagueHtml('card')}</div>
     <div id="pkcard"></div>
-    <div class="record"><div><b class="num" style="color:var(--accent)">${c.W}</b><span>Won</span></div><div><b class="num">${c.D}</b><span>Drawn</span></div><div><b class="num" style="color:var(--red)">${c.L}</b><span>Lost</span></div></div>
-    <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b><span>Duels played</span> <span data-noi18n>· ${h.length}</span></b></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
+    <div class="record" id="record">${recordHtml()}</div>
+    <button class="resume" id="seeduels"><span><span class="eyebrow">My duels</span><b>Duels played</b></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>
     <div class="slist">${sRow('Settings','',{id:'goset'})}</div>
   </section>`;
   bindLeague();document.getElementById('goset').onclick=()=>{buzz(8);go('settings')};if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(window.FLDSeason)FLDSeason.paint();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
@@ -4002,7 +4014,7 @@ function viewDuels(){
     <form class="addf" id="jcform"><input id="jcin" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Duel code (6 characters)" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" style="padding:10px 14px;flex:none;width:auto">Open</button></form>
     <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2></div>
     <div class="hist">${h.length?h.map((x,k)=>{const tm=x.teams||['',''];return `<button class="hrow" data-past="${k}"><span class="res ${x.out}" data-noi18n>${outL(x.out)}</span>
-      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${x.real?'Real match':'Practice'} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}</div></div>
+      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}${duelKind(x)?`<span class="hkind">${duelKind(x)}</span>`:''}</div></div>
       <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
   </section>`;

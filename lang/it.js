@@ -295,10 +295,6 @@ Changing room|Spogliatoio
 Outfit|Outfit
 Characters|Personaggi
 Boots|Scarpini
-The Striker|Il Bomber
-The Maestro|Il Maestro
-The Rock|La Roccia
-The Rocket|Il Razzo
 Victory|Vittoria
 Winner|Vincitore
 Tap to continue|Tocca per continuare
@@ -306,8 +302,6 @@ Tap to continue|Tocca per continuare
 Each point you score in an online duel|Ogni punto segnato in un duello online
 Welcome|Benvenuto
 Pick 2 players from a real match|Scegli 2 giocatori di una partita vera
-Choose your character|Scegli il tuo personaggio
-You can change everything later in the changing room.|Potrai cambiare tutto più tardi nello spogliatoio.
 Search|Cerca
 Choose|Scegli
 Let's go|Si parte
@@ -731,6 +725,7 @@ Your duels|I tuoi duelli
 Ongoing|In corso
 Finished|Finiti
 Vs computer|Contro il computer
+CPU|Computer
 fake match, runs fast|partita finta, va veloce
 No duel in progress. Pick a match on the Play tab.|Nessun duello in corso. Scegli una partita nella scheda Gioca.
 Opens 45 min before kickoff|Apre 45 min prima del calcio d'inizio
@@ -1258,7 +1253,6 @@ Enter the 6-digit code|Inserisci il codice di 6 cifre
 Signed out|Disconnesso
 Your account and data are deleted|Il tuo account e i tuoi dati sono stati eliminati
 Saved on this phone|Salvato su questo telefono
-Real match|Partita vera
 No duels yet. Pick a match on the Play tab to play your first one.|Ancora nessun duello. Scegli una partita nella scheda Gioca per il tuo primo.
 Privacy policy|Informativa sulla privacy
 Terms of use|Condizioni d'uso
@@ -1335,7 +1329,6 @@ First win of the day|Prima vittoria del giorno
 Weekly missions|Missioni della settimana
 Play 3 online duels|Gioca 3 duelli online
 Win 2 online duels|Vinci 2 duelli online
-Finish 2 duels against the computer|Finisci 2 duelli contro il computer
 Do 25 keep-ups in one run|Fai 25 palleggi di fila
 Free pack ready|Pacchetto gratis pronto
 Next free pack|Prossimo pacchetto gratis
