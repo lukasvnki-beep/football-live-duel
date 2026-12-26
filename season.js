@@ -38,7 +38,7 @@
 .lu-bell{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .lu-bell[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* Shop > Pass tab */
-.pt-hero{display:flex;gap:10px;align-items:stretch;border-radius:22px;padding:16px 10px 14px 16px;background:radial-gradient(90% 120% at 88% 40%,rgba(255,213,74,.28),transparent 62%),linear-gradient(150deg,#1b2a48,#0d1626);border:1px solid rgba(255,213,74,.38)}
+.pt-hero{display:flex;gap:10px;align-items:stretch;border-radius:22px;padding:16px 10px 14px 16px;background:radial-gradient(90% 120% at 88% 40%,rgba(255,213,74,.28),transparent 62%),linear-gradient(150deg,#16299b,#0a1650);border:1px solid rgba(255,213,74,.38)}
 .pt-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;justify-content:center}.pt-m .eyebrow{letter-spacing:.08em;line-height:1.3}
 .pt-tier{font-family:var(--display);text-transform:uppercase;font-size:2.6rem;line-height:.95}.pt-tier small{font-size:.5em;color:var(--muted)}
 .pt-time{font-size:.8rem;font-weight:800;color:#ffd77c}
@@ -68,7 +68,7 @@
 .sppill{flex:none;height:38px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;position:relative}
 .homehd2 .sppill{padding:0 8px;gap:5px}@media (max-width:379px){.sppill .pp-bar{display:none}}.sppill .pp-bar{width:18px;height:5px;border-radius:5px;background:var(--panel2);overflow:hidden}.sppill .pp-bar i{display:block;height:100%;background:var(--accent)}
 .sppill.ready{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:spPulse 1.6s ease-in-out infinite}
-@keyframes spPulse{0%,100%{box-shadow:0 0 0 0 rgba(47,212,141,.5)}50%{box-shadow:0 0 0 6px rgba(47,212,141,0)}}
+@keyframes spPulse{0%,100%{box-shadow:0 0 0 0 rgba(69,193,88,.5)}50%{box-shadow:0 0 0 6px rgba(69,193,88,0)}}
 @media (prefers-reduced-motion:reduce){.sppill.ready{animation:none}}
 `;
   document.head.appendChild(css);

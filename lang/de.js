@@ -1483,4 +1483,8 @@ The Commentator|Der Kommentator
 You can't write in the chat for 24 hours. Emotes still work.|Du kannst 24 Stunden lang nicht im Chat schreiben. Emotes gehen weiterhin.
 Message not sent. Insults, hate and threats are not allowed. Next time: no chat for 24 hours.|Nachricht nicht gesendet. Schwere Beleidigungen, Hass und Drohungen sind verboten. Nächstes Mal: 24 Stunden kein Chat.
 Links, phone numbers and emails can't be sent in the chat.|Links, Telefonnummern und E-Mails können im Chat nicht gesendet werden.
+Only {n} points to {t}|Noch {n} Punkte bis {t}
+You are at the top rank|Du bist auf dem höchsten Rang
+You reach {t}|Du steigst auf: {t}
+Refreshing…|Wird aktualisiert…
 `;

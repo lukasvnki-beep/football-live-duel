@@ -1483,4 +1483,8 @@ The Commentator|Il Telecronista
 You can't write in the chat for 24 hours. Emotes still work.|Non puoi scrivere in chat per 24 ore. Le emote funzionano ancora.
 Message not sent. Insults, hate and threats are not allowed. Next time: no chat for 24 hours.|Messaggio non inviato. Insulti gravi, odio e minacce sono vietati. La prossima volta: 24 ore senza chat.
 Links, phone numbers and emails can't be sent in the chat.|Link, numeri di telefono ed email non si possono inviare in chat.
+Only {n} points to {t}|Solo {n} punti per {t}
+You are at the top rank|Sei al rango più alto
+You reach {t}|Sali a {t}
+Refreshing…|Aggiornamento…
 `;

@@ -8,14 +8,14 @@
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const T = s => (window.FLDSettings ? FLDSettings.t(s) : s);
   const CSS = `
-.ito{position:fixed;inset:0;z-index:9980;background:radial-gradient(90% 60% at 50% 30%,#14304d 0%,var(--bg,#08111e) 70%);color:var(--text,#eaf2fb);display:flex;flex-direction:column;padding:calc(20px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));overflow:hidden}
+.ito{position:fixed;inset:0;z-index:9980;background:radial-gradient(90% 60% at 50% 30%,#14304d 0%,var(--bg,#07103f) 70%);color:var(--text,#eaf2fb);display:flex;flex-direction:column;padding:calc(20px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));overflow:hidden}
 .ito h1{font-family:var(--display,"Barlow Condensed",sans-serif);text-transform:uppercase;font-size:2.4rem;line-height:1;margin:6px 0 4px;text-align:center}
 .ito .sub{text-align:center;color:var(--muted,#9fb2c6);font-size:.92rem;margin:0 0 10px}
 .ito .mid{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;justify-content:center}
 .ito .langs{display:flex;flex-direction:column;gap:10px;max-width:380px;margin:0 auto;width:100%}
 .ito .langs button{display:flex;align-items:center;gap:12px;padding:16px;border-radius:16px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:1.15rem;font-weight:800;cursor:pointer}
-.ito .langs button.on{border-color:var(--accent,#64efb0);background:rgba(100,239,176,.1)}
-.ito .go{margin-top:12px;width:100%;max-width:420px;align-self:center;border:0;border-radius:16px;padding:16px;background:var(--accent,#64efb0);color:#04150c;font:800 1.3rem/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
+.ito .langs button.on{border-color:var(--accent,#45c158);background:rgba(69,193,88,.1)}
+.ito .go{margin-top:12px;width:100%;max-width:420px;align-self:center;border:0;border-radius:16px;padding:16px;background:var(--accent,#45c158);color:#04150c;font:800 1.3rem/1 "Barlow Condensed",Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer}
 .ito .go:disabled{opacity:.45}
 .ito .ball{width:84px;height:84px;margin:0 auto;display:block}
 @media (max-height:740px){.ito .ball{width:56px;height:56px}.ito .mid{gap:6px}.ito .langs{gap:7px}.ito .langs button{padding:9px 16px;font-size:1.05rem}}

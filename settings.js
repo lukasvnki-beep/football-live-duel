@@ -125,6 +125,10 @@ Come back tomorrow for your next free pack.|Reviens demain pour ton prochain pac
 Welcome back|Bon retour|Bienvenido de nuevo
 days away|jours d'absence|días fuera
 Promotion|Promotion|Ascenso
+Only {n} points to {t}|Plus que {n} points avant {t}|Solo {n} puntos para {t}
+You are at the top rank|Tu es au plus haut rang|Estás en el rango más alto
+You reach {t}|Tu passes {t}|Subes a {t}
+Refreshing…|Actualisation…|Actualizando…
 Promotion gift|Cadeau de promotion|Regalo de ascenso
 Promoted|Promu|Ascendido
 Relegated|Rétrogradé|Descendido
