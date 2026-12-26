@@ -191,10 +191,16 @@ async function go(){
   tabs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x.dataset.t===tab));
   sum.textContent='Chargement…';out.innerHTML='';out.onclick=null;document.querySelector('main').classList.toggle('wide',tab==='live'||tab==='stats');
   try{await draw[tab]();if(!DEMO)try{sessionStorage.setItem('fld.admin',key)}catch(e){}f.hidden=true;tabs.hidden=false;if(location.hash&&!DEMO)history.replaceState(null,'',location.pathname)}
-  catch(e){if(e.status===403||e.status===429){sum.textContent=e.message==='Wrong key.'?'Mauvaise clé.':e.message;key='';try{sessionStorage.removeItem('fld.admin')}catch(x){}f.hidden=false;tabs.hidden=true}else sum.textContent='Erreur : '+e.message}
+  catch(e){if(e.status===403||e.status===429){sum.textContent=e.message==='Wrong key.'?'Mauvaise clé.':e.message;key='';try{sessionStorage.removeItem('fld.admin')}catch(x){}f.hidden=false;tabs.hidden=true}else{sum.textContent='Erreur : '+e.message;fresh()}}
 }
 tabs.onclick=e=>{const t=e.target.closest('[data-t]');if(!t)return;tab=t.dataset.t;sessionStorage.setItem('fld.admintab',tab);go()};
 f.onsubmit=e=>{e.preventDefault();key=document.getElementById('k').value.trim();go()};
+// A page left open for hours keeps its old scripts while the server moves on (error on Dec 26): it reloads itself when a new version of the site
+// is live, on the same tab, but never while something is being typed.
+let ver=null;async function fresh(){if(DEMO||document.hidden)return;
+  try{const v=(await(await fetch('/api/ping',{cache:'no-store'})).json()).v;if(!v)return;if(!ver)ver=v;
+    if(v!==ver&&key&&!f.contains(document.activeElement)&&![...document.querySelectorAll('main input:not([type=date]),main textarea')].some(x=>x.offsetParent&&(x===document.activeElement||(x.type==='checkbox'||x.type==='radio'?x.checked!==x.defaultChecked:x.value!==x.defaultValue))))location.reload()}catch(e){}}
+fresh();setInterval(fresh,60e3);document.addEventListener('visibilitychange',fresh);
 if(DEMO){const d=document.createElement('div');d.className='demo';d.textContent='⚠️ EXEMPLE : tous les chiffres de cette page sont inventés';tabs.before(d)}
 go();
 </script>

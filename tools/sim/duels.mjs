@@ -130,6 +130,10 @@ for (const n of ['LiveDuel', 'Live_Duel', 'Admin_1', 'a_dmin']) { const x = awai
   await P.click('[data-m]'); await until(P, () => !!document.querySelector('[data-k=cpu]')); await P.click('[data-k=cpu]'); ok('admin page: the usernames', await until(P, () => document.querySelectorAll('.nm').length === 50)); await shot(P, 'ordi-liste');
   await P.click('[data-k=""]'); ok('and back to the online duels', await until(P, () => document.querySelectorAll('[data-d]').length === 2));
   await R([['ZADD', 'cpu:7100001', ...(await R([['ZRANGE', 'cpu:7100001', '0', '-1']]))[0].flatMap(m => [String(Date.now() - 16 * 60e3), m])]]); ok('gone 15 minutes after the app was closed', (await list()).cpu === 1); }
+// Admin page left open while a new version goes live: reloads itself on the same tab, not while a message is being typed
+{ await P.reload(); await until(P, () => !!document.querySelector('[data-m]')); await P.evaluate(() => { window.__old = 1; }); await P.route('**/api/ping', r => r.fulfill({ json: { v: 'new-version' } })); await P.click('[data-m]'); await until(P, () => !!document.getElementById('all')); await P.click('#all'); await P.fill('#dw textarea', 'en train d\'écrire');
+  await P.evaluate(() => fresh()); await sleep(500); ok('new version: a message being typed is kept', await P.evaluate(() => window.__old === 1 && !!document.querySelector('#dw textarea').value));
+  await P.click('#dw [data-x]'); await P.evaluate(() => { fresh(); }); ok('new version: the admin page reloads itself, still signed in, same tab', await until(P, () => !window.__old && !!document.querySelector('[data-m]'))); await P.unroute('**/api/ping'); }
 // Phone that opens the duel after the message: told once
 const seen = () => B.evaluate(() => { const l = window.__sim.S.online.chat || []; return l.filter(m => m.adm).length; });
 await B.reload(); ok('duel reopened: message not shown twice', await until(B, () => window.__sim && window.__sim.S.online && (window.__sim.S.online.chat || []).length) && await seen() === 3 && !await B.evaluate(() => !!document.querySelector('.toast.adm')));
