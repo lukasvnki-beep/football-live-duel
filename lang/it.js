@@ -1487,4 +1487,9 @@ Only {n} points to {t}|Solo {n} punti per {t}
 You are at the top rank|Sei al rango più alto
 You reach {t}|Sali a {t}
 Refreshing…|Aggiornamento…
+Pull to refresh|Trascina per aggiornare
+Release to refresh|Rilascia per aggiornare
+Up to date|Aggiornato
+Match finished|Partita finita
+Result|Risultato
 `;
