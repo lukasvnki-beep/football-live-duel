@@ -64,6 +64,25 @@ await admin('switch', { k: 'chat', off: true }); shift += 11e3; ok('chat off, em
 await admin('switch', { k: 'chat', off: false }); await admin('switch', { k: 'emotes', off: true }); shift += 11e3; ok('emotes off, chat on', (await say({ em: 'gg' })).body.paused === 'emotes' && (await say()).status === 200);
 await admin('switch', { k: 'emotes', off: false });
 
+// ---- Shirt colours of a match (tab Maillots)
+{ const ko = Date.now(), W = ['#ffffff', '#c8102e'];
+  ok('bad match refused', (await adminR('kit', { id: 'x', k: [W, null] })).status === 400 && (await adminR('kit', { id: '5' })).status === 400);
+  await admin('kit', { id: '55', ko, k: [null, W] }); await admin('kit', { id: '56', ko: ko + 5 * 864e5, k: [['red;}', '#111111'], ['#FFE000']] }); shift += 11e3;
+  let g = (await get()).kits; ok('phones get the colours, junk dropped', JSON.stringify(g) === JSON.stringify({ 55: [null, W], 56: [null, ['#ffe000', null]] }), g);
+  await admin('kit', { id: '55', ko, k: [null, null] }); shift += 11e3; g = (await get()).kits; ok('back to automatic', !g[55] && g[56], g);
+  await admin('kit', { id: '57', ko, k: [W, null] }); shift += 4 * 864e5; await admin('kit', { id: '58', ko: Date.now(), k: [W, null] }); shift += 11e3; g = (await get()).kits; ok('forgotten 3 days after the match', !g[57] && g[56] && g[58], g);
+  await admin('kit', { id: '56', k: [null, null] }); await admin('kit', { id: '58', k: [null, null] });
+  await import('../../kits.js'); const K = globalThis.FLDKits, m = (h, a, s, kh, ka) => K.match({ name: h, kit: K.fromLineup(kh) }, { name: a, kit: K.fromLineup(ka) }, s).map(x => x[0]), col = (p, n) => ({ player: { primary: p, number: n } });
+  ok('Hull are orange, not a random colour', m('Hull City', 'Liverpool')[0] === K.club('Hull City').home[0]);
+  ok('chosen by hand wins', m('Hull City', 'Liverpool', [null, W], col('123456', 'ffffff'), col('654321', 'ffffff')).join() === '#123456,#ffffff');
+  ok('colours of the lineups used', m('Lorient', 'Lille', null, col('f4521d', 'ffffff'), col('f1ead7', '5a3542')).join() === '#f4521d,#f1ead7');
+  ok('"no colour" placeholder ignored', K.fromLineup(col('000000', '222226')) === null);
+  ok('unknown clubs: grey and white', m('Zzz', 'Yyy').join() === '#5b6b7d,#f4f7fb');
+  const bad = [], all = K.names(); for (const h of all) for (const a of all) if (h !== a) { const [x, y] = K.match({ name: h }, { name: a }); if (K.alike(x[0], y[0]) || K.dist(...x) < 190 || K.dist(...y) < 190) bad.push(h + ' - ' + a); }
+  ok('no two teams alike, every number readable', !bad.length, [bad.length, bad.slice(0, 8)]);
+  const { colorsIn } = await import('../../api/_sm.js'), sm = md => colorsIn({ participants: [{ id: 111111, meta: { location: 'home' } }, { id: 222222, meta: { location: 'away' } }], metadata: md });
+  ok('Sportmonks colours read only when clear', JSON.stringify(sm([{ type: { code: 'colors' }, value: { home: '#F5A12D', away: '#ffffff' } }])) === '[["#f5a12d",null],["#ffffff",null]]' && sm([{ type: { code: 'colors' }, value: [{ participant_id: 111111 }, { participant_id: 222222 }] }]) === null && sm([]) === null); }
+
 // ---- Message
 ok('empty message refused', (await adminR('message', { t: { fr: '  ' } })).status === 400);
 await admin('message', { t: { fr: '  Match <b>décalé</b>  ', en: 'Match moved', xx: 'no' }, hours: 6, live: true }); shift += 11e3;

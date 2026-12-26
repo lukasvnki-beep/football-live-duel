@@ -7,6 +7,7 @@
 // POST {key, action:'links'}           tracking links with their numbers; action:'link' {name,code} makes one, {slug,del} deletes one (api/_links.js)
 // POST {key, action:'health'}          matches being played, chat line, last alerts; action:'healthmail' sends a test email (api/_health.js)
 // POST {key, action:'control'}         emergency switches and message to players; 'switch' {k,off}, 'message' {t,live,hours} or {stop} (api/_control.js)
+// POST {key, action:'kits'}            shirt colours chosen by hand; 'kit' {id, ko, k:[home, away]} sets a match (api/_control.js); 'kitsm' {id} what Sportmonks says of its colours (api/_sm.js)
 // POST {key, action:'duels'}           matches with online duels going on; 'matchduels' {k, page, st, q} the duels of one match, 50 at a time; 'duelsay' {code or k (match), t, rid} writes in their chat (api/_duels.js)
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
 // POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 accounts and 1000 guests max)
@@ -20,7 +21,7 @@ import { unsubLink } from './account.js';
 import { onSlot } from './ping.js';
 import { kpiReport, liveNow } from './_kpi.js';
 import { listCreators, saveCreator } from './_creators.js';
-import { adminControl, setSwitch, setMessage } from './_control.js';
+import { adminControl, setSwitch, setMessage, setKits, kitsNow } from './_control.js';
 import { listLinks, saveLink } from './_links.js';
 import { healthReport, mailOn, sendMail } from './_health.js';
 import { liveHealthUrl } from './_live.js';
@@ -28,7 +29,7 @@ import { giveGift, listGifts } from './_gifts.js';
 import { liveDuels, matchDuels, adminSay } from './_duels.js';
 import { setUname } from './_uname.js';
 import { editProfile } from './_profile.js';
-import { SM_DUELS, smKey, chooseSource } from './_sm.js';
+import { SM_DUELS, smKey, chooseSource, colorsIn, findMatch, smGet } from './_sm.js';
 import { afGet, recAdd, recDel, recList, recReport, compareNow } from './_rec.js';
 import crypto from 'node:crypto';
 
@@ -42,6 +43,14 @@ async function redis(cmds) {
 const parisDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 const obj = a => { const o = {}; for (let i = 0; a && i < a.length; i += 2) o[a[i]] = Number(a[i + 1]) || 0; return o; };
 const json = v => { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+
+// Does Sportmonks know the shirt colours of this match? Its documentation doesn't say, so whatever it has is looked at (Dec 26)
+async function smKits(id) {
+  if (!smKey() || !/^\d{1,9}$/.test(id)) return { k: null };
+  const [x] = await afGet('fixtures?id=' + id), m = x && await findMatch(x); if (!m) return { k: null };
+  const d = (await smGet('fixtures/' + m.id, { include: 'participants;metadata.type' })).data || {};
+  return { k: colorsIn(d), types: (d.metadata || []).map(t => (t.type && (t.type.code || t.type.name)) || t.type_id) };
+}
 
 const fails = new Map();
 export default async function handler(req, res) {
@@ -86,6 +95,9 @@ export default async function handler(req, res) {
     if (b.action === 'control') return done(await adminControl(redis));
     if (b.action === 'switch') return done(await setSwitch(redis, b));
     if (b.action === 'message') return done(await setMessage(redis, b));
+    if (b.action === 'kits') return done(await kitsNow(redis));
+    if (b.action === 'kit') return done(await setKits(redis, b));
+    if (b.action === 'kitsm') return done(await smKits(String(b.id || '')).catch(() => ({ k: null })));
     if (b.action === 'gift') return done(await giveGift(redis, b));
     if (b.action === 'gifts') return done(await listGifts(redis));
     if (b.action === 'duels') return done(await liveDuels(redis));

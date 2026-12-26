@@ -726,6 +726,7 @@ body{overflow-x:clip}
 </nav>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-ball"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="sba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="sbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="sbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#sbc)"><rect width="256" height="512" fill="url(#sba)"/><rect x="256" width="256" height="512" fill="url(#sbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><div class="sp-logo">FOOTBALL<br><span>LIVE</span> DUEL</div><div class="sp-bar"><i></i></div></div>
 <script src="/score.js" onerror="setTimeout(()=>location.reload(),3000)"></script>
+<script src="/kits.js" onerror="setTimeout(()=>location.reload(),3000)"></script>
 <script src="/stats.js"></script>
 <script src="/native.js"></script>
 <script src="/notice.js"></script>
@@ -957,54 +958,24 @@ const app=document.getElementById('app');
 const tabbar=document.getElementById('tabbar');
 // Club shields: a plain generic shield in the club's two colours with a short name.
 // Never the real badge (trademarks); just colours + letters so it feels familiar.
-const CLUBS=[
- [/^manchester united|^man utd/,'#da291c','#111111','MUN'],[/^manchester city/,'#6cabdd','#1c2c5b','MCI'],[/^liverpool/,'#c8102e','#f6eb61','LIV'],[/^arsenal/,'#ef0107','#ffffff','ARS'],[/^chelsea/,'#034694','#ffffff','CHE'],
- [/^tottenham/,'#ffffff','#132257','TOT'],[/^newcastle/,'#111111','#ffffff','NEW'],[/^aston villa/,'#670e36','#95bfe5','AVL'],[/^west ham/,'#7a263a','#1bb1e7','WHU'],[/^brighton/,'#0057b8','#ffffff','BHA'],
- [/^everton/,'#003399','#ffffff','EVE'],[/^nottingham/,'#dd0000','#ffffff','NFO'],[/^crystal palace/,'#1b458f','#c4122e','CRY'],[/^fulham/,'#ffffff','#111111','FUL'],[/^brentford/,'#e30613','#ffffff','BRE'],
- [/^wolves|^wolverhampton/,'#fdb913','#231f20','WOL'],[/^bournemouth/,'#da291c','#111111','BOU'],
- [/^real madrid/,'#ffffff','#febe10','RMA'],[/^barcelona/,'#a50044','#004d98','BAR'],[/^atletico madrid|^atl[eé]tico de madrid/,'#cb3524','#ffffff','ATM'],[/^sevilla/,'#ffffff','#d71920','SEV'],[/^valencia/,'#ffffff','#ee7623','VAL'],
- [/^villarreal/,'#ffe667','#005187','VIL'],[/^real sociedad/,'#0067b1','#ffffff','RSO'],[/^athletic/,'#ee2523','#ffffff','ATH'],[/^real betis/,'#00954c','#ffffff','BET'],[/^girona/,'#cd2534','#ffffff','GIR'],[/^celta/,'#8ac3ee','#ffffff','CEL'],
- [/^ac milan|^milan$/,'#fb090b','#111111','MIL'],[/^inter$|^inter milan|^internazionale/,'#0068a8','#111111','INT'],[/^juventus/,'#ffffff','#111111','JUV'],[/^napoli/,'#12a0d7','#ffffff','NAP'],[/^as roma|^roma$/,'#8e1f2f','#f0bc42','ROM'],
- [/^lazio/,'#87d8f7','#ffffff','LAZ'],[/^atalanta/,'#1e71b8','#111111','ATA'],[/^fiorentina/,'#482e92','#ffffff','FIO'],[/^bologna/,'#a21c26','#1a2f48','BOL'],[/^torino/,'#881f19','#ffffff','TOR'],[/^genoa/,'#a8172b','#1a2f5b','GEN'],
- [/^bayern/,'#dc052d','#ffffff','BAY'],[/^borussia dortmund|^dortmund/,'#fde100','#111111','BVB'],[/^bayer leverkusen|^leverkusen/,'#e32221','#111111','B04'],[/^rb leipzig|^leipzig/,'#dd0741','#ffffff','RBL'],
- [/^eintracht frankfurt/,'#e1000f','#111111','SGE'],[/^vfb stuttgart|^stuttgart/,'#ffffff','#e32219','VFB'],[/^borussia m|gladbach/,'#ffffff','#111111','BMG'],[/^vfl wolfsburg|^wolfsburg/,'#65b32e','#ffffff','WOB'],[/^union berlin/,'#eb1923','#ffffff','FCU'],[/^sc freiburg|^freiburg/,'#111111','#e2001a','SCF'],
- [/^paris saint|^psg/,'#004170','#da291c','PSG'],[/^marseille/,'#2faee0','#ffffff','OM'],[/^lyon/,'#ffffff','#14387f','OL'],[/^monaco/,'#e51b22','#ffffff','MON'],[/^lille/,'#e01e13','#20325f','LIL'],[/^nice/,'#c8102e','#111111','NIC'],[/^lens/,'#ffd700','#e3001b','RCL'],[/^rennes|^stade rennais/,'#e13327','#111111','REN'],
- [/^benfica/,'#e83030','#ffffff','BEN'],[/^fc porto|^porto$/,'#003893','#ffffff','POR'],[/^sporting/,'#008057','#ffffff','SCP'],[/^braga|^sc braga/,'#e30613','#ffffff','BRA'],
- [/^ajax/,'#ffffff','#d2122e','AJA'],[/^psv/,'#ed1c24','#ffffff','PSV'],[/^feyenoord/,'#ed1c24','#111111','FEY'],[/^az alkmaar|^az$/,'#e30613','#ffffff','AZ'],[/^twente/,'#e30613','#ffffff','TWE'],
- [/^celtic/,'#018749','#ffffff','CEL'],[/^rangers/,'#1b458f','#ffffff','RAN'],[/^galatasaray/,'#a90432','#fdb912','GAL'],[/^fenerbah/,'#163962','#ffed00','FEN'],[/^besiktas|^beşiktaş/,'#111111','#ffffff','BJK'],
- [/^club brugge/,'#0062ae','#111111','BRU'],[/^anderlecht/,'#4b2a87','#ffffff','AND'],[/^young boys|^bsc young boys/,'#ffe000','#111111','YB'],[/^fc basel|^basel/,'#d71920','#003da5','BAS'],[/^fc z[uü]rich|^zurich/,'#ffffff','#0065b3','FCZ'],
- [/^servette/,'#8b1a2b','#ffffff','SER'],[/^lugano/,'#111111','#ffffff','LUG'],[/^st\.? ?gallen/,'#008a3e','#ffffff','STG'],[/^grasshopper/,'#004c97','#ffffff','GCZ'],[/^luzern/,'#0055a5','#ffffff','LUZ'],
- [/salzburg/,'#d4002d','#ffffff','RBS'],[/^shakhtar/,'#f37021','#111111','SHA'],[/^dinamo zagreb/,'#004a9f','#ffffff','DZG'],[/^olympiacos|^olympiakos/,'#e30613','#ffffff','OLY'],[/^paok/,'#111111','#ffffff','PAO'],
- [/copenhagen|^k[oø]benhavn/,'#ffffff','#003e7e','FCK'],[/^midtjylland/,'#111111','#e30613','FCM'],[/^slavia/,'#e30613','#ffffff','SLA'],[/^sparta prah|^sparta praha/,'#8b1a2b','#ffffff','SPA'],[/crvena zvezda|red star/,'#e30613','#ffffff','CZV'],[/^ferencv/,'#00843d','#ffffff','FTC']];
 const BIG_CLUBS=new Set(['MUN','MCI','LIV','ARS','CHE','TOT','RMA','BAR','ATM','MIL','INT','JUV','NAP','BAY','BVB','B04','PSG','BEN','POR','AJA','ROM']);
 function clubLook(tid){const t=TEAMS[tid];if(!t)return {c1:'#5b6b7d',c2:'#2a3644',ab:'?'};if(t.look)return t.look;
-  const n=String(t.name||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
-  const m=CLUBS.find(c=>c[0].test(n));
-  const look=m?{c1:m[1],c2:m[2],ab:m[3]}:{c1:t.color||'#5b6b7d',c2:'#1a2533',ab:t.short||'?'};
+  // The club's own colours are in kits.js. A real club that is not in it is grey, never a random colour. An invented club keeps its colour.
+  const m=FLDKits.club(t.name),own=/^#/.test(t.color||'')?t.color:null;
+  const look=m?{c1:m.home[0],c2:m.home[1],ab:m.ab}:{c1:own||FLDKits.GREY.home[0],c2:'#1a2533',ab:t.short||'?'};
   try{Object.defineProperty(t,'look',{value:look,enumerable:false,writable:true})}catch(e){}return look}
-// Shirt colours of this match (Dec 22, Lukas): the real colour each team plays in, plain, no logo and no pattern.
-// They come with the official lineups (team.colors, outfield players and keeper). Not there: the club's usual colour.
-const hexOf=v=>{const h=String(v||'').replace('#','').toLowerCase();return /^[0-9a-f]{6}$/.test(h)?'#'+h:null};
-function takeKits(lineups){(lineups||[]).forEach(t=>{const k=t&&t.team&&teamKey(t.team),c=t&&t.team&&t.team.colors;if(!k||!TEAMS[k]||!c)return;
-  const one=o=>o&&hexOf(o.primary)?[hexOf(o.primary),hexOf(o.number)]:null,p=one(c.player);
-  if(p)TEAMS[k].kit={p,g:one(c.goalkeeper)}})}
-const rgbOf=c=>{const h=hexOf(c);if(h)return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
-  const m=/hsl\(\s*([\d.]+)[ ,]+([\d.]+)%[ ,]+([\d.]+)%/.exec(c||'');if(!m)return [136,153,170];
-  const H=+m[1],s=m[2]/100,l=m[3]/100,f=n=>{const k=(n+H/30)%12;return Math.round(255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1))))};return [f(0),f(8),f(4)]};
-const lumOf=c=>{const [r,g,b]=rgbOf(c);return (.2126*r+.7152*g+.0722*b)/255};
-// How different two colours look (0 = same, about 765 = black and white)
-const colDist=(a,b)=>{const x=rgbOf(a),y=rgbOf(b),m=(x[0]+y[0])/2,[r,g,l]=x.map((v,i)=>v-y[i]);return Math.sqrt((2+m/256)*r*r+4*g*g+(2+(255-m)/256)*l*l)};
-const ALIKE=150;
-// Colours of a team's shirt in this match: [shirt, number]. Both teams alike: the away team takes its second colour.
+// Shirt colours of this match (Dec 22 and 26, Lukas): the real colour each team plays in, plain, no logo and no pattern.
+// Chosen on the admin page, else sent with the official lineups, else the club's own shirts. All the rules are in kits.js.
+const lumOf=FLDKits.lum;
+function takeKits(lineups){(lineups||[]).forEach(t=>{const k=t&&t.team&&teamKey(t.team),T=k&&TEAMS[k];
+  if(T)T.kit=FLDKits.fromLineup(t.team.colors)})}   // null when this match has none: never the shirt of another match
+// Colours of a team's shirt in this match: [shirt, number]
 function kitOf(tid,gk){
   const t=TEAMS[tid];if(!t)return ['#8899aa','#06121f'];
-  const own=k=>{const x=TEAMS[k],L=clubLook(k);return x.kit?x.kit.p:[L.c1,null]};
-  let [c,n]=own(tid);
-  const f=S.fixture,h=f&&f.away===tid&&f.home!==tid&&TEAMS[f.home]?own(f.home)[0]:null;
-  if(h&&colDist(c,h)<ALIKE){const L=clubLook(tid);c=[n,L.c2,'#f4f7fb','#1b2430'].find(x=>x&&colDist(x,h)>=ALIKE&&colDist(x,c)>=60)||c;n=null}
-  if(gk&&t.kit&&t.kit.g)[c,n]=t.kit.g;
-  if(!n||colDist(c,n)<190)n=lumOf(c)>.45?'#06121f':'#ffffff';
-  return [c,n]}
+  if(gk&&t.kit&&t.kit.g)return FLDKits.ink(t.kit.g);
+  const f=S.fixture,of=k=>{const x=TEAMS[k];return {name:x.name,kit:x.kit,own:/^#/.test(x.color||'')?{home:[x.color,null],away:null,third:null}:null}};
+  if(!f||f.home===f.away||!TEAMS[f.home]||!TEAMS[f.away]||(tid!==f.home&&tid!==f.away))return FLDKits.match(of(tid),of(tid))[0];
+  return FLDKits.match(of(f.home),of(f.away),f.apiId?FLDKits.chosen(f.apiId):null)[tid===f.home?0:1]}
 function lum(hex){const h=String(hex).replace('#','');if(h.length<6)return .5;const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return .2126*r+.7152*g+.0722*b}
 const crest=(tid,cls='')=>{const L=clubLook(tid),id='cs'+hash(tid+L.c1+L.c2+cls).toString(36);
   const ink=lum(L.c1)>.62?'#0b1522':'#ffffff';
@@ -4122,7 +4093,7 @@ setTimeout(()=>{if(signedIn()&&window.FLDAvatar)FLDAvatar.refresh()},3000);
 // New version of the site (Dec 10): the iPhone app or a tab left open keeps running old code until it reloads.
 // Check when the app comes back on screen; reload when a new version is live and nothing is being typed or played live.
 (()=>{let v0=null,at=0;const chk=async()=>{if(Date.now()-at<60000)return;at=Date.now();
-  try{const r=await fetch('/api/ping',{cache:'no-store'});const b=await r.json();if(!b.v)return;if(window.FLDCtl&&FLDCtl.set(b))chatUI();if(v0==null){v0=window.FLD_VER=b.v;return}
+  try{const r=await fetch('/api/ping',{cache:'no-store'});const b=await r.json();if(!b.v)return;if(window.FLDCtl&&FLDCtl.set(b))chatUI();FLDKits.set(b.kits);if(v0==null){v0=window.FLD_VER=b.v;return}
     if(b.v!==v0){const busy=document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)||document.getElementById('signsheet')||document.getElementById('unsheet')||['live','draft','flip','pen'].includes(S.view);
       if(!busy){sessionStorage.setItem('fld.updated','1');location.reload()}}}catch(e){}};
   chk();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(()=>{if(!document.hidden)chk()},5*60000)})();

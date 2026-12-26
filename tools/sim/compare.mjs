@@ -30,6 +30,7 @@ let code = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).so
 const mark = 'window.FLDApp={'; if (!code.includes(mark)) throw new Error('page changed: ' + mark + ' not found');
 code = code.replace(mark, 'window.__sim={S,PL,SQUAD,POWER,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,syncOnce,swapUsed,ghostPts,activateSwaps,applyOnline,realEngine,fxFromApi,sideScore,powerAdjust,giveUpBlock};' + mark);
 let shared = ''; try { shared = read('score.js'); } catch (e) { /* versions before Dec 22 have everything in the page */ }
+try { shared += '\n;' + read('kits.js'); } catch (e) { /* versions before Dec 26 have the shirt colours in the page */ }
 const pageScript = new vm.Script(shared + '\n;' + code, { filename: 'page.js' });
 const any = () => { const f = function () { return any1; }; return new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : k === 'forEach' || k === 'then' ? (k === 'then' ? undefined : () => {}) : any1, set: () => true, apply: () => any1, construct: () => any1, has: () => true }); };
 const any1 = any();

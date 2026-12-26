@@ -55,6 +55,19 @@ export async function findMatch(af) {
   return pickMatch(af, all);
 }
 
+// Shirt colours in a match's metadata, if there are any: [[home shirt, number], [away shirt, number]] or null. The format is not documented,
+// so only an answer that clearly says which colour is whose is used: {home, away}, or one entry per team.
+export function colorsIn(sm) {
+  const hex = v => [...JSON.stringify(v == null ? '' : v).matchAll(/"#?([0-9a-f]{6})"/gi)].map(h => '#' + h[1].toLowerCase()); // in quotes: an id is not a colour
+  const ids = ['home', 'away'].map(l => (sideOf(sm, l) || {}).id);
+  for (const t of (sm.metadata || []).filter(t => /colou?r|kit|shirt|jersey/i.test(JSON.stringify([t.type, t.value])))) {
+    const v = t.value || {}, list = Array.isArray(v) ? v : Object.values(v);
+    const k = ['home', 'away'].map((l, i) => hex(v[l] || v[ids[i]] || list.find(o => o && typeof o === 'object' && ids[i] && (o.participant_id === ids[i] || o.team_id === ids[i] || o.location === l))));
+    if (k[0][0] && k[1][0]) return k.map(h => [h[0], h[1] || null]);
+  }
+  return null;
+}
+
 // ---------- Same player on both sides ----------
 const startIds = x => new Set((x.lineups || []).flatMap(t => (t.startXI || []).map(p => p.player && p.player.id)).filter(Boolean));
 // Everybody API-Football lists for each team: line-ups, bench, and players with stats
