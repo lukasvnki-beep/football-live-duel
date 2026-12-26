@@ -11,7 +11,7 @@
   // ---------- Bottom bar: the bubble stretches towards the new tab, then its tail catches up (like the Dynamic Island) ----------
   const bar = document.getElementById('tabbar'), row = bar.querySelector('div'), bub = el('span', 'tabbub');
   row.prepend(bub); bar.after(el('div', 'tabfade'));
-  let cur = null, run = null;
+  let cur = null, run = null, P = null, over = false, H = 0, since = 0;
   const spot = b => ({ l: b.offsetLeft, r: b.offsetLeft + b.offsetWidth });
   const put = s => { bub.style.left = s.l + 'px'; bub.style.width = s.r - s.l + 'px'; };
   // One damped spring per edge, worked out ahead as key frames: the front edge is quick, the back edge is slower
@@ -21,7 +21,8 @@
     out[out.length - 1] = to; return out;
   }
   function move() {
-    const b = row.querySelector('[aria-current="page"]'); if (!b || bar.hidden || !b.offsetWidth) return;
+    const b = row.querySelector('[aria-current="page"]'); if (P && !over && (!b || b.dataset.tab !== 'home' || bar.hidden)) clear(); // another screen opened during a refresh
+    if (!b || bar.hidden || !b.offsetWidth) return;
     const to = spot(b);
     if (b === cur || !cur || calm() || !bub.animate) { if (b !== cur || !run) put(to); cur = b; return; }
     const box = bub.getBoundingClientRect(), base = row.getBoundingClientRect(), at = run ? { l: box.left - base.left, r: box.right - base.left } : spot(cur);
@@ -40,7 +41,6 @@
   // Play: the list follows the finger down and uncovers a tall pitch under the dates. Released, the list leaves by the
   // bottom, the pitch fills the screen while the matches load, then the fresh list comes back up over it.
   // Live duel: the same pitch comes down from the top, over the page.
-  let P = null, over = false, H = 0, since = 0;
   const lines = (w, h) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="M14 14H${w - 14}V${h - 14}H14ZM14 ${h / 2}H${w - 14}M${w * .22} 14V${h * .17}H${w * .78}V14M${w * .37} 14V${h * .07}H${w * .63}V14M${w * .22} ${h - 14}V${h * .83}H${w * .78}V${h - 14}M${w * .37} ${h - 14}V${h * .93}H${w * .63}V${h - 14}M${w * .39} ${h * .17}a${w * .13} ${w * .1} 0 0 0 ${w * .22} 0M${w * .39} ${h * .83}a${w * .13} ${w * .1} 0 0 1 ${w * .22} 0"/><circle cx="${w / 2}" cy="${h / 2}" r="${w * .15}"/></svg>`;
   const setPull = px => { document.body.style.setProperty('--pull', px + 'px'); if (P) P.style.height = px + 'px'; };
   function pull(px, armed) {

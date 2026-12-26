@@ -3423,8 +3423,8 @@ function reactToFeed(){
     if(e.touches.length>1||window.scrollY>0||Math.abs(t.clientX-x0)>Math.max(40,pull*.6)){y0=null;hide();return}
     if(eff()>4||el){const was=armed;armed=eff()>=NEED;show();if(armed&&!was)buzz(10)}},{passive:true});
   addEventListener('touchcancel',()=>{y0=null;armed=false;hide()},{passive:true});
-  addEventListener('touchend',async()=>{if(y0==null)return;const go2=armed&&ok();y0=null;armed=false;if(!go2){hide();return}if(L())L().fill();
-    try{const E=S.eng;if(S.view==='live'&&E&&E.kind==='real'&&!E.replay){await E.refresh();if(S.online)await syncOnce()}else if(S.view==='live')updateLive();else{loadFixtures();viewHome();if(window.FLDSeason)FLDSeason.load(true)}}catch(e){}
+  addEventListener('touchend',async()=>{if(y0==null)return;const go2=armed&&ok();y0=null;armed=false;if(!go2){hide();return}if(L()){L().fill();if(S.view==='home')await new Promise(r=>setTimeout(r,430))}
+    try{const E=S.eng;if(S.view==='live'&&E&&E.kind==='real'&&!E.replay){await E.refresh();if(S.online)await syncOnce()}else if(S.view==='live')updateLive();else if(S.view==='home'){loadFixtures();viewHome();if(window.FLDSeason)FLDSeason.load(true)}}catch(e){}
     el=null;if(L())L().done(()=>S.view==='home'&&S.fxLoading)});
 })();
 // ================= Competition: duel of the day, weekend tournaments, head-to-head, local rankings, watching a duel =================

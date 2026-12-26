@@ -197,6 +197,9 @@ body.pullfree .rpitch{transition:height .42s cubic-bezier(.22,.9,.3,1)}
 :root .ito h1{text-transform:none}
 @media (max-width:374px){:root .addfr{padding:4px 7px;font-size:.66rem}:root .rkl{overflow:hidden;gap:5px;font-size:.66rem}:root .lrow.hd{grid-template-columns:22px 36px minmax(0,1fr) auto;gap:7px;padding-right:10px}:root .homehd2 h1{font-size:1rem}:root .homehd2{gap:5px}}
 
+:root .sp-hd{gap:6px;padding-right:48px}:root .sp-hd h2{font-size:clamp(1.1rem,5.8vw,1.5rem)}:root .sp-hd .sp-wallet{gap:4px;flex:none}:root .sp-hd .sp-wallet>button{padding:8px 9px;gap:3px;font-size:clamp(.72rem,3.3vw,.88rem)}
+:root .fx-big{font-stretch:72%;font-size:clamp(2.8rem,14.5vw,6rem);max-width:94vw;text-align:center}
+
 /* ---------- Rank up ---------- */
 .rkup{position:fixed;inset:0;z-index:73;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:calc(var(--st) + 16px) 20px calc(var(--sb) + 22px);text-align:center;background:linear-gradient(180deg,rgba(7,16,63,0) 30%,#07103f 66%),url(/img/look/turf.webp) 0 0/400px,repeating-linear-gradient(180deg,#1530a6 0 52px,#11288f 52px 104px);background-blend-mode:normal,soft-light,normal;animation:tabin .2s ease-out}
 .rkup .bd{width:min(46vw,24vh);aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 22px 22px rgba(0,2,24,.55));animation:rkbd .7s cubic-bezier(.2,1.5,.4,1) both}
