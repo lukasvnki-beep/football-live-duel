@@ -35,9 +35,31 @@ You already have a duel on this match.|Tu as déjà un duel sur ce match.|Ya tie
 You already play the computer on this match. Give up that duel first.|Tu joues déjà contre l'ordinateur sur ce match. Abandonne d'abord ce duel.|Ya juegas contra el ordenador en este partido. Abandona antes ese duelo.
 Cancel this duel|Annuler ce duel|Cancelar este duelo
 Cancel this duel?|Annuler ce duel ?|¿Cancelar este duelo?
-It will be deleted for both of you. No result.|Il sera supprimé pour vous deux. Aucun résultat.|Se borrará para los dos. Sin resultado.
 Duel cancelled|Duel annulé|Duelo cancelado
 This duel was cancelled.|Ce duel a été annulé.|Este duelo se ha cancelado.
+Waiting for the official lineups|En attente des compos officielles|Esperando las alineaciones oficiales
+Notify me|Me prévenir|Avísame
+Alert on|Alerte activée|Alerta activada
+We tell you here as soon as they are out. Keep Live Duel open.|On te prévient ici dès qu'elles sortent. Garde Live Duel ouvert.|Te avisamos aquí en cuanto salgan. Deja Live Duel abierto.
+You pick your 2 players as soon as they are out, usually about an hour before kickoff.|Tu choisis tes 2 joueurs dès qu'elles sortent, en général environ une heure avant le coup d'envoi.|Eliges a tus 2 jugadores en cuanto salgan, normalmente una hora antes del inicio.
+⚔ Invite a friend now|⚔ Inviter un ami maintenant|⚔ Invitar a un amigo ahora
+The official lineups are not out yet. They usually come about an hour before kickoff.|Les compos officielles ne sont pas encore sorties. Elles arrivent en général environ une heure avant le coup d'envoi.|Las alineaciones oficiales aún no han salido. Suelen salir una hora antes del inicio.
+They usually come out about an hour before kickoff. The draft opens here by itself. You can close the app, your duel is saved.|Elles sortent en général environ une heure avant le coup d'envoi. Le choix des joueurs s'ouvre ici tout seul. Tu peux fermer l'app, ton duel est gardé.|Suelen salir una hora antes del inicio. El draft se abre aquí solo. Puedes cerrar la app, tu duelo queda guardado.
+picks first.|choisit en premier.|elige primero.
+You both choose your players when the official lineups are out. We tell you both.|Vous choisissez vos joueurs quand les compos officielles sortent. On vous prévient tous les deux.|Elegís a vuestros jugadores cuando salgan las alineaciones oficiales. Os avisamos a los dos.
+Withdraw this invite|Retirer cette invitation|Retirar esta invitación
+Withdraw this invite?|Retirer cette invitation ?|¿Retirar esta invitación?
+The link stops working and you can start another duel on this match.|Le lien ne marchera plus et tu pourras lancer un autre duel sur ce match.|El enlace dejará de funcionar y podrás empezar otro duelo en este partido.
+It will be deleted for both of you. No result, no points lost.|Il sera supprimé pour vous deux. Aucun résultat, aucun point perdu.|Se borrará para los dos. Sin resultado y sin perder puntos.
+Invite withdrawn|Invitation retirée|Invitación retirada
+cancelled the duel|a annulé le duel|ha cancelado el duelo
+No points lost.|Aucun point perdu.|No pierdes puntos.
+Invite someone else|Inviter quelqu'un d'autre|Invitar a otra persona
+Possible until kickoff|Possible jusqu'au coup d'envoi|Posible hasta el inicio
+The match has started: you can no longer cancel.|Le match a commencé : tu ne peux plus annuler.|El partido ha empezado: ya no puedes cancelar.
+This invite is over: the match has started.|Cette invitation est terminée : le match a commencé.|Esta invitación ha terminado: el partido ha empezado.
+This duel opens when the official lineups are out.|Ce duel ouvre quand les compos officielles sont sorties.|Este duelo se abre cuando salen las alineaciones oficiales.
+You can invite a friend from 2 days before kickoff.|Tu peux inviter un ami à partir de 2 jours avant le coup d'envoi.|Puedes invitar a un amigo desde 2 días antes del inicio.
 Back|Retour|Volver
 Give up|Abandonner|Abandonar
 Give up this duel?|Abandonner ce duel ?|¿Abandonar este duelo?
@@ -103,6 +125,10 @@ Come back tomorrow for your next free pack.|Reviens demain pour ton prochain pac
 Welcome back|Bon retour|Bienvenido de nuevo
 days away|jours d'absence|días fuera
 Promotion|Promotion|Ascenso
+Only {n} points to {t}|Plus que {n} points avant {t}|Solo {n} puntos para {t}
+You are at the top rank|Tu es au plus haut rang|Estás en el rango más alto
+You reach {t}|Tu passes {t}|Subes a {t}
+Refreshing…|Actualisation…|Actualizando…
 Promotion gift|Cadeau de promotion|Regalo de ascenso
 Promoted|Promu|Ascendido
 Relegated|Rétrogradé|Descendido
@@ -310,10 +336,6 @@ Changing room|Vestiaire|Vestuario
 Outfit|Tenue|Equipación
 Characters|Personnages|Personajes
 Boots|Crampons|Botas
-The Striker|Le Buteur|El Goleador
-The Maestro|Le Maestro|El Maestro
-The Rock|Le Roc|La Roca
-The Rocket|La Fusée|El Cohete
 Victory|Victoire|Victoria
 Winner|Vainqueur|Ganador
 Tap to continue|Touche pour continuer|Toca para continuar
@@ -321,8 +343,6 @@ Tap to continue|Touche pour continuer|Toca para continuar
 Each point you score in an online duel|Chaque point marqué en duel en ligne|Cada punto que marcas en un duelo en línea
 Welcome|Bienvenue|Bienvenido
 Pick 2 players from a real match|Choisis 2 joueurs d'un vrai match|Elige 2 jugadores de un partido real
-Choose your character|Choisis ton personnage|Elige tu personaje
-You can change everything later in the changing room.|Tu pourras tout changer plus tard au vestiaire.|Podrás cambiarlo todo luego en el vestuario.
 Search|Rechercher|Buscar
 Choose|Choisir|Elegir
 Let's go|C'est parti|¡Vamos!
@@ -747,9 +767,9 @@ Your duels|Tes duels|Tus duelos
 Ongoing|En cours|En curso
 Finished|Terminés|Terminados
 Vs computer|Contre l’ordi|Contra la máquina
+CPU|Ordi|Máquina
 fake match, runs fast|faux match, va vite|partido ficticio, va rápido
 No duel in progress. Pick a match on the Play tab.|Aucun duel en cours. Choisis un match dans l’onglet Jouer.|Ningún duelo en curso. Elige un partido en la pestaña Jugar.
-Opens 45 min before kickoff|Ouvre 45 min avant le coup d’envoi|Abre 45 min antes del inicio
 VAR check|Vérification VAR|Revisión VAR
 Penalty goal|But sur penalty|Gol de penalti
 Paused until|En pause jusqu’à|En pausa hasta
@@ -1323,7 +1343,6 @@ Enter the 6-digit code|Entre le code à 6 chiffres|Escribe el código de 6 cifra
 Signed out|Déconnecté|Sesión cerrada
 Your account and data are deleted|Ton compte et tes données sont supprimés|Tu cuenta y tus datos se han borrado
 Saved on this phone|Sauvegardé sur ce téléphone|Guardado en este móvil
-Real match|Vrai match|Partido real
 Won|Gagnés|Ganados
 Drawn|Nuls|Empates
 Lost|Perdus|Perdidos
@@ -1383,14 +1402,10 @@ Delete for good|Supprimer définitivement|Borrar para siempre
 Deleting…|Suppression…|Borrando…
 Not affiliated with any club or player.|Sans lien avec aucun club ni joueur.|Sin relación con ningún club ni jugador.
 No big match on this day. Try another day, or play a practice match below.|Aucun gros match ce jour-là. Essaie un autre jour, ou joue le match d'entraînement ci-dessous.|No hay partidos grandes este día. Prueba otro día o juega el partido de práctica abajo.
-🔒 Not open yet|🔒 Pas encore ouvert|🔒 Aún no está abierto
 Duel not open yet|Duel pas encore ouvert|Duelo aún no abierto
-Duel opens in|Le duel ouvre dans|El duelo abre en
 OK|OK|OK
-The official lineups are not out yet. They usually come 40 to 60 minutes before kickoff. Try again in a minute.|Les compos officielles ne sont pas encore sorties. Elles arrivent en général 40 à 60 minutes avant le coup d'envoi. Réessaie dans une minute.|Las alineaciones oficiales aún no han salido. Suelen salir entre 40 y 60 minutos antes del inicio. Inténtalo en un minuto.
 Waiting for the official starting XI.|En attente du 11 de départ officiel.|Esperando el once inicial oficial.
 Official starting XI. Only players who start the match can be picked.|Le 11 de départ officiel. Seuls les titulaires peuvent être choisis.|El once inicial oficial. Solo se pueden elegir titulares.
-This duel opens 45 minutes before kickoff.|Ce duel ouvre 45 minutes avant le coup d'envoi.|Este duelo abre 45 minutos antes del inicio.
 Continue with Apple|Continuer avec Apple|Continuar con Apple
 Continue with Google|Continuer avec Google|Continuar con Google
 Your account|Ton compte|Tu cuenta
@@ -1403,7 +1418,6 @@ First win of the day|1re victoire du jour|1.ª victoria del día
 Weekly missions|Missions de la semaine|Misiones de la semana
 Play 3 online duels|Joue 3 duels en ligne|Juega 3 duelos online
 Win 2 online duels|Gagne 2 duels en ligne|Gana 2 duelos online
-Finish 2 duels against the computer|Termine 2 duels contre l'ordi|Termina 2 duelos contra el ordenador
 Do 25 keep-ups in one run|Fais 25 jongles d'affilée|Haz 25 toques seguidos
 Free pack ready|Pack gratuit prêt|Pack gratis listo
 Next free pack|Prochain pack gratuit|Próximo pack gratis
@@ -1506,6 +1520,7 @@ Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros d
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
   const PATTERNS = [
+    [/^📋 Lineups are out: (.+)$/g, '📋 Compos officielles : $1', '📋 Alineaciones oficiales: $1', '📋 Aufstellungen da: $1', '📋 Formazioni ufficiali: $1'],
     [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min', 'Eingesetzt bei $1′ für $2 Min.', 'Usato al $1′ per $2 min'],
     ...[['Double', 'Double', 'Doble', 'Doppelt', 'Doppi'], ['Metronome', 'Métronome', 'Metrónomo', 'Metronom', 'Metronomo'], ['The Wall', 'Le Mur', 'El Muro', 'Die Mauer', 'Il Muro'], ['Sniper', 'Sniper', 'Francotirador', 'Scharfschütze', 'Cecchino'], ['Freeze', 'Gel', 'Congelar', 'Frost', 'Gelo']]
       .map(([en, fr, es, de, it]) => [new RegExp('^(\\S+) ' + en + ' on (.+)$', 'g'), '$1 ' + fr + ' sur $2', '$1 ' + es + ' en $2', '$1 ' + de + ' bei $2', '$1 ' + it + ' su $2']),
@@ -1519,9 +1534,6 @@ Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros d
     [/^ on (.+) for (\d+) min$/g, ' sur $1 pendant $2 min', ' en $1 durante $2 min', ' bei $1 für $2 Min.', ' su $1 per $2 min'],
     [/^(?!.*shots? on target)(.+) · (.+) on (.+)$/g, '$1 · $2 sur $3', '$1 · $2 en $3', '$1 · $2 bei $3', '$1 · $2 su $3'],
     [/^⭐ Top matches · (.+)$/g, '⭐ Grands matchs · $1', '⭐ Grandes partidos · $1', '⭐ Topspiele · $1', '⭐ Grandi partite · $1'],
-    [/^Opens at (\d.*)$/g, 'Ouvre à $1', 'Abre a las $1', 'Öffnet um $1', 'Apre alle $1'],
-    [/^🔒 Opens at (.+)$/g, '🔒 Ouvre à $1', '🔒 Abre a las $1', '🔒 Öffnet um $1', '🔒 Apre alle $1'],
-    [/^Opens at (.+), 45 min before kickoff, so you pick from the official starting XI\.$/g, 'Ouvre à $1, 45 min avant le coup d’envoi, pour choisir dans le 11 de départ officiel.', 'Abre a las $1, 45 min antes del inicio, para elegir del once inicial oficial.', 'Öffnet um $1, 45 Min. vor Anpfiff, damit du aus der offiziellen Startelf wählst.', 'Apre alle $1, 45 min prima dell\'inizio, per scegliere dall\'undici titolare ufficiale.'],
     [/^(\d+) h (\d+)$/g, '$1 h $2', '$1 h $2', '$1 Std. $2', '$1 h $2'],
     [/^Used at (\d+)′ for (\d+) min, taken off your score$/g, 'Utilisé à $1′ pendant $2 min, retiré de ton score', 'Usado en el $1′ durante $2 min, restado de tu puntuación', 'Eingesetzt bei $1′ für $2 Min., von deinem Stand abgezogen', 'Usato al $1′ per $2 min, tolto dal tuo punteggio'],
     [/^Used at (\d+)′ for (\d+) min, taken off (.+)'s score$/g, 'Utilisé à $1′ pendant $2 min, retiré du score de $3', 'Usado en el $1′ durante $2 min, restado de la puntuación de $3', 'Eingesetzt bei $1′ für $2 Min., vom Stand von $3 abgezogen', 'Usato al $1′ per $2 min, tolto dal punteggio di $3'],

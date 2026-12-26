@@ -22,7 +22,7 @@
 // POST {action:'pass', id, token}           -> { pass, ref } season pass progress and referral counts (api/_season.js)
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
 // POST {action:'jstart'|'jend'|'jtop'|'jad', id, token} -> keep-ups mini-game (api/_juggle.js): start a run, end it (coins), records
-// POST {action:'cpuxp', id, token, pts, fx} -> a finished real-match duel against the computer: a little pass XP + half the points in coins (2 a day)
+// POST {action:'cpuxp', id, token, pts, fx} -> a finished real-match duel against the computer: half the points in coins (2 a day), no XP
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { newGifts } from './_gifts.js';
 import { tokValid } from './_tok.js';
@@ -136,7 +136,8 @@ async function state(id, me, ctx) {
   const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: packsNow(), dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
-    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av, freePack: !fp, back, gift, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
+    log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av && Date.now() - (me.at || 0) < 7 * 86400e3, // new account without a look yet: the phone sends the one it started with
+    freePack: !fp, back, gift, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
     poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), week: weeklyOffer(), boost: boostNow(), firstX2: !gf, now: Date.now(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 

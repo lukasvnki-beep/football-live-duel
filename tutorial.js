@@ -8,18 +8,18 @@
 (function () {
   'use strict';
   const CSS = `
-.tutdim{position:fixed;z-index:9990;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #64efb0,0 0 0 9999px rgba(3,8,15,.55),0 0 24px 6px rgba(100,239,176,.55);transition:transform .25s ease,width .25s ease,height .25s ease,opacity .2s;left:0;top:0;opacity:0;animation:tutglow 1.4s ease-in-out infinite}
-@keyframes tutglow{50%{box-shadow:0 0 0 3px #64efb0,0 0 0 9999px rgba(3,8,15,.55),0 0 34px 12px rgba(100,239,176,.35)}}
+.tutdim{position:fixed;z-index:9990;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #45c158,0 0 0 9999px rgba(3,8,15,.55),0 0 24px 6px rgba(69,193,88,.55);transition:transform .25s ease,width .25s ease,height .25s ease,opacity .2s;left:0;top:0;opacity:0;animation:tutglow 1.4s ease-in-out infinite}
+@keyframes tutglow{50%{box-shadow:0 0 0 3px #45c158,0 0 0 9999px rgba(3,8,15,.55),0 0 34px 12px rgba(69,193,88,.35)}}
 .tuthand{position:fixed;z-index:9992;pointer-events:none;left:0;top:0;font-size:38px;line-height:1;opacity:0;transition:transform .25s ease,opacity .2s;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
 .tuthand i{display:block;font-style:normal;animation:tutpoke .9s ease-in-out infinite}
 .tuthand.up i{animation-name:tutpokeup}
 @keyframes tutpoke{50%{transform:translateY(8px)}}@keyframes tutpokeup{50%{transform:translateY(-8px)}}
-.tuttip{position:fixed;z-index:9993;pointer-events:none;left:0;top:0;opacity:0;transition:transform .25s ease,opacity .2s;background:#64efb0;color:#04150c;font:700 1rem/1.25 Inter,sans-serif;padding:10px 14px;border-radius:16px;width:max-content;max-width:min(300px,calc(100vw - 20px));box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.tuttip{position:fixed;z-index:9993;pointer-events:none;left:0;top:0;opacity:0;transition:transform .25s ease,opacity .2s;background:#45c158;color:#04150c;font:700 1rem/1.25 Inter,sans-serif;padding:10px 14px;border-radius:16px;width:max-content;max-width:min(300px,calc(100vw - 20px));box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .tuttip b{display:block;font:800 .72rem/1 Inter,sans-serif;letter-spacing:.08em;opacity:.6;margin-bottom:4px}
 .tuttip.mid{left:50%;top:40%}
 .tuttip.nudge{animation:tutnudge .35s}
 @keyframes tutnudge{25%{margin-left:-6px}75%{margin-left:6px}}
-.tutskip{position:fixed;z-index:9994;top:calc(10px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));right:12px;background:rgba(17,31,49,.95);color:#eaf2fb;border:1px solid #64efb0;border-radius:999px;padding:8px 16px;font:700 .95rem Inter,sans-serif}
+.tutskip{position:fixed;z-index:9994;top:calc(10px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));right:12px;background:rgba(17,31,49,.95);color:#eaf2fb;border:1px solid #45c158;border-radius:999px;padding:8px 16px;font:700 .95rem Inter,sans-serif}
 @media (prefers-reduced-motion:reduce){.tutdim,.tuthand i,.tuttip.nudge{animation:none}}`;
   let iv = null, dim, hand, tip, skip, last = null, liveAt = 0, goalAt = 0, pts = 0, over = 0, tries = 0;
   const A = () => window.FLDApp;

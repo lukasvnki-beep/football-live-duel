@@ -19,12 +19,11 @@
   const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
   const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
   const CPU = { sk: 6, hs: 'bald', hc: 'grey', kp: 'neon', k1: 3, k2: 8, n: 0, ey: 'shades', hd: 'antenna', fr: 'neonfr', bd: 'tactician', cel: 'robot' };
-  const STARTERS = [
-    { id: 'striker', name: 'The Striker', look: { sk: 1, hs: 'short', hc: 'black', kp: 'plain', k1: 0, k2: 2, n: 9, bt: 1, ac: 'none', cel: 'pump' } },
-    { id: 'maestro', name: 'The Maestro', look: { sk: 4, hs: 'afro', hc: 'black', kp: 'stripes', k1: 1, k2: 2, n: 10, bt: 0, ac: 'none', cel: 'pump' } },
-    { id: 'rock', name: 'The Rock', look: { sk: 2, hs: 'buzz', hc: 'brown', kp: 'plain', k1: 3, k2: 5, n: 4, bt: 5, ac: 'none', cel: 'pump' } },
-    { id: 'rocket', name: 'The Rocket', look: { sk: 0, hs: 'long', hc: 'blonde', kp: 'stripes', k1: 5, k2: 3, n: 7, bt: 2, ac: 'none', cel: 'pump' } },
-  ];
+  // Everybody starts with the same neutral character in a plain shirt (Dec 26, Lukas: no more choice of 4 characters).
+  // Only the shirt colour is drawn at random, so two new players don't look identical. White shirts get blue shorts.
+  function starter() { const k1 = Math.floor(Math.random() * KIT.length); return { ...DEF, k1, k2: k1 === 2 ? 1 : 2 }; }
+  // First time on this phone, also through a friend's invite link: kept here, and given to the account when it is created
+  if (!LS.get('fld.av', null) && !LS.get('fld.introLook', null) && !me() && !LS.get('fld.onboarded', 0) && !LS.get('fld.intro', 0)) { const l = starter(); LS.set('fld.av', l); LS.set('fld.introLook', l); }
   const NAMES = {
     plain: 'Plain', stripes: 'Stripes', hoops: 'Hoops', half: 'Halves', sash: 'Sash', pin: 'Pinstripes', chevron: 'Chevron', fade: 'Fade',
     camo: 'Camo', neon: 'Neon', lava: 'Lava', ice: 'Ice', gold: 'Gold', galaxy: 'Galaxy',
@@ -395,7 +394,7 @@
       const torso = 'M28 93Q50 85 72 93L74 124L26 124Z';
       const shorts = l.kp === 'gold' || l.kp === 'galaxy' || l.kp === 'neon' || l.kp === 'lava' || l.kp === 'royal' ? '#111827' : (k2 === k1 ? '#ffffff' : k2);
       const sock = ['gold', 'galaxy', 'neon', 'lava', 'camo', 'ice'].includes(l.kp) ? (l.kp === 'ice' ? '#e0f6ff' : l.kp === 'camo' ? '#4d5b37' : '#111827') : k1;
-      const fr = FR ? `url(#${id}r)` : 'rgba(100,239,176,.35)';
+      const fr = FR ? `url(#${id}r)` : 'rgba(69,193,88,.35)';
       // Kit pattern from the bust drawing, moved onto the body's shirt
       const shirtPat = `<g clip-path="url(#${id}t)"><rect x="20" y="80" width="60" height="50" fill="${fill}"/><g transform="translate(18 82) scale(.727 1.3) translate(-6 -72)">${pat}</g></g>`;
       const shade = `<linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>`;
@@ -433,7 +432,7 @@
     const fire = o.fire !== false && fireTier(l) ? fireArt(fireTier(l), id, 50, 52, 46, 46, -200, 20, 20, .3) : null;
     if (fire) defs += fire.defs;
     return `<svg class="avsvg fr-${E(l.fr)}${fire ? ' onfire' : ''}" viewBox="0 0 100 100" width="${s}" height="${s}" aria-hidden="true"><defs><clipPath id="${id}c"><circle cx="50" cy="50" r="${FR ? 45 : 49}"/></clipPath><clipPath id="${id}s"><path d="${shirt}"/></clipPath>${defs}</defs>
-      ${fire ? fire.art : ''}<g clip-path="url(#${id}c)"><rect width="100" height="100" fill="#1d3550"/>${D3 ? `<image href="${D3.snap(l, { size: s, bust: true, face: dir })}" x="0" y="0" width="100" height="100"/>` : `<g${flip}>${body}${face}${H}${A}</g>${number}`}</g>${ring}</svg>`;
+      ${fire ? fire.art : ''}<g clip-path="url(#${id}c)"><rect width="100" height="100" fill="#1d3fae"/>${D3 ? `<image href="${D3.snap(l, { size: s, bust: true, face: dir })}" x="0" y="0" width="100" height="100"/>` : `<g${flip}>${body}${face}${H}${A}</g>${number}`}</g>${ring}</svg>`;
   }
 
   // ---------- My data (cached on this phone) ----------
@@ -468,7 +467,7 @@
     if (body && body.action === 'iapok') { if (data && b.loot) data.loot = b.loot; return b; } // a check only, not the shop state
     if (body && body.action === 'passgems') { if (data) { data.gems = b.gems; data.coins = b.coins; } LS.set('fld.gems', b.gems || 0); return b; }
     if (b.gift) giftPop(b.gift);
-    // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character picked there
+    // First sign-in after the first-launch screen (Dec 7): the account has no look yet, so it gets the character this phone started with
     // Welcome pack opened as a guest (Dec 22): the account gets the same object, before the look below puts it in its hand
     const wp = LS.get('fld.wpk', null);
     if (wp && wp.id && !wp.done && !(body && body.action === 'welcomepk')) { LS.set('fld.wpk', { ...wp, done: 1 }); try { return await api({ action: 'welcomepk', item: wp.id }); } catch (e) { LS.set('fld.wpk', wp); } }
@@ -507,7 +506,7 @@
 .sp-it{position:relative}.sp-look{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .sp-exc{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.64rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#a78bfa;color:#160b33;z-index:1}
 #sp-try{display:flex;flex-direction:column;gap:12px}#sp-try .rr{font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;color:var(--rc)}#sp-try .sp-try-buy{display:flex;justify-content:center}#sp-try .btn{width:100%}
-.sp-try-av{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;height:270px;padding:0;border:2px solid var(--rc);border-radius:20px;color:inherit;font:inherit;cursor:pointer;background:radial-gradient(90% 80% at 50% 55%,color-mix(in srgb,var(--rc) 36%,transparent),transparent 70%),#0d1626}
+.sp-try-av{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;width:100%;height:270px;padding:0;border:2px solid var(--rc);border-radius:20px;color:inherit;font:inherit;cursor:pointer;background:radial-gradient(90% 80% at 50% 55%,color-mix(in srgb,var(--rc) 36%,transparent),transparent 70%),#0a1650}
 .sp-try-av .sp-rays{left:-10%;top:-60%;width:120%}.sp-try-3d{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%}.sp-try-3d canvas{width:100%!important;height:100%!important}.sp-try-3d .em{font-size:6rem;line-height:1}
 .av-bub.sp-bub{position:absolute;left:50%;top:14px}
 .sp-gemshop{display:flex;flex-direction:column;gap:12px}.sp-gemshop h4{display:none}.sp-gemshop .gm-offers{grid-template-columns:repeat(6,1fr)}.sp-gemshop .gm-of{grid-column:span 2}.sp-gemshop .gm-of:nth-child(n+4){grid-column:span 3}
@@ -515,7 +514,7 @@
 .sp-msg{text-align:center;font-weight:800;color:var(--gold);min-height:1.2em}
 .sp-tm{font-size:.78rem;color:var(--muted);font-weight:700;white-space:nowrap}.sp-tm b{color:#ffd77c;font-variant-numeric:tabular-nums}
 @keyframes spFlame{50%{transform:scale(1.15) rotate(-6deg)}}
-.sp-week{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;border-radius:22px;padding:12px 14px 12px 6px;min-height:200px;background:radial-gradient(120% 90% at 20% 60%,color-mix(in srgb,var(--rc) 38%,transparent),transparent 65%),linear-gradient(160deg,#1b2740,#0d1626);border:2px solid var(--rc);box-shadow:0 0 30px -10px var(--rc)}
+.sp-week{position:relative;overflow:hidden;display:flex;align-items:center;gap:6px;border-radius:22px;padding:12px 14px 12px 6px;min-height:200px;background:radial-gradient(120% 90% at 20% 60%,color-mix(in srgb,var(--rc) 38%,transparent),transparent 65%),linear-gradient(160deg,#16299b,#0a1650);border:2px solid var(--rc);box-shadow:0 0 30px -10px var(--rc)}
 .sp-rays{position:absolute;left:-30%;top:-40%;width:110%;aspect-ratio:1;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 16%,transparent) 0 8deg,transparent 8deg 22deg);animation:spSpin 24s linear infinite;pointer-events:none}
 @keyframes spSpin{to{transform:rotate(360deg)}}
 .sp-week-av{position:relative;flex:0 0 46%;display:flex;justify-content:center;align-items:center;min-height:190px}
@@ -547,7 +546,7 @@
 .sp-pk .pk-btns .btn{padding:10px 6px;font-size:.86rem;white-space:nowrap}
 .sp-colld{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.sp-colld summary{cursor:pointer;font-weight:800}
 .sp-daily{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sp-it{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border-radius:18px;text-align:center;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 34%,#0d1626),#0d1626 75%);border:2px solid color-mix(in srgb,var(--rc) 70%,transparent);font-size:.85rem}
+.sp-it{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px 10px;border-radius:18px;text-align:center;background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 34%,#0a1650),#0a1650 75%);border:2px solid color-mix(in srgb,var(--rc) 70%,transparent);font-size:.85rem}
 .sp-it-art{height:86px;display:flex;align-items:center;justify-content:center}.sp-it .em{font-size:2.6rem;line-height:1}
 .sp-it .rr{font-size:.62rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--rc)}
 .sp-it .btn{width:100%;padding:8px 6px;font-size:.85rem;margin-top:2px}
@@ -568,7 +567,7 @@
 .ohn small{min-width:0}
 .ohn.r{flex-direction:row-reverse}
 .av-fly{position:fixed;z-index:40;pointer-events:none}
-.av-bub{position:fixed;z-index:75;pointer-events:none;background:var(--text);color:#08111e;border-radius:16px;padding:4px 10px;font-weight:800;font-size:1.25rem;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:avbub 2.4s ease-out forwards;transform-origin:50% 100%}
+.av-bub{position:fixed;z-index:75;pointer-events:none;background:var(--text);color:#07103f;border-radius:16px;padding:4px 10px;font-weight:800;font-size:1.25rem;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4);animation:avbub 2.4s ease-out forwards;transform-origin:50% 100%}
 .av-bub small{font-size:.8rem;margin-left:4px}
 .av-bub:after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:var(--text)}
 @keyframes avbub{0%{opacity:0;transform:translate(-50%,6px) scale(.4)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px) scale(1)}}
@@ -599,7 +598,7 @@
 .ds-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.ds-h h4{margin-bottom:6px}.ds-t{font-size:.78rem;color:var(--muted);font-weight:700}.ds-t b{color:var(--accent)}
 .lk-sub{display:flex;gap:6px;margin:0 0 8px}.lk-sub button{flex:1;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
 .lk-sub button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#04150c);border-color:var(--accent)}
-.lk-chest{width:58px;height:58px;border-radius:50%;background:#1d3550}
+.lk-chest{width:58px;height:58px;border-radius:50%;background:#1d3fae}
 .lk-cnt{margin:-2px 0 8px;font-size:.75rem;color:var(--muted);font-weight:700}
 .avsvg .frdeco{transform-origin:50px 50px;animation:frspin 14s linear infinite}.avsvg .frdeco.pulse{animation:frpulse 1.6s ease-in-out infinite}
 @keyframes frspin{to{transform:rotate(360deg)}}@keyframes frpulse{0%,100%{opacity:.55}50%{opacity:1}}
@@ -616,8 +615,9 @@
 .av-win{display:flex;justify-content:center;line-height:0;margin-bottom:4px}
 /* Dec 7: 3D avatar */
 .a3{display:block}
-.lv3{display:flex;align-items:flex-end;justify-content:space-around;padding:0;margin:-8px 0 -10px;height:176px;background:radial-gradient(60% 70% at 50% 85%,rgba(100,239,176,.10),transparent)}
-.lv3a{width:44%;max-width:200px;height:176px;border-radius:0}
+/* Dec 26: characters a bit smaller in the duel, so the score and players stand out (it was 176px: put it back here) */
+.lv3{--lv3h:140px;display:flex;align-items:flex-end;justify-content:space-around;padding:0;margin:-8px 0 -10px;height:var(--lv3h);background:radial-gradient(60% 70% at 50% 85%,rgba(69,193,88,.10),transparent)}
+.lv3a{width:44%;max-width:200px;height:var(--lv3h);border-radius:0}
 .lv3a:active{transform:none}
 .lv3vs{font-family:var(--display);font-size:1.3rem;color:var(--gold);opacity:.8;align-self:center}
 .a3win{align-items:flex-end}.a3win .a3{width:150px;height:200px}.a3win .a3lose{margin-left:-14px}.a3win .a3lose .a3{width:104px;height:150px}
@@ -633,7 +633,7 @@
 .vs3-s .a3{width:100%;height:clamp(220px,46vh,420px)}
 .vs3-s b{font-family:var(--display);font-size:1.7rem;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.6);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vs3-vs{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:2;font-family:var(--display);font-weight:900;font-size:4rem;line-height:1;color:var(--gold);text-shadow:0 2px 10px rgba(0,0,0,.5)}
-.wcam{position:fixed;inset:0;z-index:70;background:radial-gradient(80% 60% at 50% 55%,#1b3a5c 0%,#08111e 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;animation:wcin .35s ease-out;cursor:pointer}
+.wcam{position:fixed;inset:0;z-index:70;background:radial-gradient(80% 60% at 50% 55%,#1b3a5c 0%,#07103f 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;overflow:hidden;animation:wcin .35s ease-out;cursor:pointer}
 /* the stadium scene covers the result page from its first picture (a fade let the final score show through) */
 .wcam.es{background:#071020}.wcam.es:not(.out){animation:none}.wcam.es .es-st{animation:esin .35s ease-out}@keyframes esin{from{opacity:0}}
 .wcam.out{animation:wcout .35s ease-in forwards}
@@ -649,7 +649,7 @@
 @media (prefers-reduced-motion:reduce){.wc-rays{animation:none}}
 .fx-av{animation:fxin .5s .1s ease-out both;line-height:0}
 .avcard{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
-.avcard.pfbig{flex-direction:column;align-items:stretch;gap:10px;padding:10px 12px 12px;background:radial-gradient(120% 80% at 50% 30%,rgba(47,212,141,.16),var(--panel) 70%)}
+.avcard.pfbig{flex-direction:column;align-items:stretch;gap:10px;padding:10px 12px 12px;background:radial-gradient(120% 80% at 50% 30%,rgba(69,193,88,.16),var(--panel) 70%)}
 .pf-stage{position:relative;height:min(52vh,340px)}.pf-3d{position:absolute;inset:0;display:block;cursor:grab}
 .pf-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}.pf-top>*{pointer-events:auto}
 .avcard .avinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
@@ -689,7 +689,7 @@
 .lk-get{flex:none;min-height:36px;padding:0 15px;border:0;border-radius:999px;background:var(--gold);color:#241a00;font:inherit;font-size:.86rem;font-weight:800;cursor:pointer}
 .nope{animation:nope .38s}@keyframes nope{15%,45%,75%{transform:translateX(-5px)}30%,60%,90%{transform:translateX(5px)}}
 .lk-gift{white-space:nowrap;background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:5px 11px;font:inherit;font-weight:800;cursor:pointer;animation:lkg 1.6s ease-in-out infinite}@keyframes lkg{50%{transform:scale(1.06)}}
-.lk-prev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 10px;background:radial-gradient(60% 90% at 50% 40%,rgba(100,239,176,.12),transparent)}
+.lk-prev{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0 10px;background:radial-gradient(60% 90% at 50% 40%,rgba(69,193,88,.12),transparent)}
 .lk-prev button{border:0;background:none;padding:0;cursor:pointer;line-height:0}
 .lk-tabs{display:flex;gap:6px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}.lk-tabs::-webkit-scrollbar{display:none}
 .lk-tabs button{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer}
@@ -754,10 +754,10 @@
 .pk-silver .pk-art{background:linear-gradient(150deg,#ffffff,#b7c2d0 55%,#6b7a8f)}
 .tierb{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--tc);font-weight:800;font-size:.78rem;white-space:nowrap;line-height:1.5}
 .tierb i{width:9px;height:9px;transform:rotate(45deg);border-radius:2px;background:linear-gradient(135deg,#fff,var(--tc) 55%);box-shadow:0 0 6px var(--tc)}
-.lvlb{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(100,239,176,.14);color:var(--accent);font-weight:800;font-size:.78rem;white-space:nowrap;line-height:1.5;font-variant-numeric:tabular-nums}.lvlb.big{font-size:1.05rem;padding:4px 12px}
+.lvlb{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(69,193,88,.14);color:var(--accent);font-weight:800;font-size:.78rem;white-space:nowrap;line-height:1.5;font-variant-numeric:tabular-nums}.lvlb.big{font-size:1.05rem;padding:4px 12px}
 .rw-badges{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .tierb.big{font-size:1.05rem;padding:4px 14px 4px 11px}.tierb.big i{width:13px;height:13px}
-.rwp{position:fixed;inset:0;z-index:72;background:radial-gradient(70% 60% at 50% 45%,rgba(30,50,80,.99),rgba(4,8,14,1));display:flex;align-items:center;justify-content:center;padding:20px;animation:wcin .3s ease-out}
+.rwp{position:fixed;inset:0;z-index:72;background:radial-gradient(70% 60% at 50% 45%,rgba(24,52,168,.99),rgba(4,10,40,1));display:flex;align-items:center;justify-content:center;padding:20px;animation:wcin .3s ease-out}
 .rw-box{width:min(92vw,380px);display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
 .rw-box h2{margin:0;font-family:var(--display);text-transform:uppercase;font-size:2.1rem;line-height:1}
 .rw-items{display:flex;gap:12px;justify-content:center}
@@ -771,7 +771,7 @@
 .rw-up{color:var(--accent);font-weight:800;font-size:.85rem;animation:lkg 1.2s ease-in-out infinite}.rw-dn{color:var(--red);font-weight:800;font-size:.85rem}
 .rwp .btn{width:auto;min-width:200px}
 .ccp-av{width:min(70vw,250px);height:min(38vh,290px)}#ccp .rw-box h2{overflow-wrap:anywhere}
-.pk-free .pk-art{background:linear-gradient(150deg,#b9f6d8,#2fd48d 55%,#0f6b48)}
+.pk-free .pk-art{background:linear-gradient(150deg,#b8f0c2,#2f9e44 55%,#1b7a31)}
 .pk-goldpk .pk-art{background:linear-gradient(150deg,#fff1a8,#e2a81f 55%,#8a5a00)}
 .pk-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .pk-info b{font-size:1.05rem}
@@ -782,9 +782,9 @@
 .pk-note{font-size:.78rem;color:var(--muted);text-align:center;margin:0}
 .pk-det{font-size:.72rem;color:var(--muted);margin:2px 0}.pk-det summary{cursor:pointer;font-weight:700}.pk-det div{margin-top:2px}
 .pk-btns{display:flex;gap:6px;flex-wrap:wrap}.pk-btns .btn{flex:1;min-width:0}.btn.gem{background:#3b6fd8;color:#fff}.btn.gem[disabled]{opacity:.45}
-.age-ask{z-index:9999}.age-box{background:var(--card,#141b2d);border-radius:16px;padding:18px;max-width:320px;width:88%;display:flex;flex-direction:column;gap:10px;text-align:center}
-.age-box h3{margin:0}.age-box select{font-size:1.1rem;padding:10px;border-radius:10px;background:#0b1220;color:#fff;border:1px solid rgba(255,255,255,.2)}.age-btns{display:flex;gap:8px;align-items:stretch}.pko .age-btns .btn{flex:1 1 0;min-width:0;width:auto!important;box-sizing:border-box;margin:0;min-height:48px;padding:10px}.age-ck{display:flex;gap:8px;text-align:left;font-size:.8rem;align-items:flex-start}
-.pko{position:fixed;inset:0;z-index:70;background:radial-gradient(70% 60% at 50% 45%,rgba(30,50,80,.96),rgba(4,8,14,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
+.age-ask{z-index:9999}.age-box{background:var(--card,#10207c);border-radius:16px;padding:18px;max-width:320px;width:88%;display:flex;flex-direction:column;gap:10px;text-align:center}
+.age-box h3{margin:0}.age-box select{font-size:1.1rem;padding:10px;border-radius:10px;background:#07103f;color:#fff;border:1px solid rgba(255,255,255,.2)}.age-btns{display:flex;gap:8px;align-items:stretch}.pko .age-btns .btn{flex:1 1 0;min-width:0;width:auto!important;box-sizing:border-box;margin:0;min-height:48px;padding:10px}.age-ck{display:flex;gap:8px;text-align:left;font-size:.8rem;align-items:flex-start}
+.pko{position:fixed;inset:0;z-index:70;background:radial-gradient(70% 60% at 50% 45%,rgba(24,52,168,.96),rgba(4,10,40,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
 .pko .pk-art{width:120px;height:158px;font-size:3.4rem;animation:pkshake .12s linear 7,pkpop .3s .84s ease-in forwards}
 @keyframes pkshake{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
 @keyframes pkpop{to{transform:scale(1.6);opacity:0}}
@@ -793,7 +793,7 @@
 .wpk-av{width:min(74vw,290px);height:min(80vw,320px);display:flex;align-items:center;justify-content:center;border-radius:28px;background:radial-gradient(closest-side,var(--rc),transparent);animation:wpkin .45s cubic-bezier(.2,1.3,.4,1) both}.wpk-av>span{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 @keyframes wpkin{from{transform:scale(.6);opacity:0}}
 .wpk .rr{color:var(--rc);font-weight:900;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem;margin-top:-10px}
-.wpk .btns{display:flex;flex-direction:column;gap:8px;width:min(100%,340px)}.pko.wpk{background:radial-gradient(70% 60% at 50% 40%,#1e3250,#04080e)}.pko.wpk .btns .btn{width:100%;max-width:none;margin:0;font-size:1rem;padding:15px 10px}
+.wpk .btns{display:flex;flex-direction:column;gap:8px;width:min(100%,340px)}.pko.wpk{background:radial-gradient(70% 60% at 50% 40%,#1a3ab4,#040a28)}.pko.wpk .btns .btn{width:100%;max-width:none;margin:0;font-size:1rem;padding:15px 10px}
 .pko-cards{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .pkc{width:104px;min-height:150px;border-radius:16px;background:var(--panel);border:2px solid var(--rc);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;text-align:center;font-size:.78rem;font-weight:700;opacity:0;animation:pkcin .5s cubic-bezier(.2,1.4,.4,1) forwards;box-shadow:0 0 22px -4px var(--rc);color:inherit;font-family:inherit;cursor:pointer;position:relative}
 .pkc .em{font-size:2.4rem;line-height:1.2}
@@ -803,7 +803,7 @@
 .pkc.legendary{background:radial-gradient(circle at 50% 30%,rgba(245,179,1,.28),var(--panel) 70%)}
 .pkc.on{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes pkcin{from{opacity:0;transform:rotateY(90deg) scale(.6)}to{opacity:1;transform:none}}
-.pkc.dn{opacity:1;animation:none;border-color:rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(0,0,0,.4);background:linear-gradient(160deg,#2a3a55,#121c2c)}
+.pkc.dn{opacity:1;animation:none;border-color:rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(0,0,0,.4);background:linear-gradient(160deg,#2546c4,#0d1c70)}
 .pkc.dn>*{visibility:hidden}.pkc.dn::after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:900;color:rgba(255,255,255,.35)}
 .pkc.up{opacity:1;animation:none}
 .pko-cards.enter .pkc.dn{animation:pkcin .35s ease-out both}
@@ -822,8 +822,8 @@
 .pk-coll i{display:block;height:5px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}.pk-coll i>i{height:100%;background:var(--accent)}
 .pko .btn{flex:none;width:auto;min-width:200px;max-width:280px}
 .pkc .dp{white-space:nowrap}
-.adov{position:fixed;inset:0;z-index:80;background:#05080d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
-.adov .adbox{width:min(320px,90vw);aspect-ratio:9/12;border-radius:18px;background:linear-gradient(160deg,#1d3550,#0b1422);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line)}
+.adov{position:fixed;inset:0;z-index:80;background:#040a28;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+.adov .adbox{width:min(320px,90vw);aspect-ratio:9/12;border-radius:18px;background:linear-gradient(160deg,#1d3fae,#07103f);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:1px solid var(--line)}
 .adov .adtag{position:absolute;top:calc(14px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));left:16px;font-size:.75rem;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .adov .adx{position:absolute;top:calc(10px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));right:12px}
 @media (prefers-reduced-motion:reduce){.av-bub{animation:none;transform:translateX(-50%)}.avfire .fl-a,.avfire .fl-b,.ob-fx,.ob-spin,.pk-art:after{animation:none}}`;
@@ -1027,7 +1027,7 @@
   function howToEarn() { const p = (data && data.pay) || { daily: 10 }; APP().toast && APP().toast(`🪙 ${T('1 point = 1 coin in online duels')} · +${p.daily} ${T('daily bonus')}`); }
 
   // ---------- Locker / shop ----------
-  // Dec 7 (Lukas): the 4 starting characters are only chosen at first launch (intro.js), so no Characters tab here
+  // No Characters tab: everybody starts with the same neutral character (starter) and changes it piece by piece
   // Dec 20: packs, gems and coins moved to the Shop tab in the bottom bar (shopPage below)
   const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes']];
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack', free: 'Free daily pack' };
@@ -1386,7 +1386,7 @@
       const done = shown >= b.got.length;
       ov.innerHTML = `<h2 class="pko-t" style="margin:0;font-family:var(--display);text-transform:uppercase;font-size:1.8rem;color:${done && best >= 3 ? RARC.legendary : 'var(--text)'}">${done ? T(best >= 3 ? 'Legendary!' : best === 2 ? 'Epic!' : PKN[pid]) : T(PKN[pid]) + (b.opened > 1 ? ' ×' + b.opened : '')}</h2>
         <div class="pko-cards ${many ? 'many' : ''} ${shown === 0 ? 'enter' : ''}">${cards()}</div><button class="btn ${done ? '' : 'ghost'}" id="pko-ok">${T(done ? 'Continue' : 'Show all')}</button>`;
-      ov.querySelector('#pko-ok').onclick = () => { if (shown < b.got.length) { clearTimeout(timer); shown = b.got.length; paint(); return; } ov.remove(); draw(); };
+      ov.querySelector('#pko-ok').onclick = () => { if (shown < b.got.length) { clearTimeout(timer); shown = b.got.length; paint(); if (best >= 2 && window.FLDLook) FLDLook.confetti(best >= 3 ? 170 : 90); return; } ov.remove(); draw(); };
       ov.querySelectorAll('[data-g]').forEach(c => c.onclick = () => {
         const k = Number(c.dataset.g); if (k >= shown) { clearTimeout(timer); flip(); return; }
         const g = b.got[k], f = FIELD[g.type]; seenNew(g.id);
@@ -1399,6 +1399,7 @@
       const g = b.got[shown]; shown++; paint();
       const c = ov.querySelector(`[data-g="${shown - 1}"]`); if (c) c.classList.add('flip');
       try { APP().sfx && APP().sfx(flipSfx[RAR.indexOf(g.rar)] || 'flip'); APP().buzz && APP().buzz(RAR.indexOf(g.rar) >= 2 ? [40, 60, 120] : 25); } catch (e) {}
+      if (shown === b.got.length && best >= 2 && window.FLDLook) FLDLook.confetti(best >= 3 ? 170 : 90);
       if (shown < b.got.length) timer = setTimeout(flip, many ? (shown === b.got.length - 1 ? 700 : 260) : (shown === b.got.length - 1 ? 1100 : 650));
     };
     paint(); timer = setTimeout(flip, 450);
@@ -1671,7 +1672,7 @@
   // Small badge: a coloured gem + "Silver II". Used on the profile, rankings, player cards and the reward pop-up.
   // Player level (Dec 16): only goes up, from XP earned by playing (same XP as the season pass)
   function lvlBadge(n, big) { return `<span class="lvlb${big ? ' big' : ''}" data-noi18n>${E(T('Lv.'))} ${Math.max(1, n | 0)}</span>`; }
-  function tierBadge(elo, big) { const t = tierOf(elo); return `<span class="tierb${big ? ' big' : ''}" style="--tc:${t.c}" data-noi18n><i></i>${E(tierName(t))}</span>`; }
+  function tierBadge(elo, big) { const t = tierOf(elo); return `<span class="tierb${big ? ' big' : ''}" style="--tc:${t.c};--ti:url(/img/look/${t.id}.webp)" data-noi18n><i></i>${E(tierName(t))}</span>`; }
 
   // ---------- Reward pop-up (Dec 16): "You won: X coins, X gems", like the end of a match in a football game ----------
   // o = {title, sub, coins, gems, lines:[[label, '+n 🪙']], elo0, elo} . Waits for the winner close-up to close first.
@@ -1698,7 +1699,9 @@
     ov.querySelectorAll('[data-n]').forEach(b => { const n = Number(b.dataset.n) || 0, t0_ = performance.now(); const step = now => { const k = Math.min(1, (now - t0_) / 900); b.textContent = '+' + coinsTxt(Math.round(n * (1 - Math.pow(1 - k, 3)))); if (k < 1 && b.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step); });
     if (hasT) setTimeout(() => { const i = ov.querySelector('.tbar'); if (i) i.style.width = t1.pct + '%'; }, 700);
     if (X) setTimeout(() => { const i = ov.querySelector('.xpbar'); if (i) i.style.width = (X.into / X.need * 100) + '%'; }, 500);
-    ov.querySelector('#rw-ok').onclick = () => { ov.remove(); refresh(); };
+    if (window.FLDLook && (up || o.win)) setTimeout(() => ov.isConnected && FLDLook.confetti(), 350);
+    // Promoted: the big rank-up screen comes right after the rewards
+    ov.querySelector('#rw-ok').onclick = () => { ov.remove(); refresh(); if (up && window.FLDLook) FLDLook.rankUp({ elo: o.elo, coins: o.promo && o.promo.coins, gems: o.promo && o.promo.gems, look: fix(myLook()) }); };
   }
   // Coins or gems given from the admin page (Dec 25): said once, never in the middle of a duel or over another window
   function giftPop(g) {
@@ -1716,7 +1719,7 @@
     if (r.promo) lines.push(['🎉 ' + T('Promotion gift') + ' · ' + T(cap(r.promo.tier)), '+' + coinsTxt(r.promo.coins) + ' 🪙 +' + r.promo.gems + ' 💎']);
     const G = r.xp && r.xp.gift;
     if (G) lines.push(['⭐ ' + T('Level') + ' ' + r.xp.lvl, '+' + coinsTxt(G.coins) + ' 🪙' + (G.gems ? ' +' + G.gems + ' 💎' : '') + (G.items && G.items.length ? ' +' + G.items.length + ' 🎁' : '')]);
-    rewardPop({ title: r.res === 'w' ? 'You won' : r.res === 'd' ? 'Draw' : 'Well played', sub: 'Rewards', coins: duelTotal(r).coins, gems: duelTotal(r).gems, lines, elo0: r.elo0, elo: r.elo, xp: r.xp });
+    rewardPop({ win: r.res === 'w', promo: r.promo, title: r.res === 'w' ? 'You won' : r.res === 'd' ? 'Draw' : 'Well played', sub: 'Rewards', coins: duelTotal(r).coins, gems: duelTotal(r).gems, lines, elo0: r.elo0, elo: r.elo, xp: r.xp });
   }
 
   // ---------- Shop tab (Dec 20, Lukas): a page of its own in the bottom bar ----------
@@ -1748,6 +1751,9 @@
     if (x.type === 'hold') return holdSvg(x.id, draft, size);
     if (x.type === 'kit') return svg({ ...draft, kp: x.id, of: 'nofit' }, { size });
     if (x.type === 'frame') return mini({ fr: x.id }, size);
+    // Badges are shown on our own pin; an emote is your avatar doing it
+    if (x.type === 'badge' && size > 60) return `<span class="lkpin" style="--s:${size}px"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id] || '🏅'}</i></span>`;
+    if (x.type === 'emote' && size > 60 && window.FLD3D && FLD3D.EMOTE_POSE[x.id]) return `<img class="lkobj" alt="" src="${FLD3D.snap({ ...draft, st: 0, ob: 'noob' }, { w: size * 1.25, h: size, face: .3, pose: FLD3D.EMOTE_POSE[x.id], t: 1.1, noGround: true })}">`;
     if (x.type === 'badge') return `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id] || '🏅'}</i></span>`;
     if (x.type === 'emote') return `<span class="em">${EMO[x.id] || '💬'}</span>`;
     if (x.type === 'cel') return celArt(x.id, Math.round(size * 1.1));
@@ -2013,5 +2019,5 @@
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, STARTERS, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

@@ -38,7 +38,7 @@
 .lu-bell{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
 .lu-bell[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 /* Shop > Pass tab */
-.pt-hero{display:flex;gap:10px;align-items:stretch;border-radius:22px;padding:16px 10px 14px 16px;background:radial-gradient(90% 120% at 88% 40%,rgba(255,213,74,.28),transparent 62%),linear-gradient(150deg,#1b2a48,#0d1626);border:1px solid rgba(255,213,74,.38)}
+.pt-hero{display:flex;gap:10px;align-items:stretch;border-radius:22px;padding:16px 10px 14px 16px;background:radial-gradient(90% 120% at 88% 40%,rgba(255,213,74,.28),transparent 62%),linear-gradient(150deg,#16299b,#0a1650);border:1px solid rgba(255,213,74,.38)}
 .pt-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;justify-content:center}.pt-m .eyebrow{letter-spacing:.08em;line-height:1.3}
 .pt-tier{font-family:var(--display);text-transform:uppercase;font-size:2.6rem;line-height:.95}.pt-tier small{font-size:.5em;color:var(--muted)}
 .pt-time{font-size:.8rem;font-weight:800;color:#ffd77c}
@@ -68,7 +68,7 @@
 .sppill{flex:none;height:38px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer;position:relative}
 .homehd2 .sppill{padding:0 8px;gap:5px}@media (max-width:379px){.sppill .pp-bar{display:none}}.sppill .pp-bar{width:18px;height:5px;border-radius:5px;background:var(--panel2);overflow:hidden}.sppill .pp-bar i{display:block;height:100%;background:var(--accent)}
 .sppill.ready{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);animation:spPulse 1.6s ease-in-out infinite}
-@keyframes spPulse{0%,100%{box-shadow:0 0 0 0 rgba(47,212,141,.5)}50%{box-shadow:0 0 0 6px rgba(47,212,141,0)}}
+@keyframes spPulse{0%,100%{box-shadow:0 0 0 0 rgba(69,193,88,.5)}50%{box-shadow:0 0 0 6px rgba(69,193,88,0)}}
 @media (prefers-reduced-motion:reduce){.sppill.ready{animation:none}}
 `;
   document.head.appendChild(css);
@@ -122,7 +122,7 @@
       ${p.premium ? `<p class="pt-ok">⭐ ${T('Premium track unlocked')}</p>` : `<button class="btn gem pt-unlock" id="sp-gems">⭐ ${T('Unlock premium')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span>${A.eurTag(p.passGems || 300)}</button>
         <p class="gm-note">${T('Gets you the whole premium row this season, including the tiers you already passed.')}</p>`}
       ${missionsHtml(p.missions)}
-      <details class="sp-colld"><summary>${T('How to earn XP')}</summary><div class="sp-xp" style="margin-top:10px"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span><span>${T('Vs computer')} +${x.cpu}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></details>`;
+      <details class="sp-colld"><summary>${T('How to earn XP')}</summary><div class="sp-xp" style="margin-top:10px"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></details>`;
     const tr = el.querySelector('.pt-track');
     const at = tr.children[Math.max(0, p.tier - 1)];
     tr.scrollLeft = trackX != null ? trackX : Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
@@ -130,8 +130,8 @@
     el.querySelectorAll('[data-take]').forEach(b => b.onclick = take);
     const gb = el.querySelector('#sp-gems'); if (gb) gb.onclick = unlockGems;
   }
-  // Weekly missions (Dec 20): 4 missions, same every week, XP paid as soon as one is done
-  const MS = { play: 'Play 3 online duels', win: 'Win 2 online duels', cpu: 'Finish 2 duels against the computer', jug: 'Do 25 keep-ups in one run' };
+  // Weekly missions (Dec 20): 3 missions, same every week, XP paid as soon as one is done
+  const MS = { play: 'Play 3 online duels', win: 'Win 2 online duels', jug: 'Do 25 keep-ups in one run' };
   function missionsHtml(m) {
     if (!m || !m.list) return '';
     return `<div class="sp-ms"><h3><span>${T('Weekly missions')}</span><span class="muted small" data-noi18n>${daysLeft(m.ends) > 1 ? daysLeft(m.ends) + ' ' + T('days left') : T('Last day')}</span></h3>
@@ -264,27 +264,29 @@
     if (!f || !f.apiId || !Date.parse(f.kickoff || '')) return '';
     loadFollows();
     const on = follows.has(String(f.apiId));
-    return `<button class="btn ghost lu-bell" id="lu-bell" aria-pressed="${on}">${on ? '🔔 ' + T('Lineup alert on') : '🔕 ' + T('Alert me when lineups are out')}</button>`;
+    return `<button class="btn ghost lu-bell" id="lu-bell" aria-pressed="${on}">${on ? '✓ ' + T('Lineup alert on') : '🔔 ' + T('Alert me when lineups are out')}</button>`;
   }
   function bindBell(f, title) {
     const b = document.getElementById('lu-bell'); if (!b) return;
-    b.onclick = () => {
+    b.onclick = () => toggleBell(f, title, on => { b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ ' + T('Lineup alert on') : '🔔 ' + T('Alert me when lineups are out'); });
+  }
+  // On or off for one match (also the small 🔔 on the match list). done(on) = redraw the button
+  function toggleBell(f, title, done) {
       const go = async () => {
         const id = String(f.apiId), on = !follows.has(id);
-        buzz(10); if (on) follows.add(id); else follows.delete(id); LS.set('fld.lu', [...follows]);
-        b.setAttribute('aria-pressed', on); b.textContent = on ? '🔔 ' + T('Lineup alert on') : '🔕 ' + T('Alert me when lineups are out');
+        buzz(10); if (on) follows.add(id); else follows.delete(id); LS.set('fld.lu', [...follows]); done(on);
         if (on && window.NATIVE && NATIVE.pushSetup) { try { NATIVE.pushSetup(true); } catch (e) {} }
+        else if (on) toast(T('We tell you here as soon as they are out. Keep Live Duel open.'));
         try { await pushApi({ action: 'follow', fx: id, ko: Date.parse(f.kickoff), title, on }); } catch (e) { toast(e.message); }
       };
       if (!isIn()) { if (APP().needAccount) APP().needAccount(go); return; }
       go();
-    };
   }
 
-  // A finished duel against the computer on a real match: a little season XP and half the points in coins (the server allows 2 a day)
+  // A finished duel against the computer on a real match: half the points in coins, no XP (the server allows 2 a day)
   function cpuDone(pts, fx) { if (!isIn()) return Promise.resolve(null); return shop({ action: 'cpuxp', pts, fx }).then(r => { loadedAt = 0; return r; }).catch(() => null); }
   // After a sign-in created a new account through a friend's link
   function signedIn(b) { LS.del('fld.ref'); LS.del('fld.sp'); loadedAt = 0; if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
 
-  window.FLDSeason = { passTab, ready: () => (sum() || {}).ready || 0, openPass, openRef, bell, bindBell, cpuDone, refId, signedIn, paint, load };
+  window.FLDSeason = { passTab, ready: () => (sum() || {}).ready || 0, openPass, openRef, bell, bindBell, toggleBell, follows: id => { if (isIn()) loadFollows(); return isIn() && follows.has(String(id)); }, cpuDone, refId, signedIn, paint, load };
 })();

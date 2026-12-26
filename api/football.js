@@ -17,6 +17,7 @@ import { nowOf, matchKey } from './_score.js';
 import { sawMatch, matchFail } from './_health.js';
 import { weatherAt, fakeWeather } from './_weather.js';
 import { SM_DUELS, applySource } from './_sm.js';
+import { lineupsOut, gotLineups, keptLineups } from './_lineups.js';
 
 // Stat timeline shared by every phone (see _tl.js). Kept in Redis; without Redis (preview links), in this function's memory.
 const R_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -59,6 +60,7 @@ const USE_MOCK = process.env.VERCEL_ENV !== 'production';
 const ALLOWED = {
   'fixtures':         { params: ['date', 'id', 'live', 'timezone'] },
   'fixtures/lineups': { params: ['fixture'] },
+  'lineups/out':      { params: ['ids'] },                // which of these matches have their official lineups (_lineups.js)
   'players/squads':   { params: ['team'] },
   'standings':        { params: ['league', 'season'] },   // top 6 of the 5 big leagues, for the "big matches" list
   'weather':          { params: ['id'] },                 // not API-Football: the weather where this match is played (_weather.js)
@@ -67,6 +69,7 @@ const CHECK = {
   date: v => /^\d{4}-\d{2}-\d{2}$/.test(v),
   id: v => /^\d{1,9}$/.test(v),
   fixture: v => /^\d{1,9}$/.test(v),
+  ids: v => /^\d{1,9}(-\d{1,9}){0,29}$/.test(v),
   team: v => /^\d{1,9}$/.test(v),
   league: v => ['39', '140', '135', '78', '61'].includes(v),
   season: v => /^20\d\d$/.test(v),
@@ -122,6 +125,25 @@ async function weather(res, id, key) {
   } catch (e) { return done(null, 120); }
 }
 
+// Which matches have both official starting XIs out: duels open at that moment. Same answer for every phone for 15 s.
+async function luOut(res, ids, key) {
+  const done = out => res.status(200).json({ errors: [], response: out.map(Number) });
+  ids = [...new Set(ids)];
+  if (USE_MOCK) { res.setHeader('Cache-Control', 'no-store'); return done(ids.filter(id => mock('fixtures/lineups', { fixture: id }).length >= 2)); }
+  if (!R_URL || !R_TOK) return fail(res, 503, 'Not available.');
+  try {
+    const may = blockedUntil < Date.now() && busyUntil < Date.now() && !(quotaLeft != null && quotaLeft < 300);
+    const { out } = await lineupsOut(redis, ids, may ? async id => {
+      const r = await fetch(BASE + 'fixtures/lineups?fixture=' + id, { headers: { 'x-apisports-key': key }, signal: AbortSignal.timeout(8e3) });
+      const left = r.headers.get('x-ratelimit-requests-remaining'); if (left != null) quotaLeft = Number(left);
+      if (r.status === 429) busyUntil = Date.now() + 10e3;
+      return (await r.json()).response;
+    } : null);
+    res.setHeader('Cache-Control', 'public, s-maxage=15');
+    return done(out);
+  } catch (e) { return fail(res, 502, 'Could not reach the server. Try again in a minute.'); }
+}
+
 function fail(res, status, msg) {
   res.setHeader('Cache-Control', 'no-store');
   return res.status(status).json({ errors: { request: msg } });
@@ -150,6 +172,7 @@ export default async function handler(req, res) {
   }
   if (path === 'standings' && (!picked.league || !picked.season)) return fail(res, 400, 'Missing league or season.');
   if (path === 'fixtures' && !picked.date && !picked.id && !picked.live) return fail(res, 400, 'Missing date or id.');
+  if (path === 'lineups/out') return picked.ids ? luOut(res, picked.ids.split('-'), key) : fail(res, 400, 'Missing ids.');
   if (path === 'weather') {
     if (!picked.id) return fail(res, 400, 'Missing id.');
     if (USE_MOCK) { res.setHeader('Cache-Control', 'no-store'); return res.status(200).json({ errors: [], response: [fakeWeather(Number(picked.id) + Date.now() / 600e3)] }); }
@@ -179,6 +202,12 @@ export default async function handler(req, res) {
     // "lineups not out" on screen long after they came (Nice - Toulouse, Dec 18)
     if (path === 'fixtures/lineups' && !(Array.isArray(hit.body.response) && hit.body.response.length >= 2)) res.setHeader('Cache-Control', 'public, s-maxage=15');
     return res.status(200).json(hit.body);
+  }
+
+  // Lineups another server just received (the one that opened the duel): never "not out yet" once a duel is open
+  if (path === 'fixtures/lineups' && picked.fixture && R_URL && R_TOK) {
+    const l = await keptLineups(redis, picked.fixture).catch(() => null);
+    if (l) { const body = { errors: [], response: l }; memo.set(cacheKey, { until: Date.now() + 60e3, body }); res.setHeader('Cache-Control', 'public, s-maxage=60'); return res.status(200).json(body); }
   }
 
   // Match already over: everyone gets the full-time data kept the first time, never a later correction (no API call spent)
@@ -261,6 +290,7 @@ export default async function handler(req, res) {
         const fz = oneMatch && (isFinal(x) || await overLong(redis, picked.id, x).catch(() => false)) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
         if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
       }
+      if (r.ok && !errs && path === 'fixtures/lineups' && !noLu && R_URL && R_TOK) await gotLineups(redis, picked.fixture, body.response).catch(() => {});
       if (r.ok && !errs) { memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body }); return { status: 200, cc: noLu ? 'public, s-maxage=15' : `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`, body }; }
       await lost(errText || 'erreur ' + r.status);
       return { status: r.ok ? 200 : r.status, cc: 'no-store', soft: !r.ok, body };

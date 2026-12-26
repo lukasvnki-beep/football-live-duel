@@ -70,12 +70,12 @@
     c.save(); c.translate(x, y);
     c.save(); c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.clip();
     c.rotate(a);
-    const gA = c.createLinearGradient(-r, -r, 0, r); gA.addColorStop(0, '#8ff7c8'); gA.addColorStop(1, '#2fd48d');
+    const gA = c.createLinearGradient(-r, -r, 0, r); gA.addColorStop(0, '#8ff7c8'); gA.addColorStop(1, '#2f9e44');
     const gB = c.createLinearGradient(0, -r, r, r); gB.addColorStop(0, '#4f7dff'); gB.addColorStop(1, '#2a3fd6');
     c.fillStyle = gA; c.fillRect(-r * 1.5, -r * 1.5, r * 1.5, r * 3);
     c.fillStyle = gB; c.fillRect(0, -r * 1.5, r * 1.5, r * 3);
     const k = r / 176;
-    c.fillStyle = c.strokeStyle = '#08111e'; c.lineJoin = 'round'; c.lineCap = 'round';
+    c.fillStyle = c.strokeStyle = '#07103f'; c.lineJoin = 'round'; c.lineCap = 'round';
     c.beginPath(); [[0, -68], [59, -25.2], [36.4, 44.2], [-36.4, 44.2], [-59, -25.2]].forEach(([px, py], i) => i ? c.lineTo(px * k, py * k) : c.moveTo(px * k, py * k)); c.closePath();
     c.lineWidth = 30 * k; c.fill(); c.stroke();
     c.lineWidth = 14 * k;
@@ -103,7 +103,7 @@
   }
   // Half-width of the middle (share of the ball's radius): 0.24 at the start, a bit less each level, never under 0.15
   const midOf = lvl => Math.max(0.15, 0.24 - 0.015 * (lvl - 1));
-  const comboCol = m => ['#edf5ff', '#edf5ff', '#64efb0', '#4fc3ff', '#ffd77c', '#ff7a59'][Math.min(5, m)];
+  const comboCol = m => ['#edf5ff', '#edf5ff', '#45c158', '#4fc3ff', '#ffd77c', '#ff7a59'][Math.min(5, m)];
 
   function size() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -274,7 +274,7 @@
     const gh = H - gy, sw = W / 8;
     for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? '#1c6b45' : '#207a4f'; c.fillRect(i * sw, gy, sw + 1, gh); }
     c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(0, gy, W, 3);
-    const sh = c.createLinearGradient(0, gy, 0, H); sh.addColorStop(0, 'rgba(8,17,30,0)'); sh.addColorStop(1, 'rgba(8,17,30,.55)'); c.fillStyle = sh; c.fillRect(0, gy, W, gh);
+    const sh = c.createLinearGradient(0, gy, 0, H); sh.addColorStop(0, 'rgba(5,11,46,0)'); sh.addColorStop(1, 'rgba(5,11,46,.55)'); c.fillStyle = sh; c.fillRect(0, gy, W, gh);
     // wind
     if (G.st === 'play' && G.wind) {
       const s = G.wind > 0 ? 1 : -1, n = Math.min(3, Math.ceil(Math.abs(G.wind) / W / 0.15));
@@ -288,7 +288,7 @@
     // combo trail (fire from x3)
     G.trail.forEach(t => { c.globalAlpha = t.life / 0.25 * 0.3; c.fillStyle = comboCol(G.combo); c.beginPath(); c.arc(t.x, t.y, p.r * (0.35 + t.life * 1.6), 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1;
     G.rings.forEach(o => { c.globalAlpha = o.life / 0.35; c.strokeStyle = o.col; c.lineWidth = 4; c.beginPath(); c.arc(o.x, o.y, o.r, 0, Math.PI * 2); c.stroke(); }); c.globalAlpha = 1;
-    G.fx.forEach(f => { c.globalAlpha = Math.max(0, f.life / 0.45); c.fillStyle = f.col || '#64efb0'; c.beginPath(); c.arc(f.x, f.y, 3, 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1;
+    G.fx.forEach(f => { c.globalAlpha = Math.max(0, f.life / 0.45); c.fillStyle = f.col || '#45c158'; c.beginPath(); c.arc(f.x, f.y, 3, 0, Math.PI * 2); c.fill(); }); c.globalAlpha = 1;
     // ball (squashed for a moment after a touch), or an arrow when it is above the screen
     if (G.y + p.r < 0) {
       c.fillStyle = comboCol(Math.max(2, G.combo)); c.beginPath(); const ax = Math.max(14, Math.min(W - 14, G.x)), ay = 70; c.moveTo(ax, ay - 12); c.lineTo(ax - 10, ay + 4); c.lineTo(ax + 10, ay + 4); c.closePath(); c.fill();
@@ -306,13 +306,13 @@
     if (G.st === 'ready') {
       const a = 0.55 + Math.sin(now / 300) * 0.3; c.globalAlpha = a; c.textAlign = 'center';
       c.font = '800 16px Inter,system-ui,sans-serif'; c.fillStyle = '#edf5ff'; c.fillText(T('Tap the ball'), W / 2, G.y - p.r - 40);
-      c.font = '700 13px Inter,system-ui,sans-serif'; c.fillStyle = '#64efb0'; c.fillText(T('Tap the middle for combos'), W / 2, G.y - p.r - 18); c.globalAlpha = 1;
+      c.font = '700 13px Inter,system-ui,sans-serif'; c.fillStyle = '#45c158'; c.fillText(T('Tap the middle for combos'), W / 2, G.y - p.r - 18); c.globalAlpha = 1;
     }
     // new level
     if (G.flash) {
       const f = G.flash, a = Math.min(1, f.life / 0.4), s = 1 + (1.4 - f.life) * 0.08;
       c.save(); c.globalAlpha = a; c.translate(W / 2, H * 0.14); c.scale(s, s); c.textAlign = 'center';
-      c.font = '800 40px "Barlow Condensed","Arial Narrow",sans-serif'; c.fillStyle = '#64efb0'; c.fillText(f.txt.toUpperCase(), 0, 0);
+      c.font = '800 40px "Barlow Condensed","Arial Narrow",sans-serif'; c.fillStyle = '#45c158'; c.fillText(f.txt.toUpperCase(), 0, 0);
       if (f.sub) { c.font = '800 24px "Barlow Condensed","Arial Narrow",sans-serif'; c.fillStyle = '#ffd77c'; c.fillText(f.sub, 0, 32); }
       c.restore();
     }
@@ -397,7 +397,7 @@
   }
 
   // Small ball button for the home header
-  const button = () => `<button class="jgbtn" id="jgbtn" aria-label="Keep-ups"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#2a3fd6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="#2fd48d"/><path d="M12 8.6l3.2 2.3-1.2 3.8h-4l-1.2-3.8z" fill="#08111e"/><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg></button>`;
+  const button = () => `<button class="jgbtn" id="jgbtn" aria-label="Keep-ups"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#2a3fd6"/><path d="M12 3a9 9 0 0 0 0 18z" fill="#2f9e44"/><path d="M12 8.6l3.2 2.3-1.2 3.8h-4l-1.2-3.8z" fill="#07103f"/><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg></button>`;
   function bind() { const b = document.getElementById('jgbtn'); if (b) b.onclick = open; }
 
   window.FLDJuggle = { open, close, button, bind, peek: () => G && { x: G.x, y: G.y, st: G.st, score: G.score, lvl: G.lvl, n: G.n, combo: G.combo, star: G.star && { x: G.star.x, y: G.star.y } } };

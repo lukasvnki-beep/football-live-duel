@@ -22,9 +22,31 @@ You already have a duel on this match.|Hai già un duello su questa partita.
 You already play the computer on this match. Give up that duel first.|Giochi già contro il computer su questa partita. Prima abbandona quel duello.
 Cancel this duel|Annulla questo duello
 Cancel this duel?|Annullare questo duello?
-It will be deleted for both of you. No result.|Verrà eliminato per entrambi. Nessun risultato.
 Duel cancelled|Duello annullato
 This duel was cancelled.|Questo duello è stato annullato.
+Waiting for the official lineups|In attesa delle formazioni ufficiali
+Notify me|Avvisami
+Alert on|Avviso attivo
+We tell you here as soon as they are out. Keep Live Duel open.|Ti avvisiamo qui appena escono. Tieni aperto Live Duel.
+You pick your 2 players as soon as they are out, usually about an hour before kickoff.|Scegli i tuoi 2 giocatori appena escono, di solito circa un'ora prima dell'inizio.
+⚔ Invite a friend now|⚔ Invita un amico adesso
+The official lineups are not out yet. They usually come about an hour before kickoff.|Le formazioni ufficiali non sono ancora uscite. Di solito arrivano circa un'ora prima dell'inizio.
+They usually come out about an hour before kickoff. The draft opens here by itself. You can close the app, your duel is saved.|Di solito escono circa un'ora prima dell'inizio. Il draft si apre qui da solo. Puoi chiudere l'app, il tuo duello è salvato.
+picks first.|sceglie per primo.
+You both choose your players when the official lineups are out. We tell you both.|Scegliete i giocatori quando escono le formazioni ufficiali. Avvisiamo tutti e due.
+Withdraw this invite|Ritira questo invito
+Withdraw this invite?|Ritirare questo invito?
+The link stops working and you can start another duel on this match.|Il link non funzionerà più e potrai iniziare un altro duello su questa partita.
+It will be deleted for both of you. No result, no points lost.|Verrà eliminato per entrambi. Nessun risultato, nessun punto perso.
+Invite withdrawn|Invito ritirato
+cancelled the duel|ha annullato il duello
+No points lost.|Nessun punto perso.
+Invite someone else|Invita qualcun altro
+Possible until kickoff|Possibile fino al calcio d'inizio
+The match has started: you can no longer cancel.|La partita è iniziata: non puoi più annullare.
+This invite is over: the match has started.|Questo invito è scaduto: la partita è iniziata.
+This duel opens when the official lineups are out.|Questo duello apre quando escono le formazioni ufficiali.
+You can invite a friend from 2 days before kickoff.|Puoi invitare un amico da 2 giorni prima dell'inizio.
 Back|Indietro
 Give up|Abbandona
 Give up this duel?|Abbandonare questo duello?
@@ -295,10 +317,6 @@ Changing room|Spogliatoio
 Outfit|Outfit
 Characters|Personaggi
 Boots|Scarpini
-The Striker|Il Bomber
-The Maestro|Il Maestro
-The Rock|La Roccia
-The Rocket|Il Razzo
 Victory|Vittoria
 Winner|Vincitore
 Tap to continue|Tocca per continuare
@@ -306,8 +324,6 @@ Tap to continue|Tocca per continuare
 Each point you score in an online duel|Ogni punto segnato in un duello online
 Welcome|Benvenuto
 Pick 2 players from a real match|Scegli 2 giocatori di una partita vera
-Choose your character|Scegli il tuo personaggio
-You can change everything later in the changing room.|Potrai cambiare tutto più tardi nello spogliatoio.
 Search|Cerca
 Choose|Scegli
 Let's go|Si parte
@@ -731,9 +747,9 @@ Your duels|I tuoi duelli
 Ongoing|In corso
 Finished|Finiti
 Vs computer|Contro il computer
+CPU|Computer
 fake match, runs fast|partita finta, va veloce
 No duel in progress. Pick a match on the Play tab.|Nessun duello in corso. Scegli una partita nella scheda Gioca.
-Opens 45 min before kickoff|Apre 45 min prima del calcio d'inizio
 VAR check|Controllo VAR
 Penalty goal|Gol su rigore
 Paused until|In pausa fino al
@@ -1258,7 +1274,6 @@ Enter the 6-digit code|Inserisci il codice di 6 cifre
 Signed out|Disconnesso
 Your account and data are deleted|Il tuo account e i tuoi dati sono stati eliminati
 Saved on this phone|Salvato su questo telefono
-Real match|Partita vera
 No duels yet. Pick a match on the Play tab to play your first one.|Ancora nessun duello. Scegli una partita nella scheda Gioca per il tuo primo.
 Privacy policy|Informativa sulla privacy
 Terms of use|Condizioni d'uso
@@ -1315,14 +1330,10 @@ Delete for good|Elimina per sempre
 Deleting…|Eliminazione…
 Not affiliated with any club or player.|Nessun legame con club o giocatori.
 No big match on this day. Try another day, or play a practice match below.|Nessuna grande partita in questo giorno. Prova un altro giorno o gioca la partita di allenamento qui sotto.
-🔒 Not open yet|🔒 Non ancora aperto
 Duel not open yet|Duello non ancora aperto
-Duel opens in|Il duello apre tra
 OK|OK
-The official lineups are not out yet. They usually come 40 to 60 minutes before kickoff. Try again in a minute.|Le formazioni ufficiali non sono ancora uscite. Di solito arrivano da 40 a 60 minuti prima dell'inizio. Riprova tra un minuto.
 Waiting for the official starting XI.|In attesa dell'undici titolare ufficiale.
 Official starting XI. Only players who start the match can be picked.|Undici titolare ufficiale. Puoi scegliere solo chi parte dall'inizio.
-This duel opens 45 minutes before kickoff.|Questo duello apre 45 minuti prima del calcio d'inizio.
 Continue with Apple|Continua con Apple
 Continue with Google|Continua con Google
 Your account|Il tuo account
@@ -1335,7 +1346,6 @@ First win of the day|Prima vittoria del giorno
 Weekly missions|Missioni della settimana
 Play 3 online duels|Gioca 3 duelli online
 Win 2 online duels|Vinci 2 duelli online
-Finish 2 duels against the computer|Finisci 2 duelli contro il computer
 Do 25 keep-ups in one run|Fai 25 palleggi di fila
 Free pack ready|Pacchetto gratis pronto
 Next free pack|Prossimo pacchetto gratis
@@ -1473,4 +1483,8 @@ The Commentator|Il Telecronista
 You can't write in the chat for 24 hours. Emotes still work.|Non puoi scrivere in chat per 24 ore. Le emote funzionano ancora.
 Message not sent. Insults, hate and threats are not allowed. Next time: no chat for 24 hours.|Messaggio non inviato. Insulti gravi, odio e minacce sono vietati. La prossima volta: 24 ore senza chat.
 Links, phone numbers and emails can't be sent in the chat.|Link, numeri di telefono ed email non si possono inviare in chat.
+Only {n} points to {t}|Solo {n} punti per {t}
+You are at the top rank|Sei al rango più alto
+You reach {t}|Sali a {t}
+Refreshing…|Aggiornamento…
 `;

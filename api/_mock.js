@@ -2,7 +2,7 @@
 // Two fictional matches loop every 40 minutes (offset by 20): 3 min before kickoff, then
 // 1 match minute every 20 seconds, a short half time, full time, and a new match starts.
 
-const CYCLE = 40 * 60e3, PRE = 3 * 60e3, STEP = 20e3;
+const CYCLE = 40 * 60e3, PRE = 3 * 60e3, STEP = 20e3, LU = 2 * 60e3;
 const MATCHES = [
   { id: 900001, offset: 0, home: { id: 9001, name: 'Northport FC' }, away: { id: 9002, name: 'Valecrest United' } },
   { id: 900002, offset: 20 * 60e3, home: { id: 9003, name: 'Riverside Athletic' }, away: { id: 9004, name: 'Kingsmoor City' } },
@@ -104,6 +104,7 @@ export function mock(path, q) {
   if (!m) return [];
   const c = clock(m, now), sc = script(m, c.cycle);
   if (path === 'fixtures/lineups') {
+    if (c.status === 'NS' && c.kickoff - now > LU) return []; // like real ones, they come a little before kickoff
     return sc.teams.map(t => ({ team: { ...t.team, colors: colorsOf(t.team.id) }, startXI: t.players.slice(0, 11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })), substitutes: t.players.slice(11).map(p => ({ player: { id: p.id, name: p.name, number: p.number, pos: p.pos } })) }));
   }
   // fixtures?id= : events, lineups and player stats so far
