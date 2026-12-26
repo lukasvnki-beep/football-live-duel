@@ -17,8 +17,9 @@
 //                   usernames (Dec 23, Lukas). Same 5 and 15 minutes. Never holds the random number: the two lists can't be joined.
 import { tokValid } from './_tok.js';
 import { linkFirstDuel } from './_links.js';
+import { matchKey } from './_score.js';
 const DAY = 86400e3, KEEP = 120 * 86400;
-export const LIVE_MS = 5 * 60e3;
+export const LIVE_MS = 5 * 60e3, CPU_MS = 15 * 60e3;
 export const ON = process.env.VERCEL_ENV !== 'preview'; // previews share nothing with the real numbers
 export const parisDay = (t = Date.now()) => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
 const num = d => Math.round(Date.parse(d + 'T00:00:00Z') / DAY); // day -> number, so days can be subtracted
@@ -89,12 +90,16 @@ export function liveCmds(cc, duel, rand, now = Date.now()) {
   return hereCmds('live', cc, duel, rand, now);
 }
 const hereCmds = (key, cc, duel, id, now) => [['ZADD', key, String(now), okCC(cc) + ':' + (duel ? 1 : 0) + ':' + id], ['EXPIRE', key, '900'], ['ZREMRANGEBYSCORE', key, '-inf', String(now - LIVE_MS)]];
+// Playing against the computer: that duel lives on the phone, so "I'm here" also says on which match (admin tab "Duels en direct").
+// cpum = matches, cpu:<match> = who: account id:username, or ~ and the random number of this launch without an account. Forgotten after 15 minutes.
+export const cpuOf = x => (/^\d{1,9}$/.test(String(x[3])) && Number.isSafeInteger(x[4]) && x[4] > 0 && x[4] < 4e12 ? matchKey(x[3], x[4]) : '');
+export const cpuCmds = (k, who, now = Date.now()) => ['cpum', 'cpu:' + k].flatMap((key, i) => [['ZADD', key, String(now), i ? who : k], ['EXPIRE', key, '900'], ['ZREMRANGEBYSCORE', key, '-inf', String(now - CPU_MS)]]);
 // The same for a signed-in account. The sign-in key is checked, so nobody can show up under someone else's name.
-export async function whoCmds(redis, cc, duel, id, token, now = Date.now()) {
+export async function whoCmds(redis, cc, duel, id, token, cpu = '', now = Date.now()) {
   if (!/^[a-z0-9]{8}$/.test(String(id)) || typeof token !== 'string' || token.length > 200) return [];
   try {
     const [v] = await redis([['GET', 'pl:' + id]]), p = v ? JSON.parse(v) : null;
-    return p && p.uname && await tokValid(redis, id, p, token) ? hereCmds('who', cc, duel, id, now) : [];
+    return p && p.uname && await tokValid(redis, id, p, token) ? [...hereCmds('who', cc, duel, id, now), ...(cpu ? cpuCmds(cpu, id + ':' + p.uname, now) : [])] : [];
   } catch (e) { console.error('kpi', e && e.message); return []; }
 }
 // Our own checks, search engines and link previews are not players

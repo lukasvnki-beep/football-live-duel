@@ -2,6 +2,8 @@
 // message from Lukas inside a duel's chat. Made to hold with thousands of people playing at once.
 // The page shows usernames, chosen players and points. It never gets the players' own messages: the chat is not even read here.
 //
+// Duels against the computer live on the phone: only who plays one on which match is known, from "I'm here" (cpuCmds in _kpi.js, 15 minutes).
+//
 // Duels are found with pq:ko (duel code -> kickoff), those made up to two days before the match included. Points come from the server's own calculation (_score.js), like the final score:
 // only for the page of duels on screen, never for all of them.
 // Admin message in duel:<code>:chat: {s: -1, adm: 1, t, at, id}. A player's message always carries their seat (0 to 3), written by the
@@ -10,6 +12,7 @@ import crypto from 'node:crypto';
 import { duelCmds, parseDuel, penView, TTL } from './duel.js';
 import { liveMatch, minuteNow, holders, liveScore, matchKey } from './_score.js';
 import { livePush } from './_live.js';
+import { CPU_MS } from './_kpi.js';
 
 const MIN = 60e3, PAGE = 50, KEEP = 5 * MIN;
 const OVER = new Set(['FT', 'AET', 'PEN', 'PST', 'CANC', 'ABD', 'AWD', 'WO']);
@@ -65,7 +68,16 @@ async function going(redis) {
   return { games, list: all.map(o => ({ ...o, st: stateOf(o, games.get(o.k)) })).filter(o => o.st) };
 }
 const matchOf = (k, fx, x) => ({ k, title: fx.homeTeam.name + ' – ' + fx.awayTeam.name, ko: Date.parse(fx.kickoff), st: (x && x.fixture.status.short) || '', min: minuteNow(x),
-  goals: x && x.goals && x.goals.home != null ? [x.goals.home, x.goals.away] : null, seen: x ? x.at : 0, n: { live: 0, ready: 0, draft: 0, wait: 0 } });
+  goals: x && x.goals && x.goals.home != null ? [x.goals.home, x.goals.away] : null, seen: x ? x.at : 0, n: { live: 0, ready: 0, draft: 0, wait: 0 }, cpu: 0 });
+
+// Against the computer: people per match. A match nobody ever asked the server about is not real: left out.
+const since = () => String(Date.now() - CPU_MS);
+async function solos(redis, games) {
+  const [ks] = await redis([['ZREVRANGEBYSCORE', 'cpum', '+inf', since(), 'LIMIT', '0', '60']]), keys = (ks || []).filter(k => mine(String(k).split(':')[0])); if (!keys.length) return [];
+  const [xs, ns] = await Promise.all([Promise.all(keys.map(k => games.get(k) || liveMatch(redis, k).catch(() => null))), redis(keys.map(k => ['ZCOUNT', 'cpu:' + k, since(), '+inf']))]);
+  return keys.map((k, i) => ({ k, x: xs[i], fx: fxOf(xs[i]), n: Number(ns[i]) || 0 })).filter(o => o.n && o.fx && stateOf({ ready: true, fx: o.fx }, o.x));
+}
+const fxOf = x => x && x.teams && x.teams[0] && x.teams[1] ? { homeTeam: { name: x.teams[0] }, awayTeam: { name: x.teams[1] }, kickoff: x.fixture.date } : null;
 
 // Step 1: the matches, with how many duels and people on each
 export async function liveDuels(redis) {
@@ -75,15 +87,19 @@ export async function liveDuels(redis) {
     const m = out.get(o.k); m.n[o.st]++;
     if (o.st === 'live') o.pids.forEach(p => { if (p) { m.who.add(p); everyone.add(p); } });
   }
-  const matches = [...out.values()].map(({ who, ...m }) => ({ ...m, people: who.size })).sort((a, b) => b.n.live - a.n.live || a.ko - b.ko || a.title.localeCompare(b.title)), sum = s => matches.reduce((t, m) => t + m.n[s], 0);
-  return { now: Date.now(), live: sum('live'), people: everyone.size, before: sum('ready') + sum('draft') + sum('wait'), matches };
+  let cpu = 0;
+  for (const s of await solos(redis, games)) { if (!out.has(s.k)) out.set(s.k, { ...matchOf(s.k, s.fx, s.x), who: new Set() }); out.get(s.k).cpu = s.n; cpu += s.n; }
+  const matches = [...out.values()].map(({ who, ...m }) => ({ ...m, people: who.size })).sort((a, b) => b.n.live - a.n.live || b.cpu - a.cpu || a.ko - b.ko || a.title.localeCompare(b.title)), sum = s => matches.reduce((t, m) => t + m.n[s], 0);
+  return { now: Date.now(), live: sum('live'), people: everyone.size, cpu, before: sum('ready') + sum('draft') + sum('wait'), matches };
 }
 
 // Step 2: the duels of one match (k), 50 at a time (page), those of one state (st) or with a username (q). Each comes with its details.
 export async function matchDuels(redis, b) {
-  const { games, list } = await going(redis), all = list.filter(o => o.k === b.k); if (!all.length) return { now: Date.now(), match: null };
-  const x = games.get(b.k), match = matchOf(b.k, all[0].fx, x), q = String(b.q || '').trim().toLowerCase().slice(0, 30);
-  all.forEach(o => { match.n[o.st]++; });
+  const { games, list } = await going(redis), all = list.filter(o => o.k === b.k), solo = (await solos(redis, games)).find(o => o.k === b.k);
+  if (!all.length && !solo) return { now: Date.now(), match: null };
+  const x = games.get(b.k) || (solo && solo.x) || null, match = matchOf(b.k, all.length ? all[0].fx : solo.fx, x), q = String(b.q || '').trim().toLowerCase().slice(0, 30);
+  all.forEach(o => { match.n[o.st]++; }); match.cpu = solo ? solo.n : 0;
+  if (solo && (b.st === 'cpu' || !all.length)) return { now: Date.now(), match, st: 'cpu', ...await cpuPage(redis, b, q) };
   const found = all.filter(o => (!ORDER.hasOwnProperty(b.st) || o.st === b.st) && (!q || o.names.some(n => String(n || '').toLowerCase().includes(q)))).sort((a, c) => ORDER[a.st] - ORDER[c.st] || a.at - c.at || (a.code < c.code ? -1 : 1));
   const pages = Math.max(1, Math.ceil(found.length / PAGE)), page = Math.min(pages - 1, Math.max(0, Math.floor(Number(b.page) || 0))), part = found.slice(page * PAGE, (page + 1) * PAGE);
   const pids = [...new Set(part.flatMap(o => o.pids).filter(Boolean))];
@@ -91,6 +107,13 @@ export async function matchDuels(redis, b) {
   const want = new Set(pids), here = new Set(); for (const v of who || []) { const p = v.split(':')[2]; if (want.has(p)) here.add(p); }
   const duels = part.map((o, i) => { let d = null; try { d = parseDuel([r[i * 2], r[i * 2 + 1], []]); } catch (e) {} return d && details(d, o, x, here); }).filter(Boolean);
   return { now: Date.now(), match, total: found.length, page, pages, duels };
+}
+// The usernames playing against the computer, latest first. An account deleted or renamed meanwhile is read from its profile.
+async function cpuPage(redis, b, q) {
+  const [all] = await redis([['ZREVRANGEBYSCORE', 'cpu:' + b.k, '+inf', since()]]), accts = (all || []).filter(m => m[0] !== '~'), found = accts.filter(m => m.slice(9).toLowerCase().includes(q));
+  const pages = Math.max(1, Math.ceil(found.length / PAGE)), page = Math.min(pages - 1, Math.max(0, Math.floor(Number(b.page) || 0))), part = found.slice(page * PAGE, (page + 1) * PAGE);
+  const names = part.length ? (await redis([['MGET', ...part.map(m => 'pl:' + m.slice(0, 8))]]))[0].map(v => (json(v) || {}).uname).filter(Boolean) : [];
+  return { total: found.length, page, pages, duels: [], names, guests: (all || []).length - accts.length };
 }
 function details(d, o, x, here) {
   let ids = d.p.map((p, i) => (p && p.picks) || d.dp.filter(q => q.s === i).map(q => q.id)), tot = null;

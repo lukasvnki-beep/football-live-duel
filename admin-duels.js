@@ -13,7 +13,7 @@
 .dv b{display:flex;align-items:baseline;gap:6px;min-width:0}.dv b span{min-width:0;overflow-wrap:anywhere}.dv>div:last-child b{justify-content:flex-end}.dv .pl{display:block;font-size:.84rem;color:var(--muted);line-height:1.4}
 .dv .sc{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center;line-height:1.2}.dv .sc span{color:var(--muted)}.dv .sc span.up{color:var(--accent)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
-.k3{grid-template-columns:repeat(3,1fr)}.k3 .kpi{font-size:.88rem;line-height:1.3}`;
+.k3{grid-template-columns:repeat(2,1fr)}@media(min-width:640px){.k3{grid-template-columns:repeat(4,1fr)}}.nm{padding:11px 0;font-size:.84rem;font-weight:700;overflow-wrap:anywhere}.nm+.nm{border-top:1px solid var(--line)}.k3 .kpi{font-size:.88rem;line-height:1.3}`;
   document.head.appendChild(css);
   const ST = { HT: 'Mi-temps', P: 'Tirs au but', BT: 'Pause', SUSP: 'Suspendu', INT: 'Interrompu' };
   const KIND = [['live', 'En cours'], ['ready', 'Prêts'], ['draft', 'Choix des joueurs'], ['wait', 'Attend un ami']];
@@ -31,7 +31,7 @@
     const next = () => { clearTimeout(timer); timer = setTimeout(async () => { if (!on()) return; if (!document.hidden) try { await f(on); } catch (e) { if (on()) c.sum.textContent = 'Pas de réponse (' + e.message + '). Nouvel essai dans 30 s.'; } if (on()) next(); }, 30e3); };
     await f(on); if (on()) next();
   }
-  const upd = (c, now) => { c.sum.textContent = `Duels en ligne seulement (pas ceux contre l'ordi). Mis à jour à ${hm(now)}, puis toutes les 30 secondes.`; };
+  const upd = (c, now) => { c.sum.textContent = `Mis à jour à ${hm(now)}, puis toutes les 30 secondes.`; };
 
   // ---------- 1. The matches ----------
   async function duels(c) {
@@ -39,10 +39,10 @@
     c.out.innerHTML = '<div id="dls"></div>';
     await every30(c, async on => {
       const b = await c.api('/api/admin', { action: 'duels' }); if (!on()) return; upd(c, b.now);
-      const line = m => [m.n.live && `${fmt(m.n.live)} ${m.n.live > 1 ? 'duels en cours' : 'duel en cours'}`, m.n.live && `${fmt(m.people)} ${m.people > 1 ? 'personnes' : 'personne'}`, m.n.ready && `${fmt(m.n.ready)} ${m.n.ready > 1 ? 'prêts' : 'prêt'}`, m.n.draft && `${fmt(m.n.draft)} en plein choix`, m.n.wait && `${fmt(m.n.wait)} en attente d'un ami`].filter(Boolean).join(' · ');
-      const box = document.getElementById('dls'), group = (t, ms) => ms.length ? `<h2>${t}</h2>` + ms.map(m => `<button class="card mt" data-m="${esc(m.k)}"><span><b>${esc(m.title)}</b><span class="small">${clock(m, b.now)}</span><span class="small muted">${line(m)}</span></span><i aria-hidden="true">›</i></button>`).join('') : '';
-      box.innerHTML = `<div class="kpis k3"><div class="kpi"><b>${fmt(b.live)}</b>${b.live > 1 ? 'duels en cours' : 'duel en cours'}</div><div class="kpi"><b>${fmt(b.people)}</b>${b.people > 1 ? 'personnes jouent' : 'personne joue'}</div><div class="kpi"><b>${fmt(b.before)}</b>pas encore ${b.before > 1 ? 'commencés' : 'commencé'}</div></div>`
-        + (b.matches.length ? group('En cours', b.matches.filter(m => m.n.live)) + group('Avant le match', b.matches.filter(m => !m.n.live)) : '<p class="muted">Aucun duel en ligne pour le moment. Ils apparaissent ici dès qu\'un joueur en crée un, à partir de 45 min avant un match.</p>');
+      const line = m => [m.n.live && `${fmt(m.n.live)} ${m.n.live > 1 ? 'duels en cours' : 'duel en cours'}`, m.n.live && `${fmt(m.people)} ${m.people > 1 ? 'personnes' : 'personne'}`, m.n.ready && `${fmt(m.n.ready)} ${m.n.ready > 1 ? 'prêts' : 'prêt'}`, m.n.draft && `${fmt(m.n.draft)} en plein choix`, m.n.wait && `${fmt(m.n.wait)} en attente d'un ami`, m.cpu && `${fmt(m.cpu)} contre l'ordi`].filter(Boolean).join(' · ');
+      const on_ = m => m.n.live || m.min != null, box = document.getElementById('dls'), group = (t, ms) => ms.length ? `<h2>${t}</h2>` + ms.map(m => `<button class="card mt" data-m="${esc(m.k)}"><span><b>${esc(m.title)}</b><span class="small">${clock(m, b.now)}</span><span class="small muted">${line(m)}</span></span><i aria-hidden="true">›</i></button>`).join('') : '';
+      box.innerHTML = `<div class="kpis k3"><div class="kpi"><b>${fmt(b.live)}</b>${b.live > 1 ? 'duels en ligne en cours' : 'duel en ligne en cours'}</div><div class="kpi"><b>${fmt(b.people)}</b>${b.people > 1 ? 'personnes dans ces duels' : 'personne dans ces duels'}</div><div class="kpi"><b>${fmt(b.cpu)}</b>${b.cpu > 1 ? 'jouent' : 'joue'} contre l'ordi</div><div class="kpi"><b>${fmt(b.before)}</b>pas encore ${b.before > 1 ? 'commencés' : 'commencé'}</div></div><p class="small muted">Contre l'ordi : ceux qui ont ouvert l'app dans les 15 dernières minutes.</p>`
+        + (b.matches.length ? group('En cours', b.matches.filter(on_)) + group('Avant le match', b.matches.filter(m => !on_(m))) : '<p class="muted">Aucun duel pour le moment. Ils apparaissent ici dès qu\'un joueur en crée un, à partir de 45 min avant un match.</p>');
       box.querySelectorAll('[data-m]').forEach(x => { x.onclick = () => match(c, x.dataset.m).catch(e => { c.sum.textContent = 'Erreur : ' + e.message; }); });
     });
   }
@@ -55,7 +55,7 @@
     const $ = i => document.getElementById(i), fail = e => { c.sum.textContent = 'Erreur : ' + e.message; };
     $('bk').onclick = () => { scrollTo(0, 0); duels(c).catch(fail); };
     scrollTo(0, 0);
-    const show = () => every30(c, async on => { const b = await c.api('/api/admin', { action: 'matchduels', k, st, q, page }); if (!on()) return; last = b; page = b.page || 0; upd(c, b.now); draw(); }).catch(fail);
+    const show = () => every30(c, async on => { const b = await c.api('/api/admin', { action: 'matchduels', k, st, q, page }); if (!on()) return; last = b; page = b.page || 0; if (b.st) st = b.st; else if (st === 'cpu') st = ''; upd(c, b.now); draw(); }).catch(fail);
     $('dq').oninput = () => { clearTimeout(wait); wait = setTimeout(() => { if ($('dq')) { q = $('dq').value.trim(); page = 0; show(); } }, 300); };
     $('ks').onclick = e => { const x = e.target.closest('[data-k]'); if (x) { st = x.dataset.k; page = 0; show(); } };
     const side = p => p ? `<div><b>${p.on ? '<i class="dot" title="Sur l\'app en ce moment"></i>' : ''}<span>${esc(p.name)}</span></b></div>` : '<div class="muted">personne</div>';
@@ -71,14 +71,17 @@
     function draw() {
       const b = last, m = b.match, box = $('dls'); if (!box) return;
       if (!m) { $('mh').innerHTML = ''; $('tools').hidden = true; box.innerHTML = '<p class="muted">Plus aucun duel en cours sur ce match.</p>'; return; }
-      const n = KIND.reduce((s, [x]) => s + m.n[x], 0), to = n - m.n.wait, kinds = KIND.filter(([x]) => m.n[x]);
-      $('mh').innerHTML = `<div class="row mh"><div><h2>${esc(m.title)}</h2><span class="small muted">${clock(m, b.now)} · ${fmt(n)} ${n > 1 ? 'duels' : 'duel'}</span></div>${to > 1 ? `<button class="ghost" id="all">Écrire à tous</button>` : ''}</div>${old(m, b.now)}`;
-      if ($('all')) $('all').onclick = () => write(c, { k }, `les ${fmt(to)} duels de ${m.title}`, `Envoyer aux ${fmt(to)} duels ?`);
+      const solo = b.st === 'cpu', n = KIND.reduce((s, [x]) => s + m.n[x], 0), to = n - m.n.wait, kinds = KIND.filter(([x]) => m.n[x]);
+      $('mh').innerHTML = `<div class="row mh"><div><h2>${esc(m.title)}</h2><span class="small muted">${clock(m, b.now)} · ${[(n || !m.cpu) && `${fmt(n)} ${n > 1 ? 'duels' : 'duel'} en ligne`, m.cpu && `${fmt(m.cpu)} contre l'ordi`].filter(Boolean).join(' · ')}</span></div>${to > 1 && !solo ? `<button class="ghost" id="all">Écrire à tous</button>` : ''}</div>${old(m, b.now)}`;
+      if ($('all')) $('all').onclick = () => write(c, { k }, `les ${fmt(to)} duels en ligne de ${m.title}`, `Envoyer aux ${fmt(to)} duels ?`);
       $('tools').hidden = false;
-      $('ks').innerHTML = kinds.length > 1 ? [['', 'Tous'], ...kinds].map(([x, t]) => `<button data-k="${x}" aria-pressed="${x === st}">${t} · ${fmt(x ? m.n[x] : n)}</button>`).join('') : '';
+      $('ks').innerHTML = [...(kinds.length > 1 || (n && m.cpu) ? [['', 'En ligne', n]] : []), ...(kinds.length > 1 ? kinds.map(([x, t]) => [x, t, m.n[x]]) : []), ...(n && m.cpu ? [['cpu', "Contre l'ordi", m.cpu]] : [])].map(([x, t, c]) => `<button data-k="${x}" aria-pressed="${x === st}">${t} · ${fmt(c)}</button>`).join('');
+      const pager = c => b.pages > 1 ? `<div class="row pg"><button class="ghost" data-p="-1" ${page ? '' : 'disabled'}>‹ Avant</button><span class="small muted">${fmt(page * 50 + 1)} à ${fmt(page * 50 + c)} sur ${fmt(b.total)}</span><button class="ghost" data-p="1" ${page < b.pages - 1 ? '' : 'disabled'}>Suite ›</button></div>` : '';
+      if (solo) { box.innerHTML = (b.names.length ? `<section class="card ls">${b.names.map(x => `<div class="nm">${esc(x)}</div>`).join('')}</section>` : q ? '<p class="muted">Aucun pseudo trouvé contre l\'ordi.</p>' : '') + pager(b.names.length)
+        + (b.guests && !q ? `<p class="muted">${b.names.length ? '+ ' : ''}${fmt(b.guests)} ${b.guests > 1 ? 'personnes' : 'personne'} sans compte</p>` : '') + '<p class="small muted">App ouverte dans les 15 dernières minutes. Ces duels se jouent sur leur téléphone : pas de points ni de chat ici.</p>'; return; }
       box.innerHTML = b.duels.length ? `<section class="card ls">${b.duels.map(row).join('')}</section>`
-        + (b.pages > 1 ? `<div class="row pg"><button class="ghost" data-p="-1" ${page ? '' : 'disabled'}>‹ Avant</button><span class="small muted">${fmt(page * 50 + 1)} à ${fmt(page * 50 + b.duels.length)} sur ${fmt(b.total)}</span><button class="ghost" data-p="1" ${page < b.pages - 1 ? '' : 'disabled'}>Suite ›</button></div>` : '')
-        + '<p class="small muted"><i class="dot"></i> = sur l\'app dans les 5 dernières minutes. Touche un duel pour voir le détail.</p>' : `<p class="muted">${q ? 'Aucun pseudo trouvé sur ce match.' : 'Aucun duel ici.'}</p>`;
+        + pager(b.duels.length)
+        + '<p class="small muted"><i class="dot"></i> = sur l\'app dans les 5 dernières minutes. Touche un duel pour voir le détail.</p>' : `<p class="muted">${q ? 'Aucun pseudo trouvé dans les duels en ligne.' : 'Aucun duel ici.'}</p>`;
     }
     $('dls').onclick = e => {
       const r = e.target.closest('[data-d]'), w = e.target.closest('[data-one]'), p = e.target.closest('[data-p]');
