@@ -527,7 +527,7 @@ body:has(.chatsheet) .toast{bottom:calc(150px + max(env(safe-area-inset-bottom,0
 .record span{font-size:.7rem;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;font-weight:600}
 .hist{display:flex;flex-direction:column;gap:8px}
 .hrow{width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.hkind{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);font-size:.66rem;font-weight:700;vertical-align:1px}
+.hkind{display:inline-block;margin-top:2px;padding:2px 7px;border-radius:999px;background:var(--panel2);color:var(--muted);font-size:.66rem;font-weight:700;vertical-align:1px}
 .res{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-family:var(--display);font-weight:800}
 .res.W{background:rgba(100,239,176,.18);color:var(--accent)}
 .res.L{background:rgba(255,107,107,.16);color:var(--red)}
@@ -4014,7 +4014,7 @@ function viewDuels(){
     <form class="addf" id="jcform"><input id="jcin" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Duel code (6 characters)" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" style="padding:10px 14px;flex:none;width:auto">Open</button></form>
     <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2></div>
     <div class="hist">${h.length?h.map((x,k)=>{const tm=x.teams||['',''];return `<button class="hrow" data-past="${k}"><span class="res ${x.out}" data-noi18n>${outL(x.out)}</span>
-      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})}${duelKind(x)?`<span class="hkind">${duelKind(x)}</span>`:''}</div></div>
+      <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})} ${duelKind(x)?`<span class="hkind">${duelKind(x)}</span>`:''}</div></div>
       <b class="num" style="font-family:var(--display);font-size:1.3rem">${x.tot[0]}–${x.tot[1]}</b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true" style="color:var(--muted)"><path d="M9 5l7 7-7 7"/></svg></button>`}).join('')
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
   </section>`;
