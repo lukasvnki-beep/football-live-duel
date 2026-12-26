@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Live Duel">
-<meta name="theme-color" content="#10298f">
+<meta name="theme-color" content="#07103f">
 <meta name="description" content="Pick 2 players from one match and duel a friend live.">
 <meta property="og:title" content="⚽ You're invited to a Live Duel">
 <meta property="og:description" content="Pick 2 players from the match and beat your friend live. Tap to join.">
@@ -825,8 +825,12 @@ function natName(name){
 }
 const tn=k=>TEAMS[k]?natName(TEAMS[k].name):'';
 const POSMAP={G:'GK',D:'DEF',M:'MID',F:'FWD',Goalkeeper:'GK',Defender:'DEF',Midfielder:'MID',Attacker:'FWD'};
+// The data provider sends names already escaped for HTML (N. O&apos;Reilly). Kept as plain text, esc() does the rest when they're shown.
+const ENT={apos:"'",quot:'"',amp:'&',lt:'<',gt:'>',nbsp:' '};
+const plain=s=>typeof s!=='string'||s.indexOf('&')<0?s:s.replace(/&(?:#(\d{1,6})|#x([\da-f]{1,5})|(apos|quot|amp|lt|gt|nbsp));/gi,(m,d,h,n)=>n?ENT[n.toLowerCase()]:String.fromCodePoint(Math.min(0x10ffff,d?+d:parseInt(h,16))));
 function regPlayer(p,tkey){
   if(!p||(!p.id&&!p.name))return null;
+  if(p.name)p={...p,name:plain(p.name)}; // duels saved before Dec 26 still hold the raw name
   const id=p.id?'p'+p.id:'n'+hash(tkey+'|'+p.name); // some smaller leagues send id 0
   if(!PL[id]||PL[id].stub)PL[id]={id,team:tkey,name:p.name||'Unknown player',pos:POSMAP[p.pos||p.position]||'',num:p.number};
   else{if(p.name&&PL[id].name==='Unknown player')PL[id].name=p.name;if(!PL[id].pos&&(p.pos||p.position))PL[id].pos=POSMAP[p.pos||p.position]||'';if(PL[id].num==null&&p.number!=null)PL[id].num=p.number}
@@ -835,7 +839,7 @@ function regPlayer(p,tkey){
 async function api(path,params={}){
   const qs=new URLSearchParams({path,...params});
   let r,body;
-  try{r=await fetch('/api/football?'+qs);body=await r.json()}catch(e){throw new Error('No connection to the app server. Check your internet and try again.')}
+  try{r=await fetch('/api/football?'+qs);body=JSON.parse(await r.text(),(k,v)=>typeof v==='string'?plain(v):v)}catch(e){throw new Error('No connection to the app server. Check your internet and try again.')}
   if(body&&typeof body.requestsLeftToday==='number'){S.left=body.requestsLeftToday}
   if(body&&body.preview)S.preview=true;
   const errs=body&&body.errors;const msgs=errs?(Array.isArray(errs)?errs:Object.values(errs)):[];
@@ -1108,7 +1112,7 @@ function loadFixtures(){
 // The list can stay open for hours: reload it quietly (no skeleton) when it is older than 3 min
 function refreshFixtures(){
   const day=S.day||isoDay(new Date());S.fxAt=Date.now();
-  api('fixtures',{date:day,timezone:TZ}).then(list=>{if((S.day||isoDay(new Date()))!==day)return;S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);if(S.view==='home'&&!document.getElementById('msheet'))viewHome()}).catch(()=>{});
+  return api('fixtures',{date:day,timezone:TZ}).then(list=>{if((S.day||isoDay(new Date()))!==day)return;S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);if(S.view==='home'&&!document.getElementById('msheet'))viewHome()}).catch(()=>{});
 }
 // 🔔 on a match line (a tap on it doesn't open the match): told when the lineups are out
 const luPill=f=>{const on=!!(window.FLDSeason&&FLDSeason.follows(f.apiId));return `<span class="mbell${on?' on':''}" role="button" data-lub="${f.apiId}" aria-pressed="${on}">🔔 <span>${on?'Alert on':'Notify me'}</span></span>`};
@@ -1623,16 +1627,18 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
   const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar&&!window.FLD3D?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
 }
+// Drawn in the colour of the text: the gold ⚡ of our icon font can't be seen on the gold button
+const BOLT='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.6 1.6 4.3 13.3a.8.8 0 0 0 .6 1.3h5.6l-1.6 7.2c-.2.8.8 1.3 1.3.7l9.5-11.8a.8.8 0 0 0-.6-1.3h-5.7l1.5-7.1c.2-.8-.8-1.3-1.3-.7z"/></svg>';
 function pbar(){
   const E=S.eng,act=activePowers(),blk=blockedNegs(),sd=SIDES(),[L,R]=sd;
   let pills=i=>act.filter(x=>x.p.owner===i&&!blk.has(x.p)).map(x=>{const P=POWER[x.p.type];
-    return `<div class="pill ${x.p.type}"><b>${P.icon} ${P.label}</b>${x.p.target?esc(PL[x.p.target].name)+' · ':''}${x.left>P.dur?`<span>starts in</span> ${x.left-P.dur}′`:x.left+'′'}<div class="bar"><i style="width:${Math.min(100,Math.round(100*x.left/P.dur))}%"></i></div></div>`}).join('');
+    const wait=x.left>P.dur;return `<div class="pill ${x.p.type} ${wait?'wait':'run'}"><b>${P.icon} ${P.label}</b><div class="pwn">${x.p.target?`<span data-noi18n>${esc(PL[x.p.target].name)}</span>`:''}<i class="num">${wait?`<span>starts in</span> ${x.left-P.dur}′`:x.left+'′'}</i></div><div class="bar"><i style="width:${Math.min(100,Math.round(100*x.left/P.dur))}%"></i></div></div>`}).join('');
   const penPill=i=>boostOn(E)&&penWin()===i?`<div class="pill pen"><b>⚽ <span>×2 points</span></b><span>Shootout won</span><br><span>${PEN_FROM+PEN_DUR-nowMatchMin(E)}′ left</span><div class="bar"><i style="width:${Math.round(100*(PEN_FROM+PEN_DUR-nowMatchMin(E))/PEN_DUR)}%"></i></div></div>`:'';
   const pillsOld=pills;pills=i=>penPill(i)+pillsOld(i);
   const mine=S.mode==='friend'?S.powers.length:S.powers.filter(p=>p.owner===L).length,max=S.mode==='friend'?PW_MAX*NP():PW_MAX;
   const half=Math.ceil(sd.length/2),pl=a=>a.map(pills).join('');
   if(S.watch)return `<div class="pbar"><div class="pact">${pl(sd.slice(0,half))}</div><span class="pbtn watching"><span class="i">👀</span><span>Watching</span></span><div class="pact r">${pl(sd.slice(half))}</div></div>`;
-  return `<div class="pbar"><div class="pact">${pl(sd.slice(0,half))}</div><button class="pbtn" id="pwopen" ${E.final||inF10(E)?'disabled':''}>${!inF10(E)&&x2Count(L)>1?'<em class="x2b" data-noi18n>×2 <b>2</b></em>':''}<span class="i">${inF10(E)?'🔒':'⚡'}</span><span>Power-ups</span><small>${inF10(E)?'Locked':mine+'/'+max+' used'}</small></button><div class="pact r">${pl(sd.slice(half))}</div></div>`;
+  return `<div class="pbar"><div class="pact">${pl(sd.slice(0,half))}</div><button class="pbtn ${inF10(E)?'lock':mine>=max?'full':''}" id="pwopen" ${E.final||inF10(E)?'disabled':''}>${!inF10(E)&&x2Count(L)>1?'<em class="x2b" data-noi18n>×2 <b>2</b></em>':''}<span class="i">${inF10(E)?'🔒':BOLT}</span><span>Power-ups</span><small>${inF10(E)?'Locked':mine+'/'+max+' used'}</small></button><div class="pact r">${pl(sd.slice(half))}</div></div>`;
 }
 // Edges of the screen glow in the colour of your power-up while it's running (Dec 21, Lukas)
 function pwGlow(type){let g=document.getElementById('pwglow');
@@ -2355,12 +2361,13 @@ function fx(kind,o){o=o||{};if(S.view!=='live')return;
   if(kind==='goal'||kind==='f10'){const a=document.getElementById('app');a.classList.remove('shake');void a.offsetWidth;a.classList.add('shake')}
 }
 function burst(emoji,who){const d=document.createElement('div');d.className='burst';d.textContent=emoji;const l=document.createElement('span');l.textContent=who;d.appendChild(l);document.body.appendChild(d);setTimeout(()=>d.remove(),1700)}
+const CHATIC='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M6 3.5h12a3.5 3.5 0 0 1 3.5 3.5v6.5A3.5 3.5 0 0 1 18 17h-5.8l-4.1 3.6c-.6.6-1.6.1-1.6-.7V17H6a3.5 3.5 0 0 1-3.5-3.5V7A3.5 3.5 0 0 1 6 3.5zM8 9a1.35 1.35 0 1 0 0 2.7A1.35 1.35 0 0 0 8 9zm4 0a1.35 1.35 0 1 0 0 2.7A1.35 1.35 0 0 0 12 9zm4 0a1.35 1.35 0 1 0 0 2.7A1.35 1.35 0 0 0 16 9z"/></svg>';
 function chatUI(){
   let fab=document.getElementById('chatfab');
   if(!chatOn()){if(fab)fab.remove();closeChat();return}
   if(!fab){fab=document.createElement('button');fab.id='chatfab';fab.className='chatfab';fab.setAttribute('aria-label','Chat with your friend');fab.onclick=openChat;document.body.appendChild(fab)}
   fab.style.bottom=S.view==='live'?'calc(20px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)))':'';
-  const n=S.online.unread||0;fab.innerHTML='💬'+(n?`<span class="dot">${n>9?'9+':n}</span>`:'');
+  const n=S.online.unread||0;fab.innerHTML=CHATIC+(n?`<span class="dot">${n>9?'9+':n}</span>`:'');
   if(S.chatOpen)drawChat();
 }
 // The duel's 6-character code: typed in My duels on any phone, it opens this duel (your seat comes back with your account)
@@ -2383,7 +2390,7 @@ function openChat(){
   }
   drawChat(true);
   if(S.chatT)clearInterval(S.chatT);{let n=0;S.chatT=setInterval(()=>{if(!lineUp()||++n%5===0)syncOnce()},3000)}
-  const f=document.getElementById('chatfab');if(f)f.innerHTML='💬';
+  const f=document.getElementById('chatfab');if(f)f.innerHTML=CHATIC;
 }
 // Seat-back link (Dec 9): if your opponent can't get back into the duel (refresh, other account, lost data),
 // send them this one-time link. Opening it, signed in, gives them their seat back.
@@ -3413,10 +3420,10 @@ function reactToFeed(){
   if(added&&E.kind==='real'&&!E.replay)store.set(fk,[...seen].slice(-400));
 }
 // Pull down at the top of the app to refresh (Lukas, Nov 30). Dec 7: only on the match list and the live duel,
-// only when already at the very top, and it needs a long, deliberate pull (the finger moves more than the pitch).
+// only when already at the very top, and it needs a long, deliberate pull (the finger moves more than the list).
 (()=>{let y0=null,x0=0,pull=0,el=null,armed=false;const NEED=90,START=24;
   const eff=()=>Math.max(0,(pull-START)*.5);
-  // The pitch that follows the finger is in look.js
+  // The arrow that follows the finger is in look.js
   const L=()=>window.FLDLook,show=()=>{el=true;if(L())L().pull(eff()*1.5,armed)},hide=()=>{if(el&&L())L().back();el=null};
   const ok=()=>(S.view==='home'||S.view==='live')&&window.scrollY<=0&&(document.scrollingElement||document.documentElement).scrollTop<=0&&!S.sheet&&!document.getElementById('sheet')&&!document.querySelector('.sp-ov,.lk-ov,#csheet,.scrim');
   addEventListener('touchstart',e=>{pull=0;armed=false;y0=(e.touches.length===1&&ok())?e.touches[0].clientY:null;x0=y0==null?0:e.touches[0].clientX},{passive:true});
@@ -3425,8 +3432,8 @@ function reactToFeed(){
     if(e.touches.length>1||window.scrollY>0||Math.abs(t.clientX-x0)>Math.max(40,pull*.6)){y0=null;hide();return}
     if(eff()>4||el){const was=armed;armed=eff()>=NEED;show();if(armed&&!was)buzz(10)}},{passive:true});
   addEventListener('touchcancel',()=>{y0=null;armed=false;hide()},{passive:true});
-  addEventListener('touchend',async()=>{if(y0==null)return;const go2=armed&&ok();y0=null;armed=false;if(!go2){hide();return}if(L())await L().fill()
-    try{const E=S.eng;if(S.view==='live'&&E&&E.kind==='real'&&!E.replay){await E.refresh();if(S.online)await syncOnce()}else if(S.view==='live')updateLive();else if(S.view==='home'){loadFixtures();viewHome();if(window.FLDSeason)FLDSeason.load(true)}}catch(e){}
+  addEventListener('touchend',async()=>{if(y0==null)return;const go2=armed&&ok();y0=null;armed=false;if(!go2){hide();return}if(L())L().fill()
+    try{const E=S.eng;if(S.view==='live'&&E&&E.kind==='real'&&!E.replay){await E.refresh();if(S.online)await syncOnce()}else if(S.view==='live')updateLive();else if(S.view==='home'){if(window.FLDSeason)FLDSeason.load(true);if(S.fixtures&&S.fxDay===(S.day||isoDay(new Date())))await refreshFixtures();else{loadFixtures();viewHome()}}}catch(e){}
     el=null;if(L())L().done(()=>S.view==='home'&&S.fxLoading)});
 })();
 // ================= Competition: duel of the day, weekend tournaments, head-to-head, local rankings, watching a duel =================

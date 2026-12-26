@@ -1,4 +1,4 @@
-// New look (Dec 26, Lukas): the moving parts. Bottom-bar bubble, pull-to-refresh pitch, confetti, rank-up screen.
+// New look (Dec 26, Lukas): the moving parts. Bottom-bar bubble, pull-to-refresh arrow, confetti, rank-up screen.
 // Styles are in look.css. index.html and avatar.js call window.FLDLook, always behind a check: without this file the app still works.
 (() => {
   const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -6,12 +6,12 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
 
   // ---------- Page background ----------
-  document.body.prepend(el('div', 'lookbg', '<i></i>'));
+  document.body.prepend(el('div', 'lookbg'));
 
   // ---------- Bottom bar: the bubble stretches towards the new tab, then its tail catches up (like the Dynamic Island) ----------
   const bar = document.getElementById('tabbar'), row = bar.querySelector('div'), bub = el('span', 'tabbub');
   row.prepend(bub); bar.after(el('div', 'tabfade'));
-  let cur = null, run = null, held = null, P = null, over = false, H = 0, since = 0;
+  let cur = null, run = null, held = null, P = null, over = false, since = 0;
   const spot = b => ({ l: b.offsetLeft, r: b.offsetLeft + b.offsetWidth });
   const put = s => { bub.style.left = s.l + 'px'; bub.style.width = s.r - s.l + 'px'; };
   // One damped spring per edge, worked out ahead as key frames: the front edge is quick, the back edge is slower
@@ -73,61 +73,39 @@
   addEventListener('resize', settle); if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle); move();
 
   // ---------- Pull to refresh ----------
-  // Play: the list follows the finger down and uncovers a rounded pitch under the dates. Released, the pitch grows to the
-  // bottom bar while the matches load, then the fresh list comes back up over it.
-  // Live duel: the same card comes down from the top, over the page.
-  // One spring moves the pitch and the list together, so nothing jumps between following the finger and letting go.
-  // The pitch is always a whole one, short or tall: its halfway line stays in the middle, and its centre circle shows how far
-  // to pull, turns while the matches load, then ticks. The words say the same thing.
-  const PITCH = `<i class="turf"></i><div class="ln"><b class="bx t"><u></u></b><b class="hl"></b><b class="bx d"><u></u></b></div>
-    <div class="mid"><svg viewBox="0 0 60 60" aria-hidden="true"><circle class="bk" cx="30" cy="30" r="26"/><circle class="pr" cx="30" cy="30" r="26" pathLength="100"/><path class="ar" d="M30 19v21M21 32l9 9 9-9"/><path class="ok" d="M20 31l7 7 14-15"/></svg><span></span></div>`;
-  const NEEDPX = 135; // = the distance index.html asks for (NEED x 1.5)
-  let word = '';
-  const say = t => { if (P && word !== t) { word = t; P.querySelector('span').textContent = T(t); } };
-  let x = 0, v = 0, to = 0, K = 0, raf = 0, last = 0, rest = 0, onRest = null;
+  // Just a small arrow under the dates (Lukas, Dec 26, after two pitches he found unclear): the list follows the finger down,
+  // the arrow turns over when it is far enough, spins while the matches load, and the list goes back up.
+  // Live duel: the same arrow comes down from the top, over the page. One spring moves everything, so nothing jumps.
+  const OPEN = 60, ARMPX = 135; // room kept while loading; the distance index.html asks for (NEED x 1.5)
+  let x = 0, v = 0, to = 0, K = 0, raf = 0, last = 0;
   const paint = () => {
-    if (!P) return; const h = Math.max(0, Math.min(x, H));
-    P.style.clipPath = P.style.webkitClipPath = `inset(0 0 ${(H - h).toFixed(2)}px 0 round 28px)`;
-    const [, ln, mid] = P.children; ln.style.height = Math.max(0, h - 24) + 'px'; ln.style.setProperty('--bx', Math.max(0, Math.min(1, (h - 230) / 120)).toFixed(3));
-    mid.style.transform = `translate3d(-50%,-50%,0) translateY(${(h / 2).toFixed(2)}px) scale(${(Math.min(1, h / 85) * (1 + .35 * Math.min(1, h / 560))).toFixed(3)})`; mid.style.opacity = Math.max(0, Math.min(1, (h - 34) / 44)).toFixed(3);
-    if (over) return; const l = document.querySelector('.hbelow');
-    // The list stays 14 px under the pitch, and is out of the screen when the pitch is full
-    if (l) l.style.transform = `translate3d(0,${(Math.max(0, x) + 14 * Math.min(1, h / 40) + rest * Math.pow(h / H, 4)).toFixed(2)}px,0)`;
+    if (!P) return; const k = Math.min(1, x / OPEN);
+    P.style.transform = `translate3d(-50%,${(x / 2 - 20).toFixed(2)}px,0) scale(${(.5 + .5 * k).toFixed(3)})`; P.style.opacity = Math.max(0, Math.min(1, (x - 12) / 26)).toFixed(3);
+    if (over) return; const l = document.querySelector('.hbelow'); if (l) l.style.transform = x > .2 ? `translate3d(0,${x.toFixed(2)}px,0)` : '';
   };
   const step = now => {
     raf = 0; if (!P) return; let dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now;
     for (; dt > 0; dt -= .004) { const d = Math.min(dt, .004); v += (K * (to - x) - 2 * Math.sqrt(K) * v) * d; x += v * d; }
-    const near = Math.abs(to - x) < .4 && Math.abs(v) < 8; if (near) { x = to; v = 0; }
-    paint(); if (onRest && Math.abs(to - x) < 6) { const f = onRest; onRest = null; f(); }
-    if (!near) raf = requestAnimationFrame(step);
+    const near = Math.abs(to - x) < .3 && Math.abs(v) < 6; if (near) { x = to; v = 0; } paint();
+    if (!near) raf = requestAnimationFrame(step); else if (!to && P.dataset.end) clear();
   };
   const go = (target, k) => { to = target; K = k; if (calm()) { x = to; v = 0; } if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } };
+  // The list is drawn again when the matches arrive: the new one takes the same place before it is shown
+  const redraw = new MutationObserver(paint);
   function pull(px, armed) {
     if (!P) {
-      const d = document.querySelector('.hbelow'); over = !d; const bar = document.querySelector('.tabbar');
-      const r = d && d.getBoundingClientRect(), left = r ? r.left : 12, w = r ? r.width : innerWidth - 24;
-      P = el('div', 'rpitch' + (over ? ' over' : '')); if (r) P.style.top = r.top + 'px'; P.style.left = left + 'px'; P.style.width = w + 'px';
-      const floor = bar && !bar.hidden && bar.offsetHeight ? bar.getBoundingClientRect().top - 12 : innerHeight - 24;
-      H = over ? 170 : Math.max(200, floor - r.top); rest = over ? 0 : innerHeight - r.top - H; P.style.height = H + 'px';
-      P.innerHTML = PITCH; word = '';
-      x = v = 0; onRest = null; paint(); document.body.appendChild(P); document.body.classList.add('pulling');
+      const d = document.querySelector('.hbelow'); over = !d;
+      P = el('div', 'rarrow' + (over ? ' over' : ''), '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ar" d="M12 5v14M6 13l6 6 6-6"/><circle class="sp" cx="12" cy="12" r="8" pathLength="100"/></svg>');
+      if (d) P.style.top = d.getBoundingClientRect().top - 6 + 'px'; x = v = 0; paint(); document.body.appendChild(P); redraw.observe(document.getElementById('app'), { childList: true });
     }
-    P.classList.remove('rload', 'rdone'); P.classList.toggle('arm', !!armed); say(armed ? 'Release to refresh' : 'Pull to refresh');
-    P.style.setProperty('--p', Math.min(100, px / NEEDPX * 100).toFixed(1));
-    // Gets heavier the further it is pulled, like a native scroll
-    go(H * (1 - Math.exp(-px / H)), 1400);
+    delete P.dataset.end; P.classList.remove('load'); P.classList.toggle('arm', !!armed); P.style.setProperty('--t', Math.min(1, px / ARMPX).toFixed(3));
+    go(150 * (1 - Math.exp(-px / 150)), 1400); // heavier the further it is pulled, like a native scroll
   }
-  function clear() { cancelAnimationFrame(raf); raf = 0; if (P) P.remove(); P = null; onRest = null; document.body.classList.remove('pulling'); const l = document.querySelector('.hbelow'); if (l) l.style.transform = ''; }
-  // Slides back; the pitch is taken away once the list covers it again
-  function back() { if (!P) return; onRest = null; go(0, 150); const mine = P, t = () => { if (P !== mine || to !== 0) return; if (x < .5) clear(); else setTimeout(t, 40); }; t(); }
-  // Resolves once the pitch is open, so the list is redrawn while nothing moves
-  function fill() {
-    if (!P) return Promise.resolve(); since = Date.now(); P.classList.add('rload'); P.setAttribute('role', 'status'); say('Refreshing…');
-    return new Promise(r => { onRest = r; setTimeout(r, 900); go(H, 130); });
-  }
-  // Never a flash: the pitch stays at least 0.8 s, then ticks. busy() says whether the matches are still loading (8 s at most).
-  function done(busy) { const t = Date.now() - since; if (P && (t < 800 || (busy && busy() && t < 8000))) { setTimeout(() => done(busy), 90); return; }
-    if (!P) return; const mine = P; P.classList.remove('rload'); P.classList.add('rdone'); say('Up to date'); setTimeout(() => { if (P === mine && P.classList.contains('rdone')) back(); }, 520); }
+  function clear() { cancelAnimationFrame(raf); raf = 0; redraw.disconnect(); if (P) P.remove(); P = null; const l = document.querySelector('.hbelow'); if (l) l.style.transform = ''; }
+  function back() { if (!P) return; P.dataset.end = 1; go(0, 240); }
+  function fill() { if (!P) return; since = Date.now(); P.classList.add('load'); P.setAttribute('role', 'status'); P.setAttribute('aria-label', T('Refreshing…')); go(OPEN, 240); }
+  // Never a flash: the arrow spins at least 0.7 s. busy() says whether the matches are still loading (8 s at most).
+  function done(busy) { const t = Date.now() - since; if (P && (t < 700 || (busy && busy() && t < 8000))) { setTimeout(() => done(busy), 90); return; } back(); }
 
   // ---------- Confetti: only for a win, a promotion or a rare pack ----------
   const COL = ['#45c158', '#ffffff', '#ffc233', '#5b8cff', '#2f9440'];
