@@ -1,49 +1,92 @@
-// Admin page, tab "Duels en direct" (Dec 26): the online duels going on, by match, with points and who leads, and a message from
-// Lukas in the chat of one duel or of every duel of a match. Server: api/_duels.js. Refreshed every 30 s while the tab is open.
+// Admin page, tab "Duels en direct" (Dec 26): the matches with online duels going on, then the duels of one match (50 at a time, search
+// by username), then one duel in detail. And a message from Lukas in the chat of one duel or of every duel of a match.
+// Server: api/_duels.js. The screen on show is refreshed every 30 s.
 (function () {
   'use strict';
   const css = document.createElement('style');
-  css.textContent = `.dl{border-top:1px solid var(--line);padding:10px 0 4px;margin-top:10px}
+  css.textContent = `.mt{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;text-align:left;font-weight:400;color:var(--text)}.mt>span>*{display:block}.mt>span{min-width:0}.mt i{font-style:normal;font-size:1.5rem;color:var(--muted)}
+.dl+.dl{border-top:1px solid var(--line)}.ls{padding:2px 14px}
+.dr{width:100%;background:none;color:inherit;border:0;border-radius:0;text-align:left;font-weight:400;padding:11px 0;min-height:48px;align-items:center!important}.dr.dv{gap:6px}.dr b{font-size:.84rem}.dr.dv .sc{font-size:1.05rem}
+.dm{padding:0 0 12px}.dm p{margin:6px 0}.dm ul{margin:0 0 10px;padding-left:18px}.dm button,.mh button,.pg button,#bk{min-height:44px;flex:none}
+.pg button:disabled{opacity:.35}#dq{width:100%;margin:8px 0;min-height:44px}#ks:empty{display:none}#mh h2{margin:10px 0 0}#dw:empty{display:none}
 .dv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:start}.dv>div:last-child{text-align:right}
 .dv b{display:flex;align-items:baseline;gap:6px;min-width:0}.dv b span{min-width:0;overflow-wrap:anywhere}.dv>div:last-child b{justify-content:flex-end}.dv .pl{display:block;font-size:.84rem;color:var(--muted);line-height:1.4}
 .dv .sc{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center;line-height:1.2}.dv .sc span{color:var(--muted)}.dv .sc span.up{color:var(--accent)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);flex:none}
-.dl .row{margin-top:6px}.dl button,.mh button{padding:9px 14px;min-height:44px;flex:none}
 .k3{grid-template-columns:repeat(3,1fr)}.k3 .kpi{font-size:.88rem;line-height:1.3}`;
   document.head.appendChild(css);
   const ST = { HT: 'Mi-temps', P: 'Tirs au but', BT: 'Pause', SUSP: 'Suspendu', INT: 'Interrompu' };
-  let timer = 0;
+  const KIND = [['live', 'En cours'], ['ready', 'Prêts'], ['draft', 'Choix des joueurs'], ['wait', 'Attend un ami']];
+  const WORD = { ready: 'Prêts, le match n\'a pas commencé', draft: 'En train de choisir les joueurs', wait: 'Attend que son ami accepte', live: 'En attente des premières stats' };
+  const ACT = { double: '⚡ Points doublés', freeze: '🧊 Gel', passer: '🎯 Métronome', wall: '🧱 Le Mur', shot: '💥 Sniper' };
+  const hm = t => new Date(t).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
+  const clock = (m, now) => (m.min != null ? (ST[m.st] || m.min + '′') + (m.goals ? ` · ${m.goals.join(' – ')}` : '') : m.ko > now ? 'à ' + hm(m.ko) : 'commence');
+  // Points stop moving when no phone asks for this match: say so
+  const old = (m, now) => m.min != null && now - m.seen > 180e3 ? `<p class="small muted" style="margin:4px 0 0">Personne ne regarde ce match depuis ${Math.round((now - m.seen) / 60e3)} min : les points datent de ce moment-là.</p>` : '';
+  let timer = 0, turn = 0; // turn: an answer that comes back after another screen was opened is ignored
 
-  async function duels(c) {
-    c.out.innerHTML = '<div id="dw"></div><div id="dls"></div>';
-    const load = async () => {
-      clearTimeout(timer);
-      if (!document.hidden) { const b = await c.api('/api/admin', { action: 'duels' }); if (!c.alive() || !document.getElementById('dls')) return; draw(c, b); }
-      timer = setTimeout(() => { if (c.alive()) load().catch(e => { if (c.alive()) { c.sum.textContent = 'Pas de réponse (' + e.message + '). Nouvel essai dans 30 s.'; timer = setTimeout(() => { if (c.alive()) load().catch(() => {}); }, 30e3); } }); }, 30e3);
-    };
-    await load();
+  // Runs f now, then every 30 s while this screen is the one on show
+  async function every30(c, f) {
+    const me = ++turn, on = () => c.alive() && me === turn;
+    const next = () => { clearTimeout(timer); timer = setTimeout(async () => { if (!on()) return; if (!document.hidden) try { await f(on); } catch (e) { if (on()) c.sum.textContent = 'Pas de réponse (' + e.message + '). Nouvel essai dans 30 s.'; } if (on()) next(); }, 30e3); };
+    await f(on); if (on()) next();
   }
-  function draw(c, b) {
-    const { esc, fmt } = c, box = document.getElementById('dls'), s = (n, one, many) => `${fmt(n)} ${n > 1 ? many : one}`;
-    const hm = t => new Date(t).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' });
-    c.sum.textContent = `Duels en ligne seulement (pas ceux contre l'ordi). Mis à jour à ${hm(b.now)}, puis toutes les 30 secondes.`;
-    const side = p => p ? `<div><b>${p.on ? '<i class="dot" title="Sur l\'app en ce moment"></i>' : ''}<span>${esc(p.name)}</span></b>${p.players.map(x => `<span class="pl">${esc(x)}</span>`).join('')}</div>` : '<div class="muted">personne</div>';
-    const lead = d => { const g = d.tot[0] - d.tot[1]; return g ? `${esc(d.sides[g > 0 ? 0 : 1].name)} mène de ${fmt(Math.abs(g))}` : 'Égalité'; };
-    const WORD = { ready: 'Prêts, le match n\'a pas commencé', draft: 'En train de choisir les joueurs', wait: 'Attend que son ami accepte' };
-    const duel = d => { const [x, y] = d.sides, t = d.tot;
+  const upd = (c, now) => { c.sum.textContent = `Duels en ligne seulement (pas ceux contre l'ordi). Mis à jour à ${hm(now)}, puis toutes les 30 secondes.`; };
+
+  // ---------- 1. The matches ----------
+  async function duels(c) {
+    const { esc, fmt } = c;
+    c.out.innerHTML = '<div id="dls"></div>';
+    await every30(c, async on => {
+      const b = await c.api('/api/admin', { action: 'duels' }); if (!on()) return; upd(c, b.now);
+      const line = m => [m.n.live && `${fmt(m.n.live)} ${m.n.live > 1 ? 'duels en cours' : 'duel en cours'}`, m.n.live && `${fmt(m.people)} ${m.people > 1 ? 'personnes' : 'personne'}`, m.n.ready && `${fmt(m.n.ready)} ${m.n.ready > 1 ? 'prêts' : 'prêt'}`, m.n.draft && `${fmt(m.n.draft)} en plein choix`, m.n.wait && `${fmt(m.n.wait)} en attente d'un ami`].filter(Boolean).join(' · ');
+      const box = document.getElementById('dls'), group = (t, ms) => ms.length ? `<h2>${t}</h2>` + ms.map(m => `<button class="card mt" data-m="${esc(m.k)}"><span><b>${esc(m.title)}</b><span class="small">${clock(m, b.now)}</span><span class="small muted">${line(m)}</span></span><i aria-hidden="true">›</i></button>`).join('') : '';
+      box.innerHTML = `<div class="kpis k3"><div class="kpi"><b>${fmt(b.live)}</b>${b.live > 1 ? 'duels en cours' : 'duel en cours'}</div><div class="kpi"><b>${fmt(b.people)}</b>${b.people > 1 ? 'personnes jouent' : 'personne joue'}</div><div class="kpi"><b>${fmt(b.before)}</b>pas encore ${b.before > 1 ? 'commencés' : 'commencé'}</div></div>`
+        + (b.matches.length ? group('En cours', b.matches.filter(m => m.n.live)) + group('Avant le match', b.matches.filter(m => !m.n.live)) : '<p class="muted">Aucun duel en ligne pour le moment. Ils apparaissent ici dès qu\'un joueur en crée un, à partir de 45 min avant un match.</p>');
+      box.querySelectorAll('[data-m]').forEach(x => { x.onclick = () => match(c, x.dataset.m).catch(e => { c.sum.textContent = 'Erreur : ' + e.message; }); });
+    });
+  }
+
+  // ---------- 2. The duels of a match, and 3. one duel opened under its line ----------
+  async function match(c, k) {
+    const { esc, fmt } = c, open = new Set(); let st = '', q = '', page = 0, last = null, wait = 0;
+    c.out.innerHTML = `<button class="ghost" id="bk">‹ Tous les matchs</button><div id="mh"></div><div id="dw"></div>
+      <div id="tools" hidden><input id="dq" type="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo" autocomplete="off" autocapitalize="off" maxlength="30"><div class="seg" id="ks"></div></div><div id="dls"></div>`;
+    const $ = i => document.getElementById(i), fail = e => { c.sum.textContent = 'Erreur : ' + e.message; };
+    $('bk').onclick = () => { scrollTo(0, 0); duels(c).catch(fail); };
+    scrollTo(0, 0);
+    const show = () => every30(c, async on => { const b = await c.api('/api/admin', { action: 'matchduels', k, st, q, page }); if (!on()) return; last = b; page = b.page || 0; upd(c, b.now); draw(); }).catch(fail);
+    $('dq').oninput = () => { clearTimeout(wait); wait = setTimeout(() => { if ($('dq')) { q = $('dq').value.trim(); page = 0; show(); } }, 300); };
+    $('ks').onclick = e => { const x = e.target.closest('[data-k]'); if (x) { st = x.dataset.k; page = 0; show(); } };
+    const side = p => p ? `<div><b>${p.on ? '<i class="dot" title="Sur l\'app en ce moment"></i>' : ''}<span>${esc(p.name)}</span></b></div>` : '<div class="muted">personne</div>';
+    const pls = p => `<div>${p ? p.players.map(x => `<span class="pl">${esc(x)}</span>`).join('') : ''}</div>`;
+    const more = d => { const t = d.tot, g = t && t[0] - t[1], [x, y] = d.sides;
+      return `<div class="dm"><div class="dv">${pls(x)}<span class="small muted">joueurs</span>${pls(y)}</div>
+        <p class="small muted">${t ? (g ? `${esc(d.sides[g > 0 ? 0 : 1].name)} mène de ${fmt(Math.abs(g))}` : 'Égalité') : WORD[d.st]}${d.mm ? ' · adversaire trouvé au hasard' : ''} · créé à ${hm(d.at)}</p>
+        ${d.acts.length ? `<ul class="small">${d.acts.map(a => `<li>${a.m}′ · <b>${esc((d.sides[a.s] || {}).name)}</b> : ${a.t === 'swap' ? `🔁 échange ${esc(a.a)} contre ${esc(a.b)}` : (ACT[a.t] || esc(a.t)) + (a.a ? ' sur ' + esc(a.a) : '')}</li>`).join('')}</ul>` : ''}
+        ${d.st === 'wait' ? '' : `<button class="ghost" data-one="${esc(d.code)}">Écrire à ces 2 joueurs</button>`}</div>`; };
+    const row = d => { const [x, y] = d.sides, t = d.tot, o = open.has(d.code);
       const mid = t ? `<div class="sc"><span class="${t[0] > t[1] ? 'up' : ''}">${fmt(t[0])}</span> – <span class="${t[1] > t[0] ? 'up' : ''}">${fmt(t[1])}</span></div>` : '<div class="muted">contre</div>';
-      return `<div class="dl"><div class="dv">${side(x)}${mid}${side(y)}</div><div class="row"><span class="small muted">${t ? lead(d) : WORD[d.st] || 'En attente des premières stats'}${d.mm ? ' · adversaire trouvé au hasard' : ''}</span>${d.st === 'wait' ? '' : `<button class="ghost" data-one="${esc(d.code)}">Écrire</button>`}</div></div>`; };
-    const clock = m => m.min != null ? (ST[m.st] || m.min + '′') + (m.goals ? ` · ${m.goals.join(' – ')}` : '') : m.ko > b.now ? 'à ' + hm(m.ko) : 'commence';
-    // Points stop moving when no phone asks for this match: say so
-    const old = m => m.min != null && b.now - m.seen > 180e3 ? `<p class="small muted" style="margin:4px 0 0">Personne ne regarde ce match depuis ${Math.round((b.now - m.seen) / 60e3)} min : les points datent de ce moment-là.</p>` : '';
-    const group = (title, ok) => { const ms = b.matches.map(m => ({ ...m, duels: m.duels.filter(ok) })).filter(m => m.duels.length); if (!ms.length) return '';
-      return `<h2>${title}</h2>` + ms.map(m => { const all = b.matches.find(x => x.k === m.k).duels.filter(d => d.st !== 'wait').length;
-        return `<section class="card"><div class="row mh"><div><b>${esc(m.title)}</b><br><span class="small muted">${clock(m)} · ${s(m.duels.length, 'duel', 'duels')}</span></div>${all > 1 ? `<button class="ghost" data-all="${esc(m.k)}">Écrire à tous (${all})</button>` : ''}</div>${old(m)}${m.duels.map(duel).join('')}</section>`; }).join(''); };
-    box.innerHTML = `<div class="kpis k3"><div class="kpi"><b>${fmt(b.live)}</b>${b.live > 1 ? 'duels en cours' : 'duel en cours'}</div><div class="kpi"><b>${fmt(b.people)}</b>${b.people > 1 ? 'personnes jouent' : 'personne joue'}</div><div class="kpi"><b>${fmt(b.ready + b.draft + b.wait)}</b>pas encore commencés</div></div>`
-      + (b.matches.length ? group('En cours', d => d.st === 'live') + group('Avant le match', d => d.st !== 'live') + '<p class="small muted"><i class="dot"></i> = sur l\'app dans les 5 dernières minutes.</p>' : '<p class="muted">Aucun duel en ligne pour le moment. Ils apparaissent ici dès qu\'un joueur en crée un, à partir de 45 min avant un match.</p>');
-    const find = code => { for (const m of b.matches) { const d = m.duels.find(x => x.code === code); if (d) return d; } };
-    box.querySelectorAll('[data-one]').forEach(x => { x.onclick = () => { const d = find(x.dataset.one); write(c, { code: d.code }, d.sides.map(p => p.name).join(' et '), 'Envoyer aux 2 joueurs ?'); }; });
-    box.querySelectorAll('[data-all]').forEach(x => { x.onclick = () => { const m = b.matches.find(y => y.k === x.dataset.all), n = m.duels.filter(d => d.st !== 'wait').length; write(c, { k: m.k }, `les ${n} duels de ${m.title}`, `Envoyer aux ${n} duels ?`); }; });
+      return `<div class="dl"><button class="dr dv" data-d="${esc(d.code)}" aria-expanded="${o}">${side(x)}${mid}${side(y)}</button>${o ? more(d) : ''}</div>`; };
+    function draw() {
+      const b = last, m = b.match, box = $('dls'); if (!box) return;
+      if (!m) { $('mh').innerHTML = ''; $('tools').hidden = true; box.innerHTML = '<p class="muted">Plus aucun duel en cours sur ce match.</p>'; return; }
+      const n = KIND.reduce((s, [x]) => s + m.n[x], 0), to = n - m.n.wait, kinds = KIND.filter(([x]) => m.n[x]);
+      $('mh').innerHTML = `<div class="row mh"><div><h2>${esc(m.title)}</h2><span class="small muted">${clock(m, b.now)} · ${fmt(n)} ${n > 1 ? 'duels' : 'duel'}</span></div>${to > 1 ? `<button class="ghost" id="all">Écrire à tous</button>` : ''}</div>${old(m, b.now)}`;
+      if ($('all')) $('all').onclick = () => write(c, { k }, `les ${fmt(to)} duels de ${m.title}`, `Envoyer aux ${fmt(to)} duels ?`);
+      $('tools').hidden = false;
+      $('ks').innerHTML = kinds.length > 1 ? [['', 'Tous'], ...kinds].map(([x, t]) => `<button data-k="${x}" aria-pressed="${x === st}">${t} · ${fmt(x ? m.n[x] : n)}</button>`).join('') : '';
+      box.innerHTML = b.duels.length ? `<section class="card ls">${b.duels.map(row).join('')}</section>`
+        + (b.pages > 1 ? `<div class="row pg"><button class="ghost" data-p="-1" ${page ? '' : 'disabled'}>‹ Avant</button><span class="small muted">${fmt(page * 50 + 1)} à ${fmt(page * 50 + b.duels.length)} sur ${fmt(b.total)}</span><button class="ghost" data-p="1" ${page < b.pages - 1 ? '' : 'disabled'}>Suite ›</button></div>` : '')
+        + '<p class="small muted"><i class="dot"></i> = sur l\'app dans les 5 dernières minutes. Touche un duel pour voir le détail.</p>' : `<p class="muted">${q ? 'Aucun pseudo trouvé sur ce match.' : 'Aucun duel ici.'}</p>`;
+    }
+    $('dls').onclick = e => {
+      const r = e.target.closest('[data-d]'), w = e.target.closest('[data-one]'), p = e.target.closest('[data-p]');
+      if (r) { const x = r.dataset.d; if (open.has(x)) open.delete(x); else open.add(x); draw(); const again = [...$('dls').querySelectorAll('[data-d]')].find(y => y.dataset.d === x); if (again) again.focus({ preventScroll: true }); }
+      else if (w) { const d = last.duels.find(x => x.code === w.dataset.one); if (d) write(c, { code: d.code }, d.sides.map(x => x.name).join(' et '), 'Envoyer aux 2 joueurs ?'); }
+      else if (p) { page += Number(p.dataset.p); show().then(() => { const t = $('tools'); if (t) t.scrollIntoView({ block: 'start' }); }); }
+    };
+    await show();
   }
   // The writing box stays at the top: the list below can refresh without touching what is being typed
   function write(c, to, name, ask) {
