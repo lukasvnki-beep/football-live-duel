@@ -2,7 +2,7 @@
    Loaded after the styles inside index.html. Every rule starts with :root so it also beats the styles that the
    modules (avatar.js, season.js, juggle.js...) add while running. Mockups: /mnt/project-files/nouveau-look. */
 :root{
-  --bg:#07103f; --panel:#11206f; --panel2:#1a2f94; --line:#3550bd;
+  --bg:#07103f; --top:#10298f; --panel:#11206f; --panel2:#1a2f94; --line:#3550bd;
   --text:#f3f6ff; --muted:#a9b8e6; --accent:#45c158; --accent-ink:#04200d; --gold:#ffc94d; --red:#ff6b6b;
   --display:"LD Icons",Anybody,Onest,Inter,system-ui,sans-serif;
   --body:"LD Icons",Onest,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -13,13 +13,13 @@
   --glass:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.08));
   --glassline:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.11);
 }
-:root body{background:#07103f;font-stretch:84%}
-:root body::before{background:rgba(16,42,150,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root body{background:var(--top);font-stretch:84%}
+:root body::before{background:rgba(16,41,143,.55);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 
-/* Page background: a deep blue night, and on Play a mown blue pitch with its lines */
-.lookbg{position:fixed;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(180deg,#1534ab 0,#0e2684 15%,#09185a 36%,#060e38 62%,#040a28 100%)}
-.lookbg i{position:absolute;left:0;right:0;top:0;height:470px;opacity:0;background:url(/img/look/turf.webp) 0 0/400px,repeating-linear-gradient(180deg,#1530a6 0 52px,#11288f 52px 104px);background-blend-mode:soft-light;-webkit-mask:linear-gradient(#000 55%,transparent);mask:linear-gradient(#000 55%,transparent);transition:opacity .25s}
-.lookbg svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.5;opacity:.3}
+/* Page background: a deep blue night, and on Play soft mown stripes (no lines: Lukas found them messy behind the text).
+   The top edge is exactly --top, the colour Safari paints behind the clock (it takes the body's), so there is no band. */
+.lookbg{position:fixed;inset:0;z-index:-2;pointer-events:none;background:linear-gradient(180deg,var(--top) 0,#0f2688 14%,#09185a 38%,#060e38 64%,#040a28 100%)}
+.lookbg i{position:absolute;left:0;right:0;top:0;height:470px;opacity:0;background:repeating-linear-gradient(180deg,rgba(120,150,255,.085) 0 52px,rgba(120,150,255,0) 52px 104px) 0 52px;-webkit-mask:linear-gradient(transparent 10px,#000 90px,#000 50%,transparent);mask:linear-gradient(transparent 10px,#000 90px,#000 50%,transparent);transition:opacity .25s}
 body[data-v=home] .lookbg i{opacity:1}
 
 /* Titles in normal letters, wide and heavy. The small label above a title no longer shouts. */
@@ -51,12 +51,14 @@ body[data-v=home] .lookbg i{opacity:1}
 :root .homehd2 h1{font-size:min(1.36rem,5.7vw);text-transform:none}:root .homehd2 h1 span{color:inherit}
 
 /* ---------- Bottom bar: floating glass, one bubble that slides from tab to tab (look.js) ---------- */
-:root .tabbar{left:max(14px,calc(50vw - 240px));right:max(14px,calc(50vw - 240px));bottom:var(--barb);padding:5px;border:0;border-radius:33px;background:linear-gradient(180deg,rgba(82,104,196,.62),rgba(38,54,136,.66));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:var(--glassline),0 10px 28px rgba(1,6,38,.5);-webkit-user-select:none;user-select:none}
+:root .tabbar{left:max(14px,calc(50vw - 240px));right:max(14px,calc(50vw - 240px));bottom:var(--barb);padding:5px;border:0;border-radius:33px;background:linear-gradient(180deg,rgba(82,104,196,.62),rgba(38,54,136,.66));-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:var(--glassline),0 10px 28px rgba(1,6,38,.5);-webkit-user-select:none;user-select:none;touch-action:none}
 :root .tabbar>div{position:relative;max-width:none;gap:0}
 :root .tabbar button{position:relative;z-index:1;height:56px;padding:0;border-radius:28px;background:none;color:#ccd7f8;font-size:clamp(.58rem,2.7vw,.68rem);font-weight:650;white-space:nowrap;min-width:0;letter-spacing:-.01em}
 :root .tabbar button svg{width:23px;height:23px}
 :root .tabbar button[aria-current="page"]{background:none;color:#fff}:root .tabbar button[aria-current="page"] svg{color:#5fdc73;fill:rgba(69,193,88,.2)}
 .tabbub{position:absolute;top:0;height:56px;left:0;width:20%;border-radius:28px;background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.11));box-shadow:inset 0 1px 0 rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.12);pointer-events:none}
+.tabbar button svg,.tabbar button{-webkit-touch-callout:none}
+:root .tabbar.slide button{color:#ccd7f8}:root .tabbar.slide button svg{color:inherit;fill:none;transition:transform .16s}:root .tabbar.slide button.over{color:#fff}:root .tabbar.slide button.over svg{color:#5fdc73;fill:rgba(69,193,88,.2);transform:scale(1.14)}
 .tabfade{position:fixed;left:0;right:0;bottom:0;height:calc(var(--barb) + 84px);z-index:4;pointer-events:none;background:linear-gradient(180deg,rgba(4,10,40,0),#040a28 82%)}
 .tabbar[hidden]+.tabfade{display:none}
 :root .app{padding-bottom:128px}
@@ -64,13 +66,23 @@ body[data-v=home] .lookbg i{opacity:1}
 :root #backshop{bottom:calc(var(--barb) + 80px)}:root .toast{bottom:calc(var(--barb) + 82px);background:#22389f;border:0;box-shadow:var(--glassline),0 8px 24px rgba(1,6,38,.5)}
 
 /* ---------- Pull to refresh: a tall pitch fills everything under the dates (look.js) ---------- */
-.rpitch{position:fixed;z-index:-1;overflow:hidden;border-radius:28px;pointer-events:none;will-change:clip-path}
-.rpitch.over{z-index:39;top:calc(env(safe-area-inset-top) + 8px)}
-.rpitch>div{position:absolute;left:0;right:0;top:0;will-change:transform;background:url(/img/look/turf.webp) 0 0/400px,repeating-linear-gradient(180deg,#37a84b 0 64px,#2b8f3e 64px 128px);background-blend-mode:soft-light}
-.rpitch svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.5;opacity:.28;transition:opacity .25s}
-.rpitch.arm svg{opacity:.75}
-.rpitch.mow>div::after{content:"";position:absolute;left:0;right:0;top:0;height:128px;background:linear-gradient(180deg,rgba(190,255,170,0),rgba(200,255,180,.22));animation:mow 1.1s linear infinite}
-@keyframes mow{from{transform:translateY(-128px)}to{transform:translateY(100vh)}}
+.rpitch{position:fixed;z-index:-1;overflow:hidden;border-radius:28px;pointer-events:none;will-change:clip-path;color:#fff}
+.rpitch.over{z-index:39;top:calc(var(--st) + 8px)}
+.rpitch .turf{position:absolute;inset:0;background:repeating-linear-gradient(180deg,#35a449 0 56px,#2d9540 56px 112px)}
+/* The lines take the height you see, so it always reads as one whole pitch */
+.rpitch .ln{position:absolute;top:12px;left:12px;right:12px;border:2.5px solid rgba(255,255,255,.5);border-radius:17px;overflow:hidden;contain:strict;box-sizing:border-box}
+.rpitch .ln b,.rpitch .ln u{position:absolute;box-sizing:border-box;border:2.5px solid rgba(255,255,255,.5)}
+.rpitch .hl{left:0;right:0;top:calc(50% - 1.25px);border-width:0 0 2.5px!important}
+.rpitch .bx{left:22%;right:22%;height:86px;opacity:var(--bx,0)}.rpitch .bx u{left:24%;right:24%;height:34px}
+.rpitch .bx.t{top:-2.5px;border-radius:0 0 9px 9px}.rpitch .bx.t u{top:-2.5px;border-radius:0 0 7px 7px}
+.rpitch .bx.d{bottom:-2.5px;border-radius:9px 9px 0 0}.rpitch .bx.d u{bottom:-2.5px;border-radius:7px 7px 0 0}
+.rpitch .mid{position:absolute;left:50%;top:0;display:flex;align-items:center;gap:10px;padding:7px 18px 7px 8px;border-radius:999px;background:#0b4a22;box-shadow:0 0 0 2.5px rgba(255,255,255,.5);white-space:nowrap;font-weight:700;font-size:1rem;will-change:transform}
+.rpitch .mid svg{flex:none;width:38px;height:38px;fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.rpitch .bk{opacity:.25}.rpitch .pr{stroke:#7df08f;stroke-dasharray:var(--p,0) 100;transform:rotate(-90deg);transform-origin:center}
+.rpitch .ar{transform-origin:30px 30px;transition:transform .2s cubic-bezier(.3,1.6,.5,1)}.rpitch.arm .ar{transform:rotate(180deg)}
+.rpitch .ok,.rpitch.rload .ar,.rpitch.rdone .ar{display:none}.rpitch.rdone .ok{display:block}
+.rpitch.rload .pr{stroke-dasharray:28 100;animation:rspin .8s linear infinite}.rpitch.rdone .pr{stroke-dasharray:100 100}
+@keyframes rspin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 .hbelow{display:flex;flex-direction:column;gap:14px}
 body.pulling .hbelow{will-change:transform}
 :root .ptr{display:none}
@@ -207,6 +219,6 @@ body.pulling .hbelow{will-change:transform}
 .rkup .gf{display:flex;gap:10px}.rkup .gf span{display:flex;align-items:center;gap:8px;height:54px;padding:0 18px 0 12px;border-radius:16px;background:var(--glass);box-shadow:var(--glassline);font-family:var(--display);font-weight:800;font-size:1.4rem}.rkup .gf img{height:34px}
 .rkup .btn{flex:none;width:min(100%,420px);margin-top:12px;padding:17px;font-size:1.1rem;border-radius:16px}
 .lookconf{position:fixed;inset:0;width:100%;height:100%;z-index:95;pointer-events:none}
-@media (prefers-reduced-motion:reduce){.rkup .bd,.rpitch.mow>div::after{animation:none}}
+@media (prefers-reduced-motion:reduce){.rkup .bd{animation:none}}
 :root .tradebtn{text-transform:none;letter-spacing:0;background:#e9efff;color:#0a1a66;box-shadow:0 3px 0 #8296dc;font-family:var(--display);font-stretch:88%;border-radius:12px}
 :root .selbtn{background:#e9efff;color:#0a1a66;box-shadow:0 3px 0 #8296dc}
