@@ -757,7 +757,7 @@ No delay|Nessun ritardo
 Paused for a few minutes. Try again soon.|In pausa per qualche minuto. Riprova tra poco.
 📺 Waiting for your stream delay…|📺 In attesa del tuo streaming…
 All players|Tutti i giocatori
-📋 Points|📋 Punti
+Points|Punti
 Players show up here once the match has started.|I giocatori compaiono qui appena inizia la partita.
 held by|schierato da
 No actions yet|Ancora nessuna azione
@@ -1034,6 +1034,7 @@ Your picks are locked|Le tue scelte sono confermate
 Invite your friend|Invita il tuo amico
 Send this link to your friend|Manda questo link al tuo amico
 💬 Send on WhatsApp|💬 Invia su WhatsApp
+WhatsApp did not open. Tap Copy link and paste it in your chat.|WhatsApp non si è aperto. Tocca Copia link e incollalo nella tua chat.
 Other apps|Altre app
 Copy link|Copia link
 When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.|Quando entra, testa o croce decide chi sceglie per primo. Poi a turno: un giocatore ciascuno, due volte. Nessuno può prendere lo stesso giocatore.
@@ -1100,7 +1101,6 @@ Substitution|Sostituzione
 · preview (fake match)|· prova (partita finta)
 Pause|Pausa
 Speed|Velocità
-Refresh now|Aggiorna ora
 Simulated|Simulata
 Assist|Assist
 Goal|Gol
@@ -1116,7 +1116,6 @@ The score shown is from the last good update.|Vedi il punteggio dell'ultimo aggi
 Loading the match…|Caricamento della partita…
 Waiting for kickoff. Your players' actions will show up here.|In attesa del calcio d'inizio. Qui compariranno le azioni dei tuoi giocatori.
 Goals, assists and cards will show up here as they happen.|Gol, assist e cartellini compariranno qui in diretta.
-Not updated yet|Non ancora aggiornato
 came on|entrato
 swapped in at|scambiato al
 subbed off|sostituito
@@ -1452,7 +1451,7 @@ Snow|Neve
 Storm|Temporale
 Weather:|Meteo:
 Last player stats received at|Ultime statistiche ricevute al
-They come every 5 to 15 minutes. Goals and cards are faster.|Arrivano ogni 5-15 minuti. Gol e cartellini sono più veloci.
+Goals and cards come faster.|Gol e cartellini arrivano prima.
 Promo or creator code|Codice promo o creator
 Your code|Il tuo codice
 Creator code|Codice creator

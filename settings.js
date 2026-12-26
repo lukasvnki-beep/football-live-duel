@@ -773,7 +773,7 @@ No delay|Pas de retard|Sin retraso
 Paused for a few minutes. Try again soon.|En pause quelques minutes. Réessaie bientôt.|En pausa unos minutos. Vuelve a intentarlo pronto.
 📺 Waiting for your stream delay…|📺 On attend ton streaming…|📺 Esperando a tu stream…
 All players|Tous les joueurs|Todos los jugadores
-📋 Points|📋 Points|📋 Puntos
+Points|Points|Puntos
 All players of the match, ranked by live points. Tap one to see the details.|Tous les joueurs du match, classés par points en direct. Touche un joueur pour voir le détail.|Todos los jugadores del partido, ordenados por puntos en directo. Toca uno para ver el detalle.
 Players show up here once the match has started.|Les joueurs apparaissent ici dès que le match a commencé.|Los jugadores aparecen aquí cuando empieza el partido.
 held by|joué par|de
@@ -1085,6 +1085,7 @@ Your picks are locked|Tes choix sont validés|Tus elecciones están confirmadas
 Invite your friend|Invite ton ami|Invita a tu amigo
 Send this link to your friend|Envoie ce lien à ton ami|Envía este enlace a tu amigo
 💬 Send on WhatsApp|💬 Envoyer sur WhatsApp|💬 Enviar por WhatsApp
+WhatsApp did not open. Tap Copy link and paste it in your chat.|WhatsApp ne s’est pas ouvert. Touche Copier le lien et colle-le dans ta discussion.|WhatsApp no se ha abierto. Pulsa Copiar enlace y pégalo en tu chat.
 Other apps|Autres applis|Otras apps
 Copy link|Copier le lien|Copiar enlace
 When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.|Quand il arrive, un pile ou face décide qui choisit en premier. Puis chacun son tour : un joueur chacun, deux fois. Personne ne peut prendre le même joueur.|Cuando se una, una moneda decide quién elige primero. Luego os turnáis: un jugador cada uno, dos veces. Nadie puede elegir el mismo jugador.
@@ -1153,10 +1154,9 @@ Practice match|Match d'entraînement|Partido de práctica
 · preview (fake match)|· test (faux match)|· prueba (partido falso)
 Pause|Pause|Pausa
 Speed|Vitesse|Velocidad
-Refresh now|Actualiser|Actualizar
 Simulated|Simulé|Simulado
 Live data|Données en direct|Datos en directo
-Match feed|Fil du match|Directo del partido
+Match feed|Fil du match|Directo
 Assist|Passe décisive|Asistencia
 Goal|But|Gol
 GOAL!|BUT !|¡GOL!
@@ -1172,7 +1172,6 @@ The score shown is from the last good update.|Le score affiché vient de la dern
 Loading the match…|Chargement du match…|Cargando el partido…
 Waiting for kickoff. Your players' actions will show up here.|En attente du coup d'envoi. Les actions de tes joueurs apparaîtront ici.|Esperando el inicio. Las acciones de tus jugadores aparecerán aquí.
 Goals, assists and cards will show up here as they happen.|Les buts, passes décisives et cartons apparaîtront ici en direct.|Goles, asistencias y tarjetas aparecerán aquí al momento.
-Not updated yet|Pas encore mis à jour|Aún sin actualizar
 came on|entré|entró
 swapped in at|échangé à|cambiado en el
 subbed off|remplacé|sustituido
@@ -1481,7 +1480,7 @@ Snow|Neige|Nieve
 Storm|Orage|Tormenta
 Weather:|Météo :|El tiempo:
 Last player stats received at|Dernières stats des joueurs reçues à la|Últimas estadísticas recibidas en el
-They come every 5 to 15 minutes. Goals and cards are faster.|Elles arrivent toutes les 5 à 15 minutes. Les buts et les cartons sont plus rapides.|Llegan cada 5 a 15 minutos. Los goles y las tarjetas llegan antes.
+Goals and cards come faster.|Les buts et les cartons arrivent plus vite.|Los goles y las tarjetas llegan antes.
 Promo or creator code|Code promo ou créateur|Código promocional o de creador
 Your code|Ton code|Tu código
 Creator code|Code créateur|Código de creador
@@ -1513,7 +1512,6 @@ Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros d
     [/^One at a time · from (.+)$/g, 'Un seul à la fois · dès $1', 'Uno a la vez · desde el $1', 'Nur eins auf einmal · ab $1', 'Uno alla volta · dal $1'],
     [/^gave up at (\d+)′$/g, 'a abandonné à la $1′', 'abandonó en el $1′', 'hat bei $1′ aufgegeben', 'ha abbandonato al $1′'],
     [/^Your trade starts at (\d+)′$/g, 'Ton échange démarre à la $1′', 'Tu cambio empieza en el $1′', 'Dein Tausch startet bei $1′', 'Il tuo scambio inizia al $1′'],
-    [/Updated (\d+(?:s| min)) ago/g, 'Mis à jour il y a $1', 'Actualizado hace $1', 'Vor $1 aktualisiert', 'Aggiornato $1 fa'],
     [/Form (\d) of 3/g, 'Forme $1 sur 3', 'Forma $1 de 3', 'Form $1 von 3', 'Forma $1 su 3'],
     [/Goal, ([^!]+)!/g, 'But, $1 !', '¡Gol, $1!', 'Tor, $1!', 'Gol, $1!'],
     [/^Used (.+) on (.+) for (\d+) min$/g, 'A utilisé $1 sur $2 pendant $3 min', 'Usó $1 en $2 durante $3 min', 'Hat $1 bei $2 für $3 Min. eingesetzt', 'Ha usato $1 su $2 per $3 min'],
@@ -1539,7 +1537,6 @@ Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros d
     [/^(.+) wins!?$/g, '$1 gagne', '$1 gana', '$1 gewinnt', '$1 vince'],
     [/^(.+) vs (.+)$/g, '$1 contre $2', '$1 contra $2', '$1 gegen $2', '$1 contro $2'],
     [/(\d+)′ (goal|assist|yellow|red|own goal|stats|VAR cancel|2nd yellow) /g, (l, m, w) => ({ fr: { goal: 'but', assist: 'passe déc.', yellow: 'jaune', red: 'rouge', 'own goal': 'csc', stats: 'stats', 'VAR cancel': 'VAR annulé', '2nd yellow': '2e jaune' }, es: { goal: 'gol', assist: 'asist.', yellow: 'amarilla', red: 'roja', 'own goal': 'p. propia', stats: 'stats', 'VAR cancel': 'VAR anulado', '2nd yellow': '2.ª amarilla' }, de: { goal: 'Tor', assist: 'Vorlage', yellow: 'Gelb', red: 'Rot', 'own goal': 'Eigentor', stats: 'Stats', 'VAR cancel': 'VAR: aberkannt', '2nd yellow': 'Gelb-Rot' }, it: { goal: 'gol', assist: 'assist', yellow: 'giallo', red: 'rosso', 'own goal': 'autogol', stats: 'stat.', 'VAR cancel': 'annullato VAR', '2nd yellow': '2º giallo' } })[l][w]],
-    [/ · next in (\S+)/g, ' · suivante dans $1', ' · siguiente en $1', ' · nächstes in $1', ' · prossimo tra $1'],
     [/^Tap to use · (\d+) min$/g, 'Appuie pour utiliser · $1 min', 'Pulsa para usar · $1 min', 'Tippen zum Einsetzen · $1 Min.', 'Tocca per usare · $1 min'],
     [/^Starts in (\d+)′$/g, 'Démarre dans $1′', 'Empieza en $1′', 'Startet in $1′', 'Inizia tra $1′'],
     [/^Pick (\d) more$/g, 'Encore $1 à choisir', 'Elige $1 más', 'Noch $1 wählen', 'Scegline ancora $1'],

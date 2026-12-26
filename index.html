@@ -315,7 +315,9 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .tr .pt{font-weight:800;font-variant-numeric:tabular-nums}
 .tr .pt.p{color:var(--accent)}.tr .pt.n{color:var(--red)}
 .tr[data-fi]{cursor:pointer}.tr[data-fi]:active{opacity:.7}
-.ftabs{display:flex;gap:6px}.ftabs button{border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}.ftabs button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.ptsbtn{display:inline-flex;flex:none;align-items:center;gap:6px;border:1px solid rgba(100,239,176,.45);background:rgba(100,239,176,.1);color:var(--accent);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;white-space:nowrap}.ptsbtn svg{width:15px;height:15px;flex:none}.ptsbtn:active{background:rgba(100,239,176,.22)}
+.section-title:has(.ftabs){align-items:center;gap:6px}.ftabs{display:flex;gap:6px}.ftabs button{white-space:nowrap;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}.ftabs button[aria-pressed="true"]{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+@media (max-width:379px){.ptsbtn svg{display:none}.ftabs{gap:4px}.ftabs button,.ptsbtn{padding:6px 9px;font-size:.8rem}}@media (max-width:339px){.ftabs button,.ptsbtn{padding:6px;font-size:.72rem}}
 .aprow .shirt{width:40px;height:35px}.aprow .tn b{font-size:.88rem}.aprow .tn small{font-size:.7rem}
 .ptr{position:fixed;left:50%;top:calc(8px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));transform:translate(-50%,-60px);background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;font-size:.85rem;z-index:20;transition:transform .15s}
 .dlist .tl1 span:first-child{display:flex;gap:8px}.dlist .tl1 i{font-style:normal;color:var(--muted);font-weight:700;min-width:34px;font-variant-numeric:tabular-nums}
@@ -506,7 +508,7 @@ html.native input,html.native textarea{font-size:16px}
 .dslot.me{border-color:rgba(100,239,176,.4)}
 .dslot.now{outline:2px solid var(--gold);animation:pulse 1.4s infinite}
 .prow .shirt{width:38px;height:34px;flex:none}
-.prow.taken{opacity:.55}
+.prow.taken{opacity:.55}.prow.taken.mine{opacity:1}.prow.taken:not(.mine) .check{background:none;border-color:transparent}
 /* Pick list (Nov 27): position on the left, a big + button on the right */
 .prow{grid-template-columns:auto auto 1fr auto}
 .prow .badge{order:-1;min-width:40px;text-align:center;font-size:.72rem;padding:8px 4px;color:#9fd6ff;background:rgba(124,199,255,.1)}
@@ -555,7 +557,7 @@ body:has(.chatsheet) .toast{bottom:calc(150px + max(env(safe-area-inset-bottom,0
 .toggle input{accent-color:var(--accent);width:18px;height:18px}
 .spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin 1s linear infinite;margin:0 auto}
 @keyframes spin{to{transform:rotate(360deg)}}
-.lastst{margin:-4px 0 0;line-height:1.45}
+.lastst{margin:0;line-height:1.45}
 .livebar{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:.78rem;color:var(--muted)}
 .powers{display:grid;gap:10px}
 .pw{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
@@ -1379,18 +1381,19 @@ function viewDraftOnline(){
   const mine=d.picks.filter(x=>x.s===me).map(x=>x.id),theirs=d.picks.filter(x=>x.s!==me).map(x=>x.id);
   const nm=i=>(st.players[i]&&st.players[i].name)||'Your friend';
   const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>(S.filter==='all'||PL[id].team===S.filter)&&pickable(f,id));
-  const list=ids.slice().sort((a,b)=>(by[a]!=null?1:0)-(by[b]!=null?1:0)||(PL[b].starter?1:0)-(PL[a].starter?1:0)||(PL[a].team===f.home?0:1)-(PL[b].team===f.home?0:1)||POSORDER[PL[a].pos]-POSORDER[PL[b].pos]);
+  // Dec 26: a picked player keeps his place in the list (he used to drop to the bottom, so you couldn't see your pick)
+  const list=ids.slice().sort((a,b)=>(PL[b].starter?1:0)-(PL[a].starter?1:0)||(PL[a].team===f.home?0:1)-(PL[b].team===f.home?0:1)||POSORDER[PL[a].pos]-POSORDER[PL[b].pos]);
   let body;
   if(S.draftLoading)body='<div class="plist">'+Array.from({length:7},()=>'<div class="skel" style="height:60px"></div>').join('')+'</div>';
   else if(S.draftErr)body=`<div class="note err"><b>Couldn't load players.</b> ${esc(S.draftErr)}<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`;
   else body=`<div class="plist">${list.map(id=>{const p=PL[id],t=by[id];return `
-      <button class="prow ${t!=null?'taken':''}" data-p="${id}" aria-pressed="${t===me}" ${t!=null||!myTurn||S.picking?'disabled':''}>
+      <button class="prow ${t!=null?'taken':''} ${t===me?'mine':''}" data-p="${id}" aria-pressed="${t===me}" ${t!=null||!myTurn||S.picking?'disabled':''}>
         ${shirt(id)}
         <span class="nm"><b>${esc(p.name)}</b>${t!=null?`<span class="small" style="color:${t===me?'var(--accent)':d.seq?PCOL[t]:'var(--gold)'}">${t===me?'Your pick':'Picked by '+esc(nm(t))}</span>`:`<span class="small muted">${roleOf(f,p)} · ${esc(TEAMS[p.team].short)}</span>`}</span>
         <span class="badge">${p.pos||'–'}</span>
-        <span class="check" aria-hidden="true">${t===me?'✓':t!=null?'':'+'}</span>
+        <span class="check" aria-hidden="true">${t!=null?'✓':'+'}</span>
       </button>`}).join('')}</div>`;
-  app.innerHTML=`<section class="screen">
+  if(!drawOnce(`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · Draft</div><h2>${n>=NT?'Draft complete':myTurn?'Your pick':esc(nm(turn))+' is picking…'}</h2></div></div>
     <div class="draftorder">${order.map((s2,k)=>{const pk=d.picks[k];return `<div class="dslot ${s2===me?'me':''} ${k===n?'now':''}"><small>${k+1}. ${s2===me?'<span>You</span>':esc(nm(s2))}</small><b>${pk?esc(PL[pk.id]?PL[pk.id].name:'…'):k===n?(s2===me?'Your turn':'Picking…'):'—'}</b></div>`}).join('')}</div>
     <div class="filter" role="group" aria-label="Filter by team">
@@ -1405,13 +1408,13 @@ function viewDraftOnline(){
       <div class="dchips">${DARES.slice(0,4).map(x=>`<button class="dchip" data-dare="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     </div>`}
     ${cancelLink()}
-  </section>`;
+  </section>`))return;
   document.getElementById('back').onclick=()=>go('home');bindCancel();
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>loadPlayers(f);
   app.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.flt;viewDraft()});
   app.querySelectorAll('.prow').forEach(b=>b.onclick=async()=>{
     if(!myTurn||S.picking)return;const id=b.dataset.p,p=PL[id];S.picking=true;b.classList.add('busy');
-    try{await onlinePost({action:'pick',id,pl:{team:p.team,name:p.name,pos:p.pos,num:p.num!=null?String(p.num):''}});buzz(25)}catch(e){toast(e.message)}
+    try{await onlinePost({action:'pick',id,pl:{team:p.team,name:p.name,pos:p.pos,num:p.num!=null?String(p.num):''}});buzz(25)}catch(e){toast(e.message);b.classList.remove('busy')}
     S.picking=false;const y=window.scrollY;const st2=S.online.state;if(st2.both){go('reveal');startSync(5000)}else{viewDraft();window.scrollTo(0,y)}});
   const dr=document.getElementById('dare');if(!dr)return;
   const saveDare=v=>{S.dares[me]=v;onlinePost({action:'dare',dare:v}).catch(e=>toast(e.message))};
@@ -1462,7 +1465,7 @@ function viewDraftLocal(){
   const f=S.fixture,d=S.ldraft,n=d.order.length,first=d.first,order=d.seq?[...d.seq,...d.seq.slice().reverse()]:[first,1-first,first,1-first],NT=order.length;
   const turn=n>=NT?-1:order[n],by={};d.order.forEach(x=>by[x.id]=x.s);
   const ids=[...(SQUAD[f.home]||[]),...(SQUAD[f.away]||[])].filter(id=>(S.filter==='all'||PL[id].team===S.filter)&&pickable(f,id));
-  const list=ids.slice().sort((a,b)=>(by[a]!=null?1:0)-(by[b]!=null?1:0)||(f.kind==='real'?((PL[b].starter?1:0)-(PL[a].starter?1:0)||(PL[a].team===f.home?0:1)-(PL[b].team===f.home?0:1)||POSORDER[PL[a].pos]-POSORDER[PL[b].pos]):0));
+  const list=ids.slice().sort((a,b)=>(f.kind==='real'?((PL[b].starter?1:0)-(PL[a].starter?1:0)||(PL[a].team===f.home?0:1)-(PL[b].team===f.home?0:1)||POSORDER[PL[a].pos]-POSORDER[PL[b].pos]):0));
   let body;
   if(S.draftLoading)body='<div class="plist">'+Array.from({length:7},()=>'<div class="skel" style="height:60px"></div>').join('')+'</div>';
   else if(S.draftErr)body=`<div class="note err"><b>Couldn't load players.</b> ${esc(S.draftErr)}<br><button class="linkbtn" id="retry" style="padding:6px 0">Try again</button></div>`;
@@ -2114,11 +2117,15 @@ function askBox(title,text,ok,run){
   document.body.appendChild(w);const no=()=>w.remove();w.onclick=e=>{if(e.target===w)no()};w.querySelector('#askno').onclick=no;
   const b=w.querySelector('#askok');b.onclick=async()=>{b.disabled=true;try{await run();no()}catch(e){toast(e.message);b.disabled=false}}}
 
+// Dec 26: these screens are checked every 4 s. Draw them again only when something changed: replacing the buttons
+// while a finger is on one (Send on WhatsApp, + in the draft) made the phone drop the tap.
+function drawOnce(html){const el=app.firstElementChild;if(el&&el.fldSrc===html)return false;
+  app.innerHTML=html;if(app.firstElementChild)app.firstElementChild.fldSrc=html;return true}
 function viewWait(){
   const o=S.online,st=o.state||{},f=S.fixture,mx=st.max||2,joined=(st.players||[]).filter(Boolean).length,full=mx>2?joined>=mx:!!(st.players&&st.players[1-o.slot]),other=mx>2?(full?{name:'Everyone'}:null):st.players&&st.players[1-o.slot];
   const url=shareUrl(o.code);
   const msg=`⚽ ${TR('Duel me on this match:')} ${TR(tn(f.home))} – ${TR(tn(f.away))}. ${TR('Join here and we draft our players:')} ${url}`;
-  app.innerHTML=`<section class="screen">
+  if(!drawOnce(`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${S.picks[o.slot]&&S.picks[o.slot].length?'Your picks are locked':'Invite your friend'}</h2></div></div>
     ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(tn(f.away))}</b></div></div>`}
     <div ${S.picks[o.slot]&&S.picks[o.slot].length?'':'hidden'} class="duel" style="grid-template-columns:1fr"><div class="side"><div class="sh"><div class="who">${esc(pname(o.slot))}</div></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${S.picks[o.slot].map((id,k)=>`<div class="sc ${CAPTAIN&&(S.capt[o.slot]||0)===k?'cap':''}">${CAPTAIN&&(S.capt[o.slot]||0)===k?'<span class="cb">C</span>':''}${shirt(id)}<b class="nm">${esc(PL[id].name)}</b><span class="sub">${PL[id].pos||'–'} · ${esc(TEAMS[PL[id].team].short)}</span></div>`).join('')}</div></div></div>
@@ -2133,8 +2140,13 @@ function viewWait(){
     <div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0">${mx>2&&!full?`<span>Waiting for players</span> ${joined}/${mx}`:other?`<b>${esc(other.name)}</b> joined and is picking players…`:'Waiting for your friend to join…'}</p></div>
     ${jcHtml()}
     ${cancelLink()}
-  </section>`;
+  </section>`))return;
   document.getElementById('back').onclick=()=>go('home');bindCancel();
+  // WhatsApp didn't come up (not installed, link blocked by the phone): say what to do instead of doing nothing
+  const wa=document.getElementById('iwa');
+  if(wa)wa.onclick=()=>{let left=false;const off=()=>{left=true};document.addEventListener('visibilitychange',off);addEventListener('blur',off);addEventListener('pagehide',off);
+    setTimeout(()=>{document.removeEventListener('visibilitychange',off);removeEventListener('blur',off);removeEventListener('pagehide',off);
+      if(!left&&S.view==='wait')toast('WhatsApp did not open. Tap Copy link and paste it in your chat.',6000)},3000)};
   const sh=document.getElementById('ishare');
   if(sh)sh.onclick=async()=>{if(window.NATIVE){try{await NATIVE.share({text:msg})}catch(e){}return}try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied. Paste it in WhatsApp')}catch(e){document.getElementById('ilink').select()}};
@@ -2809,10 +2821,10 @@ function viewLive(){
       <button class="ctl" id="pause">${S.paused?'Play':'Pause'}</button>
       <div class="speed" role="group" aria-label="Speed">${[1,2,4].map(s=>`<button data-s="${s}" aria-pressed="${S.speed===s}">${s}×</button>`).join('')}</div>
       <button class="ctl" id="skip">Full time</button></div>`
-    :`<div class="livebar"><span id="fresh">Loading…</span>${STREAM_SYNC?`<button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button>`:''}<button class="ctl" id="refresh">Refresh now</button></div>
+    :`${STREAM_SYNC?`<div class="livebar"><button class="ctl" id="lagbtn" aria-label="Stream delay">📺 <span id="lagtxt" data-noi18n>${lagOf(S.fixture)?fmtLag(lagOf(S.fixture)):''}</span></button></div>`:''}
     <p class="lastst small muted" id="lastst" hidden></p>`}
     <div id="errbox"></div>
-    <div class="section-title"><div class="ftabs" role="group"><button id="tabfeed" aria-pressed="${S.ftab!=='all'}">Match feed</button><button id="taball" aria-pressed="${S.ftab==='all'}">All players</button></div><button class="linkbtn" id="ptsopen" style="padding:4px 0">📋 Points</button></div>
+    <div class="section-title"><div class="ftabs" role="group"><button id="tabfeed" aria-pressed="${S.ftab!=='all'}">Match feed</button><button id="taball" aria-pressed="${S.ftab==='all'}">All players</button></div><button class="ptsbtn" id="ptsopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Points</span></button></div>
     <div class="tl" id="feed"></div>
   </section>`;
   const leave=()=>{stopTimer();closeSheet();if(E.kind==='real'&&!E.replay){E.stop()}go('home')};
@@ -2823,7 +2835,7 @@ function viewLive(){
     document.getElementById('pause').onclick=ev=>{S.paused=!S.paused;ev.target.textContent=S.paused?'Play':'Pause';updateLive()};
     app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.speed=+b.dataset.s;app.querySelectorAll('[data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));startTimer()});
     document.getElementById('skip').onclick=()=>{if(E.kind==='real'&&!E.data)return;closeSheet();finishDuel()};
-  }else document.getElementById('refresh').onclick=()=>E.refresh();
+  }
   app.onclick=ev=>{if(S.view!=='live')return;
     const fr=ev.target.closest('[data-fi]');if(fr&&!ev.target.closest('button')){const e=(S.feedEv||[])[+fr.dataset.fi];if(e)openSheet('ev',{e});return}
     const b=ev.target.closest('button');if(!b||b.disabled)return;
@@ -2922,7 +2934,6 @@ function evShort(e,i){
   }
   return ['',''];
 }
-let freshT=null;
 // Only touch the page when a block really changed (less work for the phone, and for the translator)
 function setHTML(el,h){if(el&&el._h!==h){el._h=h;el.innerHTML=h}}
 function updateLive(before){
@@ -2971,14 +2982,10 @@ function updateLive(before){
     return `<div class="tr ${e.type==='var'?'void':''}">${on[L]?cell(e,L,'l'):'<span></span>'}${mc}${on[R]?cell(e,R,'r'):'<span></span>'}</div>`})())).join('')
     :`<div class="empty">${E.kind==='real'&&!E.data?(E.waitLag?'📺 Waiting for your stream delay…':'Loading the match…'):E.kind==='real'&&!E.replay&&!LIVE.has(E.status)&&!FINAL.has(E.status)?'Waiting for kickoff. Your players\' actions will show up here.':'Goals, assists and cards will show up here as they happen.'}</div>`);
   if(E.kind==='real'&&!E.replay){
-    const fr=()=>{const el=document.getElementById('fresh');if(!el||S.eng!==E){clearInterval(freshT);return}
-      const ago=E.lastFetch?Math.round((Date.now()-E.lastFetch)/1000):null;const nx=E.nextAt?Math.max(0,Math.round((E.nextAt-Date.now())/1000)):null;
-      const lt=document.getElementById('lagtxt');if(lt){const lg=lagOf(S.fixture);lt.textContent=lg?fmtLag(lg):''}
-      el.textContent=(ago==null?'Not updated yet':`Updated ${ago<60?ago+'s':Math.round(ago/60)+' min'} ago`)+(nx!=null&&!E.done?` · next in ${nx<60?nx+'s':Math.round(nx/60)+' min'}`:'')};
-    clearInterval(freshT);fr();freshT=setInterval(fr,1000);
+    const lt=document.getElementById('lagtxt');if(lt){const lg=lagOf(S.fixture);lt.textContent=lg?fmtLag(lg):''}
     // Passes, tackles... come from the data provider in batches every 6 to 13 minutes (measured Dec 22): say up to when we have them
     const ls=document.getElementById('lastst'),lm=lastStatMin(E);
-    if(ls){ls.hidden=!lm||!LIVE.has(E.status);if(lm)setHTML(ls,`📊 <span>Last player stats received at</span> <b data-noi18n>${lm}′</b><br><span>They come every 5 to 15 minutes. Goals and cards are faster.</span>`)}
+    if(ls){ls.hidden=!lm||!LIVE.has(E.status);if(lm)setHTML(ls,`📊 <span>Last player stats received at</span> <b data-noi18n>${lm}′</b><br><span>Goals and cards come faster.</span>`)}
   }
 }
 
