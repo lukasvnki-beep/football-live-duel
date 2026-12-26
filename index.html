@@ -2125,6 +2125,9 @@ function viewWait(){
   const o=S.online,st=o.state||{},f=S.fixture,mx=st.max||2,joined=(st.players||[]).filter(Boolean).length,full=mx>2?joined>=mx:!!(st.players&&st.players[1-o.slot]),other=mx>2?(full?{name:'Everyone'}:null):st.players&&st.players[1-o.slot];
   const url=shareUrl(o.code);
   const msg=`⚽ ${TR('Duel me on this match:')} ${TR(tn(f.home))} – ${TR(tn(f.away))}. ${TR('Join here and we draft our players:')} ${url}`;
+  // On an iPhone, wa.me is a web page that Safari or the home-screen version can keep in the browser: ask for the WhatsApp app itself.
+  // If it didn't open, the next tap uses the wa.me page.
+  const waApp=!window.NATIVE&&/iPhone|iPod/.test(navigator.userAgent)&&!S.waWeb;
   if(!drawOnce(`<section class="screen">
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2>${S.picks[o.slot]&&S.picks[o.slot].length?'Your picks are locked':'Invite your friend'}</h2></div></div>
     ${S.picks[o.slot]&&S.picks[o.slot].length?'':`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(tn(f.away))}</b></div></div>`}
@@ -2133,7 +2136,7 @@ function viewWait(){
     ${(o.slot===0||mx>2)&&!full?`<div class="invite">
       <b>${mx>2?`<span>Send this link to your friends</span> (${joined}/${mx})`:'Send this link to your friend'}</b>
       <input id="ilink" readonly value="${esc(url)}">
-      <a class="btn wa" id="iwa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">💬 Send on WhatsApp</a>
+      <a class="btn wa" id="iwa" ${waApp?`href="whatsapp://send?text=${encodeURIComponent(msg)}"`:`href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"`} style="text-align:center;text-decoration:none">💬 Send on WhatsApp</a>
       <div class="dchips"><button class="btn ghost" id="ishare" style="padding:12px">Other apps</button><button class="btn ghost" id="icopy" style="padding:12px">Copy link</button></div>
       ${mx>2?'<span class="small muted">When everyone has joined, the draft order is drawn at random. Then you pick in a snake: 1-2-3-4, then 4-3-2-1.</span>':''}<span class="small muted" ${mx>2?'hidden':''}>When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.</span>
     </div>`:''}
@@ -2146,7 +2149,7 @@ function viewWait(){
   const wa=document.getElementById('iwa');
   if(wa)wa.onclick=()=>{let left=false;const off=()=>{left=true};document.addEventListener('visibilitychange',off);addEventListener('blur',off);addEventListener('pagehide',off);
     setTimeout(()=>{document.removeEventListener('visibilitychange',off);removeEventListener('blur',off);removeEventListener('pagehide',off);
-      if(!left&&S.view==='wait')toast('WhatsApp did not open. Tap Copy link and paste it in your chat.',6000)},3000)};
+      if(!left&&S.view==='wait'){S.waWeb=1;viewWait();toast('WhatsApp did not open. Tap Copy link and paste it in your chat.',6000)}},3000)};
   const sh=document.getElementById('ishare');
   if(sh)sh.onclick=async()=>{if(window.NATIVE){try{await NATIVE.share({text:msg})}catch(e){}return}try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e&&e.name==='AbortError')return}
     try{await navigator.clipboard.writeText(msg);toast('Invite copied. Paste it in WhatsApp')}catch(e){document.getElementById('ilink').select()}};
