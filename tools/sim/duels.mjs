@@ -1,0 +1,97 @@
+// Admin tab "Duels en direct" with the REAL app on two headless phones, the real admin page and the real relay/live.mjs (local only, under a minute):
+//   node tools/sim/duels.mjs [folder for screenshots]
+// The list (waiting, drafting, live), points equal to the phones', messages to one duel and to a match, never the players' chat.
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright');
+process.env.PROMO_ADMIN_KEY = 'sim-admin';
+const { startRedis, startServer, addFixture, replayIds, redisPipeline, callApi } = await import('./server.mjs');
+
+const SHOTS = process.argv[2], PORT = 8821, REDIS = 6821, LIVE = 8822, KEY = 'fake-key-for-local-tests', BASE = `http://127.0.0.1:${PORT}`, HUB = `http://127.0.0.1:${LIVE}`;
+const rd = await startRedis(REDIS), srv = await startServer({ port: PORT, redisPort: REDIS });
+Object.assign(process.env, { API_FOOTBALL_KEY: KEY, API_RELAY_URL: HUB });
+const R = c => redisPipeline(REDIS, c), sleep = ms => new Promise(r => setTimeout(r, ms));
+let bad = 0; const ok = (m, c, x) => { if (!c) { bad++; console.log('BUG: ' + m, x === undefined ? '' : JSON.stringify(x).slice(0, 600)); } else console.log('ok    ' + m); };
+const hub = spawn('node', [path.join(path.dirname(new URL(import.meta.url).pathname), '../../relay/live.mjs')], { env: { ...process.env, LIVE_PORT: LIVE }, stdio: 'ignore' });
+for (let i = 0; i < 50; i++) { try { await fetch(HUB + '/live/health'); break; } catch (e) { await sleep(100); } }
+const browser = await chromium.launch(), errs = []; let N = 0;
+const account = async n => { const id = crypto.randomBytes(4).toString('hex'), token = crypto.randomBytes(16).toString('hex');
+  await R([['SET', 'pl:' + id, JSON.stringify({ id, name: 'Bot_' + n, email: `b${n}@sim.local`, uname: 'Bot_' + n, elo: 1000 })], ['SADD', 'tk:' + id, crypto.createHash('sha256').update(token).digest('hex')], ['SET', 'un:bot_' + n, id]]); return { id, token, n }; };
+async function phone() {
+  const a = await account(++N), ctx = await browser.newContext({ viewport: { width: 390, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1 });
+  await ctx.addInitScript(a => { const s = (k, v) => localStorage.setItem(k, JSON.stringify(v)); if (localStorage.getItem('fld.me')) return;
+    s('fld.me', { id: a.id, token: a.token }); s('fld.acct', { email: `b${a.n}@sim.local`, uname: 'Bot_' + a.n, age: true }); s('fld.onboarded', 1); s('fld.tutDone', 1); s('fld.sound', false); s('fld.music', false); s('fld.lang', 'fr'); }, a);
+  const page = await ctx.newPage(); page.on('pageerror', e => errs.push(e.message)); page.acc = a; return page;
+}
+const until = async (p, fn, arg, ms = 15000) => { try { await p.waitForFunction(fn, arg, { timeout: ms, polling: 50 }); return true; } catch (e) { return false; } };
+const adminR = (action, x) => callApi('admin', { method: 'POST', body: { key: 'sim-admin', action, ...x } }), list = async () => (await adminR('duels')).body, rid = () => crypto.randomBytes(12).toString('hex');
+const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png'), fullPage: false }); };
+
+const f = addFixture(7100001, replayIds()[0], 1, Date.now() + 3000);
+let l = await list(); ok('nothing at first', l.live === 0 && !l.matches.length, l);
+const A = await phone(), B = await phone();
+await A.goto(BASE + '/'); await until(A, () => !!window.__sim);
+const code = await A.evaluate(async () => { const r = await fetch('/api/football?path=fixtures&id=7100001').then(r => r.json()); const s = window.__sim; s.S.mode = 'online'; await s.startOnline(s.fxFromApi(r.response[0])); return s.S.online.code; });
+l = await list(); ok('one duel waits for a friend', l.wait === 1 && l.live === 0 && l.matches[0].duels[0].sides[0].name === 'Bot_1' && l.matches[0].duels[0].sides[1] === null, l);
+ok('nobody to write to yet', (await adminR('duelsay', { code, t: 'x', rid: rid() })).status === 400);
+await B.goto(BASE + '/#duel-' + code); await until(B, () => !!document.getElementById('jgo')); await B.evaluate(() => document.getElementById('jgo').click());
+let drafting = null;
+for (let i = 0; i < 120; i++) {
+  const v = await Promise.all([A, B].map(p => p.evaluate(() => { const s = window.__sim.S; if (s.view === 'draft') { const b = document.querySelector('.prow:not([disabled])'); if (b) b.click(); } return s.view; })));
+  if (!drafting) { const x = await list(); if (x.draft) drafting = x; }
+  if (v.every(x => x === 'reveal')) break; await sleep(250);
+}
+ok('seen while choosing players', drafting && drafting.draft === 1 && drafting.live === 0, drafting);
+for (const p of [A, B]) await p.evaluate(() => document.getElementById('ko').click());
+for (const k of [20, 40, 58]) { f.k = k; for (const p of [A, B]) { await p.evaluate(() => window.__sim.S.eng.refresh()); await sleep(150); } }
+await sleep(600);
+l = await list(); const m = l.matches[0], d = m && m.duels[0];
+ok('live: 1 duel, 2 people, minute and score', l.live === 1 && l.people === 2 && m.min > 45 && m.goals && m.goals.length === 2, l);
+ok('both usernames and 2 players each', d.sides.map(x => x.name).join() === 'Bot_1,Bot_2' && d.sides.every(x => x.players.length === 2 && !x.players.includes('?')), d);
+const shown = await A.evaluate(() => [...document.getElementById('app').innerText.matchAll(/(-?\d+)\s*pts/g)].slice(0, 2).map(x => Number(x[1])));
+ok('same points as on the phone', d.tot && d.tot.join() === shown.join(), { admin: d.tot, shown });
+// The players' chat is private
+await A.evaluate(() => FLDApp.onlinePost({ action: 'say', text: 'secret-entre-nous' }));
+ok('the players\' messages are never sent to the admin page', !JSON.stringify(await list()).includes('secret-entre-nous'));
+await B.evaluate(() => window.__sim.syncOnce()); await sleep(300);
+
+// The real admin page
+const P = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: SHOTS ? 2 : 1 })).newPage(); P.on('pageerror', e => errs.push('admin: ' + e.message));
+await P.goto(BASE + '/admin.html#key=sim-admin'); await P.click('[data-t=duels]'); ok('admin page: the duel is there', await until(P, () => /Bot_1/.test(document.getElementById('out').innerText)));
+await shot(P, 'liste-test');
+await P.click('[data-one]'); await P.fill('#dw textarea', 'Les stats ont du retard, <b>vos points</b> arrivent.'); await P.click('#dw [data-go]');
+ok('first tap only asks', /2 joueurs/.test(await P.textContent('#dw [data-go]')) && Number((await R([['LLEN', `duel:${code}:chat`]]))[0]) === 1);
+const t0 = Date.now(); await P.click('#dw [data-go]');
+const T = () => { const t = document.querySelector('.toast.adm'); return !!t && /Live Duel · Admin: Les stats ont du retard/.test(t.textContent); };
+ok('both phones show it at once', await until(A, T, null, 6000) && await until(B, T, null, 6000)); console.log('      after', Date.now() - t0, 'ms');
+ok('admin page says it is sent', await until(P, () => /Envoyé à 1 duel/.test(document.getElementById('dw').innerText))); await shot(B, 'joueur-annonce');
+await B.evaluate(() => document.getElementById('chatfab').click()); await sleep(400);
+ok('in the chat, in its own colour, no code run', await B.evaluate(() => { const x = document.querySelector('.msg.adm'); return !!x && /Live Duel · Admin/.test(x.innerText) && !x.querySelector('i,u') && x.querySelectorAll('b').length === 1; }));
+await shot(B, 'joueur-chat');
+await B.evaluate(() => { const b = document.getElementById('cblock'); b.click(); b.click(); }); await sleep(300);
+ok('opponent blocked: the admin message stays', await B.evaluate(() => !!document.querySelector('.msg.adm') && !/secret-entre/.test(document.getElementById('clist').innerText)));
+
+// A second duel on the same match, then a message to all; the same send twice counts once
+const fx = { apiId: 7100001, home: 'a', away: 'b', kickoff: f.kickoff, status: '2H', homeTeam: { id: 1, name: 'X' }, awayTeam: { id: 2, name: 'Y' }, comp: 'X' }, teams = { a: { name: 'A', short: 'A' }, b: { name: 'B', short: 'B' } };
+const [u, v] = [await account(3), await account(4)], post = (w, body) => callApi('duel', { method: 'POST', body: { pid: w.id, ptok: w.token, fx, teams, ...body } });
+const c2 = (await post(u, { action: 'create' })).body.state.code; await post(v, { action: 'join', code: c2 });
+const r1 = rid(); let r = await adminR('duelsay', { k: m.k, t: 'à tous', rid: r1 }); ok('message to the whole match', r.body.n === 2, r.body); r = await adminR('duelsay', { k: m.k, t: 'à tous', rid: r1 }); ok('same send again: once only', r.body.again, r.body);
+const chats = (await R([['LRANGE', `duel:${code}:chat`, '0', '-1'], ['LRANGE', `duel:${c2}:chat`, '0', '-1']])).map(x => x.map(JSON.parse)); ok('each duel has it once', chats.every(x => x.filter(y => y.t === 'à tous' && y.adm).length === 1), chats);
+ok('empty message refused', (await adminR('duelsay', { code, t: ' ', rid: rid() })).status === 400);
+ok('wrong key refused', (await callApi('admin', { method: 'POST', body: { key: 'x', action: 'duelsay', code, t: 'x', rid: rid() } })).status === 403 && (await callApi('admin', { method: 'POST', body: { key: 'x', action: 'duels' } })).status === 403);
+// A player can't pretend to be us
+await sleep(1600); await post(u, { action: 'say', code: c2, text: 'faux', adm: 1, s: -1 }); const last = JSON.parse((await R([['LINDEX', `duel:${c2}:chat`, '-1']]))[0]); ok('a player cannot send an admin message', last.t === 'faux' && !last.adm && last.s === 0, last);
+for (const n of ['LiveDuel', 'Live_Duel', 'Admin_1', 'a_dmin']) { const x = await callApi('account', { method: 'POST', body: { action: 'uname', id: u.id, token: u.token, uname: n } }); ok('username refused: ' + n, /not allowed/.test(x.body.error), x); }
+// Many duels at once: still quick
+{ const k = `duel:${code}:`, [keys] = await R([['KEYS', k + '*']]), cmds = []; const vals = await R(keys.map(x => x.endsWith(':powers') || x.endsWith(':chat') ? ['EXISTS', x] : ['GET', x]));
+  for (let i = 0; i < 300; i++) { const c = 'zz' + String(i).padStart(6, 'x'); keys.forEach((x, j) => { if (typeof vals[j] === 'string') cmds.push(['SET', x.replace(code, c), x.endsWith(':meta') ? vals[j].replaceAll(code, c) : vals[j], 'EX', '60']); }); cmds.push(['ZADD', 'pq:ko', String(Date.parse(f.kickoff)), c]); }
+  await R(cmds); const t = Date.now(), x = await list(); ok('300 more duels: listed in ' + (Date.now() - t) + ' ms', x.live === 301 && Date.now() - t < 6000, { live: x.live }); const [z] = await R([['KEYS', 'duel:zz*']]); await R([['DEL', ...z], ['ZREM', 'pq:ko', ...z.filter(y => y.endsWith(':meta')).map(y => y.split(':')[1])]]); }
+// Phone that opens the duel after the message: told once
+const seen = () => B.evaluate(() => { const l = window.__sim.S.online.chat || []; return l.filter(m => m.adm).length; });
+await B.reload(); ok('duel reopened: message not shown twice', await until(B, () => window.__sim && window.__sim.S.online && (window.__sim.S.online.chat || []).length) && await seen() === 2 && !await B.evaluate(() => !!document.querySelector('.toast.adm')));
+// Given up: no longer in the list
+await post(B.acc, { action: 'forfeit', code }); l = await list(); ok('finished duel leaves the list', !JSON.stringify(l).includes(code), l);
+ok('no error on any page', !errs.length, errs.slice(0, 3));
+console.log('BUGS FOUND: ' + (bad || 'none')); hub.kill(); await browser.close(); srv.close(); rd.kill(); process.exit(bad ? 1 : 0);

@@ -107,5 +107,6 @@ Same app as iPhone (`android/`, Capacitor 8). Build: `git pull`, `npm install`, 
 - `stats.js` + `api/ping.js`: anonymous usage stats (no cookie, no id on the phone): screens seen and duel steps (open → match → draft → live → result), counted per Paris day in Redis `st:<day>:*`, kept 120 days. Only the real site counts (set `localStorage fld.statsdev=1` to test elsewhere).
 - Crash alerts: errors in the app go to `api/ping.js` (list `errs`, last 200) and send an email to `GMAIL_USER` the first time a kind of error appears in 24 h (max 12 emails a day).
 - `/admin.html#key=…` (same key as the codes page, `api/_admin.js`): Stats, Bugs, chat reports, players with coins/Elo, season pass and coin codes. Data from `api/admin.js` (read-only).
+- Admin tab Duels en direct (Dec 26): `admin-duels.js` + `api/_duels.js`. Online duels going on, by match, with points worked out by the server, and a message signed "Live Duel · Admin" in the chat of one duel or of all duels of a match. The players' own messages are never sent to this page.
 - `tutorial.js`: on the very first launch, a guided practice duel vs the computer (finger + ring, 2–3 words). Replay from Rules › Guided duel.
 - Fonts are served from `/fonts` (no request to Google).

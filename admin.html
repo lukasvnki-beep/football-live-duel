@@ -37,7 +37,7 @@ button{background:var(--accent);color:#04150c;font-weight:700;border:0;cursor:po
 <h1>Admin</h1>
 <form id="f" hidden><p class="muted">Clé admin :</p><input id="k" type="password" autocomplete="off"> <button>Voir</button></form>
 <nav id="tabs" hidden>
-  <button data-t="live">🌍 En direct</button><button data-t="stats">📊 Chiffres</button><button data-t="links">🔗 Liens</button><button data-t="health">🩺 Santé</button><button data-t="control">🛑 Urgence</button><button data-t="message">📣 Message</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button><button data-t="creators">🎥 Créateurs</button><button data-t="src">🔬 Sources</button>
+  <button data-t="live">🌍 En direct</button><button data-t="duels">⚔️ Duels en direct</button><button data-t="stats">📊 Chiffres</button><button data-t="links">🔗 Liens</button><button data-t="health">🩺 Santé</button><button data-t="control">🛑 Urgence</button><button data-t="message">📣 Message</button><button data-t="errs">⚠️ Bugs</button><button data-t="reports">🚩 Signalements</button><button data-t="players">👥 Joueurs</button><button data-t="news">📧 Newsletter</button><button data-t="codes">🎟 Codes</button><button data-t="creators">🎥 Créateurs</button><button data-t="src">🔬 Sources</button>
 </nav>
 <p class="muted" id="sum"></p>
 <div id="out"></div>
@@ -45,6 +45,7 @@ button{background:var(--accent);color:#04150c;font-weight:700;border:0;cursor:po
 <script src="/admin-map.js"></script>
 <script src="/admin-kpi.js"></script>
 <script src="/admin-control.js"></script>
+<script src="/admin-duels.js"></script>
 <script>if(/^#demo\b/.test(location.hash))document.write('<script src="/admin-demo.js"><\/script>')</script>
 <script>
 const out=document.getElementById('out'),sum=document.getElementById('sum'),f=document.getElementById('f'),tabs=document.getElementById('tabs');
@@ -55,7 +56,7 @@ let key=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorage.g
 let tab=sessionStorage.getItem('fld.admintab')||'live';
 const cache={};
 // /admin.html#demo = the same page with made-up numbers (admin-demo.js), to see what it looks like. No key, nothing is read from the server.
-const DEMO=/^#demo\b/.test(location.hash);if(DEMO){key='demo';tab=/^#demo-stats/.test(location.hash)?'stats':'live'}
+const DEMO=/^#demo\b/.test(location.hash);if(DEMO){key='demo';tab=/^#demo-stats/.test(location.hash)?'stats':/^#demo-duels/.test(location.hash)?'duels':'live'}
 async function api(url,body){
   if(DEMO)return FLDDEMO(body);
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,...body})});
@@ -73,6 +74,7 @@ const draw={
   async live(){await FLDKPI.live(ctx('live'))},
   async stats(){await FLDKPI.stats(ctx('stats'))},
   // Tracking links, match health, emergency switches, message to players: admin-control.js
+  async duels(){await FLDDUELS(ctx('duels'))},
   async links(){await FLDCTRL.links(ctx('links'))},
   async health(){await FLDCTRL.health(ctx('health'))},
   async control(){await FLDCTRL.control(ctx('control'))},

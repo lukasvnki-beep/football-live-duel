@@ -231,6 +231,9 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .msg{max-width:78%;padding:8px 12px;border-radius:16px;background:var(--panel2);align-self:flex-start;word-wrap:break-word;font-size:.95rem}
 .msg.me{align-self:flex-end;background:var(--accent);color:var(--accent-ink)}
 .msg.big{background:none;font-size:2.2rem;padding:0 4px}
+.msg.adm{align-self:stretch;max-width:none;background:color-mix(in srgb,var(--gold) 16%,var(--panel));border:1px solid var(--gold)}
+.msg.adm b{display:block;color:var(--gold);font-size:.78rem;margin-bottom:2px}
+.toast.adm{border-color:var(--gold);z-index:70}
 .msg small{display:block;opacity:.65;font-size:.68rem;margin-top:2px}
 .emorow{display:flex;gap:6px;padding:8px 14px;overflow-x:auto;border-top:1px solid var(--line)}
 .emorow button{font-size:1.5rem;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:4px 8px;cursor:pointer;flex:none}
@@ -2230,16 +2233,21 @@ const blockKeyOf=s=>{const o=S.online,p=o&&o.state&&o.state.players&&o.state.pla
 const blockedList=()=>store.get('fld.blocked',[]);
 const isBlocked=s=>blockedList().some(x=>x.k===blockKeyOf(s));
 function setBlocked(s,on){const k=blockKeyOf(s),l=blockedList().filter(x=>x.k!==k);if(on)l.unshift({k,name:pname(s),at:Date.now()});store.set('fld.blocked',l.slice(0,100))}
-const hiddenFrom=s=>s!==S.online.slot&&(store.get(muteKey(),false)||isBlocked(s));
+// Dec 26: a message from Lukas (admin page) has s:-1 and adm:1, set by the server. Blocking or muting the opponent never hides it.
+const ADMIN='Live Duel · Admin';
+const hiddenFrom=s=>s>=0&&s!==S.online.slot&&(store.get(muteKey(),false)||isBlocked(s));
 function gotChat(list){
   const o=S.online;if(!o)return;
   // Dec 22: messages also arrive one by one over the open line (live.js), so each one is remembered by its id, not by its time.
   // An answer asked just before a message arrived doesn't have it yet: keep that message.
   const key=m=>m.id||m.at+':'+m.s,ids=new Set(list.map(key)),first=!o.seen,seen=o.seen||(o.seen=new Set());
   list=list.concat((o.chat||[]).filter(m=>m.line&&!ids.has(key(m))));
-  const fresh=list.filter(m=>!seen.has(key(m))&&m.s!==o.slot&&!hiddenFrom(m.s));
+  const fresh=list.filter(m=>!m.adm&&!seen.has(key(m))&&m.s!==o.slot&&!hiddenFrom(m.s));
   o.chat=list;list.forEach(m=>seen.add(key(m)));
-  if(first){o.unread=0;return}
+  // From Lukas: shown once in full, also when the phone opens the duel after it was sent (3 hours at most)
+  const seenAt=store.get('fld.admAt',{}),adm=list.filter(m=>m.adm&&m.at>(seenAt.c===o.code?seenAt.at:0)&&Date.now()-m.at<3*3600e3);
+  if(adm.length){const m=adm[adm.length-1];store.set('fld.admAt',{c:o.code,at:m.at});if(!S.chatOpen){o.unread=(o.unread||0)+adm.length;sfx('msg');toast(ADMIN+': '+m.t,8000);const x=document.querySelector('.toast');if(x){x.classList.add('adm');x.setAttribute('data-noi18n','')}}}
+  if(first){if(!adm.length)o.unread=0;return}
   if(!fresh.length)return;
   chatBusy();
   // Dec 16: every emote from the other player plays on their avatar, one after the other (with its sound), even with the chat open
@@ -2334,7 +2342,7 @@ function drawChat(scroll){
   const bb=sh.querySelector('#cblock');if(!bb.dataset.arm){bb.textContent=muted?'Unblock':'Block';bb.setAttribute('aria-label',muted?'Unblock this player':'Block this player')}
   const list=(S.online.chat||[]).filter(m=>!hiddenFrom(m.s));
   const box=sh.querySelector('#clist');const atBottom=box.scrollHeight-box.scrollTop-box.clientHeight<40;
-  box.innerHTML=list.length?list.map(m=>`<div data-noi18n class="msg ${m.s===S.online.slot?'me':''} ${m.e?'big':''}">${esc(m.t)}${m.e?'':`<small>${new Date(m.at).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}</small>`}</div>`).join('')
+  box.innerHTML=list.length?list.map(m=>m.adm?`<div data-noi18n class="msg adm"><b>${ADMIN}</b>${esc(m.t)}<small>${new Date(m.at).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}</small></div>`:`<div data-noi18n class="msg ${m.s===S.online.slot?'me':''} ${m.e?'big':''}">${esc(m.t)}${m.e?'':`<small>${new Date(m.at).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}</small>`}</div>`).join('')
     :`<p class="small muted" style="text-align:center;margin:auto">${muted?`You blocked ${esc(other)}. You won't see their messages.`:'Talk trash, celebrate goals. Only you and '+esc(other)+' see this.'}</p>`;
   if(scroll||atBottom)box.scrollTop=box.scrollHeight;
 }
