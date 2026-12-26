@@ -66,8 +66,9 @@ async function oneDuel(n) {
   // A second profile of A with the same email (e.g. an old phone profile before the accounts were merged)
   const A2 = chance(0.15) ? await account({ email: A.email }) : null;
   const tag = `duel#${n} ${f.P.R.home.name}-${f.P.R.away.name}`;
-  // Duels open 45 min before kickoff: too early must be refused
-  if (chance(0.05)) { const fb = fxBody(f); fb.fx.kickoff = new Date(Date.now() + 3 * 3600e3).toISOString(); const r = await duel(A, { action: 'create', ...fb }); if (r.status === 200) bug('duel created 3 h before kickoff', tag); }
+  // With a friend from 2 days before kickoff, with a stranger once the lineups are out: too early must be refused
+  if (chance(0.05)) { const fb = fxBody(f); fb.fx.kickoff = new Date(Date.now() + 50 * 3600e3).toISOString(); if ((await duel(A, { action: 'create', ...fb })).status === 200) bug('duel created 50 h before kickoff', tag);
+    fb.fx.kickoff = new Date(Date.now() + 4 * 3600e3).toISOString(); if ((await duel(A, { action: 'seek', since: Date.now(), ...fb })).status === 200) bug('looking for a stranger 4 h before kickoff', tag); }
   const cr = await duel(A, { action: 'create', name: A.name, ...fxBody(f) });
   if (cr.status !== 200) { bug('create failed', cr.status + ' ' + JSON.stringify(cr.body)); return; }
   const code = cr.body.state.code; const tok = { A: cr.body.token };
@@ -126,8 +127,17 @@ async function oneDuel(n) {
   const PW = ['double', 'freeze', 'passer', 'wall', 'shot'];
   const before = { A: await snap(A), B: await snap(B) };
   let penDone = false;
-  if ((await duel(A, { action: 'cancel', code, token: tok.A })).status === 200) bug('a started duel could be cancelled', tag);
+  // Players chosen, before kickoff: either one can still cancel (Dec 26). Nothing is lost and the other one is told
+  if (chance(0.08)) {
+    const [w, o, ot] = chance(0.5) ? [A, B, tok.B] : [B, A, tok.A], rs = await Promise.all([duel(w, { action: 'cancel', code, token: w === A ? tok.A : tok.B }), chance(0.4) ? duel(o, { action: 'cancel', code, token: ot }) : null]);
+    if (!rs.some(r => r && r.status === 200)) bug('cancel before kickoff refused', tag + ' ' + rs[0].body.error);
+    const v = await look(o, code, ot); if (v.status !== 404 || !v.body.gone) bug('cancelled duel: the other phone is not told', tag + ' ' + JSON.stringify(v.body));
+    const af = { A: await snap(A), B: await snap(B) }; if (JSON.stringify(af) !== JSON.stringify(before)) bug('a cancelled duel changed something', tag);
+    for (const p of [A, B]) { const r = await duel(p, { action: 'create', name: p.name, ...fxBody(f) }); if (r.status !== 200) bug('no new duel after a cancel', tag + ' ' + r.body.error); }
+    stats.cancelledReady = (stats.cancelledReady || 0) + 1; return;
+  }
   clk().T += 20 * 60e3; // kickoff
+  if ((await duel(A, { action: 'cancel', code, token: tok.A })).status === 200) bug('a started duel could be cancelled', tag);
   const ffAt = chance(0.15) ? 2 + Math.floor(rand() * 85) : 0; // someone gives up at this minute
   for (let k = 1; k <= f.P.FINAL; k++) {
     f.k = k; clk().T += 60e3;

@@ -437,7 +437,8 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .mrow[disabled]{opacity:.45}
 .mrow.dim>.h,.mrow.dim>.a,.mrow.dim>.mx{opacity:.55}
 .mrow .mcta{grid-column:1/-1;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:1rem;box-shadow:0 4px 14px rgba(100,239,176,.22)}
-.mrow .mlock{grid-column:1/-1;margin-top:2px;text-align:center;font-size:.74rem;color:var(--muted)}
+.mrow .mlock{grid-column:1/-1;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:4px 10px;flex-wrap:wrap;font-size:.74rem;color:var(--muted)}
+.mbell{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--text);font-weight:700;white-space:nowrap}.mbell.on{border-color:var(--accent);color:var(--accent);background:rgba(100,239,176,.1)}
 .todayfab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));z-index:6;padding:8px 18px;font-size:.9rem;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
 /* "More" sheet behind the menu button */
 .morecard{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;align-items:center;gap:12px}
@@ -757,8 +758,9 @@ const ALL_MATCHES=false;
 const BIG5=[39,140,135,78,61];   // Premier League, La Liga, Serie A, Bundesliga, Ligue 1
 const DOMESTIC_CUPS=new Set([45,48,528, 143,556, 137,547, 81,529, 66,526]); // FA Cup, League Cup, Community Shield, Copa del Rey, Supercopa, Coppa Italia, Supercoppa, DFB-Pokal, Supercup, Coupe de France, Trophée des Champions
 const EURO_CUPS=new Set([2,3,848,531]);   // Champions League, Europa League, Conference League, UEFA Super Cup
-// A duel opens 45 minutes before kickoff, when the official starting XI is out
-const OPEN_BEFORE=45*60e3;
+// A duel opens when both official starting XIs are out (Dec 26, Lukas; before: 45 min before kickoff). The app asks the server
+// about the matches that start within LU_FROM. A friend can be invited up to EARLY_INV before kickoff.
+const LU_FROM=100*60e3,EARLY_INV=48*3600e3;
 
 function hash(s){let h=2166136261;for(const c of String(s)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -880,8 +882,6 @@ function isBig(f,top6){
   if(top6)return top6.has(f.homeTeam.id)||top6.has(f.awayTeam.id);
   return [f.home,f.away].some(t=>BIG_CLUBS.has(clubLook(t).ab));   // no standings at all: fall back to the big clubs list
 }
-// Not open yet: real match that hasn't started and kicks off in more than 45 minutes
-function opensAt(f){return Date.parse(f.kickoff)-OPEN_BEFORE}
 // A new duel on a real match can only start before kickoff (Lukas, Dec 17). LATE_JOIN=true brings back joining during the match.
 // Test switch (Dec 18, Lukas "just to test"): open the site once with #test-late to allow joining a match in progress
 // on this phone/browser only (never a finished match; points count from when the duel starts). #test-late-off turns it off.
@@ -897,14 +897,48 @@ async function fxStillOpen(f){
   if(f.kind!=='real')return true;
   // Dec 18: only ask the server when kickoff is close or past, so the menu opens at once (it felt laggy)
   const ko=Date.parse(f.kickoff||'');
+  if(luSoon(f)&&await checkLu([f])&&S.view==='home')viewHome();
   if(f.apiId&&!notOpenYet(f)&&!(ko&&Date.now()<ko-120000)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
   if(canChallenge(f))return true;
   toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');
   if(S.view==='home')viewHome();
   return false;
 }
-function notOpenYet(f){return f.kind==='real'&&!LIVE.has(f.status)&&!FINAL.has(f.status)&&!['PST','CANC','ABD','AWD','WO'].includes(f.status)&&Date.now()<opensAt(f)}
-function untilTxt(ms){const m=Math.max(1,Math.ceil(ms/60e3)),h=Math.floor(m/60);return h?`${h} h ${String(m%60).padStart(2,'0')}`:`${m} min`}
+// ---- Official lineups ----
+// Not open yet: a real match that hasn't started and whose official lineups aren't known to be out. S.lu[fixture id] = true once they are.
+const luKey=f=>f.apiId+'|'+Date.parse(f.kickoff||'');
+function notOpenYet(f){return !!f&&f.kind==='real'&&!OFF_ST.includes(f.status)&&!LIVE.has(f.status)&&!FINAL.has(f.status)&&!fxStarted(f)&&!S.lu[luKey(f)]}
+const luSoon=f=>notOpenYet(f)&&Date.parse(f.kickoff)-Date.now()<LU_FROM;
+const canInvite=f=>notOpenYet(f)&&Date.parse(f.kickoff)-Date.now()<EARLY_INV;
+const LU_LATE='The official lineups are not out yet. They usually come about an hour before kickoff.';
+// Ask which of these matches have their lineups out. Resolves to true when something changed.
+async function checkLu(list){
+  const by=new Map();list.filter(luSoon).forEach(f=>by.set(f.apiId,f));if(!by.size)return false;
+  let r;try{r=await api('lineups/out',{ids:[...by.keys()].sort((a,b)=>a-b).slice(0,30).join('-')})}catch(e){return false}
+  let any=false;
+  by.forEach((f,id)=>{const k=luKey(f);if(!r.includes(id)){S.lu[k]=S.lu[k]||false;return}
+    // Seen waiting on this phone and now out: tell the player who asked for it, or who has a duel on this match
+    if(S.lu[k]===false&&(window.FLDSeason&&FLDSeason.follows(id)||(S.mine||[]).some(x=>x.fx===id)||S.online&&S.fixture&&S.fixture.apiId===id)){sfx('msg');buzz([40,30,40]);toast('📋 Lineups are out: '+tn(f.home)+' – '+tn(f.away),5000)}
+    if(!S.lu[k]){S.lu[k]=true;any=true}});
+  return any;
+}
+// Every minute while the match list or a duel waiting for the lineups is on screen (the server asks the football data once a minute for everybody)
+async function luTick(){
+  if(document.hidden||S.luBusy)return;const f=S.fixture,duel=f&&['draft','wait','reveal'].includes(S.view),list=duel?[f]:['home','duels'].includes(S.view)?luList():[];
+  if(!list.some(luSoon))return;S.luBusy=true;S.luAt=Date.now();
+  try{if(await checkLu(list))luOpened()}finally{S.luBusy=false}
+}
+const luList=()=>{const D=S.dotd&&S.dotd.dotd;return [...(S.fixtures||[]).filter(f=>ALL_MATCHES?!S.topOnly||TOP_LEAGUES.has(f.leagueId):isBig(f,S.top6)),...(D&&D.fx?[D.fx]:[])]};
+function luOpened(){
+  if(S.view==='draft'&&S.fixture&&!notOpenYet(S.fixture)&&!S.draftLoading){if(S.syncT&&S.online)startSync(4000);loadPlayers(S.fixture)}
+  else if(S.view==='wait'&&S.online&&!notOpenYet(S.fixture)){loadPlayers(S.fixture);viewWait()}
+  else if(S.view==='home'&&!document.getElementById('msheet'))viewHome();
+}
+setInterval(luTick,60000);
+// The draft page waiting for the lineups looks more often, and picks up the player list as soon as it is there
+setInterval(()=>{if(S.view!=='draft'||document.hidden||!S.fixture||S.draftLoading||!S.draftErr)return;
+  if(notOpenYet(S.fixture)){if(Date.now()-(S.luAt||0)>25000)luTick()}else if(S.draftErr===LU_LATE)loadPlayers(S.fixture)},20000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-(S.luAt||0)>30000)luTick()});
 const hhmm=t=>new Date(t).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit',hourCycle:'h23'}); // 24h everywhere: '09:00 PM' overlapped the shields on iPhone (Dec 17)
 
 // ================= App state =================
@@ -912,7 +946,7 @@ const S={
   view:'home',src:store.get('fld.src','real'),mode:store.get('fld.mode','friend'),
   names:store.get('fld.names',['You','Friend']),np:store.get('fld.np',2),
   day:store.get('fld.day',null),topOnly:store.get('fld.top',true),
-  fixtures:null,fxErr:null,fxLoading:false,left:null,
+  lu:{},fixtures:null,fxErr:null,fxLoading:false,left:null,
   fixture:null,picks:[[],[]],turn:0,first:0,filter:'all',draftErr:null,draftLoading:false,
   eng:null,timer:null,speed:1,paused:false,
   history:store.get('fld.history',[]),capt:[0,0],swaps:[]
@@ -1094,21 +1128,25 @@ function loadFixtures(){
     S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);
     S.top6=top6;
     S.fxAt=Date.now();
-  }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome();loadDotd()});
+  }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome();loadDotd();luTick()});
 }
 // The list can stay open for hours: reload it quietly (no skeleton) when it is older than 3 min
 function refreshFixtures(){
   const day=S.day||isoDay(new Date());S.fxAt=Date.now();
   api('fixtures',{date:day,timezone:TZ}).then(list=>{if((S.day||isoDay(new Date()))!==day)return;S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);if(S.view==='home'&&!document.getElementById('msheet'))viewHome()}).catch(()=>{});
 }
+// 🔔 on a match line (a tap on it doesn't open the match): told when the lineups are out
+const luPill=f=>{const on=!!(window.FLDSeason&&FLDSeason.follows(f.apiId));return `<span class="mbell${on?' on':''}" role="button" data-lub="${f.apiId}" aria-pressed="${on}">🔔 <span>${on?'Alert on':'Notify me'}</span></span>`};
+app.addEventListener('click',e=>{const t=e.target.closest('[data-lub]');if(!t||!window.FLDSeason)return;e.stopPropagation();e.preventDefault();
+  const f=luList().find(x=>String(x.apiId)===t.dataset.lub);if(f)FLDSeason.toggleBell(f,TEAMS[f.home].name+' – '+TEAMS[f.away].name,on=>app.querySelectorAll(`[data-lub="${f.apiId}"]`).forEach(b=>{b.outerHTML=luPill(f)}))},true);
 // One match line, like a scores app: status left, home name + shield, score or time, shield + away name
 function matchRow(f){
   const sim=f.kind==='sim',off=!sim&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
   const live=!sim&&LIVE.has(f.status),fin=!sim&&FINAL.has(f.status),lock=!sim&&notOpenYet(f);
   const can=sim||(!lock&&canChallenge(f)),shut=!sim&&!lock&&!can;
   const pill=sim?'<span></span>':live?`<span class="mp live">${f.status==='HT'?'HT':(f.elapsed||'')+'′'}</span>`:fin?'<span class="mp">FT</span>'
-    :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Opens 45 min before kickoff">🔒</span>':'<span></span>';
-  const cta=can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock">🔒 <span>Opens at ${hhmm(opensAt(f))}</span></span>`:'';
+    :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Waiting for the official lineups">🔒</span>':'<span></span>';
+  const cta=can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock"><span>Waiting for the official lineups</span>${luPill(f)}</span>`:'';
   const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
   return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm${lg(tn(f.home))}" data-noi18n>${esc(tn(f.home))}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm${lg(tn(f.away))}" data-noi18n>${esc(tn(f.away))}</span></span>${cta}</button>`;
 }
@@ -1222,19 +1260,20 @@ function openModeSheet(f){
   draw();
 }
 function closeModeSheet(){clearInterval(S.lockT);S.lockT=null;document.getElementById('msheet')?.remove();document.getElementById('mscrim')?.remove()}
-// Match too far away: show when the duel opens, with a live countdown
+// Official lineups not out yet: a bell, and a friend can already be invited
 function openLockSheet(f){
   const sc=document.createElement('div');sc.id='mscrim';sc.className='scrim';sc.onclick=closeModeSheet;
   const sh=document.createElement('div');sh.id='msheet';sh.className='sheet modesheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Duel not open yet');
   document.body.append(sc,sh);
   const draw=()=>{
     if(!notOpenYet(f)){closeModeSheet();openModeSheet(f);return}
-    sh.innerHTML=`<div class="hd"><h3>🔒 Not open yet</h3><button class="x" data-close="1">Close</button></div>
+    sh.innerHTML=`<div class="hd"><h3>Waiting for the official lineups</h3><button class="x" data-close="1">Close</button></div>
       <div class="mmatch">${crest(f.home)}<b>${esc(tn(f.home))}</b><span class="vs">vs</span><b>${esc(tn(f.away))}</b>${crest(f.away)}</div>
-      <p style="text-align:center;margin:6px 0 0"><span class="small muted">Duel opens in</span><br><b style="font-size:2rem">${untilTxt(opensAt(f)-Date.now())}</b></p>
-      <p class="small muted" style="text-align:center;margin:0">Opens at ${hhmm(opensAt(f))}, 45 min before kickoff, so you pick from the official starting XI.</p>
+      <p class="small muted" style="text-align:center;margin:0">You pick your 2 players as soon as they are out, usually about an hour before kickoff.</p>
+      ${canInvite(f)&&!ctlOff('duels')?'<button class="btn" id="luinv" style="width:100%">⚔ Invite a friend now</button>':''}
       ${window.FLDSeason?FLDSeason.bell(f):''}
-      <button class="btn ghost" data-close="1" style="width:100%">OK</button>`;
+      `;
+    const iv=sh.querySelector('#luinv');if(iv)iv.onclick=()=>{buzz(20);closeModeSheet();S.mode='online';S.np=2;S.src='real';startOnline(f)};
     sh.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeModeSheet);
     if(window.FLDSeason)FLDSeason.bindBell(f,TEAMS[f.home].name+' – '+TEAMS[f.away].name);
   };
@@ -1248,7 +1287,7 @@ function fixtureRow(f){
 function fixtureCard(f){
   const right=f.kind==='sim'?`<span>${f.when}</span>`:fxStatus(f);
   const canPlay=f.kind==='sim'||!['PST','CANC','ABD','AWD','WO'].includes(f.status);
-  const cta=f.kind==='sim'?'Play':FINAL.has(f.status)?'Replay as a duel':LIVE.has(f.status)?'Play live now':notOpenYet(f)?`🔒 Opens at ${hhmm(opensAt(f))}`:'Play this match';
+  const cta=f.kind==='sim'?'Play':FINAL.has(f.status)?'Replay as a duel':LIVE.has(f.status)?'Play live now':notOpenYet(f)?'Waiting for the official lineups':'Play this match';
   return `<button class="fixture" data-f="${f.id}" ${canPlay?'':'disabled style="opacity:.5"'}>
     <div class="comp"><span>${esc(f.comp)}</span>${right}</div>
     <div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div>
@@ -1271,6 +1310,7 @@ function startDuel(f,firstPicker=0){
   if(f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f);else loadOnPitch(f);
 }
 async function loadPlayers(f){
+  if(notOpenYet(f)){S.draftErr=LU_LATE;if(S.view==='draft')viewDraft();if(!(luSoon(f)&&await checkLu([f]))){if(S.view==='draft')viewDraft();return}}
   S.draftLoading=true;S.draftErr=null;if(S.view==='draft')viewDraft();
   try{
     let lu=[];try{lu=await api('fixtures/lineups',{fixture:f.apiId})}catch(e){lu=[]}
@@ -1279,8 +1319,8 @@ async function loadPlayers(f){
         (t.startXI||[]).forEach(x=>{const id=regPlayer(x.player,k);if(id&&PL[id])PL[id].starter=true})});   // some players come with id null
       f.lineupsOut=true;
     }else if(!LIVE.has(f.status)&&!FINAL.has(f.status)){
-      // Before kickoff we only use the official starting XI. It is usually out 40 to 60 min before kickoff.
-      throw new Error('The official lineups are not out yet. They usually come 40 to 60 minutes before kickoff. Try again in a minute.');
+      // Before kickoff we only use the official starting XI.
+      throw new Error(LU_LATE);
     }else{
       for(const side of ['homeTeam','awayTeam']){
         const k=teamKey(f[side]);const sq=await api('players/squads',{team:f[side].id});
@@ -1289,9 +1329,7 @@ async function loadPlayers(f){
       f.lineupsOut=false;
     }
     if(!(SQUAD[f.home]||[]).length&&!(SQUAD[f.away]||[]).length)throw new Error('No player list is available for this match yet.');
-  }catch(e){S.draftErr=e.message;
-    // Lineups late (cup matches can come 10 min before kickoff): look again every 20 s while the draft stays open
-    if(/lineups are not out/.test(e.message)){clearTimeout(S.luT);S.luT=setTimeout(()=>{if(S.view==='draft'&&S.fixture===f&&S.draftErr&&!S.draftLoading)loadPlayers(f)},20000)}}
+  }catch(e){S.draftErr=e.message} // lineups late: looked for again every 20 s while the draft stays open (see luTick)
   if(!S.draftErr)await loadOnPitch(f);
   S.draftLoading=false;if(S.view==='draft')viewDraft();
 }
@@ -1377,6 +1415,7 @@ function viewDraftOnline(){
   const f=S.fixture,st=S.online.state,d=st.draft,me=S.online.slot,first=d.first;
   const order=d.seq?[...d.seq,...d.seq.slice().reverse()]:[first,1-first,first,1-first],NT=order.length;
   const n=d.picks.length,turn=n>=NT?-1:order[n],myTurn=turn===me;
+  if(!n&&S.draftErr===LU_LATE)return viewLuWait();
   const by={};d.picks.forEach(x=>by[x.id]=x.s);
   const mine=d.picks.filter(x=>x.s===me).map(x=>x.id),theirs=d.picks.filter(x=>x.s!==me).map(x=>x.id);
   const nm=i=>(st.players[i]&&st.players[i].name)||'Your friend';
@@ -1421,6 +1460,21 @@ function viewDraftOnline(){
   dr.onchange=()=>saveDare(dr.value.trim());dr.oninput=()=>{S.dares[me]=dr.value};
   app.querySelectorAll('[data-dare]').forEach(b=>b.onclick=()=>{dr.value=b.dataset.dare;saveDare(b.dataset.dare)});
 }
+
+// Both players are in, but the official lineups aren't out: the draft opens by itself when they are
+function viewLuWait(){
+  const st=S.online.state,f=S.fixture,nm=i=>(st.players[i]&&st.players[i].name)||'Player',me=S.online.slot,first=st.draft.first;
+  if(!drawOnce(`<section class="screen">
+    <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${esc(TEAMS[f.home].short)} vs ${esc(TEAMS[f.away].short)} · <span>Online duel</span></div><h2 data-noi18n>${esc(nm(0))} – ${esc(nm(1))}</h2></div></div>
+    ${fxCard(f)}
+    <div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0"><b>Waiting for the official lineups</b></p><p class="small muted" style="margin:6px 0 0">They usually come out about an hour before kickoff. The draft opens here by itself. You can close the app, your duel is saved.</p>
+      <p class="small" style="margin:8px 0 0">${first===me?'You pick first.':`<b data-noi18n>${esc(nm(first))}</b> <span>picks first.</span>`}</p></div>
+    ${jcHtml()}
+    ${cancelLink()}
+  </section>`))return;
+  document.getElementById('back').onclick=()=>go('home');bindCancel();
+}
+const fxCard=f=>`<div class="fixture" style="cursor:default"><div class="comp"><span>${esc(f.comp||'')}</span><span>${f.kickoff?new Date(f.kickoff).toLocaleString(LOC(), {weekday:'short',hour:'2-digit',minute:'2-digit'}):''}</span></div><div class="team">${crest(f.home)}<b>${esc(tn(f.home))}</b></div><div class="vs">VS</div><div class="team">${crest(f.away)}<b>${esc(tn(f.away))}</b></div></div>`;
 
 // ================= Same phone: coin toss, then picks alternate (A, B, A, B) =================
 function viewLocalFlipMulti(){
@@ -1638,7 +1692,7 @@ function drawSheet(){
     sh=document.createElement('div');sh.id='sheet';sh.className='sheet';sh.setAttribute('role','dialog');document.body.appendChild(sh);
     sh.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
       if(b.dataset.close){closeSheet();return}
-      if(b.dataset.dm){const k=b.dataset.dm;if(k==='pts'){S.sheet.kind='pts';drawSheet()}else if(k==='home')S.leaveLive();else askGiveUp();return}
+      if(b.dataset.dm){const k=b.dataset.dm;if(k==='pts'){S.sheet.kind='pts';drawSheet()}else if(k==='home')S.leaveLive();else if(k==='cancel'){closeSheet();askCancel()}else askGiveUp();return}
       if(b.dataset.pw){const [o,tp]=b.dataset.pw.split(':');S.pwPick={owner:+o,type:tp};drawSheet();return}
       if(b.dataset.pwt){const pk=S.pwPick;activatePower(pk.owner,pk.type,b.dataset.pwt);buzz(40);closeSheet();return}
       if(b.dataset.pwx){S.pwPick=null;drawSheet();return}
@@ -1892,9 +1946,10 @@ function viewReveal(){
     </div>`).join('')}
     ${FORFEITS&&S.dares&&(S.dares[0]||S.dares[1])?`<p class="small muted" style="margin:0;text-align:center">Only accepted forfeits count. Anything not accepted at kickoff is dropped.</p>`:''}
     ${replay?`<p class="small muted" style="margin:0;text-align:center">${note}</p>`:''}
+    ${S.mode==='online'&&beforeKo(f)?cancelLink():''}
   </section>
   <div class="actionbar"><div><button class="btn" id="ko">${f.kind==='sim'?'Kick off':replay?'Start replay':'Follow live'}</button></div></div>`;
-  document.getElementById('back').onclick=()=>go('home');
+  document.getElementById('back').onclick=()=>go('home');bindCancel();
   if(window.FLDAvatar)FLDAvatar.faceOff(app,oldVs);
   if(window.FLDWx)FLDWx.show(app,f);
   app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:true}).then(()=>viewReveal(),e=>toast(e.message));return}S.dareOk[+b.dataset.acc]=true;viewReveal()});
@@ -1936,7 +1991,7 @@ async function onlineFetch(opts){
   catch(e){throw new Error('No connection. Check your internet and try again.')}
   if(b&&b.signin&&me)store.del('fld.acct');
   if(b&&b.paused&&window.FLDCtl)FLDCtl.refused(b.paused);
-  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),wait:!!(b&&b.wait),notMine:!!(b&&b.notMine),dup:(b&&b.dup)||'',old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
+  if(!r.ok||b.error){throw Object.assign(new Error(b.error||'Something went wrong.'),{status:r.status,signin:!!(b&&b.signin),wait:!!(b&&b.wait),gone:(b&&b.gone)||null,lapsed:!!(b&&b.lapsed),notMine:!!(b&&b.notMine),dup:(b&&b.dup)||'',old:!!(b&&b.old),seats:(b&&Array.isArray(b.seats))?b.seats:[],detail:(b&&b.detail)||''})}
   return b;
 }
 // Duel keys on this phone: one per duel (last 10), so opening an old link or another duel never loses a seat
@@ -1996,8 +2051,10 @@ async function syncOnce(){
     else if(S.view==='wait'){if(st.both)go('reveal');else viewWait()}
     else if(S.view==='reveal')viewReveal();
     else if(S.view==='live')updateLive();
+    // Waiting for the lineups can last hours: ask less often until they are out
+    if(S.syncT&&['wait','draft'].includes(S.view)){const w=notOpenYet(S.fixture)?10000:4000;if(S.syncMs!==w)startSync(w)}
     chatUI();
-  }catch(e){if(e.status===404&&S.online&&['wait','draft','flip'].includes(S.view)){duelGone(S.online.code);toast('This duel was cancelled.')}}
+  }catch(e){if(e.status===404&&S.online&&(['wait','draft','flip','reveal'].includes(S.view)||S.view==='live'&&e.gone)){const c=S.online.code;duelGone(c);if(e.gone)showGone(e.gone,c);else toast(e.lapsed?e.message:'This duel was cancelled.')}}
 }
 async function submitOnlinePicks(){
   if(!S.online&&!signedIn()){needAccount(submitOnlinePicks);return}
@@ -2104,11 +2161,32 @@ function viewFlip(){
   setTimeout(()=>{if(S.view==='flip'){S.flipDone=true;S.turn=me;go('draft')}},4300);
 }
 
-// Cancel an online duel that hasn't started (nobody joined, or players not all picked): no result, and the match is free again
-const cancelLink=()=>S.online&&S.online.state&&!S.online.state.tour&&!multi()?'<button class="linkbtn" id="dcancel">Cancel this duel</button>':'';
-function bindCancel(){const b=document.getElementById('dcancel');if(b)b.onclick=()=>askBox('Cancel this duel?','It will be deleted for both of you. No result.','Cancel this duel',async()=>{
-  const o=S.online;await onlineFetch({body:{action:'cancel',code:o.code,token:o.token}});duelGone(o.code);toast('Duel cancelled')})}
-function duelGone(code){dropSeat(code);S.mine=(S.mine||[]).filter(x=>x.code!==code);S.online=null;go('home')}
+// Cancel an online duel: until kickoff, even with the players chosen (Dec 26, Lukas). No result, the match is free again, the other player is told.
+const beforeKo=f=>!!f&&f.kind==='real'&&!LIVE.has(f.status)&&!FINAL.has(f.status)&&Date.now()<Date.parse(f.kickoff||'');
+const alone=()=>!(S.online.state.players||[])[1-S.online.slot];
+const canCancel=()=>!!(S.mode==='online'&&!S.watch&&S.online&&S.online.state&&!S.online.state.tour&&!multi());
+const cancelLink=()=>canCancel()?`<button class="linkbtn" id="dcancel">${alone()?'Withdraw this invite':'Cancel this duel'}</button>`:'';
+function bindCancel(){const b=document.getElementById('dcancel');if(b)b.onclick=askCancel}
+function askCancel(){
+  const al=alone();
+  askBox(al?'Withdraw this invite?':'Cancel this duel?',al?'The link stops working and you can start another duel on this match.':'It will be deleted for both of you. No result, no points lost.',al?'Withdraw this invite':'Cancel this duel',async()=>{
+    const o=S.online;await onlineFetch({body:{action:'cancel',code:o.code,token:o.token}});duelGone(o.code);toast(al?'Invite withdrawn':'Duel cancelled')})}
+function duelGone(code){dropSeat(code);S.mine=(S.mine||[]).filter(x=>x.code!==code);S.online=null;
+  if(S.view==='live'&&S.eng){const E=S.eng;E.saved=E.done=true;stopTimer();E.stop();closeSheet()}go('home')}
+// The other player cancelled: say who, and offer to play this match with somebody else
+async function showGone(g,code){
+  if(S.inbox)S.inbox.cans=(S.inbox.cans||[]).filter(x=>x.code!==code);
+  const me=store.get('fld.me',null);if(me&&signedIn())leagueFetch({body:{action:'dropcan',id:me.id,token:me.token,duel:code}}).catch(()=>{});
+  if(g.mine){toast('This duel was cancelled.');return}
+  Object.entries(g.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
+  const f=(S.fixtures||[]).find(x=>x.apiId===g.fx.apiId)||g.fx;await checkLu([f]);
+  document.getElementById('gonebox')?.remove();const w=document.createElement('div');w.id='gonebox';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','gonetitle');
+  const ok=beforeKo(f)&&!ctlOff('duels'),sk=ok&&!notOpenYet(f)&&!ctlOff('seek');
+  w.innerHTML=`<div class="delbox"><h3 id="gonetitle" style="margin:0"><span data-noi18n>${esc(g.by||'')}</span> <span>cancelled the duel</span></h3><p class="small muted" style="margin:0"><span data-noi18n>${esc(tn(f.home))} – ${esc(tn(f.away))}</span>. <span>No points lost.</span></p>
+    ${ok?'<button class="btn" id="ginv">Invite someone else</button>':''}${sk?'<button class="btn ghost" id="gseek">Find an opponent</button>':''}<button class="btn ghost" id="gno">Close</button></div>`;
+  document.body.appendChild(w);const no=()=>w.remove();w.onclick=e=>{if(e.target===w)no()};w.querySelector('#gno').onclick=no;
+  const a=w.querySelector('#ginv'),b=w.querySelector('#gseek');if(a)a.onclick=()=>{no();S.mode='online';S.src='real';startOnline(f)};if(b)b.onclick=()=>{no();startSeek(f)};
+}
 // Small "are you sure?" box. run() does the action; if it fails the box stays open.
 function askBox(title,text,ok,run){
   document.getElementById('askbox')?.remove();
@@ -2138,7 +2216,7 @@ function viewWait(){
       <input id="ilink" readonly value="${esc(url)}">
       <a class="btn wa" id="iwa" ${waApp?`href="whatsapp://send?text=${encodeURIComponent(msg)}"`:`href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener"`} style="text-align:center;text-decoration:none">💬 Send on WhatsApp</a>
       <div class="dchips"><button class="btn ghost" id="ishare" style="padding:12px">Other apps</button><button class="btn ghost" id="icopy" style="padding:12px">Copy link</button></div>
-      ${mx>2?'<span class="small muted">When everyone has joined, the draft order is drawn at random. Then you pick in a snake: 1-2-3-4, then 4-3-2-1.</span>':''}<span class="small muted" ${mx>2?'hidden':''}>When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.</span>
+      ${mx>2?'<span class="small muted">When everyone has joined, the draft order is drawn at random. Then you pick in a snake: 1-2-3-4, then 4-3-2-1.</span>':''}<span class="small muted" ${mx>2?'hidden':''}>${notOpenYet(f)?'You both choose your players when the official lineups are out. We tell you both.':'When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.'}</span>
     </div>`:''}
     <div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0">${mx>2&&!full?`<span>Waiting for players</span> ${joined}/${mx}`:other?`<b>${esc(other.name)}</b> joined and is picking players…`:'Waiting for your friend to join…'}</p></div>
     ${jcHtml()}
@@ -2170,7 +2248,7 @@ async function openOnline0(code){
   const q={code};if(saved)q.token=saved.token;
   let st;
   try{try{st=await onlineFetch({get:q})}catch(e){if(e.status)throw e;await new Promise(r=>setTimeout(r,1500));st=await onlineFetch({get:q})}}
-  catch(e){if(e.status===404)dropSeat(code);toast(e.message);go('home');return}
+  catch(e){if(e.status===404){dropSeat(code);S.mine=(S.mine||[]).filter(x=>x.code!==code);store.del('fld.pjoin')}go('home');if(e.gone)showGone(e.gone,code);else toast(e.message);return}
   if(st.slot>=0){
     const tok=st.seatTok||(saved&&saved.token);
     if(!st.ff&&(!saved||saved.slot!==st.slot))toast('Welcome back: this is your seat');
@@ -2804,12 +2882,12 @@ function bugMail(){
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[data-bug]');if(!a)return;a.href=bugMail();setTimeout(()=>{if(!document.hidden)toast('Nothing opens? Write to '+SUPPORT)},1500)},true);
 // ☰ inside a duel: points table, back to the matches, give up
 function duelMenu(){
-  const why=giveUpBlock(S.eng),ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+  const why=giveUpBlock(S.eng),cx=canCancel()&&beforeKo(S.fixture)&&!LIVE.has(S.eng.status),ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   return `<div class="dmenu">
     <button data-dm="pts">${ic('<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>')}<span>Points table</span></button>
     ${S.eng.kind==='sim'?'':`<button data-dm="home">${ic('<path d="M15 5l-7 7 7 7"/>')}<span>Back to the matches<small>The duel goes on</small></span></button>`}
     <a href="${bugMail()}" data-bug="1">${ic('<path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM12 9v10M4 7l4 3M20 7l-4 3M3 14h5M16 14h5M4 21l4-4M20 21l-4-4M9 5L7.5 3M15 5l1.5-2"/>')}<span>Report a bug<small>By email, with the details already filled in</small></span></a>
-    ${S.watch||multi()||S.eng.final?'':`<button class="red" data-dm="quit" ${why?'disabled':''}>${ic('<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>')}<span>Give up${why?`<small>${why}</small>`:''}</span></button>`}
+    ${cx?`<button class="red" data-dm="cancel">${ic('<path d="M6 6l12 12M18 6L6 18"/>')}<span>Cancel this duel<small>Possible until kickoff</small></span></button>`:S.watch||multi()||S.eng.final?'':`<button class="red" data-dm="quit" ${why?'disabled':''}>${ic('<path d="M5 21V4M5 4h13l-3 4.5 3 4.5H5"/>')}<span>Give up${why?`<small>${why}</small>`:''}</span></button>`}
   </div>`}
 function viewLive(){
   const E=S.eng,timed=E.kind==='sim'||E.replay;
@@ -3251,13 +3329,14 @@ async function fetchInbox(force){
   S.inboxLoading=false;
 }
 function setInbox(b){
-  const old=JSON.stringify(S.inbox||{}),nw={reqs:b.reqs||[],invs:b.invs||[]};S.inbox=nw;
+  const old=JSON.stringify(S.inbox||{}),nw={reqs:b.reqs||[],invs:b.invs||[],cans:b.cans||[]};S.inbox=nw;
+  nw.cans.forEach(x=>{dropSeat(x.code);S.mine=(S.mine||[]).filter(y=>y.code!==x.code)});
   if(JSON.stringify(nw)===old){inboxDots();return}
-  const prev=JSON.parse(old);if(prev.invs&&nw.invs.some(x=>!prev.invs.some(y=>y.code===x.code))){sfx('msg');buzz(20)}
+  const prev=JSON.parse(old);if(prev.invs&&(nw.invs.some(x=>!prev.invs.some(y=>y.code===x.code))||nw.cans.some(x=>!(prev.cans||[]).some(y=>y.code===x.code)))){sfx('msg');buzz(20)}
   if(['home','duels','friends'].includes(S.view))render();else inboxDots();
 }
 function inboxDots(){
-  const ib=S.inbox||{},nI=(ib.invs||[]).length,nR=(ib.reqs||[]).length,on=signedIn();
+  const ib=S.inbox||{},nI=(ib.invs||[]).length+(ib.cans||[]).length,nR=(ib.reqs||[]).length,on=signedIn();
   const dot=(el,show)=>{if(!el)return;let d=el.querySelector(':scope>.rdot');if(show&&!d){d=document.createElement('i');d.className='rdot';el.prepend(d)}else if(!show&&d)d.remove()};
   dot(document.getElementById('tab-duels'),on&&nI>0);dot(document.getElementById('homemenu'),on&&nR>0);dot(document.getElementById('menubtn'),on&&nR>0);
   appBadge();
@@ -3276,15 +3355,18 @@ function appBadge(){
   NATIVE.badge(keys.length-nw.length);
 }
 function inboxHtml(part){
-  if(!signedIn())return '';const ib=S.inbox||{},invs=part==='reqs'?[]:ib.invs||[],reqs=part===false?[]:ib.reqs||[];
-  if(!invs.length&&!reqs.length)return '';
-  return `<div class="inbox">${invs.map(x=>`<div class="ibx"><span><span class="eyebrow"><span data-noi18n>${esc(x.name)}</span> <span>challenges you</span></span><b data-noi18n>${esc(x.title)}</b></span><button class="btn" data-invgo="${esc(x.code)}">Play</button><button class="x" data-invno="${esc(x.code)}" aria-label="Decline">✕</button></div>`).join('')}
+  if(!signedIn())return '';const ib=S.inbox||{},invs=part==='reqs'?[]:ib.invs||[],reqs=part===false?[]:ib.reqs||[],cans=part==='reqs'?[]:ib.cans||[];
+  if(!invs.length&&!reqs.length&&!cans.length)return '';
+  const nm=(x,k)=>(x.teams&&x.teams[k]&&natName(x.teams[k].name))||'';
+  return `<div class="inbox">${cans.map(x=>`<div class="ibx"><span><span class="eyebrow"><span data-noi18n>${esc(x.by)}</span> <span>cancelled the duel</span></span><b data-noi18n>${esc(nm(x,x.fx.home))} – ${esc(nm(x,x.fx.away))}</b></span><button class="btn" style="flex:none;width:auto;padding:0 18px" data-cango="${esc(x.code)}">Open</button><button class="x" data-canno="${esc(x.code)}" aria-label="Close">✕</button></div>`).join('')}${invs.map(x=>`<div class="ibx"><span><span class="eyebrow"><span data-noi18n>${esc(x.name)}</span> <span>challenges you</span></span><b data-noi18n>${esc(x.title)}</b></span><button class="btn" data-invgo="${esc(x.code)}">Play</button><button class="x" data-invno="${esc(x.code)}" aria-label="Decline">✕</button></div>`).join('')}
     ${reqs.map(p=>`<div class="ibx"><span><span class="eyebrow">Friend request</span><b data-noi18n>${esc(p.name)}</b><small class="muted" data-noi18n>${p.elo||1000} Elo</small></span><button class="btn" data-frok="${esc(p.id)}">Accept</button><button class="x" data-frno="${esc(p.id)}" aria-label="Decline">✕</button></div>`).join('')}</div>`;
 }
 function bindInbox(){
   inboxDots();const me=store.get('fld.me',null);if(!me)return;
   const drop=c=>{S.inbox.invs=(S.inbox.invs||[]).filter(x=>x.code!==c);leagueFetch({body:{action:'dropinv',id:me.id,token:me.token,duel:c}}).catch(()=>{})};
   app.querySelectorAll('[data-invgo]').forEach(b=>b.onclick=()=>{buzz(8);const c=b.dataset.invgo;drop(c);openOnline(c)});
+  app.querySelectorAll('[data-cango]').forEach(b=>b.onclick=()=>{buzz(8);const x=(S.inbox.cans||[]).find(y=>y.code===b.dataset.cango);if(x){showGone(x,x.code);render()}});
+  app.querySelectorAll('[data-canno]').forEach(b=>b.onclick=()=>{buzz(8);const c=b.dataset.canno;S.inbox.cans=(S.inbox.cans||[]).filter(x=>x.code!==c);leagueFetch({body:{action:'dropcan',id:me.id,token:me.token,duel:c}}).catch(()=>{});render()});
   app.querySelectorAll('[data-invno]').forEach(b=>b.onclick=()=>{buzz(8);drop(b.dataset.invno);render()});
   const ans=async(from,ok)=>{buzz(8);S.inbox.reqs=(S.inbox.reqs||[]).filter(p=>p.id!==from);render();
     try{const b=await leagueFetch({body:{action:ok?'accept':'decline',id:me.id,token:me.token,from}});setInbox(b);if(ok){toast('Friend added');S.leagueAt=0;loadLeague()}}catch(e){toast(e.message)}};

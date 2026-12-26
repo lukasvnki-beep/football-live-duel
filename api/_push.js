@@ -54,6 +54,9 @@ const T = {
   invite: { en: ['⚔️ {a} challenges you', '{b}. Tap to accept the duel.'], fr: ['⚔️ {a} te défie', '{b}. Touche pour accepter le duel.'], es: ['⚔️ {a} te reta', '{b}. Toca para aceptar el duelo.'],
             de: ['⚔️ {a} fordert dich heraus', '{b}. Tippe, um das Duell anzunehmen.'],
             it: ['⚔️ {a} ti sfida', '{b}. Tocca per accettare il duello.'] },
+  cancel: { en: ['{a} cancelled the duel', '{b}. No points lost. Tap to find someone else.'], fr: ['{a} a annulé le duel', '{b}. Aucun point perdu. Touche pour trouver quelqu\'un d\'autre.'], es: ['{a} ha cancelado el duelo', '{b}. No pierdes puntos. Toca para encontrar a otra persona.'],
+            de: ['{a} hat das Duell abgebrochen', '{b}. Keine Punkte verloren. Tippe, um jemand anderen zu finden.'],
+            it: ['{a} ha annullato il duello', '{b}. Nessun punto perso. Tocca per trovare qualcun altro.'] },
   found: { en: ['⚔️ Opponent found', 'You play {a}. Tap to start the draft.'], fr: ['⚔️ Adversaire trouvé', 'Tu joues contre {a}. Touche pour commencer le draft.'], es: ['⚔️ Rival encontrado', 'Juegas contra {a}. Toca para empezar el draft.'],
             de: ['⚔️ Gegner gefunden', 'Du spielst gegen {a}. Tippe, um den Draft zu starten.'],
             it: ['⚔️ Avversario trovato', 'Giochi contro {a}. Tocca per iniziare il draft.'] },
@@ -78,9 +81,6 @@ const T = {
   lineup: { en: ['📋 Starting XIs are out', '{a}. Duel open: pick your players!'], fr: ['📋 Compos officielles', '{a}. Le duel est ouvert : choisis tes joueurs !'], es: ['📋 Alineaciones oficiales', '{a}. Duelo abierto: ¡elige a tus jugadores!'],
             de: ['📋 Die Aufstellungen sind da', '{a}. Das Duell ist offen: Wähle deine Spieler!'],
             it: ['📋 Formazioni ufficiali', '{a}. Duello aperto: scegli i tuoi giocatori!'] },
-  lineupsoon: { en: ['📋 Starting XIs are out', '{a}. The duel opens in {b} min.'], fr: ['📋 Compos officielles', '{a}. Le duel ouvre dans {b} min.'], es: ['📋 Alineaciones oficiales', '{a}. El duelo abre en {b} min.'],
-            de: ['📋 Die Aufstellungen sind da', '{a}. Das Duell öffnet in {b} Min.'],
-            it: ['📋 Formazioni ufficiali', '{a}. Il duello apre tra {b} min.'] },
   refok:  { en: ['🎁 +{b} coins', '{a} played their first duel. Thanks for the invite!'], fr: ['🎁 +{b} pièces', '{a} a joué son premier duel. Merci pour l\'invitation !'], es: ['🎁 +{b} monedas', '{a} jugó su primer duelo. ¡Gracias por invitar!'],
             de: ['🎁 +{b} Münzen', '{a} hat das erste Duell gespielt. Danke für die Einladung!'],
             it: ['🎁 +{b} monete', '{a} ha giocato il suo primo duello. Grazie per l\'invito!'] },
@@ -160,7 +160,7 @@ async function sendOne(dev, payload, hdr) {
 // opts.badge = the number to show on the app icon (friend requests + duel challenges waiting), opts.daily = daily message
 // Settings > Notifications (Dec 22): one switch per type. A type switched off is in the account's list pp:<pid>.no
 export const PUSH_TYPES = {
-  duel: ['invite', 'found', 'soon', 'tourinv', 'tourready'],
+  duel: ['invite', 'cancel', 'found', 'soon', 'tourinv', 'tourready'],
   goal: ['goal', 'assist', 'lead'],
   result: ['won', 'lost', 'draw', 'gaveup', 'dotdwin', 'tourwin'],
   friend: ['friend', 'refok'],

@@ -2,7 +2,7 @@
 // message from Lukas inside a duel's chat. Made to hold with thousands of people playing at once.
 // The page shows usernames, chosen players and points. It never gets the players' own messages: the chat is not even read here.
 //
-// Duels are found with pq:ko (duel code -> kickoff). Points come from the server's own calculation (_score.js), like the final score:
+// Duels are found with pq:ko (duel code -> kickoff), those made up to two days before the match included. Points come from the server's own calculation (_score.js), like the final score:
 // only for the page of duels on screen, never for all of them.
 // Admin message in duel:<code>:chat: {s: -1, adm: 1, t, at, id}. A player's message always carries their seat (0 to 3), written by the
 // server, so nobody can send one that looks like this.
@@ -58,7 +58,7 @@ function stateOf(o, x) {
 }
 // All duels of the matches around now that are not finished, and their matches
 async function going(redis) {
-  const now = Date.now(), [codes] = await redis([['ZRANGEBYSCORE', 'pq:ko', String(now - 4 * 3600e3), String(now + 60 * MIN)]]);
+  const now = Date.now(), [codes] = await redis([['ZRANGEBYSCORE', 'pq:ko', String(now - 4 * 3600e3), String(now + 50 * 60 * MIN)]]);
   const all = await readLite(redis, codes || []), games = new Map();
   for (const o of all) if (!games.has(o.k)) games.set(o.k, null);
   await Promise.all([...games.keys()].map(async k => games.set(k, await liveMatch(redis, k).catch(() => null))));

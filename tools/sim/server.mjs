@@ -73,12 +73,13 @@ export async function football(q) {
   const path_ = q.path;
   if (path_ === 'weather') { const f = FX.get(Number(q.id)); return [(f && f.wx) || fakeWeather(Number(q.id))]; }
   if (path_ === 'fixtures' && (q.date || q.live)) return [...FX.values()].map(f => { const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff); delete x.events; delete x.players; delete x.lineups; return x; });
+  if (path_ === 'lineups/out') return String(q.ids).split('-').map(Number).filter(i => FX.has(i) && !FX.get(i).noLu); // noLu = true: the official lineups aren't out yet
   if (path_ === 'players/squads') { for (const f of FX.values()) { const s = squadOf(f.P.R, q.team); if (s.length) return s; } return []; }
   const f = FX.get(Number(q.id || q.fixture)); if (!f) return [];
   const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff);
   // Shirt colours like API-Football gives them with the lineups. f.colors = [[shirt, number], [shirt, number]]
   if (f.colors) x.lineups.forEach((t, i) => { const [p, n] = f.colors[i]; t.team = { ...t.team, colors: { player: { primary: p, number: n, border: p }, goalkeeper: { primary: 'f0e62a', number: '111111', border: 'f0e62a' } } }; });
-  if (path_ === 'fixtures/lineups') return x.lineups;
+  if (path_ === 'fixtures/lineups') return f.noLu ? [] : x.lineups;
   // After full time API-Football keeps correcting player stats for a while (Dec 21: 223-140 on one phone, 227-142 on the other)
   if (f.k > f.P.FINAL) x.players.forEach(t => t.players.forEach((p, i) => { const s = p.statistics[0]; s.tackles = { ...s.tackles, total: (s.tackles.total || 0) + 1 + i % 3 }; }));
   // Like production: from full time on, everyone gets the copy kept by the first call (api/_final.js)

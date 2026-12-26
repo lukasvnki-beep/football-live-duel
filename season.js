@@ -264,21 +264,23 @@
     if (!f || !f.apiId || !Date.parse(f.kickoff || '')) return '';
     loadFollows();
     const on = follows.has(String(f.apiId));
-    return `<button class="btn ghost lu-bell" id="lu-bell" aria-pressed="${on}">${on ? '🔔 ' + T('Lineup alert on') : '🔕 ' + T('Alert me when lineups are out')}</button>`;
+    return `<button class="btn ghost lu-bell" id="lu-bell" aria-pressed="${on}">${on ? '✓ ' + T('Lineup alert on') : '🔔 ' + T('Alert me when lineups are out')}</button>`;
   }
   function bindBell(f, title) {
     const b = document.getElementById('lu-bell'); if (!b) return;
-    b.onclick = () => {
+    b.onclick = () => toggleBell(f, title, on => { b.setAttribute('aria-pressed', on); b.textContent = on ? '✓ ' + T('Lineup alert on') : '🔔 ' + T('Alert me when lineups are out'); });
+  }
+  // On or off for one match (also the small 🔔 on the match list). done(on) = redraw the button
+  function toggleBell(f, title, done) {
       const go = async () => {
         const id = String(f.apiId), on = !follows.has(id);
-        buzz(10); if (on) follows.add(id); else follows.delete(id); LS.set('fld.lu', [...follows]);
-        b.setAttribute('aria-pressed', on); b.textContent = on ? '🔔 ' + T('Lineup alert on') : '🔕 ' + T('Alert me when lineups are out');
+        buzz(10); if (on) follows.add(id); else follows.delete(id); LS.set('fld.lu', [...follows]); done(on);
         if (on && window.NATIVE && NATIVE.pushSetup) { try { NATIVE.pushSetup(true); } catch (e) {} }
+        else if (on) toast(T('We tell you here as soon as they are out. Keep Live Duel open.'));
         try { await pushApi({ action: 'follow', fx: id, ko: Date.parse(f.kickoff), title, on }); } catch (e) { toast(e.message); }
       };
       if (!isIn()) { if (APP().needAccount) APP().needAccount(go); return; }
       go();
-    };
   }
 
   // A finished duel against the computer on a real match: a little season XP and half the points in coins (the server allows 2 a day)
@@ -286,5 +288,5 @@
   // After a sign-in created a new account through a friend's link
   function signedIn(b) { LS.del('fld.ref'); LS.del('fld.sp'); loadedAt = 0; if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
 
-  window.FLDSeason = { passTab, ready: () => (sum() || {}).ready || 0, openPass, openRef, bell, bindBell, cpuDone, refId, signedIn, paint, load };
+  window.FLDSeason = { passTab, ready: () => (sum() || {}).ready || 0, openPass, openRef, bell, bindBell, toggleBell, follows: id => { if (isIn()) loadFollows(); return isIn() && follows.has(String(id)); }, cpuDone, refId, signedIn, paint, load };
 })();
