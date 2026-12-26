@@ -598,6 +598,9 @@ Unlock premium|Sblocca premium
 Gets you the whole premium row this season, including the tiers you already passed.|Ricevi tutta la fila premium di questa stagione, compresi i livelli già superati.
 Pass complete|Pass completato
 to tier|al livello
+Ready to claim|Da riscattare
+By playing|Giocando
+And also|E anche
 Nothing here yet.|Ancora niente qui.
 rewards|ricompense
 reward|ricompensa

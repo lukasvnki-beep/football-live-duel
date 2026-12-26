@@ -1157,7 +1157,9 @@ function viewHome(){
     list=ordered.length?ordered.map(([k,fs])=>compCard(k,fs[0].comp,fs.map(matchRow).join(''))).join('')
       :'<div class="empty">No big match on this day. Try another day, or play a practice match below.</div>';
   }
-  app.innerHTML=`<section class="screen">
+  // The date row stays in place when the rest is drawn again, so its scroll and its bubble never jump
+  const dayKey=[day===today||days.some(d=>d.iso===day)?'':day,LOC(),...days.map(d=>d.iso)].join(),row0=document.getElementById('daytabs'),keep=row0&&row0.dataset.key===dayKey?row0:null;
+  const html=`<section class="screen">
     <div class="homehd2"><div class="hdlogo" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="hbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="hba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="hbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="hbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><rect width="512" height="512" rx="112" fill="url(#hbbg)"/><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#hbc)"><rect width="256" height="512" fill="url(#hba)"/><rect x="256" width="256" height="512" fill="url(#hbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><h1 data-noi18n>Live <span>Duel</span></h1>
       <span class="hcap">${signedIn()?'<button class="sppill" id="sppill" aria-label="Season pass" hidden></button>':''}${window.FLDJuggle?FLDJuggle.button():''}<label class="calbtn" aria-label="Pick a day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="pickday" value="${day}"></label><button class="menubtn" id="homemenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></div>
     <div class="daytabs" id="daytabs" role="group" aria-label="Day">${days.some(d=>d.iso===day)?'':`<button data-day="${day}" aria-pressed="true"><span>${new Date(day+'T12:00:00').toLocaleDateString(LOC(),{month:'short'})}</span><b data-noi18n>${Number(day.slice(8))}</b></button>`}${days.map(d=>`<button data-day="${d.iso}" aria-pressed="${day===d.iso}"><span>${d.label}</span><b data-noi18n>${d.n}</b></button>`).join('')}</div>
@@ -1172,19 +1174,26 @@ function viewHome(){
     </div>
     ${S.preview?'<div class="prevbanner">🧪 Preview version: these are fake matches, so no API requests are used.</div>':''}
   </div></section>${day!==today?'<button class="todayfab" id="todayfab">Today</button>':''}`;
-  const dt=document.getElementById('daytabs'),cur=dt&&dt.querySelector('[aria-pressed="true"]');
-  if(cur){dt.style.scrollBehavior='auto';dt.scrollLeft=cur.offsetLeft-(dt.clientWidth-cur.offsetWidth)/2;dt.style.scrollBehavior=''}
-  const setDay=d=>{buzz(8);S.day=d===today?null:d;viewHome()};
+  const LK=window.FLDLook,old=keep&&app.querySelector('.comps');
+  if(keep){const t=document.createElement('template');t.innerHTML=html;const now=app.querySelector('.screen'),nx=t.content.querySelector('.screen');
+    for(const c of['.homehd2','.hbelow'])now.querySelector(':scope>'+c).replaceWith(nx.querySelector(':scope>'+c));
+    const f=document.getElementById('todayfab');if(f)f.remove();const f2=t.content.querySelector('#todayfab');if(f2)app.appendChild(f2)}
+  else app.innerHTML=html;
+  const dt=document.getElementById('daytabs');dt.dataset.key=dayKey;
+  const setDay=d=>{const was=S.day||today;if(d===was)return;S.day=d===today?null:d;if(LK)LK.turn(d>was?1:-1);viewHome()};
+  if(LK)LK.days(dt,day,setDay);
+  else{dt.querySelectorAll('[data-day]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.day===day));const cur=dt.querySelector('[aria-pressed="true"]');if(cur)dt.scrollLeft=cur.offsetLeft-(dt.clientWidth-cur.offsetWidth)/2}
   const orr=document.getElementById('oresume');if(orr)orr.onclick=()=>openOnline(online.code);
   document.getElementById('homemenu').onclick=openMore;if(window.FLDJuggle)FLDJuggle.bind();bindInbox();if(window.FLDSeason)FLDSeason.paint();
-  app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>setDay(b.dataset.day));
-  const tf=document.getElementById('todayfab');if(tf)tf.onclick=()=>setDay(today);
+  app.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{buzz(8);setDay(b.dataset.day)});
+  const tf=document.getElementById('todayfab');if(tf)tf.onclick=()=>{buzz(8);setDay(today)};
   const pd=document.getElementById('pickday');if(pd)pd.onchange=()=>{if(pd.value)setDay(pd.value)};
   app.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{S.shut=S.shut||{};const k=b.dataset.comp,c=b.parentNode;S.shut[k]=!c.classList.contains('shut');c.classList.toggle('shut',S.shut[k]);b.setAttribute('aria-expanded',!S.shut[k])});
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>{S.fxDay=null;loadFixtures();viewHome()};
   const rs=document.getElementById('resume');if(rs)rs.onclick=resumeDuel;
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
     const f=[...SIM_FIXTURES,...(S.fixtures||[])].find(x=>x.id===b.dataset.f);if(f)tapMatch(f,b)});
+  if(LK)LK.list(app.querySelector('.comps'),old,S.fxLoading);
   drawDotd();if(S.fixtures&&(!S.dotd||Date.now()-(S.dotdAt||0)>60000))loadDotd();
 }
 async function tapMatch(f,b){

@@ -77,11 +77,16 @@ body::after{content:"";position:fixed;left:0;right:0;top:var(--st);height:14px;z
 :root .ptr{display:none}
 
 /* ---------- Play: dates and match tickets ---------- */
-:root .daytabs{border:0;gap:8px;align-items:flex-end;padding:0 16px 8px}
-:root .daytabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:62px;height:58px;padding:0 13px;border:0;border-radius:15px;background:#1e379f;color:#e3e9ff;font-size:.78rem;font-weight:600;line-height:1.25}
+:root .daytabs{position:relative;border:0;gap:10px;align-items:flex-end;padding:6px 50vw 10px;scroll-behavior:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+:root .daytabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:66px;height:58px;padding:0 13px;border:0;background:none;color:#e3e9ff;font-size:.78rem;font-weight:650;line-height:1.25;scroll-snap-align:center}
+:root .daytabs button:before{content:"";position:absolute;inset:0;border-radius:15px;background:#1e379f}
+:root .daytabs button>*{position:relative;z-index:2;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.3,1.5,.5,1),color .16s}
 :root .daytabs button b{font-family:var(--display);font-stretch:92%;font-weight:800;font-size:1.3rem;line-height:1.1;color:#fff}
-:root .daytabs button[aria-pressed="true"]{min-width:84px;padding:0 16px;height:66px;background:#fff;color:#0c1f7c;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-:root .daytabs button[aria-pressed="true"] b{color:#0c1f7c;font-size:1.65rem}
+.daybub{position:absolute;z-index:1;bottom:6px;height:66px;border-radius:18px;background:#fff;box-shadow:0 5px 14px rgba(0,2,24,.4);pointer-events:none;will-change:left,width}
+:root .daytabs button[aria-pressed="true"]{color:#0c1f7c;border:0}:root .daytabs button[aria-pressed="true"]>span{transform:translateY(-3px) scale(1.04)}
+:root .daytabs button[aria-pressed="true"]>b{color:#0c1f7c;transform:scale(1.24)}
+@media (prefers-reduced-motion:reduce){:root .daytabs button>*{transition:none}}
+.hbelow{position:relative}.comps.gone{position:absolute;left:0;right:0;pointer-events:none}
 :root .fpk{border:0;border-radius:16px;min-height:62px;padding:0 12px 0 6px;background:#1e379f;box-shadow:none;font-weight:700}
 :root .fpk .fpk-ic,:root .pk-art{font-size:0!important;color:transparent}
 :root .fpk .fpk-ic{width:44px;height:56px;background:url(/img/look/pack-free.webp) center/contain no-repeat;transform:rotate(-7deg)}
@@ -150,7 +155,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:var(--st);height:14px;z
 :root .sp-tabs button{border-radius:19px;min-height:38px;color:#d6dffa;font-weight:700}:root .sp-tabs button[aria-selected=true]{background:#fff;color:#0a1a66}
 :root .sp-x15{border:0;background:rgba(0,0,0,.22)}:root .sp-x15 button[aria-pressed=true]{background:#fff;color:#0a1a66}
 :root .sp-free{border:0;border-radius:24px;background:var(--glass);box-shadow:var(--glassline);padding:8px 14px 10px 8px}:root .sp-free.ready{border:0;box-shadow:var(--glassline)}:root .sp-free.ready .btn{animation:none;padding:9px 18px}
-:root .sp-collb,:root .sp-colld,:root .sp-e,:root .sp-ms{border:0;border-radius:20px;background:#1c3190;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+:root .sp-collb,:root .sp-colld,:root .sp-ms{border:0;border-radius:20px;background:#1c3190;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
 :root .sp-coll i{background:var(--accent)}
 :root .pk-art{border-radius:0;box-shadow:none;background:url(/img/look/pack-free.webp) center/contain no-repeat!important;overflow:visible;filter:drop-shadow(0 8px 9px rgba(0,2,24,.45))}
 :root .pk-art:after{display:none}

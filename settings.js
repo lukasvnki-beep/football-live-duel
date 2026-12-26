@@ -620,6 +620,9 @@ Unlock premium|Débloquer le premium|Desbloquear premium
 Gets you the whole premium row this season, including the tiers you already passed.|Toute la ligne premium de cette saison, y compris les paliers déjà passés.|Toda la fila premium de esta temporada, incluidos los niveles que ya superaste.
 Pass complete|Pass terminé|Pase completado
 to tier|avant le palier|para el nivel
+Ready to claim|À récupérer|Para recoger
+By playing|En jouant|Jugando
+And also|Et aussi|Y también
 Nothing here yet.|Rien pour l'instant.|Nada por ahora.
 rewards|récompenses|recompensas
 reward|récompense|recompensa

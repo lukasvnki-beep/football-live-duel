@@ -598,6 +598,9 @@ Unlock premium|Premium freischalten
 Gets you the whole premium row this season, including the tiers you already passed.|Du bekommst die ganze Premium-Reihe dieser Saison, auch die Stufen, die du schon geschafft hast.
 Pass complete|Pass komplett
 to tier|bis Stufe
+Ready to claim|Zum Abholen bereit
+By playing|Beim Spielen
+And also|Außerdem
 Nothing here yet.|Noch nichts hier.
 rewards|Belohnungen
 reward|Belohnung
