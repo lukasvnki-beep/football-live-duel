@@ -31,7 +31,8 @@
   const css = document.createElement('style');
   css.textContent = `
 .spp-bar{height:10px;border-radius:10px;background:var(--panel2);overflow:hidden}.sp-fill{display:block;height:100%;background:var(--accent);border-radius:10px;transition:width .4s}
-.sp-xp{display:flex;flex-wrap:wrap;gap:6px}.sp-xp span{font-size:.75rem;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);font-weight:700}
+.sp-xpd{padding:0!important}.sp-xpd summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;padding:0 14px;list-style:none}.sp-xpd summary::-webkit-details-marker{display:none}.sp-xpd .sp-e-ar{transition:transform .2s}.sp-xpd[open] .sp-e-ar{transform:rotate(90deg)}
+.sp-xp{padding:0 14px 8px}.sp-xp div{display:flex;justify-content:space-between;padding:8px 0;font-size:.9rem;border-top:1px solid rgba(160,182,255,.2)}.sp-xp b{color:#6fe085;font-variant-numeric:tabular-nums}
 .rf-big{font-family:var(--display);font-size:2.6rem;line-height:1;text-align:center;margin:4px 0 0;color:var(--gold,#ffd54a)}
 .rf-link{display:flex;gap:8px}.rf-link .btn{flex:none}.rf-link input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:inherit;font:inherit;font-size:.85rem}
 .rf-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.rf-stats div{background:var(--panel2);border-radius:14px;padding:10px;text-align:center}.rf-stats b{display:block;font-family:var(--display);font-size:1.6rem}
@@ -61,7 +62,7 @@
 .pt-col.on .pt-n b{background:var(--accent);color:var(--accent-ink)}.pt-col.nx .pt-n b{color:var(--text);box-shadow:0 0 0 2px var(--accent)}
 .pt-unlock{width:100%}.pt-ok{margin:0;text-align:center;font-weight:800;color:#ffd54a}
 .sp-ms{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:9px}
-.sp-ms h3{margin:0;font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sp-ms h3 .muted{font-family:var(--body);font-weight:600;white-space:nowrap}.sp-ms h3{margin:0;font-size:1rem;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sp-m{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;font-size:.85rem;font-weight:700}
 .sp-m .spp-bar{grid-column:1/-1;height:6px}.sp-m .xp{font-size:.75rem;color:var(--accent);font-weight:800}
 .sp-m.done{opacity:.6}.sp-m.done .xp::before{content:'✓ '}
@@ -122,7 +123,7 @@
       ${p.premium ? `<p class="pt-ok">⭐ ${T('Premium track unlocked')}</p>` : `<button class="btn gem pt-unlock" id="sp-gems">⭐ ${T('Unlock premium')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span>${A.eurTag(p.passGems || 300)}</button>
         <p class="gm-note">${T('Gets you the whole premium row this season, including the tiers you already passed.')}</p>`}
       ${missionsHtml(p.missions)}
-      <details class="sp-colld"><summary>${T('How to earn XP')}</summary><div class="sp-xp" style="margin-top:10px"><span>${T('Online duel')} +${x.finish}</span><span>${T('Win')} +${x.win}</span>${x.firstWin ? `<span>${T('First win of the day')} +${x.firstWin}</span>` : ''}<span>${T('Daily bonus')} +${x.daily}</span>${x.jugDay ? `<span>${T('Keep-ups')} ≤ +${x.jugDay}</span>` : ''}</div></details>`;
+      <details class="sp-colld sp-xpd"><summary><b>${T('How to earn XP')}</b><svg class="sp-e-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></summary><div class="sp-xp">${[['Online duel', x.finish], ['Win', x.win], ['First win of the day', x.firstWin], ['Daily bonus', x.daily], ['Keep-ups', x.jugDay, 1]].filter(r => r[1]).map(([t, n, max]) => `<div><span>${T(t)}</span><b data-noi18n>${max ? '≤ ' : ''}+${n} XP</b></div>`).join('')}</div></details>`;
     const tr = el.querySelector('.pt-track');
     const at = tr.children[Math.max(0, p.tier - 1)];
     tr.scrollLeft = trackX != null ? trackX : Math.max(0, at.offsetLeft - tr.offsetLeft - 8);

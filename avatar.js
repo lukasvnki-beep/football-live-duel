@@ -501,7 +501,6 @@
 .sp-row2{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .sp-x15{display:flex;align-self:center;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--line);margin:2px 0 4px}
 .sp-x15 button{border:0;border-radius:999px;padding:9px 20px;background:none;color:var(--muted);font:inherit;font-weight:800;font-size:.88rem;cursor:pointer}.sp-x15 button[aria-pressed=true]{background:var(--panel2);color:var(--text)}
-.sp-foot{display:flex;justify-content:center;gap:20px;margin-top:10px}.sp-foot button{background:none;border:0;padding:8px 0;color:var(--muted);font:inherit;font-size:.85rem;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .sp-cd .sp-tm{display:inline-block;padding:6px 11px;border-radius:999px;background:rgba(255,215,124,.12);border:1px solid rgba(255,215,124,.3)}.sp-sec:has(.sp-cd){align-items:center}
 .sp-it{position:relative}.sp-look{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
 .sp-exc{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.64rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:999px;background:#a78bfa;color:#160b33;z-index:1}
@@ -551,12 +550,12 @@
 .sp-it .rr{font-size:.62rem;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--rc)}
 .sp-it .btn{width:100%;padding:8px 6px;font-size:.85rem;margin-top:2px}
 .sp-first{display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border-radius:14px;background:linear-gradient(90deg,rgba(167,139,250,.35),rgba(59,111,216,.35));font-weight:800}
-.sp-earn{display:flex;flex-direction:column;gap:6px}
-.sp-e{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel);color:inherit;font:inherit;cursor:pointer}
-.sp-e:disabled{cursor:default;opacity:1}
-.sp-e-ic{font-size:1.5rem;width:32px;text-align:center;flex:none}.sp-e-m{flex:1;min-width:0;display:flex;flex-direction:column}
-.sp-e-x{font-size:.75rem;font-weight:800;color:#c4b5fd;white-space:nowrap}.sp-e-ar{color:var(--muted);font-size:1.4rem}
-.sp-e.hot{border-color:var(--accent)}.sp-e-go{font-weight:800;font-size:.8rem;padding:6px 12px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
+.sp-list{flex:none;border-radius:20px;background:#1c3190;overflow:hidden}.sheet .sp-list{background:#2844b8}.sp-h4{margin:8px 4px -4px;font-size:.95rem}.sp-foot{margin-top:4px}.sp-none{margin:28px 0;text-align:center;color:var(--muted)}
+.sp-e{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;text-align:left;padding:9px 14px;border:0;background:none;color:inherit;font:inherit}button.sp-e{cursor:pointer}button.sp-e:disabled{cursor:default;opacity:1}
+.sp-e+.sp-e:before{content:"";position:absolute;top:0;left:58px;right:0;height:1px;background:rgba(160,182,255,.2)}
+.sp-e-ic{display:grid;place-items:center;font-size:1.5rem;line-height:1;width:32px;flex:none}.sp-e-ic svg{width:25px;height:25px;color:#bccaf5}.sp-e-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.sp-e-m b{font-size:.95rem;line-height:1.25}.sp-e-m .small{color:var(--muted)}
+.sp-e-x{font-size:.88rem;font-weight:800;white-space:nowrap}.sp-e-ar{flex:none;width:18px;height:18px;margin-right:-4px;color:#8fa4ea}.sp-e-n{font-weight:800;font-size:1.02rem;color:#6fe085;font-variant-numeric:tabular-nums;white-space:nowrap}.sp-e-n.neg{color:#e3e9ff}
+.sp-e-go{font-weight:800;font-size:.85rem;padding:8px 14px;border-radius:999px;background:var(--accent);color:var(--accent-ink)}
 .sp-load{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 0}.sp-load .pk-art{background:linear-gradient(150deg,#fff1a8,#e2a81f 55%,#8a5a00)}
 @media (prefers-reduced-motion:reduce){.sp-rays{animation:none}}
 
@@ -1788,22 +1787,26 @@
     const wk = data.week && data.catalog.find(x => x.id === data.week.id), bo = data.boost;
     const ds = (data.shop || []).map(d => ({ ...d, ...(data.catalog.find(x => x.id === d.id) || {}) }));
     const gl = data.catalog.filter(x => x.gems), sp = LS.get('fld.sp', null), lv = data.level || null;
+    // [icon, name, small text, reward, where a tap goes], in three groups
+    const daily = ['☀️', 'Daily bonus', '', '+' + ((data.pay || {}).daily || 10) + ' 🪙', data.daily ? 'daily' : ''], free = ['🎁', 'Free daily pack', '1 item every day', '', data.freePack ? 'free' : ''];
     const earn = [
-      ['⚔️', 'Online duel', '1 point = 1 coin', '+1 / +2 💎', 'home'],
-      ['🏆', 'First win of the day', '+50 XP', '', 'home'],
-      ['🎁', 'Free daily pack', '1 item every day', '', data.freePack ? 'free' : ''],
-      ['☀️', 'Daily bonus', '+' + ((data.pay || {}).daily || 10) + ' 🪙', '', data.daily ? 'daily' : ''],
-      ['📋', 'Weekly missions', 'Up to +220 XP a week', '', 'pass'],
-      ['🎟️', 'Season pass', 'Coins, gems and items', '', 'pass'],
-      ['⭐', 'Level up', '+50 🪙 · 💎 every 5 levels', lv ? T('Level') + ' ' + lv.lvl : '', ''],
-      ['📈', 'Rank promotion', 'Up to +1,000 🪙 +25 💎', '', 'ranking'],
-      ['⚽', 'Keep-ups', 'Coins at 10, 25, 50, 100, 150', '', 'jug'],
-      ['🤝', 'Invite a friend', '+500 🪙 each', '', 'ref'],
-      ...(APP().DOTD ? [['🔥', 'Match of the week', "Saturday's duel of the day: coins ×2", '', 'home']] : []),
+      ['Ready to claim', [free, daily].filter(r => r[4])],
+      ['By playing', [
+        ['⚔️', 'Online duel', '1 point = 1 coin', '+1 / +2 💎', 'home'],
+        ...(APP().DOTD ? [['🔥', 'Match of the week', "Saturday's duel of the day: coins ×2", '', 'home']] : []),
+        ['⚽', 'Keep-ups', 'Coins at 10, 25, 50, 100, 150', '', 'jug'],
+        ['🏆', 'First win of the day', '', '+50 XP', 'home'],
+        ['📋', 'Weekly missions', 'Up to +220 XP a week', '', 'pass']]],
+      ['And also', [
+        ['🤝', 'Invite a friend', '+500 🪙 each', '', 'ref'],
+        ['🎟️', 'Season pass', 'Coins, gems and items', '', 'pass'],
+        ['📈', 'Rank promotion', 'Up to +1,000 🪙 +25 💎', '', 'ranking'],
+        ['⭐', 'Level up', '+50 🪙 · 💎 every 5 levels', '', ''],
+        ...[free, daily].filter(r => !r[4])]],
     ];
     spEarnRows = earn;
     const note = msg ? `<div class="sp-msg">${E(msg)}</div>` : '';
-    const foot = `<div class="sp-foot"><button data-sheet="earn">${T('How to earn coins and gems')}</button><button data-sheet="log">${T('History')}</button></div>`;
+    const foot = `<div class="sp-list sp-foot">${[['earn', '🪙', 'How to earn coins and gems'], ['log', CLOCK, 'History']].map(([k, ic, t]) => `<button class="sp-e" data-sheet="${k}"><span class="sp-e-ic">${ic}</span><span class="sp-e-m"><b>${T(t)}</b></span>${ARR}</button>`).join('')}</div>`;
     if (spTab === 'pass') return note + '<div id="sp-pass"></div>' + foot;
     if (spTab === 'packs') return `${note}
     <div class="sp-free ${data.freePack ? 'ready' : ''}"><span class="pk-free"><span class="pk-art">🎁</span></span><span class="sp-free-m"><b>${T('Free daily pack')}</b>${data.freePack ? `<span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span>` : timer(data.shopNext, 'Next one in')}</span>
@@ -1826,17 +1829,32 @@
     <div class="lk-code"><input id="lk-code" aria-label="${E(T('Promo or creator code'))}" placeholder="${E(T('Your code'))}" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"><button class="btn" id="lk-use">${T('Use')}</button></div>`}
     ${data.canTest && !window.NATIVE ? '<button class="btn ghost" id="lk-test">+1000 test coins</button>' : ''}${foot}`;
   }
-  // The small links at the bottom of each tab open a sheet: how to earn, history, my collection
+  const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>', ARR = '<svg class="sp-e-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg>';
+  function earnHtml() {
+    const row = ([ic, t, d, x, go]) => { const hot = go === 'free' || go === 'daily';
+      return `<button class="sp-e" ${go ? `data-go="${go}"` : 'disabled'}><span class="sp-e-ic">${ic}</span><span class="sp-e-m"><b>${T(t)}</b>${d ? `<span class="small">${T(d)}</span>` : ''}</span>${x ? `<span class="sp-e-x" data-noi18n>${E(x)}</span>` : ''}${hot ? `<span class="sp-e-go">${T('Claim')}</span>` : go ? ARR : ''}</button>`; };
+    return spEarnRows.filter(g => g[1].length).map(([t, rows]) => `<h4 class="sp-h4">${T(t)}</h4><div class="sp-list">${rows.map(row).join('')}</div>`).join('') + `<p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>`;
+  }
+  // Coins and gems together, newest first, one block per day
+  function logHtml() {
+    const log = [...(data.log || []).map(x => ({ ...x, c: '🪙' })), ...(data.gemLog || []).map(x => ({ ...x, c: '💎' }))].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40);
+    if (!log.length) return `<p class="sp-none">${T('Nothing here yet.')}</p>`;
+    const lang = document.documentElement.lang || 'fr', now = new Date(), days = [];
+    log.forEach(x => {
+      const d = new Date(x.at || 0), k = d.toDateString(), ago = Math.round((new Date(now.toDateString()) - new Date(k)) / 864e5);
+      let g = days[days.length - 1]; if (!g || g.k !== k) days.push(g = { k, t: ago < 2 ? cap(new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-ago, 'day')) : cap(d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })), l: [] }); g.l.push({ ...x, d });
+    });
+    return days.map(g => `<h4 class="sp-h4" data-noi18n>${E(g.t)}</h4><div class="sp-list sp-log">${g.l.map(x => `<div class="sp-e"><span class="sp-e-ic">${x.c}</span><span class="sp-e-m"><b>${E(why(x.why))}</b><span class="small" data-noi18n>${x.d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })}</span></span><span class="sp-e-n${x.n < 0 ? ' neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))}</span></div>`).join('')}</div>`).join('');
+  }
+  // The two rows at the bottom of each tab open a sheet: how to earn, history, my collection
   function spSheet(k) {
     document.getElementById('sp-sheet')?.remove(); document.getElementById('sp-scrim')?.remove();
     if (!k || !data) return;
-    const log = [...(data.log || []).map(x => ({ ...x, c: '🪙' })), ...(data.gemLog || []).map(x => ({ ...x, c: '💎' }))].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 20);
     const all = data.catalog.filter(x => x.price !== 0 && !x.gems);
     const sc = document.createElement('div'); sc.id = 'sp-scrim'; sc.className = 'scrim'; sc.onclick = () => spSheet();
     const sh = document.createElement('div'); sh.id = 'sp-sheet'; sh.className = 'sheet'; sh.setAttribute('role', 'dialog');
     sh.innerHTML = `<div class="hd"><h3>${T(k === 'earn' ? 'How to earn coins and gems' : k === 'log' ? 'History' : 'My collection')}</h3><button class="x" id="sp-sx">${T('Close')}</button></div>
-      ${k === 'earn' ? `<div class="sp-earn">${spEarnRows.map(([ic, t, d, x, go]) => `<button class="sp-e ${go === 'free' || go === 'daily' ? 'hot' : ''}" ${go ? `data-go="${go}"` : 'disabled'}><span class="sp-e-ic">${ic}</span><span class="sp-e-m"><b>${T(t)}</b><span class="small muted">${T(d)}</span></span>${x ? `<span class="sp-e-x" data-noi18n>${E(x)}</span>` : ''}${go === 'free' || go === 'daily' ? `<span class="sp-e-go">${T('Claim')}</span>` : go ? '<span class="sp-e-ar">›</span>' : ''}</button>`).join('')}</div><p class="gm-note">${T('Coins are only won by playing, never bought.')}</p>`
-        : k === 'log' ? (log.length ? `<div class="lk-log">${log.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} ${x.c}</b></div>`).join('')}</div>` : `<p class="muted small">${T('Nothing here yet.')}</p>`)
+      ${k === 'earn' ? earnHtml() : k === 'log' ? logHtml()
         : collection(owned(), all)}`;
     document.body.append(sc, sh);
     sh.querySelector('#sp-sx').onclick = () => spSheet();

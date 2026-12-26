@@ -72,6 +72,57 @@
   }
   addEventListener('resize', settle); if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle); move();
 
+  // ---------- Dates on Play: the white bubble stretches to the date you tap (like the bottom bar) ----------
+  // Sliding the row: the bubble hops to the date in the middle, and only the date where it stops is opened (one request, not one per date)
+  let dr = null, dbub = null, dcur = null, drun = null, pick = null, user = false, down = false, idle = 0;
+  const mid = b => b.offsetLeft + b.offsetWidth / 2 - dr.clientWidth / 2;
+  const dput = b => { dbub.style.left = b.offsetLeft - 5 + 'px'; dbub.style.width = b.offsetWidth + 10 + 'px'; };
+  function hop(b, jump) {
+    if (b === dcur && !jump) return; const from = dcur; dcur = b;
+    dr.querySelectorAll('[data-day]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const box = dbub.getBoundingClientRect(), x0 = dr.getBoundingClientRect().left - dr.scrollLeft; if (drun) { drun.cancel(); drun = null; } dput(b);
+    if (jump || !from || calm() || !dbub.animate) return;
+    const l0 = box.left - x0, l1 = b.offsetLeft - 5, w = b.offsetWidth + 10, right = l1 > l0, L = edge(l0, l1, right ? 210 : 560), R = edge(l0 + box.width, l1 + w, right ? 560 : 210);
+    const me = drun = dbub.animate(L.map((l, i) => { const wide = Math.max(w * .8, R[i] - l), sq = Math.min(.16, Math.max(-.05, (wide / w - 1) * .1)); return { left: l + 'px', width: wide + 'px', transform: `scaleY(${(1 - sq).toFixed(3)})` }; }), { duration: 600, easing: 'linear' });
+    me.onfinish = () => { if (drun === me) drun = null; };
+  }
+  const center = smooth => dr.scrollTo({ left: mid(dcur), behavior: smooth && !calm() ? 'smooth' : 'auto' });
+  const rest = () => { clearTimeout(idle); idle = setTimeout(() => {
+    if (!user || down || !dr.isConnected) return; user = false; if (dcur) pick(dcur.dataset.day);
+  }, 130); };
+  function days(node, day, onPick) {
+    pick = onPick; const b = [...node.querySelectorAll('[data-day]')].find(x => x.dataset.day === day);
+    if (node === dr) { if (!user && b !== dcur) { hop(b); center(true); } return; } // user: a finger is still choosing
+    dr = node; user = down = false; dcur = null; dbub = el('span', 'daybub'); dbub.setAttribute('aria-hidden', 'true'); dr.prepend(dbub); hop(b, true); center(false);
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (node !== dr) ro.disconnect(); else if (!drun) recenter(); }); dr.querySelectorAll('[data-day]').forEach(b => ro.observe(b)); } // a longer word once translated
+    const tabs = [...dr.querySelectorAll('[data-day]')], grab = () => { user = true; };
+    dr.addEventListener('touchstart', () => { down = true; }, { passive: true }); dr.addEventListener('touchmove', grab, { passive: true }); dr.addEventListener('wheel', grab, { passive: true });
+    for (const t of ['touchend', 'touchcancel']) dr.addEventListener(t, e => { down = e.touches.length > 0; rest(); }, { passive: true });
+    dr.addEventListener('click', () => { user = false; }, true);
+    dr.addEventListener('scroll', () => {
+      if (!user) return; const c = dr.scrollLeft; const n = tabs.reduce((a, t) => Math.abs(mid(t) - c) < Math.abs(mid(a) - c) ? t : a);
+      if (n !== dcur) { hop(n); if (window.FLDApp && FLDApp.buzz) FLDApp.buzz(6); } rest();
+    }, { passive: true });
+  }
+  const recenter = () => { if (dr && dr.isConnected && dcur && !user) { hop(dcur, true); center(false); } };
+  addEventListener('resize', recenter); if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
+
+  // The matches slide the same way as the date: the old ones leave, the new ones come in (again when they arrive after loading)
+  let dir = 0, wait = false, t0 = 0;
+  const turn = d => { dir = d; t0 = 0; };
+  function list(now, old, loading) {
+    if (!now || !dir) return; const first = !t0; if (calm() || !now.animate) { dir = 0; return; }
+    if (first) {
+      t0 = performance.now(); wait = loading;
+      if (old && old.isConnected === false) {
+        const g = old; g.classList.add('gone'); g.setAttribute('aria-hidden', 'true'); g.inert = true; g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); now.before(g); g.style.top = now.offsetTop + 'px';
+        g.animate([{ transform: 'none', opacity: 1 }, { transform: `translateX(${-dir * 90}px)`, opacity: 0 }], { duration: 170, easing: 'ease-in', fill: 'forwards' }).onfinish = () => g.remove();
+      }
+    } else if (wait && !loading) { wait = false; t0 = performance.now(); } // the matches of the new date are here
+    const a = now.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.2,.9,.25,1)' }), gone = performance.now() - t0;
+    if (gone >= 340) { a.cancel(); if (!wait) dir = 0; } else a.currentTime = gone;
+  }
+
   // ---------- Pull to refresh ----------
   // Just a small arrow under the dates (Lukas, Dec 26, after two pitches he found unclear): the list follows the finger down,
   // the arrow turns over when it is far enough, spins while the matches load, and the list goes back up.
@@ -96,7 +147,7 @@
     if (!P) {
       const d = document.querySelector('.hbelow'); over = !d;
       P = el('div', 'rarrow' + (over ? ' over' : ''), '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="ar" d="M12 5v14M6 13l6 6 6-6"/><circle class="sp" cx="12" cy="12" r="8" pathLength="100"/></svg>');
-      if (d) P.style.top = d.getBoundingClientRect().top - 6 + 'px'; x = v = 0; paint(); document.body.appendChild(P); redraw.observe(document.getElementById('app'), { childList: true });
+      if (d) P.style.top = d.getBoundingClientRect().top - 6 + 'px'; x = v = 0; paint(); document.body.appendChild(P); redraw.observe(document.getElementById('app'), { childList: true, subtree: true });
     }
     delete P.dataset.end; P.classList.remove('load'); P.classList.toggle('arm', !!armed); P.style.setProperty('--t', Math.min(1, px / ARMPX).toFixed(3));
     go(150 * (1 - Math.exp(-px / 150)), 1400); // heavier the further it is pulled, like a native scroll
@@ -150,5 +201,5 @@
     setTimeout(() => ov.isConnected && confetti(170), 300);
     ov.querySelector('.btn').onclick = () => { ov.remove(); const c = document.querySelector('.lookconf'); if (c) c.remove(); };
   }
-  window.FLDLook = { pull, back, fill, done, confetti, rankHero, rankUp, tier: id => pic(id) };
+  window.FLDLook = { days, turn, list, pull, back, fill, done, confetti, rankHero, rankUp, tier: id => pic(id) };
 })();
