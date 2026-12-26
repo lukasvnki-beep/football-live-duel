@@ -4,6 +4,7 @@
 //   ['open', platform, lang]   the app was opened (one per launch)
 //   ['v', view]                a screen was seen (once per screen per launch)
 //   ['on', n, 'd']            the app is open on screen, every 4 minutes. n = a random number made at each launch, never saved on the phone; 'd' = in a live duel
+//   ['on', n, 'd' or '', match, kickoff]  the same with a duel against the computer going on: counted per match on the admin page (cpuCmds)
 //   With 'on', a signed-in phone also sends who:{id,token}: its username shows on the admin page while it is here (api/_kpi.js). Kept apart from
 //   everything else, 15 minutes at most. Bots and our own checks are not counted at all.
 //   ['t', {part: seconds}, v, d]  time on screen since the last message, per part of the app (api/_kpi.js PARTS); v = 1 for a new visit (opened, or back
@@ -29,7 +30,7 @@
 import crypto from 'node:crypto';
 import { publicControl } from './_control.js';
 import { clickCmds } from './_links.js';
-import { isBot, liveCmds, okCC, personCmds, timeCmds, whoCmds } from './_kpi.js';
+import { cpuCmds, cpuOf, isBot, liveCmds, okCC, personCmds, timeCmds, whoCmds } from './_kpi.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -121,7 +122,9 @@ export default async function handler(req, res) {
         cmds.push(['PFADD', k + 'uv', sha(sv + ip + ua).slice(0, 20)], ['HINCRBY', k + 'open', plat, '1'], ['HINCRBY', k + 'lang', lang, '1'], ['HINCRBY', k + 'cc', okCC(req.headers['x-vercel-ip-country']), '1'], ['HINCRBY', k + 'f', 'open', '1']);
       } else if (x[0] === 'on') {
         if (/^[a-z0-9]{6,12}$/.test(String(x[1]))) { const s = onSlot(); cmds.push(['PFADD', s, String(x[1])], ['EXPIRE', s, '93600'], ...liveCmds(req.headers['x-vercel-ip-country'], x[2] === 'd', String(x[1])));
-          if (b.who && !who) { who = true; cmds.push(...await whoCmds(redis, req.headers['x-vercel-ip-country'], x[2] === 'd', b.who.id, b.who.token)); } }
+          const cpu = cpuOf(x); let mine = [];
+          if (b.who && !who) { who = true; mine = await whoCmds(redis, req.headers['x-vercel-ip-country'], x[2] === 'd', b.who.id, b.who.token, cpu); }
+          cmds.push(...(mine.length || !cpu ? mine : cpuCmds(cpu, '~' + x[1]))); }
       } else if (x[0] === 't') {
         if (time) continue; time = true; // one per message
         const c = timeCmds(x[1], x[2]); cmds.push(...c);
