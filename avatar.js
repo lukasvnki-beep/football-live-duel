@@ -1775,7 +1775,7 @@
     const b = (pay, x) => { const k = 'pk:' + pk.id + ':' + pay + (x > 1 ? ':5' : ''), on = arm === k, g = pay === 'gems';
       return `<button class="btn ${g ? 'gem' : ''} ${on ? 'arm' : ''}" data-open="${pk.id}" data-pay="${pay}" data-x="${x}" data-noi18n ${g && !can ? 'disabled' : ''}>${on ? T('Tap again to open') : T('Open') + (x > 1 ? ' ×5' : '')} ${g ? '💎 ' + coinsTxt(pk.gems * x) : '🪙 ' + coinsTxt(pk.price * x)}${g ? eurTag(pk.gems * x) : ''}</button>`; };
     return `<div class="sp-pk pk-${pk.id} ${boosted ? 'sp-hot' : ''}">${boosted ? `<span class="sp-rib">🔥 ${T('Weekend')} · ${T('Legendary')} ×2</span>` : ''}
-      <div class="sp-pk-top"><div class="pk-art">?</div><div class="sp-pk-m"><b>${T(PKN[pk.id] || pk.id)}</b>
+      <div class="sp-pk-top"><div class="pk-mv"><div class="pk-art">?</div><i class="pk-sh"></i></div><div class="sp-pk-m"><b>${T(PKN[pk.id] || pk.id)}</b>
         <span class="small muted">${pk.n} ${T(pk.n > 1 ? 'items' : 'item')}</span>
         <span class="sp-odds-bar">${bar}</span>
         <span class="pk-odds">${RAR.filter(r => pk.odds[r] > 0).map(r => `<span style="--rc:${RARC[r]}" data-noi18n>${T(cap(r))} ${pct(pk.odds[r])}${boosted && r === 'legendary' ? ` <s>${pct(data.boost.from)}</s>` : ''}</span>`).join('')}</span></div></div>
