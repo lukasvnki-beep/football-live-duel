@@ -2059,5 +2059,7 @@
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, adsReady, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  // An item of the season pass: its name, picture and the part of the look it changes
+  function passItem(id, size) { const c = data && data.catalog.find(x => x.id === id); return { name: NAMES[id] || id, art: c ? artOf(c, Math.round((size || 54) * (c.type === 'cel' ? .75 : 1))) : '', field: c && c.type !== 'emote' ? fOfItem(c) : '' }; }
+  window.FLDAvatar = { passItem, preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, adsReady, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

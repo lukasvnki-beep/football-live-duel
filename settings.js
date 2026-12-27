@@ -21,7 +21,7 @@ Paused for a moment. Back soon.|En pause pour le moment. Bientôt de retour.|En 
 Duel me on this match:|Affronte-moi en duel sur ce match :|Rétame en este partido:
 Join here and we draft our players:|Rejoins-moi ici et on choisit nos joueurs :|Únete aquí y elegimos nuestros jugadores:
 Add me on Football Live Duel and let's duel on the next match|Ajoute-moi sur Football Live Duel et affrontons-nous au prochain match|Añádeme en Football Live Duel y hagamos un duelo en el próximo partido
-Plus 1 coin every 15 points|Et 1 pièce tous les 15 points|Y 1 moneda cada 15 puntos
+Plus 1 coin every 15 points (every 60 after 40 coins that day)|Et 1 pièce tous les 15 points (tous les 60 après 40 pièces dans la journée)|Y 1 moneda cada 15 puntos (cada 60 tras 40 monedas ese día)
 Nothing received? Check your spam folder.|Rien reçu ? Regarde dans tes spams.|¿No ha llegado nada? Mira en tu carpeta de spam.
 Pick a match to find an opponent|Choisis un match pour trouver un adversaire|Elige un partido para buscar un rival
 You lead|Tu mènes|Vas ganando

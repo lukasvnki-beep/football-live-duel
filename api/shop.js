@@ -53,7 +53,7 @@ export const GEM_OFFERS = [
   { id: 'fld.gems.6500', gems: 6500, eur: 49.99, bonus: 30, tag: 'best' },
 ];
 // Optional video in the shop (Dec 27): coins per video and videos per day
-export const AD_SHOP = { coins: 25, max: 3 };
+export const AD_SHOP = { coins: 20, max: 3 };
 const PACKS = Object.fromEntries(GEM_OFFERS.map(o => [o.id, o.gems]));
 const IAP_ON = process.env.APPLE_IAP === 'on';
 const GIAP_ON = process.env.GOOGLE_IAP === 'on' && !!process.env.GOOGLE_PLAY_SA;

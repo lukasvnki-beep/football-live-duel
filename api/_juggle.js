@@ -5,7 +5,7 @@
 //   jp:<pid>          best score (points, no expiry). Since Dec 16 the score is points with combos and stars, so
 //   lb:jp             sorted set: best score per account (world top). The old keep-up counts (jb:, lb:jug) are no longer used.
 //   jd:<pid>:<day>    set: the coin steps already paid today (Paris day, 2 days)
-//   jt:<pid>:<day>    small coins (1 per 15 points) won today, only an anti-bot ceiling (Paris day, 2 days)
+//   jq:<pid>:<day>    points of all today's runs, for the small coins (Paris day, 2 days)
 //   jad:<pid>         JSON {n} coins the last run paid, which one rewarded ad can pay again (10 min)
 //   ja:<pid>:<day>    coins paid by keep-ups ads today (anti-bot ceiling)
 // Called through api/shop.js (actions jstart, jend, jtop) so it needs no extra server function.
@@ -18,12 +18,15 @@ import { addXp, jugXp, XP, missionTick } from './_season.js';
 // and a star caught by the ball adds 5 to the keep-up that sent it. Steps come sooner.
 export const TIERS = n => { const t = [10, 25, 50, 100, 150]; for (let x = 200; x <= n; x += 50) t.push(x); return t; };
 // Dec 22 (Lukas: no daily limit feeling, but duels must stay the main source of coins). Each of these steps pays in full the
-// first time it is reached each day; every run also pays 1 coin per 15 points, as many runs as you want (150 points = 10).
+// first time it is reached each day; all points also pay small coins, as many runs as you want.
+// Dec 27 (balance): 1 coin per 15 points for the first SMALL_FULL coins of the day, then 1 per 60. It never stops paying, but an hour of
+// keep-ups is worth about one duel; before, it paid more than two, and an hour a day opened a Gold pack every day or two.
 export const STEPS = { 10: 2, 25: 5, 50: 10, 100: 20, 150: 25 };
 export const stepsOf = score => Object.keys(STEPS).map(Number).filter(t => t <= score);
-export const PER = 15;
-export const smallCoins = score => Math.floor(score / PER);
-const SMALL_CAP = 2000;         // nobody juggles more than ~3 h a day: past this it's a bot
+export const PER = 15, PER_AFTER = 60, SMALL_FULL = 40;
+const SMALL_CAP = 2000;         // nobody plays that long in a day: past this it's a bot
+// Small coins for all the points of a day
+export const smallTotal = pts => Math.min(SMALL_CAP, pts <= SMALL_FULL * PER ? Math.floor(pts / PER) : SMALL_FULL + Math.floor((pts - SMALL_FULL * PER) / PER_AFTER));
 const AD_CAP = 2000;            // same idea for the ad that pays a run again
 const MAX = 5000;               // more keep-ups than this is not a real run
 const MAX_COMBO = 5;
@@ -71,7 +74,7 @@ export async function jEnd(redis, id, b) {
   const best = Math.max(Number(old) || 0, score), newBest = score > (Number(old) || 0);
   if (newBest) await redis([['SET', 'jp:' + id, String(score)], ['ZADD', 'lb:jp', String(score), id]]);
   let got = 0, small = 0;
-  const day = parisDay(), dk = 'jd:' + id + ':' + day, tk = 'jt:' + id + ':' + day;
+  const day = parisDay(), dk = 'jd:' + id + ':' + day, tk = 'jq:' + id + ':' + day;
   const reached = stepsOf(score);
   if (reached.length) {
     // SADD answers 1 only the first time today, so a step can't be paid twice
@@ -79,10 +82,9 @@ export async function jEnd(redis, id, b) {
     got = reached.reduce((s, t, i) => s + (Number(added[i]) ? STEPS[t] : 0), 0);
   }
   const [done] = await redis([['SMEMBERS', dk]]);
-  const sm = smallCoins(score);
-  if (sm) {
-    const [u] = await redis([['INCRBY', tk, String(sm)], ['EXPIRE', tk, String(2 * 86400)]]);
-    small = Math.max(0, sm - Math.max(0, (Number(u) || 0) - SMALL_CAP));
+  if (score) {
+    const [u] = await redis([['INCRBY', tk, String(score)], ['EXPIRE', tk, String(2 * 86400)]]);
+    small = smallTotal(Number(u) || 0) - smallTotal((Number(u) || 0) - score);
   }
   if (got + small) {
     await addCoins(redis, id, got + small, 'keepups');

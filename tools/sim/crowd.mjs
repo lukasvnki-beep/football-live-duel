@@ -99,10 +99,10 @@ if (mode === 'keepups') {
   const run = async (n, ch = {}) => { const { rid } = (await shop({ action: 'jstart' })).body; if (!ch.rush) shift += n * 600 + 1000; return shop({ action: 'jend', rid: ch.rid || rid, score: ch.score || n, t: Array.from({ length: n }, (_, i) => i * 600), p: ch.p || Array(n).fill(1) }); };
   await coins(); const r1 = await run(150); ok(r1.body.got === 2 + 5 + 10 + 20 + 25 + 10, `first 150 of the day: ${r1.body.got} coins (62 for the steps + 10)`);
   const r2 = await run(150); ok(r2.body.got === 10, `150 again the same day: ${r2.body.got} coins`);
-  let all = 0; for (let i = 0; i < 20; i++) all += (await run(150)).body.got; ok(all === 200, `20 more times: ${all} coins, never blocked`);
+  let all = 0; for (let i = 0; i < 20; i++) all += (await run(150)).body.got; ok(all === 20 + 45, `20 more times: ${all} coins (full rate up to 600 points a day, then 1 per 60), never blocked`);
   const c0 = await coins(), two = (await shop({ action: 'jstart' })).body.rid; shift += 200e3;
   const body = { action: 'jend', rid: two, score: 60, t: Array.from({ length: 60 }, (_, i) => i * 600), p: Array(60).fill(1) };
-  const dbl = await Promise.all([shop(body), shop(body), shop(body)]); ok(dbl.filter(r => r.status === 200).length === 1 && await coins() - c0 === 4, 'the same run sent 3 times at once pays once');
+  const dbl = await Promise.all([shop(body), shop(body), shop(body)]); ok(dbl.filter(r => r.status === 200).length === 1 && await coins() - c0 === 1, 'the same run sent 3 times at once pays once');
   ok((await run(100, { rush: true })).status === 400, 'a run faster than real time is refused');
   ok((await run(20, { p: Array(20).fill(5), score: 100 })).status === 400, 'a x5 combo from the first touch is refused');
   ok((await run(20, { score: 5000 })).status === 400, 'an invented score is refused');

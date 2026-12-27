@@ -3180,6 +3180,7 @@ function viewResult(){
   // Vs computer (Dec 18, Lukas): half the points, paid by the server (2 duels a day), so show only what it really paid
   const cpuC=S.mode==='cpu'&&S.cpuCoins&&S.cpuCoins.e===E?S.cpuCoins.n:0;
   const coins=cpuC||(AV&&S.mode==='online'&&signedIn()&&E.final?(RT?RT.coins:AV.duelPay(tot[mySide],tot[1-mySide])):0);
+  const adN=Math.min(60,Math.max(0,RW?RW.base:coins)); // AD_DUEL_MAX in api/_tier.js
   if(coins&&S.coinsFor!==E){S.coinsFor=E;setTimeout(()=>AV.refresh(),4000)}
   const lines=i=>rowsHtml(resultRows(i,sc[i],a,tot[i]));
   app.innerHTML=`<section class="screen">
@@ -3189,8 +3190,8 @@ function viewResult(){
       <h2>${w===-1?'It\'s a draw':isMe(w)?'You win':esc(pname(w))+' wins'}</h2>
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
-      ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span>${cpuC?' <small>(½)</small>':''}</button>${RT&&RT.gems?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
-      ${coins&&S.mode==='online'&&!adDone()&&AV.adsReady()?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
+      ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()?coins+adN:coins}</span>${cpuC?' <small>(½)</small>':''}</button>${RT&&RT.gems?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
+      ${coins&&S.mode==='online'&&!adDone()&&AV.adsReady()?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · <span data-noi18n>🪙 +${adN}</span></button>`:''}
     </div>
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
       :S.dares[w]&&S.dareOk[w]?`<div class="dare-res"><span class="eyebrow" style="color:var(--gold)">🔓 Forfeit unlocked</span><b>${esc(pname(1-w))} must:</b><q>${esc(S.dares[w])}</q><span class="small muted">Chosen by ${esc(pname(w))}</span></div>`
@@ -3207,7 +3208,7 @@ function viewResult(){
   const late=AV&&AV.playWinner({tot:i=>finalTots()[i],out:()=>{const x=finalTots();return x[0]>x[1]?0:x[1]>x[0]?1:-1},snd:endSnd});
   if(S.resSndFor!==E){S.resSndFor=E;if(!late)sfx(endSnd(w))}
   ['rwagain','rwagain2'].forEach(id=>{const b=document.getElementById(id);if(b&&RW)b.onclick=()=>AV.duelReward(RW)});
-  // Rewarded ad (Dec 6): optional, doubles the coins this online duel paid. Once per duel (the server checks).
+  // Rewarded ad (Dec 6): optional, pays the coins of this online duel once more, 60 at most. Once per duel (the server checks).
   const adb=document.getElementById('adx2');
   if(adb)adb.onclick=async()=>{
     adb.disabled=true;

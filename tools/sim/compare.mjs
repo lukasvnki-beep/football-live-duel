@@ -48,7 +48,7 @@ function phone() {
     const url = new URL(u, 'http://sim'), q = Object.fromEntries(url.searchParams), ok = (b, s = 200) => ({ ok: s < 400, status: s, json: async () => JSON.parse(JSON.stringify(b)) });
     if (url.pathname === '/api/football') { // both phones ask at the same minute: one answer, like the CDN
       const f = FX.get(Number(q.id)); if (f.memoK !== f.k) { f.memoK = f.k; f.memo = football(q).then(x => JSON.stringify({ errors: [], response: x })); }
-      const txt = await f.memo; return { ok: true, status: 200, json: async () => JSON.parse(txt) };
+      const txt = await f.memo; return { ok: true, status: 200, json: async () => JSON.parse(txt), text: async () => txt };
     }
     if (url.pathname !== '/api/duel') return ok({});
     const r = await callApi('duel', { method: o.method || 'GET', query: q, body: o.body ? JSON.parse(o.body) : null, headers: { ...o.headers, 'x-forwarded-for': '10.3.0.' + (ph.a ? ph.a.n % 250 : 0) } });

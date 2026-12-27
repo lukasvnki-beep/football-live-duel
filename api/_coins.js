@@ -210,14 +210,13 @@ export const EMOTE_TXT = { hi: '👋', gg: '🤝 GG', lol: '😂', hot: '🔥', 
 // Cosmetic only, nothing can be sold, traded or cashed out. Each item in a pack is drawn on its own with the odds below (shown in the app, Apple rule).
 // Inside a rarity every item that isn't free has the same chance. Already owned = duplicate, paid back in coins.
 export const RARS = ['common', 'rare', 'epic', 'legendary'];
-// Dec 20 (Lukas, store launch with gem purchases): coin prices follow what a duel pays (about 120 coins):
-// Bronze 1 duel, Silver 2-3, Gold about 5. Gem prices sit on the gem shop ladder (100 gems = 0.99 EUR):
-// Bronze 30 (~0.30 EUR), Silver 100 (~1 EUR), Gold 250 (~2.50 EUR). With the simulator (280 pack items):
-// half the collection = ~70 Silver packs (~7,000 gems, ~60 EUR or ~175 duels of coins); every legendary = ~440 Gold packs.
+// Coin prices follow what a duel pays: Bronze 1 duel, Silver 2-3, Gold about 5 (Lukas, Dec 20). Measured Dec 27 on 190 duels replayed
+// from real matches, a duel pays about 163 coins (winner 198, loser 128), not 120: prices went from 100/300/600 to 150/400/800.
+// Gem prices sit on the gem shop ladder (100 gems = 0.99 EUR). After any change here run tools/sim/economy.mjs.
 export const PACKS = [
-  { id: 'bronze', price: 100, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
-  { id: 'silver', price: 300, gems: 100, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
-  { id: 'goldpk', price: 600, gems: 250, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
+  { id: 'bronze', price: 150, gems: 30, n: 1, odds: { common: 70, rare: 25, epic: 4.5, legendary: 0.5 } },
+  { id: 'silver', price: 400, gems: 100, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
+  { id: 'goldpk', price: 800, gems: 250, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
 // Free daily pack (Dec 16): once per Paris day, 1 common item, nothing to pay (fp:<pid>:<day>)
 export const FREE_PACK = { id: 'free', price: 0, gems: 0, n: 1, odds: { common: 100, rare: 0, epic: 0, legendary: 0 } };
@@ -226,7 +225,7 @@ export const FREE_PACK = { id: 'free', price: 0, gems: 0, n: 1, odds: { common: 
 export const WELCOME_POOL = ['bigpizza', 'surfb', 'skate', 'boombox', 'guitar', 'lasso', 'jugballs', 'umbrella'];
 // Welcome back (Dec 16): first visit after WB_DAYS or more days away (seen:<pid> = last visit)
 export const WELCOME_BACK = { days: 3, coins: 150, gems: 3 };
-// Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 100, silver 3x80 < 300).
+// Refunds stay below the pack price even if every item is a duplicate (bronze max 80 < 150, silver 3x80 < 400).
 export const DUP_BACK = { common: 10, rare: 20, epic: 40, legendary: 80 };
 // Gem exclusives are never in packs
 const POOL = {}; for (const r of RARS) POOL[r] = CATALOG.filter(x => x.rar === r && !x.gems && x.price !== -3).map(x => x.id);

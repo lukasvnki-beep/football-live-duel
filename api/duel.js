@@ -34,7 +34,7 @@ import { liveUrl, livePush } from './_live.js';
 import { checkGame, addGame, ipWho } from './_plan.js';
 import { notify, laPush } from './_push.js';
 import { afterDuel, getDotd, parisDay } from './_compete.js';
-import { tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
+import { adDuel, tierOf, TIERS, GEM_DAY, duelGems, isSaturday } from './_tier.js';
 import { finalMatch, liveMatch, minuteNow, startOf, holders, finalScore, liveScore, matchKey } from './_score.js';
 import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_season.js';
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
@@ -866,7 +866,7 @@ export default async function handler(req, res) {
         await Promise.all([0, 1].map(async i => { if (!profs[i] || gave) return; await payRef(redis, pids[i], profs[i].name); })).catch(() => {});
       }
     } else if (b.action === 'adx2') {
-      // Rewarded ad (Dec 6): after full time, a player who watched an ad gets the coins this duel paid a second time.
+      // Rewarded ad (Dec 6): after full time, a player who watched an ad gets the coins this duel paid once more, at most AD_DUEL_MAX (_tier.js).
       // Once per player per duel, online 1v1 between two accounts only (the same duels that pay coins).
       // Refused while the optional videos are switched off, which is the default (_control.js)
       const no = await notOn(redis, 'ads'); if (no) return res.status(503).json(no);
@@ -874,7 +874,7 @@ export default async function handler(req, res) {
       const [fv, pa, pb] = await redis([['GET', k + ':final'], ['GET', 'pl:' + (d.p[0] || {}).pid], ['GET', 'pl:' + (d.p[1] || {}).pid]]);
       const fin = fv ? JSON.parse(fv) : null;
       if (!fin || !pa || !pb || d.p[0].pid === d.p[1].pid) return res.status(409).json({ error: 'Only online duels pay coins.' });
-      const t = fin.tot, n = duelCoins(t[slot]);
+      const t = fin.tot, n = adDuel(duelCoins(t[slot]));
       if (!n) return res.status(409).json({ error: 'No coins to double in this duel.', done: true });
       const [ok] = await redis([['SET', k + ':adx:' + slot, '1', 'EX', String(TTL), 'NX']]);
       if (!ok) return res.status(409).json({ error: 'Already doubled.', done: true });

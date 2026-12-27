@@ -29,6 +29,10 @@ export function tierOf(elo) {
   return { i, id: t.id, d: 3 - k, lo, hi: lo + t.div, bonus: t.bonus };
 }
 export const GEM_DAY = 6;
+// Optional video after a duel (Dec 27): the coins of the duel once more, at most this many. Without the cap one video paid 163 coins on average,
+// about 0.50 EUR of gems for a video that earns us around a cent, and nobody would ever need to buy.
+export const AD_DUEL_MAX = 60;
+export const adDuel = n => Math.min(AD_DUEL_MAX, Math.max(0, n));
 export const duelGems = res => res === 'w' ? 2 : 1;
 // Saturday's duel of the day is the weekly x2 coins match
 export const isSaturday = t => new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', weekday: 'short' }).format(new Date(t)) === 'Sat';

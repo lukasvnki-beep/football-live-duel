@@ -75,21 +75,14 @@
   document.head.appendChild(css);
 
   // ---------- Rewards ----------
-  const R = { headband: ['Headband', 'acc', '🎽'], popcorn: ['Popcorn', 'emote', '🍿'], hoops: ['Hoops', 'kit', '👕'], camo: ['Camo', 'kit', '👕'], shades: ['Shades', 'acc', '🕶️'],
-    shush: ['Shush', 'cel', '🤫'], robot: ['Robot', 'cel', '🤖'], platinum: ['Platinum', 'hc', '🎨'], neon: ['Neon', 'kit', '👕'], silver: ['Silver', 'frame', '🖼️'],
-    fire: ['Fire', 'frame', '🔥'], clown: ['Clown', 'emote', '🤡'], cool: ['Cool', 'emote', '😎'], chain: ['Gold chain', 'acc', '⛓️'], sash: ['Sash', 'kit', '👕'],
-    lava: ['Lava', 'kit', '🌋'], goat: ['GOAT', 'emote', '🐐'], playmaker: ['Playmaker', 'badge', '🎯'], lightning: ['Lightning', 'cel', '⚡'], spiky: ['Spiky', 'hair', '💇'],
-    galaxy: ['Galaxy', 'kit', '🌌'], goldfr: ['Gold frame', 'frame', '🖼️'], crown: ['Crown', 'acc', '👑'] };
-  const FIELD = { kit: 'kp', hair: 'hs', hc: 'hc', acc: 'ac', frame: 'fr' };
   const gemN = r => typeof r === 'string' && r.startsWith('gem:') ? Number(r.slice(4)) || 0 : 0;
+  const item = (r, size) => { try { return FLDAvatar.passItem(r, size); } catch (e) { return { name: r, art: '', field: '' }; } };
   function icon(r, size) {
     if (typeof r === 'number') return '🪙';
     if (gemN(r)) return '💎';
-    const x = R[r] || [r, '', '🎁'], A = window.FLDAvatar, f = x[1] === 'acc' && A && A.slotOf ? A.slotOf(r) : FIELD[x[1]];
-    if (f && A && A.svg && A.myLook) { try { return A.svg({ ...A.myLook(), [f]: r }, { size: size || 40, num: false }); } catch (e) {} }
-    return x[2];
+    return item(r, size).art || '🎁';
   }
-  const label = r => typeof r === 'number' ? '<span data-noi18n>' + num(r) + '</span> ' + T('coins') : gemN(r) ? '<span data-noi18n>' + num(gemN(r)) + '</span> ' + T('gems') : E(T((R[r] || [r])[0]));
+  const label = r => typeof r === 'number' ? '<span data-noi18n>' + num(r) + '</span> ' + T('coins') : gemN(r) ? '<span data-noi18n>' + num(gemN(r)) + '</span> ' + T('gems') : E(T(item(r).name));
 
   let pass = null, ref = null, busy = false;
   function daysLeft(t) { return Math.max(1, Math.ceil((t - Date.now()) / 86400e3)); }
@@ -100,12 +93,11 @@
   function drawPass() { if (document.getElementById('sp-pass') && window.FLDAvatar) FLDAvatar.shopPaint(); }
   // ---------- Shop > Pass tab: the season as a sideways track, free row on top, premium row below ----------
   let trackX = null;
-  const passShow = k => (R[k] || [])[1] === 'acc' && window.FLDAvatar && FLDAvatar.slotOf ? FLDAvatar.slotOf(k) : FIELD[(R[k] || [])[1]];
   function passTab(el) {
     const p = pass;
     if (!p) { el.innerHTML = '<p class="muted" style="text-align:center;padding:40px 0">…</p>'; load(true).then(() => { if (el.isConnected && pass && window.FLDAvatar) FLDAvatar.shopPaint(); }); return; }
     const max = p.tier >= p.tiers.length, inTier = max ? p.tierXp : p.xp % p.tierXp, n = canTake(p), x = p.xpRules, A = window.FLDAvatar;
-    const last = p.tiers[p.tiers.length - 1].p, f = passShow(last);
+    const last = p.tiers[p.tiers.length - 1].p, f = item(last).field;
     let art = ''; try { art = A.svg({ ...A.myLook(), ...(f ? { [f]: last } : {}), st: 0 }, { size: 104, full: true }); } catch (e) {}
     const cell = (t, k) => {
       const r = t[k], done = k === 'f' ? t.cf : t.cp, open = t.n <= p.tier, can = open && !done && (k === 'f' || p.premium);
