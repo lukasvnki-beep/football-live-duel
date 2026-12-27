@@ -37,7 +37,7 @@ async function getMany(ids) {
 const friendSig = id => crypto.createHmac('sha256', String(TOKEN || 'x') + ':friend').update(String(id)).digest('hex').slice(0, 12);
 const isAccount = p => !!(p && (p.email || p.google || p.apple));
 const INV_TTL = 3 * 24 * 3600;
-// Friend requests and duel invites waiting for this player. Invites whose duel expired or is already full are dropped.
+// Friend requests and duel invites waiting for this player. Invites whose duel expired or is already full (also by this player: then it is under My duels) are dropped.
 // The red number on the iPhone app icon: friend requests + duel challenges waiting (the app lowers it once seen)
 async function waiting(id) {
   const [a, b] = await redis([['HLEN', 'frq:' + id], ['HLEN', 'inv:' + id]]).catch(() => [0, 0]);
@@ -55,7 +55,7 @@ async function inbox(id) {
     invs = invs.filter((x, n) => {
       const m = vals[3 * n] ? JSON.parse(vals[3 * n]) : null, ko = m ? Date.parse(m.fx.kickoff || '') : 0;
       const late = m && !vals[3 * n + 1] && ko > 0 && (m.created || 0) <= ko && Date.now() > ko; // not accepted before kickoff
-      const ok = m && !late && !vals[3 * n + 2] && (!vals[3 * n + 1] || (JSON.parse(vals[3 * n + 1]).pid === id));
+      const ok = m && !late && !vals[3 * n + 2] && !vals[3 * n + 1];
       if (!ok) gone.push(x.code);
       return ok;
     });
