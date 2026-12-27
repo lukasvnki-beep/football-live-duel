@@ -509,6 +509,11 @@ html.native input,html.native textarea{font-size:16px}
 .dslot.now b{white-space:normal;line-height:1.15}
 .dslot.me{border-color:rgba(69,193,88,.4)}
 .dslot.now{outline:2px solid var(--gold);animation:pulse 1.4s infinite}
+.dwait{position:fixed;inset:0;z-index:5;pointer-events:none;display:grid;place-items:center;background:rgba(4,9,36,.66)}
+.dwait>div{display:flex;flex-direction:column;align-items:center;gap:2px;max-width:80vw;padding:18px 26px;border-radius:20px;background:var(--panel);border:1px solid var(--line);text-align:center;font-size:1.05rem}
+.dwait b{font-size:1.25rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwait i{width:44px;height:4px;margin-top:10px;border-radius:9px;background:var(--gold);animation:pulse 1.4s infinite}
+.dwait.in{animation:dwin .3s}@keyframes dwin{from{opacity:0}}
 .prow .shirt{width:38px;height:34px;flex:none}
 .prow.taken{opacity:.55}.prow.taken.mine{opacity:1}.prow.taken:not(.mine) .check{background:none;border-color:transparent}
 /* Pick list (Nov 27): position on the left, a big + button on the right */
@@ -1408,6 +1413,8 @@ function viewDraftOnline(){
   const order=d.seq?[...d.seq,...d.seq.slice().reverse()]:[first,1-first,first,1-first],NT=order.length;
   const n=d.picks.length,turn=n>=NT?-1:order[n],myTurn=turn===me;
   if(!n&&S.draftErr===LU_LATE)return viewLuWait();
+  // Dec 27 (Lukas): the page goes dark while the opponent picks. Taps go through it: you can still scroll, filter and leave.
+  const away=turn>=0&&!myTurn&&!S.draftErr&&!S.draftLoading;
   const by={};d.picks.forEach(x=>by[x.id]=x.s);
   const mine=d.picks.filter(x=>x.s===me).map(x=>x.id),theirs=d.picks.filter(x=>x.s!==me).map(x=>x.id);
   const nm=i=>(st.players[i]&&st.players[i].name)||'Your friend';
@@ -1439,7 +1446,10 @@ function viewDraftOnline(){
       <div class="dchips">${DARES.slice(0,4).map(x=>`<button class="dchip" data-dare="${esc(x)}">${esc(x)}</button>`).join('')}</div>
     </div>`}
     ${cancelLink()}
+    ${away?`<div class="dwait" role="status"><div><b data-noi18n>${esc(nm(turn))}</b><span>is picking…</span><i></i></div></div>`:''}
   </section>`))return;
+  // The fade plays once per turn, not on every redraw (team filter, sync)
+  if(away&&S.dwaitN!==n)app.querySelector('.dwait').classList.add('in');S.dwaitN=away?n:-1;
   document.getElementById('back').onclick=()=>go('home');bindCancel();
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>loadPlayers(f);
   app.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.flt;viewDraft()});

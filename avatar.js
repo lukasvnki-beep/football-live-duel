@@ -543,6 +543,7 @@
 .sp-pk-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}.sp-pk-m b{font-family:var(--display);text-transform:uppercase;font-size:1.45rem;line-height:1}
 .sp-odds-bar{display:flex;height:8px;border-radius:99px;overflow:hidden;gap:1px}.sp-odds-bar i{display:block;min-width:3px}
 .sp-pk .pk-odds s{opacity:.55;font-weight:600}
+.sp-pk .pk-btns .btn.arm{white-space:normal!important;line-height:1.15;text-wrap:balance}
 .sp-pk .pk-btns .pk-miss,.sp-pk .pk-btns .pk-miss:active{display:flex;flex-direction:column;align-items:center;gap:1px;background:#33417c!important;color:#c3cdf0!important;box-shadow:none!important;transform:none;cursor:default}.pk-miss span{font-size:.76rem}.pk-miss small{font-size:.76rem;font-weight:700}.pk-miss.no{animation:pkno .3s}@keyframes pkno{25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}
 .sp-pk .pk-btns .btn{padding:10px 6px;font-size:.86rem;white-space:nowrap}
 .sp-colld{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px}.sp-colld summary{cursor:pointer;font-weight:800}

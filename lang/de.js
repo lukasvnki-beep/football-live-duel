@@ -944,6 +944,7 @@ Pick before kickoff.|Wähle vor dem Anpfiff.
 Your pick|Deine Wahl
 Picked by|Gewählt von
 Draft complete|Draft fertig
+Picking…|Wählt…
 is picking…|wählt…
 Your turn|Du bist dran
 · Same phone|· Selbes Handy

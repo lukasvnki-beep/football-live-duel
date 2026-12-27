@@ -977,6 +977,7 @@ Pick before kickoff.|Choisis avant le coup d'envoi.|Elige antes del inicio.
 Your pick|Ton choix|Tu elección
 Picked by|Choisi par|Elegido por
 Draft complete|Draft terminé|Draft completo
+Picking…|Choisit…|Eligiendo…
 is picking…|choisit…|está eligiendo…
 Your turn|À toi|Tu turno
 · Same phone|· Même téléphone|· Mismo móvil
