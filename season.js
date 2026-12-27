@@ -44,6 +44,10 @@
 .pt-tier{font-family:var(--display);text-transform:uppercase;font-size:2.6rem;line-height:.95}.pt-tier small{font-size:.5em;color:var(--muted)}
 .pt-time{font-size:.8rem;font-weight:800;color:#ffd77c}
 .pt-prize{flex:none;width:112px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:.72rem;font-weight:800;color:#ffd77c;text-align:center}
+.pt-hero.star{padding:16px 0 0 16px;overflow:hidden}.pt-hero.star .pt-m{padding-bottom:14px}.pt-star{flex:none;width:min(46vw,190px);display:flex;flex-direction:column;align-items:center;gap:3px;padding:0 6px 12px 0;text-align:center}
+.pt-3d{width:100%;height:210px}.pt-star b{font-size:.92rem;line-height:1.15}.pt-star small{font-size:.72rem;font-weight:800;color:#ffd77c}
+.pt-perks{display:flex;gap:8px}.pt-perks>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border-radius:16px;background:var(--panel);border:1px solid rgba(255,213,74,.35);text-align:center;font-size:.8rem;font-weight:800;line-height:1.2}
+.pt-perks .ic{height:98px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:1.7rem;color:#ffd54a}.pt-perks small{color:var(--muted);font-size:.72rem;font-weight:700}
 #sp-pass{display:flex;flex-direction:column;gap:12px;min-width:0}.pt-all{width:100%}
 .pt-wrap{display:flex;gap:8px;margin-right:calc(50% - 50vw);min-width:0}
 .pt-side{flex:none;width:22px;display:grid;grid-template-rows:122px 34px 122px}
@@ -87,37 +91,52 @@
   let pass = null, ref = null, busy = false;
   function daysLeft(t) { return Math.max(1, Math.ceil((t - Date.now()) / 86400e3)); }
   function monthName(s) { try { return new Date(s + '-15T12:00:00Z').toLocaleString(document.documentElement.lang || 'fr', { month: 'long' }); } catch (e) { return s; } }
-  function canTake(p) { return p ? p.tiers.filter(t => t.n <= p.tier && (!t.cf || (p.premium && !t.cp))).length : 0; }
+  // With premium, XP counts more on the premium row: it opens up to pt(p), the free row up to p.tier
+  const pt = p => p.ptier == null ? p.tier : p.ptier;
+  function canTake(p) { return p ? p.tiers.filter(t => (t.n <= p.tier && !t.cf) || (p.premium && t.n <= pt(p) && !t.cp)).length : 0; }
+  // The tier shown in big, and how far the next one is. The premium row ends first: then the free row is followed to its end
+  function head(p) {
+    const of = p.tiers.length, prem = p.premium && pt(p) < of, tier = p.premium ? pt(p) : p.tier, xp = prem ? p.pxp == null ? p.xp : p.pxp : p.xp, max = tier >= of && p.tier >= of;
+    return { tier, max, free: p.premium && !prem && !max, next: (prem ? tier : p.tier) + 1, inTier: max ? p.tierXp : xp % p.tierXp };
+  }
 
   // The pass is drawn by the Shop page (avatar.js), which also refreshes the red dots and the wallet
   function drawPass() { if (document.getElementById('sp-pass') && window.FLDAvatar) FLDAvatar.shopPaint(); }
   // ---------- Shop > Pass tab: the season as a sideways track, free row on top, premium row below ----------
-  let trackX = null;
+  let trackX = null, star3 = null; // star3: the star look of the month, kept moving when the page is drawn again
   function passTab(el) {
     const p = pass;
     if (!p) { el.innerHTML = '<p class="muted" style="text-align:center;padding:40px 0">…</p>'; load(true).then(() => { if (el.isConnected && pass && window.FLDAvatar) FLDAvatar.shopPaint(); }); return; }
-    const max = p.tier >= p.tiers.length, inTier = max ? p.tierXp : p.xp % p.tierXp, n = canTake(p), x = p.xpRules, A = window.FLDAvatar;
+    const { tier, max, free, next, inTier } = head(p), n = canTake(p), x = p.xpRules, A = window.FLDAvatar;
     const last = p.tiers[p.tiers.length - 1].p, f = item(last).field;
-    let art = ''; try { art = A.svg({ ...A.myLook(), ...(f ? { [f]: last } : {}), st: 0 }, { size: 104, full: true }); } catch (e) {}
+    let art = ''; if (!p.star) try { art = A.svg({ ...A.myLook(), ...(f ? { [f]: last } : {}), st: 0 }, { size: 104, full: true }); } catch (e) {}
     const cell = (t, k) => {
-      const r = t[k], done = k === 'f' ? t.cf : t.cp, open = t.n <= p.tier, can = open && !done && (k === 'f' || p.premium);
+      const r = t[k], done = k === 'f' ? t.cf : t.cp, open = t.n <= (k === 'f' ? p.tier : pt(p)), can = open && !done && (k === 'f' || p.premium);
       return `<${can ? 'button data-take="1"' : 'div'} class="pt-c ${k === 'p' ? 'pr' : ''} ${done ? 'done' : can ? 'go' : 'lock'}"><span class="ic">${icon(r, 54)}</span><span class="lb">${label(r)}</span>${done ? '<em class="ok">✓</em>' : k === 'p' && !p.premium ? '<em class="lk">🔒</em>' : ''}${can ? `<em class="cl">${T('Claim')}</em>` : ''}</${can ? 'button' : 'div'}>`;
     };
-    el.innerHTML = `<div class="pt-hero"><div class="pt-m"><span class="eyebrow">${T('Season pass')} · <span data-noi18n>${E(monthName(p.season))}</span></span>
-        <b class="pt-tier">${T('Tier')} <span data-noi18n>${p.tier}<small>/${p.tiers.length}</small></span></b>
+    el.innerHTML = `<div class="pt-hero${p.star ? ' star' : ''}"><div class="pt-m"><span class="eyebrow">${T('Season pass')} · <span data-noi18n>${E(monthName(p.season))}</span></span>
+        <b class="pt-tier">${T('Tier')} <span data-noi18n>${tier}<small>/${p.tiers.length}</small></span></b>
         <span class="spp-bar"><span class="sp-fill" style="width:${Math.round(inTier / p.tierXp * 100)}%"></span></span>
-        <span class="small muted" data-noi18n>${max ? T('Pass complete') : `${p.tierXp - inTier} XP ${T('to tier')} ${p.tier + 1}`}</span>
+        <span class="small muted" data-noi18n>${max ? T('Pass complete') : `${p.tierXp - inTier} XP ${T(free ? 'to free tier' : 'to tier')} ${next}`}</span>
         <span class="pt-time" data-noi18n>⏱ ${daysLeft(p.ends)} ${T('days left')}</span></div>
-        <div class="pt-prize">${art}<span>${T('Tier')} <span data-noi18n>${p.tiers.length}</span> · ${label(last)}</span></div></div>
+        ${p.star ? `<div class="pt-star"><div class="pt-3d"></div>${A.monthTag(p.star)}<b>${label(p.star)}</b><small>⭐ ${T('Tier')} <span data-noi18n>${p.tiers.length}</span> · ${T('Never again after')}</small></div>`
+          : `<div class="pt-prize">${art}<span>${T('Tier')} <span data-noi18n>${p.tiers.length}</span> · ${label(last)}</span></div>`}</div>
       ${n ? `<button class="btn pt-all" data-take="1" ${busy ? 'disabled' : ''}>${T('Claim')} <span data-noi18n>${n}</span> ${T(n > 1 ? 'rewards' : 'reward')}</button>` : ''}
       <div class="pt-wrap"><div class="pt-side"><span>${T('Free')}</span><i></i><span class="pr">⭐ ${T('Premium')}</span></div>
-        <div class="pt-track" tabindex="0" aria-label="${E(T('Season pass'))}">${p.tiers.map(t => `<div class="pt-col ${t.n <= p.tier ? 'on' : ''} ${t.n === p.tier + 1 ? 'nx' : ''}">${cell(t, 'f')}<span class="pt-n" style="--w:${t.n <= p.tier ? 100 : t.n === p.tier + 1 ? Math.round(inTier / p.tierXp * 50) : 0}%"><b data-noi18n>${t.n}</b></span>${cell(t, 'p')}</div>`).join('')}</div></div>
-      ${p.premium ? `<p class="pt-ok">⭐ ${T('Premium track unlocked')}</p>` : `<button class="btn gem pt-unlock" id="sp-gems">⭐ ${T('Unlock premium')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span>${A.eurTag(p.passGems || 300)}</button>
+        <div class="pt-track" tabindex="0" aria-label="${E(T('Season pass'))}">${p.tiers.map(t => `<div class="pt-col ${t.n <= tier ? 'on' : ''} ${t.n === tier + 1 ? 'nx' : ''}">${cell(t, 'f')}<span class="pt-n" style="--w:${t.n <= tier ? 100 : t.n === tier + 1 ? Math.round(inTier / p.tierXp * 50) : 0}%"><b data-noi18n>${t.n}</b></span>${cell(t, 'p')}</div>`).join('')}</div></div>
+      ${p.premium ? `<p class="pt-ok">⭐ ${T('Premium track unlocked')}</p>` : `${p.first ? `<div class="pt-perks"><div><span class="ic">${icon(p.first, 80)}</span>${label(p.first)}<small>${T('Yours right away')}</small></div><div><span class="ic" data-noi18n>+${p.boost}%</span>${T('Pass XP')}<small>${T('On the premium row')}</small></div><div><span class="ic" data-noi18n>60′</span>${T('Late start')}<small>${T('As often as you like')}</small></div></div>` : ''}<button class="btn gem pt-unlock" id="sp-gems">⭐ ${T('Unlock premium')} · <span data-noi18n>💎 ${num(p.passGems || 300)}</span>${A.eurTag(p.passGems || 300)}</button>
         <p class="gm-note">${T('Gets you the whole premium row this season, including the tiers you already passed.')}</p>`}
       ${missionsHtml(p.missions)}
-      <details class="sp-colld sp-xpd"><summary><b>${T('How to earn XP')}</b><svg class="sp-e-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></summary><div class="sp-xp">${[['Online duel', x.finish], ['Win', x.win], ['First win of the day', x.firstWin], ['Daily bonus', x.daily], ['Keep-ups', x.jugDay, 1]].filter(r => r[1]).map(([t, n, max]) => `<div><span>${T(t)}</span><b data-noi18n>${max ? '≤ ' : ''}+${n} XP</b></div>`).join('')}</div></details>`;
+      <details class="sp-colld sp-xpd"><summary><b>${T('How to earn XP')}</b><svg class="sp-e-ar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></summary><div class="sp-xp">${[['Online duel', x.finish], ['Win', x.win], ['First win of the day', x.firstWin], ['Daily bonus', x.daily], ['Keep-ups', x.jugDay, 1]].filter(r => r[1]).map(([t, n, max]) => `<div><span>${T(t)}</span><b data-noi18n>${max ? '≤ ' : ''}+${n} XP</b></div>`).join('')}${p.premium && p.boost ? `<div><span>⭐ ${T('On the premium row')}</span><b data-noi18n>+${p.boost}%</b></div>` : ''}</div></details>`;
+    const s3 = el.querySelector('.pt-3d');
+    if (s3) {
+      const l = { ...A.myLook(), of: p.star, st: 0 };
+      if (!window.FLD3D) s3.innerHTML = A.svg(l, { size: 170, full: true });
+      else if (star3) { s3.replaceWith(star3.el); star3.set(l); star3.resume(); }
+      else star3 = FLD3D.mount(s3, l, { face: .35, big: true, room: .06 });
+    }
     const tr = el.querySelector('.pt-track');
-    const at = tr.children[Math.max(0, p.tier - 1)];
+    const at = tr.children[Math.max(0, tier - 1)];
     tr.scrollLeft = trackX != null ? trackX : Math.max(0, at.offsetLeft - tr.offsetLeft - 8);
     tr.onscroll = () => { trackX = tr.scrollLeft; };
     el.querySelectorAll('[data-take]').forEach(b => b.onclick = take);
@@ -141,12 +160,16 @@
       const b = await shop({ action: 'passgems' }); pass = b.pass; ref = b.ref; remember(pass);
       toast('⭐ ' + T('Premium track unlocked')); if (APP().sfx) try { APP().sfx('win'); } catch (e) {}
       if (window.FLDAvatar && FLDAvatar.refresh) FLDAvatar.refresh();
+      firstLook(pass);
     } catch (e) {
       toast(e.message);
       if (/gems/i.test(e.message) && window.FLDAvatar) { busy = false; FLDAvatar.toShop('gems'); return; }
     }
     busy = false; drawPass();
   }
+  // Premium just opened: its first look, seen in big
+  function firstLook(p) { if (p && p.firstNew && window.FLDAvatar) showLook(p.first); }
+  function showLook(id) { if (document.querySelector('.rwp')) return void setTimeout(() => showLook(id), 700); FLDAvatar.passPop(id); }
   async function take() {
     if (busy) return; busy = true; drawPass(); buzz(15);
     try {
@@ -155,6 +178,7 @@
       toast('🎁 ' + [coins ? '+' + num(coins) + ' 🪙' : '', gems ? '+' + num(gems) + ' 💎' : '', items ? '+' + items + ' ' + T('new looks') : ''].filter(Boolean).join(' · '));
       if (APP().sfx) try { APP().sfx('win'); } catch (e) {}
       if (window.FLDAvatar && FLDAvatar.refresh) FLDAvatar.refresh();
+      (b.got || []).filter(g => g.item && (g.first || g.item === pass.star)).forEach((g, i) => setTimeout(() => showLook(g.item), i * 800));
     } catch (e) { toast(e.message); }
     busy = false; drawPass();
   }
@@ -170,8 +194,8 @@
   let loadedAt = 0, loading = null;
   function remember(p) {
     if (!p) return;
-    const inTier = p.tier >= p.tiers.length ? p.tierXp : p.xp % p.tierXp;
-    LS.set('fld.sp', { season: p.season, tier: p.tier, of: p.tiers.length, inTier, tierXp: p.tierXp, ready: canTake(p), ends: p.ends, prem: !!p.premium });
+    const { tier, inTier } = head(p);
+    LS.set('fld.sp', { season: p.season, tier, of: p.tiers.length, inTier, tierXp: p.tierXp, ready: canTake(p), ends: p.ends, prem: !!p.premium });
   }
   function sum() { const s = LS.get('fld.sp', null); return s && s.ends > Date.now() ? s : null; }
   // Free daily pack on home (Dec 20): ready = open it now, else a countdown to the next one (Paris midnight)
@@ -193,7 +217,7 @@
     if (loading) return loading;
     if (!force && Date.now() - loadedAt < 60e3) return Promise.resolve();
     loadedAt = Date.now();
-    loading = shop({ action: 'pass' }).then(b => { pass = b.pass; ref = b.ref; remember(pass); if (b.freePack) { fp = b.freePack; LS.set('fld.fpk', fp); } paint(true); }).catch(() => {}).finally(() => { loading = null; });
+    loading = shop({ action: 'pass' }).then(b => { pass = b.pass; ref = b.ref; remember(pass); if (b.freePack) { fp = b.freePack; LS.set('fld.fpk', fp); } paint(true); firstLook(pass); }).catch(() => {}).finally(() => { loading = null; });
     return loading;
   }
   function paint(noLoad) {
@@ -281,5 +305,5 @@
   // After a sign-in created a new account through a friend's link
   function signedIn(b) { LS.del('fld.ref'); LS.del('fld.sp'); loadedAt = 0; if (b && b.refBy != null) toast('🎁 ' + T('Play your first online duel: you and your friend get 500 coins')); }
 
-  window.FLDSeason = { passTab, ready: () => (sum() || {}).ready || 0, openPass, openRef, bell, bindBell, toggleBell, follows: id => { if (isIn()) loadFollows(); return isIn() && follows.has(String(id)); }, cpuDone, refId, signedIn, paint, load };
+  window.FLDSeason = { passTab, firstLook, ready: () => (sum() || {}).ready || 0, openPass, openRef, bell, bindBell, toggleBell, follows: id => { if (isIn()) loadFollows(); return isIn() && follows.has(String(id)); }, cpuDone, refId, signedIn, paint, load };
 })();

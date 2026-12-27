@@ -1579,4 +1579,18 @@ The Chess Queen|La Regina degli scacchi
 CHECK!|SCACCO!
 CHECKMATE!|SCACCO MATTO!
 POP!|POP!
+The Aurora Fox|La Volpe dell'aurora
+Walking Igloo|Igloo con le gambe
+Four-Faced Harlequin|Arlecchino dai quattro volti
+The Piñata|La Pignatta
+The Spring Colossus|Il Colosso della primavera
+The Flower Pot|Il Vaso di fiori
+Only this month, only in this pass|Solo questo mese, solo in questo pass
+Never again after|Mai più dopo
+Yours right away|Subito tuo
+Pass XP|XP del pass
+On the premium row|Nella fila premium
+Late start|Partita già iniziata
+As often as you like|Quante volte vuoi
+to free tier|al livello gratuito
 `;
