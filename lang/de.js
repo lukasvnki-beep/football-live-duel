@@ -194,7 +194,7 @@ Packs with gems are not available in your country. Use coins.|Packs mit Juwelen 
 Packs with gems are coming soon.|Packs mit Juwelen kommen bald.
 Nothing from a pack can be sold, traded or turned into money.|Nichts aus einem Pack kann verkauft, getauscht oder zu Geld gemacht werden.
 Chance of each item|Chance für jeden Gegenstand
-Each item is drawn on its own.|Jeder Gegenstand wird einzeln gezogen.
+Each item is drawn on its own, never the same one twice in a pack.|Jeder Gegenstand wird einzeln gezogen, nie zweimal derselbe in einem Pack.
 One draw.|Eine Ziehung.
 Your birth year|Dein Geburtsjahr
 Asked once to protect younger players. You cannot change it later.|Wird nur einmal gefragt, um jüngere Spieler zu schützen. Du kannst es später nicht ändern.
@@ -320,7 +320,22 @@ Boots|Schuhe
 Victory|Sieg
 Winner|Sieger
 Tap to continue|Tippen zum Weitermachen
-Swipe to open|Zum Öffnen wischen
+Yours|Deine
+To unlock|Zum Freischalten
+Swipe for the next card|Wischen für die nächste Karte
+Costume|Kostüm
+Haircut|Frisur
+Accessory|Accessoire
+Frame|Rahmen
+Badge|Abzeichen
+Celebration|Jubel
+Object|Gegenstand
+Emote|Emote
+Swipe here to open|Hier wischen zum Öffnen
+or tap the pack|oder auf das Pack tippen
+Not enough coins|Zu wenig Münzen
+Not enough gems|Zu wenig Juwelen
+You need {n} more|Dir fehlen {n}
 1 point = 1 coin in online duels|1 Punkt = 1 Münze in Online-Duellen
 Each point you score in an online duel|Jeder Punkt in einem Online-Duell
 Welcome|Willkommen

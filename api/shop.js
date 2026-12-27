@@ -220,11 +220,11 @@ export default async function handler(req, res) {
         const L = await loot(req, id, me, b);
         if (!L.ok) return res.status(403).json({ error: L.why === 'age?' ? 'Tell us your birth year first.' : L.why === 'minor' ? 'Packs with gems are for players aged 18 and over. Use coins.' : L.why === 'country' ? 'Packs with gems are not available in your country. Use coins.' : 'Packs with gems are coming soon.', loot: L });
       }
-      // Dec 20: "Open ×5" opens up to 5 packs in a row (each paid and drawn on its own, exactly like 5 single opens).
+      // Dec 20: "Open ×5" opens up to 5 packs in a row (each paid on its own, same odds as 5 single opens, never twice the same item in the 15).
       // Stops at the first one the player can't pay; nothing is opened if even the first can't be paid.
       const times = Number(b.times) === 5 ? 5 : 1, got = [];
       for (let k = 0; k < times; k++) {
-        const ids = rollPack(pk, n => crypto.randomInt(n));
+        const ids = rollPack(pk, n => crypto.randomInt(n), got.map(g => g.id));
         const r = b.pay === 'gems' ? await openPackGems(redis, id, pk, ids) : await openPack(redis, id, pk, ids);
         if (!r) break;
         got.push(...r.got.map(g => ({ ...g, pk: k })));
