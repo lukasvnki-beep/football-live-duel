@@ -1364,7 +1364,7 @@
     const ak = 'pk:' + pid + ':' + pay + (times > 1 ? ':5' : '');
     if (gem ? data.gems < pk.gems * times : data.coins < pk.price * times) { arm = null; msg = T(gem ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); return; }
     const k = pid === 'goldpk' ? 'gold' : pid;
-    if (!free && arm !== ak) { arm = ak; msg = ''; draw(); FLDPack.load(k); return; }
+    if (!free && arm !== ak) { arm = ak; msg = ''; draw(); return; }
     arm = null;
     const ov = document.createElement('div'); ov.className = 'pko pk-' + pid; ov.setAttribute('role', 'dialog');
     document.body.appendChild(ov);
@@ -1408,7 +1408,6 @@
     const ov = document.createElement('div'); ov.className = 'pko wpk'; ov.setAttribute('role', 'dialog');
     ov.innerHTML = `<h2>${T('Your welcome pack')}</h2><button class="btn" id="wp-open">${T('Open')}</button>`;
     document.body.appendChild(ov);
-    await Promise.race([FLDPack.load('free'), new Promise(r => setTimeout(r, 2500))]);
     const pk = FLDPack.pack({ k: 'free', trail: (x, y) => sp.trail(x, y), area: ov }), sp = FLDPack.sparks(ov); ov.insertBefore(pk.el, ov.querySelector('#wp-open'));
     const openIt = async () => {
       if (ov.classList.contains('go')) return; ov.classList.add('go'); ov.querySelector('#wp-open').style.visibility = 'hidden';

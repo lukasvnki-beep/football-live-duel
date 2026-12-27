@@ -21,19 +21,13 @@
 .po-pack{position:relative;width:min(62vw,250px,38vh);aspect-ratio:27/40;flex:none;touch-action:none;cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .po-pack:focus-visible{outline:3px solid #fff;outline-offset:10px;border-radius:12px}
 .po-fl{position:absolute;inset:0;animation:pofl 3.6s ease-in-out infinite}
-@keyframes pofl{0%,100%{transform:translateY(5px) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
-.po-half{position:absolute;inset:0;background:var(--pk) center/100% 100% no-repeat;will-change:transform}
-.po-strip{position:absolute;left:-1.08%;top:-19%;width:105.83%;height:35.32%;background:var(--pl) 0 0/400% 600% no-repeat;will-change:transform;z-index:2}
-.po-seam{position:absolute;left:0;width:95%;top:13.5%;height:0;transform:rotate(-4.35deg);z-index:3;pointer-events:none}
-.po-line{position:absolute;left:0;right:0;top:-2px;height:4px;border-radius:4px;background:#fff;box-shadow:0 0 14px 4px rgba(255,255,255,.7);opacity:0}
-.po-head{position:absolute;left:-26px;top:-26px;width:52px;height:52px;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,.35) 40%,transparent);opacity:0}
-.po-gleam{position:absolute;left:0;right:0;top:-9px;height:18px;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 40%,#000 60%,transparent);mask:linear-gradient(transparent,#000 40%,#000 60%,transparent);transition:opacity .15s}
-.po-gleam:before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#fff,rgba(255,255,255,.75) 35%,transparent) 0 0/34% 100% no-repeat;transform:translateX(-36%);animation:pogl 2.6s cubic-bezier(.45,.05,.5,1) infinite}
-@keyframes pogl{0%,18%{transform:translateX(-36%)}72%,100%{transform:translateX(102%)}}
-@media (prefers-reduced-motion:reduce){.po-gleam{display:none}}
-.po-pack.busy .po-gleam{opacity:0}.po-pack.torn .po-fl{animation:none}
+@keyframes pofl{0%,100%{transform:translateY(5px)}50%{transform:translateY(-7px)}}
+.po-half{position:absolute;inset:0;will-change:transform}.po-half.pic{background:center/100% 100% no-repeat}
+.po-gl{position:absolute;left:-29.55%;top:-23.83%;width:159.1%;height:147.65%;pointer-events:none}
+.po-line{position:absolute;z-index:3;height:4px;margin-top:-2px;border-radius:4px;background:#fff;box-shadow:0 0 14px 4px rgba(255,255,255,.7);opacity:0;transform-origin:0 50%;pointer-events:none}
+.po-pack.torn .po-fl{animation:none}
 .po-flash{position:absolute;left:50%;top:50%;width:120vw;height:120vw;max-width:620px;max-height:620px;margin:0;translate:-50% -50%;background:radial-gradient(closest-side,#fff,var(--rc,#9cc2ff) 28%,transparent);opacity:0;pointer-events:none}
-.po-how{margin:0 0 46px;min-height:1.2em;font-family:var(--display);font-size:1.5rem;font-weight:800;color:#fff;text-align:center;padding:0 20px}
+.po-how{margin:0 0 58px;min-height:1.2em;font-family:var(--display);font-size:1.5rem;font-weight:800;color:#fff;text-align:center;padding:0 20px}
 .po-tip{margin:26px 0 0;min-height:1.4em;font-weight:700;font-size:1rem;color:#dce5ff;text-align:center}
 .po-n{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) + 18px);left:0;right:0;text-align:center;font-weight:800;color:#dce5ff;font-variant-numeric:tabular-nums}
 .po-skip{position:absolute;right:16px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) + 18px);z-index:6;border:0;border-radius:999px;padding:12px 20px;background:#1d3399;color:#f3f6ff;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer}
@@ -110,28 +104,33 @@
   }
 
   // ---------- The pack you tear ----------
-  // The perforated line is part of the foil (3D renders made by tools/look/packs): open-<k>.webp is the pack without its top strip, peel-<k>.webp the strip rolling off in
-  // 24 pictures. The corner lifts a little by itself (pictures 4 to 13) to show where to pull. Any swipe or tap on o.area (default: the pack) opens it.
-  const LAST = 23, url = (n, k) => `/img/look/${n}-${k}.webp`, kept = {};
-  const load = k => kept[k] || (kept[k] = Promise.all(['open', 'peel'].map(n => { const i = new Image(); i.src = url(n, k); return i.decode ? i.decode().then(() => i) : i; })).catch(() => { delete kept[k]; }));
+  // The pack is drawn live by pack3d.js: a line punched in the foil, a top strip that rolls off. Its corner lifts a little by itself and a light runs along the line,
+  // to show where to pull. Any swipe or tap on o.area (default: the pack) opens it. No WebGL2: the shop's picture, opened the same way.
   // o = { k: gold | silver | bronze | free, ready: promise the opening waits for (the server's answer), area, color: x => colour of the light once it is known, trail(x, y) }
   // -> { el, open(), torn: promise, low: the bottom half }
   function pack(o) {
-    const e = el('po-pack', '<div class="po-fl"><div class="po-half lo"></div><div class="po-strip"></div><div class="po-seam"><div class="po-gleam"></div><div class="po-line"></div><div class="po-head"></div></div></div>');
-    e.style.setProperty('--pk', `url(${url('open', o.k)})`); e.style.setProperty('--pl', `url(${url('peel', o.k)})`); e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', T('Open'));
-    const hi = e.querySelector('.po-strip'), low = e.querySelector('.lo'), line = e.querySelector('.po-line'), head = e.querySelector('.po-head');
-    let x0 = null, rest = 9, p = 0, tick = 0, state = '', dragged = false, raf = 0, done; const torn = new Promise(r => { done = r; });
-    const pic = i => { i = Math.round(i); hi.style.backgroundPosition = `${i % 4 / 3 * 100}% ${(i >> 2) / 5 * 100}%`; };
-    const show = v => {
-      p = Math.max(0, Math.min(1, v)); const at = rest + p * (LAST - rest); pic(at);
-      head.style.opacity = p > 0 && p < 1 ? 1 : 0; head.style.transform = `translateX(${Math.max(0, (at - 6) / (LAST - 6)) * e.clientWidth * .95}px)`;
-      const k = Math.floor(p * 9); if (k > tick) { buzz(6); sfx('rip'); const r = head.getBoundingClientRect(); if (o.trail && p < 1) o.trail(r.left + 26, r.top + 26); } tick = k;
+    const e = el('po-pack', '<div class="po-fl"><div class="po-half lo"></div><div class="po-line"></div></div>'), low = e.querySelector('.lo'), line = e.querySelector('.po-line');
+    e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', T('Open'));
+    let foil = window.FLDFoil && FLDFoil.make(e, o.k);
+    const picture = () => { foil = null; low.textContent = ''; low.classList.add('pic'); low.style.backgroundImage = `url(/img/look/pack-${o.k}.webp)`; };
+    if (foil) { low.append(foil.canvas); foil.canvas.addEventListener('webglcontextlost', () => { if (foil) picture(); }); } else picture();
+    let x0 = null, rest = .34, p = 0, tick = 0, state = '', dragged = false, raf = 0, done; const torn = new Promise(r => { done = r; });
+    // One drawing per screen refresh while the pack is there. Under 24 a second for a while (30 is normal in Low Power Mode): the picture gets a little less dense, 1.5 at the least.
+    let t0 = performance.now(), last = t0, slow = 0, seen = false, sx = 0, sy = 0, tx = 0, ty = 0; const still = calm();
+    const frame = now => {
+      if (!foil) return; if (!e.isConnected) { if (seen || now - t0 > 4000) { const f = foil; foil = null; f.free(); return; } return requestAnimationFrame(frame); }
+      seen = true; const dt = Math.min(.05, Math.max(0, now - last) / 1000); last = now; slow = now - t0 > 700 && dt > .042 ? slow + 1 : Math.max(0, slow - .5); if (slow > 8) { slow = 0; foil.lighter(); }
+      const t = (now - t0) / 1000, busy = state || p > 0; let to = rest;
+      if (!busy) {
+        const q = t % 2.8 / 2.8, up = q < .4 ? .5 - .5 * Math.cos(q / .4 * Math.PI) : q < .75 ? .5 + .5 * Math.cos((q - .4) / .35 * Math.PI) : 0;
+        if (!still) { to = rest = .27 + .13 * up; foil.gleamAt = q > .15 && q < .8 ? -1.6 + (q - .15) / .65 * 3.2 : -9; }
+      } else { to = rest + p * (.98 - rest); foil.gleamAt = -9; }
+      const go = still ? 1 : 1 - Math.exp(-dt * (busy ? 30 : 12)); foil.at += (to - foil.at) * (foil.at ? go : 1); foil.hot += ((busy && state !== 'torn' ? .4 : 0) - foil.hot) * go;
+      sx += (tx - sx) * (1 - Math.exp(-dt * 8)); sy += (ty - sy) * (1 - Math.exp(-dt * 8)); // the pack leans with the finger
+      foil.tilt = still ? [0, 0] : [Math.sin(t * 1.3) * .045 + sx, Math.sin(t * .9) * .10 + sy]; foil.draw(...foil.tilt); requestAnimationFrame(frame);
     };
-    // The corner lifts and falls back while nobody touches the pack
-    pic(rest); if (!calm()) { const t0 = performance.now(), id = setInterval(() => {
-      if (state || p || !e.isConnected && performance.now() - t0 > 4000) return clearInterval(id);
-      const q = (performance.now() - t0) % 2600 / 2600, up = q < .42 ? Math.sin(q / .42 * Math.PI / 2) : q < .75 ? Math.cos((q - .42) / .33 * Math.PI / 2) : 0; pic(rest = 4 + 9 * up);
-    }, 40); }
+    requestAnimationFrame(frame);
+    const show = v => { p = Math.max(0, Math.min(1, v)); const k = Math.floor(p * 9); if (k > tick) { buzz(6); sfx('rip'); if (o.trail && p < 1 && foil && seen) o.trail(...foil.spot()); } tick = k; };
     const glide = (to, ms) => new Promise(ok => {
       cancelAnimationFrame(raf); const from = p, t0 = performance.now(); if (calm()) { show(to); return ok(); }
       const f = now => { const q = Math.min(1, Math.max(0, now - t0) / ms); show(from + (to - from) * (1 - (1 - q) * (1 - q))); if (q < 1) raf = requestAnimationFrame(f); else ok(); }; raf = requestAnimationFrame(f);
@@ -141,17 +140,21 @@
       await glide(1, 90 + 420 * (1 - p));
       const r = await o.ready; if (!e.isConnected) return;
       e.classList.add('torn'); if (o.color) { const c = o.color(r); if (c) line.style.background = c; }
-      sfx('tear'); buzz([15, 30, 45]); head.style.opacity = 0;
+      sfx('tear'); buzz([15, 30, 45]); state = 'torn';
+      let hi = null; if (foil && seen) { // the strip flies off on its own, the light comes out along the open edge
+        const b = line.parentNode.getBoundingClientRect(), [u, v] = foil.point(-1, FLDFoil.CUT), [x, y] = foil.point(1, FLDFoil.CUT); foil.at = .98; foil.hot = 0; hi = foil.strip(...foil.tilt); line.parentNode.append(hi);
+        line.style.cssText += `;left:${u - b.left}px;top:${v - b.top}px;width:${Math.hypot(x - u, y - v)}px;transform:rotate(${Math.atan2(y - v, x - u)}rad)`;
+      }
       line.animate && line.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' });
       done(r);
-      move(hi, [{ transform: 'none', opacity: 1 }, { transform: 'translate(45%,-190%) rotate(50deg)', opacity: 0 }], 520, { easing: 'cubic-bezier(.3,.5,.6,1)' });
+      if (hi) hi.style.transformOrigin = '76% 22%'; if (hi) move(hi, [{ transform: 'none', opacity: 1 }, { transform: 'translate(24%,-34%) rotate(70deg)', opacity: 0 }], 520, { easing: 'cubic-bezier(.3,.5,.6,1)' });
     }
     const A = o.area || e, btn = ev => ev.target.closest && ev.target.closest('button'); let y0 = 0;
     A.addEventListener('pointerdown', ev => { if (state || x0 != null || btn(ev)) return; x0 = ev.clientX; y0 = ev.clientY; dragged = false; try { A.setPointerCapture(ev.pointerId); } catch (x) {} });
     A.addEventListener('pointermove', ev => {
       if (state || x0 == null) return; const dx = ev.clientX - x0, dy = ev.clientY - y0, d = Math.max(Math.abs(dx), Math.abs(dy)); if (!dragged && d < 8) return;
       if (!dragged) { dragged = true; tick = 0; e.classList.add('busy'); }
-      show(d / (e.clientWidth * .6)); if (p >= .97) { x0 = null; open(); }
+      tx = Math.max(-.12, Math.min(.12, dy / 700)); ty = Math.max(-.2, Math.min(.2, dx / 700)); show(d / (e.clientWidth * .6)); if (p >= .97) { x0 = null; open(); }
     });
     const up = () => { if (x0 == null) return; x0 = null; if (dragged) open(); };
     A.addEventListener('pointerup', up); A.addEventListener('pointercancel', up);
@@ -164,7 +167,7 @@
   // o = { k: gold | silver | bronze | free, n: how many packs, got: promise of the cards [{ lv: 0-3, color, art, type, name, rar, isNew, dup }] in the order they are shown }
   // Fills ov and answers when the last card was tapped, or right after "Skip". Throws what got throws.
   async function run(ov, o) {
-    ov.classList.add('po-on'); o.got.catch(() => {}); await Promise.race([load(o.k), wait(2500)]);
+    ov.classList.add('po-on'); o.got.catch(() => {});
     const st = el('po', `<div class="po-flash"></div>`), sp = sparks(st), skip = document.createElement('button');
     skip.className = 'po-skip'; skip.textContent = T('Skip');
     const top = el('po-n'), tip = el('po-tip'); tip.textContent = T('or tap the pack'); const how = el('po-how'); how.textContent = T('Swipe here to open'); top.dataset.noi18n = ''; if (o.n > 1) top.textContent = '×' + o.n;
@@ -248,5 +251,5 @@
     try { await Promise.race([show(), skipped, fail]); if (over) await o.got; } finally { over = true; st.remove(); skip.remove(); ov.classList.remove('po-on'); }
   }
 
-  window.FLDPack = { run, pack, sparks, load };
+  window.FLDPack = { run, pack, sparks };
 })();
