@@ -1144,9 +1144,11 @@ function minNow(f){
   const cap=[45,90,105,120].find(c=>f.elapsed<=c)||120,run=['1H','2H','ET','LIVE'].includes(f.status)?Math.floor((Date.now()-(f.at||Date.now()))/60000):0;
   return Math.min(cap,f.elapsed+Math.min(3,Math.max(0,run)))+'′'}
 const lvPill=f=>LIVE.has(f.status)?`<span class="lvm on" data-lvm="${f.apiId}"${/^[A-Z]/.test(minNow(f))?'':' data-noi18n'}>${minNow(f)}</span>`:'<span class="lvm">Ended</span>';
+const statBtn=()=>`<span class="mst">${STAT_ICO}<span>Stats</span></span>`;
 const hasStats=f=>f.kind==='real'&&(LIVE.has(f.status)||FINAL.has(f.status));
 function paintLive(){if(S.view!=='home')return;(S.fixtures||[]).forEach(f=>{if(!hasStats(f))return;
-  app.querySelectorAll(`.mrow[data-f="${f.id}"]`).forEach(b=>{const m=b.querySelector('.lvm'),g=b.querySelector('.mx'),h=lvPill(f),t=`${f.goals.home??0} - ${f.goals.away??0}`;
+  app.querySelectorAll(`.mrow[data-f="${f.id}"]`).forEach(b=>{const c=b.querySelector('.mcta');if(c){if(FINAL.has(f.status))c.outerHTML=statBtn();else c.classList.toggle('late',!canLate(f))}
+    const m=b.querySelector('.lvm'),g=b.querySelector('.mx'),h=lvPill(f),t=`${f.goals.home??0} - ${f.goals.away??0}`;
     if(m&&m._h!==h){const d=document.createElement('template');d.innerHTML=h;const n=d.content.firstChild;n._h=h;m.replaceWith(n)}if(g&&g.textContent!==t)g.textContent=t})})}
 let lvBusy=false,lvAt=0;
 async function liveTick(){
@@ -1170,15 +1172,17 @@ setInterval(liveTick,10000);document.addEventListener('visibilitychange',()=>{if
 const luPill=f=>{const on=!!(window.FLDSeason&&FLDSeason.follows(f.apiId));return `<span class="mbell${on?' on':''}" role="button" data-lub="${f.apiId}" aria-pressed="${on}">🔔 <span>${on?'Alert on':'Notify me'}</span></span>`};
 app.addEventListener('click',e=>{const t=e.target.closest('[data-lub]');if(!t||!window.FLDSeason)return;e.stopPropagation();e.preventDefault();
   const f=luList().find(x=>String(x.apiId)===t.dataset.lub);if(f)FLDSeason.toggleBell(f,TEAMS[f.home].name+' – '+TEAMS[f.away].name,on=>app.querySelectorAll(`[data-lub="${f.apiId}"]`).forEach(b=>{b.outerHTML=luPill(f)}))},true);
+// A match that has started keeps the Challenge button for everybody, premium or not (Dec 27, Lukas). After the 60th minute it is
+// faded and a tap says why. A tap elsewhere on the line opens the stats.
 // One match line, like a scores app: status left, home name + shield, score or time, shield + away name
 const STAT_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>';
 function matchRow(f){
   const sim=f.kind==='sim',off=!sim&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
   const live=!sim&&LIVE.has(f.status),fin=!sim&&FINAL.has(f.status),lock=!sim&&notOpenYet(f);
-  const can=sim||(!lock&&canChallenge(f)),stats=hasStats(f),shut=!sim&&!lock&&!can&&!stats;
+  const over60=live&&!canLate(f),can=sim||(!lock&&(live||canChallenge(f))),stats=hasStats(f),shut=!sim&&!lock&&!can&&!stats;
   const pill=sim?'<span></span>':stats?lvPill(f)
     :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Waiting for the official lineups">🔒</span>':'<span></span>';
-  const cta=stats&&!can?`<span class="mst">${STAT_ICO}<span>Stats</span></span>`:can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock"><span>Waiting for the official lineups</span>${luPill(f)}</span>`:'';
+  const cta=stats&&!can?statBtn():can?`<span class="mcta${over60?' late':''}">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock"><span>Waiting for the official lineups</span>${luPill(f)}</span>`:'';
   const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
   return `<button class="mrow${stats?' st':can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm${lg(tn(f.home))}" data-noi18n>${esc(tn(f.home))}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm${lg(tn(f.away))}" data-noi18n>${esc(tn(f.away))}</span></span>${cta}</button>`;
 }

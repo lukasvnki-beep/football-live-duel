@@ -111,7 +111,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:var(--st);height:14px;z
 :root .mrow .mst{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:99px;background:rgba(255,255,255,.16);font-weight:700;font-size:.8rem}:root .mrow .mst svg{width:13px;height:13px}
 :root .mrow .mp.live{background:#e5484d;color:#fff}:root .mrow .mx.lv{color:#fff}
 :root .mrow>span:empty,:root .mrow .mp.lock,:root .mrow.can .mp{display:none}
-:root .mrow .mcta{grid-column:2;grid-row:2;margin:0;padding:8px 4px 7px;border-radius:12px;font-size:.88rem;width:104px;justify-self:center}:root .mrow .mcta{font-size:0;gap:0}:root .mrow .mcta span{font-size:.9rem}
+:root .mrow .mcta{grid-column:2;grid-row:2;margin:0;padding:8px 4px 7px;border-radius:12px;font-size:.88rem;width:104px;justify-self:center}:root .mrow .mcta{font-size:0;gap:0}:root .mrow .mcta span{font-size:.9rem}:root .mrow .mcta.late{opacity:.5}
 :root .mrow.dim>.h,:root .mrow.dim>.a,:root .mrow.dim>.mx{opacity:1}:root .mrow.dim{background:#1e379f}:root .mrow[disabled]{opacity:1;background:#182b80}:root .mrow[disabled] .nm,:root .mrow[disabled] .mx{color:#d5defc}
 :root .mrow .mlock{display:contents}
 :root .mrow .mlock>span:first-child{grid-column:1;grid-row:3;font-size:.78rem;font-weight:550;color:#d5defc;line-height:1.25}
