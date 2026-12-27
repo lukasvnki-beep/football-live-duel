@@ -1326,6 +1326,7 @@
       set(look2) { l = fix(look2); m = model(l); kick(); },
       holding() { return !!m.hold; },
       stop() { live.delete(a); },
+      resume() { live.add(a); kick(); }, // its element was taken out of the page and put back
     };
     if (o.drag) {
       let x0 = 0;

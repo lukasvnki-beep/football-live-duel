@@ -1547,4 +1547,16 @@ The Chess Queen|Die Schachkönigin
 CHECK!|SCHACH!
 CHECKMATE!|SCHACHMATT!
 POP!|PLOPP!
+The Aurora Fox|Der Polarlichtfuchs
+Walking Igloo|Iglu auf Beinen
+Four-Faced Harlequin|Harlekin mit vier Gesichtern
+The Piñata|Die Piñata
+The Spring Colossus|Der Frühlingskoloss
+The Flower Pot|Der Blumentopf
+Only this month, only in this pass|Nur diesen Monat, nur in diesem Pass
+Never again after|Danach nie wieder
+Yours right away|Sofort für dich
+Pass XP|Pass-XP
+On the premium row|In der Premium-Reihe
+to free tier|bis zur Gratis-Stufe
 `;

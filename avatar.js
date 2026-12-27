@@ -79,6 +79,8 @@
     // Dec 27: 8 female characters (drawn in avatar3d-fem.js), 3 free hair styles
     tubmaid: 'Bathtub Mermaid', gorgon: 'The Gorgon', matryosh: 'Russian Doll', turbogran: 'Turbo Granny', cornwitch: 'The Corner Witch', weathgirl: 'Miss Weather', moonlady: 'Lady Moon', chessq: 'The Chess Queen',
     hpony: 'High ponytail', bobcut: 'Bob with fringe', wavy: 'Wavy',
+    // Looks of the premium season pass (avatar3d-star.js)
+    aurofox: 'The Aurora Fox', igloo: 'Walking Igloo', harlek: 'Four-Faced Harlequin', pinata: 'The Piñata', colospring: 'The Spring Colossus', flowerpot: 'The Flower Pot',
     crstream: 'The Streamer', crvlog: 'The Vlogger', crmic: 'The Commentator',
     // January 2027: 9 characters, 9 objects (drawn in avatar3d-jan.js)
     turfman: 'The Turf Master', snowglob: 'Snow Globe', vendmac: 'Vending Machine', bumble: 'Captain Bumble', windup: 'Wind-up Toy', lightho: 'The Lighthouse', statue: 'Stadium Statue', sixarms: 'Six-Armed Keeper', maki: 'Runaway Maki',
@@ -440,7 +442,7 @@
   }
 
   // ---------- My data (cached on this phone) ----------
-  let data = null; // last answer from the shop
+  let data = null, every = []; // last answer from the shop, and its whole catalog (with the looks this player can't see yet)
   let skew = 0;    // server clock minus this phone's clock (countdowns use the server's time)
   const myLook = () => ({ ...((data && data.look) || LS.get('fld.av', null) || fromName((me() || {}).name)), st: data ? data.streak : LS.get('fld.st', 0) });
   const owned = () => new Set([...FREE, ...((data && data.own) || LS.get('fld.own', []))]);
@@ -478,8 +480,8 @@
     if (b.fresh && (!body || body.action !== 'look')) { const il = LS.get('fld.introLook', null); if (il) { const r = await api({ action: 'look', look: il }); if (b.got) r.got = b.got; return r; } }
     // Welcome back (Dec 16): first visit after a few days away
     if (b.back) setTimeout(() => rewardPop({ title: 'Welcome back', sub: b.back.days + ' ' + T('days away'), coins: b.back.coins, gems: b.back.gems }), 400);
-    // Creators' skins only show once you have them: they come with a creator's code, never from packs or the shop
-    if (b.catalog) b.catalog = b.catalog.filter(x => x.price !== -3 || (b.own || []).includes(x.id));
+    // Creators' skins (-3) and the season pass looks (-5) only show once you have them: never from packs or the shop
+    if (b.catalog) { every = b.catalog; b.catalog = b.catalog.filter(x => x.price > -3 || (b.own || []).includes(x.id)); }
     clearTimeout(askT); askT = setTimeout(askCreator, 900);
     data = b; if (b.now) skew = b.now - Date.now(); LS.set('fld.fpk', { ready: !!b.freePack, next: b.shopNext || 0 }); setTimeout(shopDot, 0); LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0); noteGot();
     return b;
@@ -583,6 +585,7 @@
 .av-em{display:grid;grid-template-columns:repeat(var(--n,5),44px);max-width:none}.av-em .avshop{grid-column:1/-1;width:100%}
 .av-card{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 18px;max-width:200px}
 .av-card b{font-size:1rem}
+.mtag{display:inline-block;padding:2px 8px;border-radius:999px;background:#ffd54a;color:#1c1400!important;font-size:.68rem;font-weight:900;line-height:1.35;white-space:nowrap}
 .av-tag{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}
 .bdg{display:inline-block;font-style:normal;animation:b-bob 2.2s ease-in-out infinite;transform-origin:50% 70%}
 .bdg.b-sx7{animation:b-sx7 .7s ease-in-out infinite}@keyframes b-sx7{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-22%) rotate(8deg)}}
@@ -949,7 +952,7 @@
       };
     } else {
       const l = fix(lookOfSide(i)), nm = (APP().pname ? APP().pname(i) : '');
-      popAt(b, `${svg(l, { size: 80, face: -1, full: true })}<b data-noi18n>${E(nm)}</b><span class="av-tag">${badgeTag(l.bd)}</span>`, 'av-card');
+      popAt(b, `${svg(l, { size: 80, face: -1, full: true })}<b data-noi18n>${E(nm)}</b><span class="av-tag">${badgeTag(l.bd)}</span>${monthTag(l.of)}`, 'av-card');
     }
   });
   let lastEmote = 0;
@@ -1035,6 +1038,8 @@
   // The look changed in the changing room and not saved yet (the win streak isn't part of it)
   const dirty = () => { if (!data || !draft) return false; const o = fix(myLook()); return Object.keys({ ...o, ...draft }).some(k => k !== 'st' && o[k] !== draft[k]); };
   let tapN = 0, tab = 'face', arm = null, lk3 = null, lk3el = null, draft = null, saveT = null, msg = '';
+  // What the collection counts: not the free items, the gem exclusives or the season pass looks
+  const winnable = x => x.price !== 0 && x.price > -5 && !x.gems;
   function priceOf(id) { const it = data && data.catalog.find(x => x.id === id); return it ? it.price : 0; }
   // 💎 price of a gem exclusive (0 = not a gem item)
   function gemsOf(id) { const it = data && data.catalog.find(x => x.id === id), d = data && (data.shop || []).find(x => x.id === id); return it && it.gems || d && d.gems || 0; }
@@ -1101,9 +1106,16 @@
     if (lock) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }
   const clampN = v => Math.max(1, Math.min(99, Math.round(Number(v)) || 1));
 
+  // The month a season pass look was given, never again after (same list as PASS_LOOKS in api/_season.js)
+  const PASS_MONTH = { aurofox: '2027-01', igloo: '2027-01', harlek: '2027-02', pinata: '2027-02', colospring: '2027-03', flowerpot: '2027-03' };
+  function monthTag(id) {
+    const m = PASS_MONTH[id]; if (!m) return '';
+    const s = new Date(m + '-15T12:00:00Z').toLocaleDateString(document.documentElement.lang || 'fr', { month: 'long', year: 'numeric' });
+    return `<span class="mtag" data-noi18n>🎟️ ${E(cap(s))}</span>`;
+  }
   function tile(id, inner, field) {
     const nf = !fitsNow(field, id), own = owned(), has = own.has(id), on = field ? shown()[field] === id : tab === 'emote' && emPicks(draft).includes(id), pr = priceOf(id), r = rarOf(id), gp = gemsOf(id);
-    const tag = has ? '' : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}${appStoreOn() ? `<small class="eur">${gemEur(gp)}</small>` : ''}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
+    const tag = has ? monthTag(id) : gp ? `<span class="pr g" data-noi18n>${arm === id ? T('Buy') + ' · ' : ''}💎 ${coinsTxt(gp)}${appStoreOn() ? `<small class="eur">${gemEur(gp)}</small>` : ''}</span>` : pr < 0 ? `<span class="rr">📦 ${T(cap(r))}</span>` : `<span class="pr" data-noi18n>${arm === id ? T('Buy') + ' · ' : '🪙 '}${coinsTxt(pr)}</span>`;
     return `<button class="lk-it ${on ? 'on' : ''} ${has ? '' : 'lock'} ${arm === id ? 'arm' : ''}${nf ? ' nofit' : ''}"${nf ? ' data-nf aria-disabled="true"' : ''} data-it="${id}" data-f="${field || ''}"${r ? ` data-r="${r}" style="--rc:${RARC[r]}"` : ''}>${has && newSet().has(id) ? `<span class="nwi">${T('New')}</span>` : ''}${nf ? '<i class="lk-nf" aria-hidden="true">🚫</i>' : ''}${inner}<span>${E(T(NAMES[id] || id))}</span>${tag}</button>`;
   }
   // Dec 22: an accessory that doesn't go with the costume being worn (hat on a helmet, glasses on a screen...): greyed with 🚫
@@ -1149,7 +1161,7 @@
   function body() {
     if (!data) return '<p class="muted" style="text-align:center">…</p>';
     if (tab === 'packs') {
-      const own = owned(), all = data.catalog.filter(x => x.price !== 0 && !x.gems), mine = all.filter(x => own.has(x.id)).length;
+      const own = owned(), all = data.catalog.filter(winnable), mine = all.filter(x => own.has(x.id)).length;
       // Packs with gems (Dec 7): shown where the server says they may exist (flag on); greyed for minors and blocked countries
       const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off';
       const pct = v => (Math.round(v * 1000) / 1000).toString().replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',') + '%';
@@ -1797,7 +1809,7 @@
   }
   function spBody() {
     if (!data) return `<div class="sp-load"><div class="pk-art">?</div><p class="muted">…</p></div>`;
-    const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off', own = owned(), all = data.catalog.filter(x => x.price !== 0 && !x.gems), mine = all.filter(x => own.has(x.id)).length, pc = Math.floor(mine / Math.max(1, all.length) * 100);
+    const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off', own = owned(), all = data.catalog.filter(winnable), mine = all.filter(x => own.has(x.id)).length, pc = Math.floor(mine / Math.max(1, all.length) * 100);
     const wk = data.week && data.catalog.find(x => x.id === data.week.id), bo = data.boost;
     const ds = (data.shop || []).map(d => ({ ...d, ...(data.catalog.find(x => x.id === d.id) || {}) }));
     const gl = data.catalog.filter(x => x.gems), sp = LS.get('fld.sp', null), lv = data.level || null;
@@ -1866,7 +1878,7 @@
   function spSheet(k) {
     document.getElementById('sp-sheet')?.remove(); document.getElementById('sp-scrim')?.remove();
     if (!k || !data) return;
-    const all = data.catalog.filter(x => x.price !== 0 && !x.gems);
+    const all = data.catalog.filter(winnable);
     const sc = document.createElement('div'); sc.id = 'sp-scrim'; sc.className = 'scrim'; sc.onclick = () => spSheet();
     const sh = document.createElement('div'); sh.id = 'sp-sheet'; sh.className = 'sheet'; sh.setAttribute('role', 'dialog');
     sh.innerHTML = `<div class="hd"><h3>${T(k === 'earn' ? 'How to earn coins and gems' : k === 'log' ? 'History' : 'My collection')}</h3><button class="x" id="sp-sx">${T('Close')}</button></div>
@@ -1955,7 +1967,7 @@
     R.querySelectorAll('[data-gpack]').forEach(b => b.onclick = async () => { if (b.disabled) return; b.disabled = true; try { await buyGemsFlow(b.dataset.gpack); } catch (e) { msg = e.message || ''; spPaint(); } finally { b.disabled = false; } });
     const u = R.querySelector('#lk-use'); if (u) u.onclick = async () => {
       const c = R.querySelector('#lk-code').value.trim(); if (!c) return;
-      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; if (g.creator) { spPaint(); card(); return creatorPop(g); } if ((g.pass || g.all) && window.FLDSeason) FLDSeason.load(true); msg = g.all ? '🔓 ' + T('Everything is unlocked') : g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { if (e.creatorNo) return creatorNo(e.creatorNo); msg = e.message; }
+      try { const b = await api({ action: 'redeem', code: c }), g = b.redeemed || {}; if (g.creator) { spPaint(); card(); return creatorPop(g); } if ((g.pass || g.all) && window.FLDSeason) { FLDSeason.load(true); FLDSeason.firstLook(b.pass); } msg = g.all ? '🔓 ' + T('Everything is unlocked') : g.pass ? '⭐ ' + T('Premium track unlocked') : '🎉 +' + (g.gems ? coinsTxt(g.gems) + ' 💎' : coinsTxt(g.coins || 0) + ' 🪙'); } catch (e) { if (e.creatorNo) return creatorNo(e.creatorNo); msg = e.message; }
       spPaint(); window.scrollTo(0, 0); card();
     };
     const t = R.querySelector('#lk-test'); if (t) t.onclick = () => run({ action: 'test' }, '+1000 🪙 · +100 💎');
@@ -1982,6 +1994,15 @@
       ${it ? `<button class="btn" id="ccp-wear">${T('Wear it')}</button>` : ''}<button class="btn ghost" data-x>${T('Continue')}</button>`, look);
     try { APP().sfx && APP().sfx('win'); APP().buzz && APP().buzz([30, 60, 90]); } catch (e) {}
     const w = ov.querySelector('#ccp-wear'); if (w) w.onclick = () => { close(); draft = fix(myLook()); setLook('of', it); spPaint(); card(); };
+  }
+  // A look of the season pass just won: seen in big, with its month
+  function passPop(id) {
+    const { ov, close } = codeBox(`<span class="eyebrow" style="color:var(--gold)">⭐ ${T('Season pass')}</span><h2>${E(T(NAMES[id] || id))}</h2>${monthTag(id)}<div class="ccp-av"></div>
+      <span class="small muted">${T('Only this month, only in this pass')}</span><button class="btn" id="ccp-wear">${T('Wear it')}</button><button class="btn ghost" data-x>${T('Continue')}</button>`, { ...fix(myLook()), st: 0, of: id });
+    try { APP().sfx && APP().sfx('win'); APP().buzz && APP().buzz([30, 60, 90]); } catch (e) {}
+    if (window.FLDLook) FLDLook.confetti();
+    // The wardrobe has to know the new look before it can be worn
+    ov.querySelector('#ccp-wear').onclick = async e => { e.currentTarget.disabled = true; await refresh(); close(); draft = fix(myLook()); setLook('of', id); spPaint(); card(); };
   }
   function creatorNo(b) {
     codeBox(`<span style="font-size:3rem;line-height:1">🎟️</span><h2>${T(b.title)}</h2><p style="margin:0">${T(b.error)}</p>
@@ -2060,6 +2081,6 @@
   setInterval(shopDot, 60e3);
 
   // An item of the season pass: its name, picture and the part of the look it changes
-  function passItem(id, size) { const c = data && data.catalog.find(x => x.id === id); return { name: NAMES[id] || id, art: c ? artOf(c, Math.round((size || 54) * (c.type === 'cel' ? .75 : 1))) : '', field: c && c.type !== 'emote' ? fOfItem(c) : '' }; }
-  window.FLDAvatar = { passItem, preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, adsReady, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  function passItem(id, size) { const c = every.find(x => x.id === id); return { name: NAMES[id] || id, art: c ? artOf(c, Math.round((size || 54) * (c.type === 'cel' ? .75 : 1))) : '', field: c && c.type !== 'emote' ? fOfItem(c) : '' }; }
+  window.FLDAvatar = { passPop, monthTag, passItem, preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, adsReady, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

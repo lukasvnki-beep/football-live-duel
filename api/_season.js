@@ -41,18 +41,32 @@ export const TIERS = [
 // The rarities are those of TIERS. Never change a season that has started. After the last one written here, they start again from the first.
 export const SEASONS = {
   '2027-01': ['lagking copperfr viking swing fishy ratio pony earring ruby magnify', 'patch cradle fishbowl pearls racer cinema rocketb stargl volcano boxer tracksuit crowdpic moonlady'],
-  '2027-02': ['star half emo foam baby sniper catear wild emerald hawaii', 'yoyo bunnyear phone fade pixel boombox watch aura antenna chevron plasma cashfr samurai'],
-  '2027-03': ['mammamia whistle flip curtains rocket chef balloon puka spin gold', 'dots cowboy nocap watergun shadow cyber medal pigtails skate clutch tutu halo sandking'],
+  '2027-02': ['star half emo foam baby sniper catear wild emerald hawaii', 'yoyo bunnyear phone fade pixel boombox watch dab antenna chevron plasma cashfr samurai'],
+  '2027-03': ['mammamia whistle flip curtains rocket chef balloon puka spin gold', 'dots cowboy splits watergun shadow cyber medal pigtails skate slide tutu halo sandking'],
   '2027-04': ['beanie called dancact topknot tryhard nerdgl brick pin bowtie squalo', 'npc monocle sunset cards micdrop tux sigma phones carbon braids drone babydrag phoenix'],
   '2027-05': ['sleep bruh failflip bubbleg cap slick lucky shh grillz rocketc', 'lavalamp pompa tactician donewt neonfr flare goggles spacebun cone skull icechain holo ufo'],
   '2027-06': ['party hear zebra heartsfr guitar mask salute bun cooked marble', 'toaster pizzag scared studs nap overalls puffs king wizard tortel googly sign67 genie'],
 };
+// Star looks (Dec 27, Lukas): only in the premium pass, only in their own month, never in packs, never in the shop, never again.
+// star = the last tier of the premium row instead of the item written in SEASONS. first = given the moment premium is open.
+// When SEASONS starts again from the first one, the stars don't: a new month needs new ones here. Same months in PASS_MONTH (avatar.js).
+export const PASS_LOOKS = {
+  '2027-01': { first: 'igloo', star: 'aurofox' },
+  '2027-02': { first: 'pinata', star: 'harlek' },
+  '2027-03': { first: 'flowerpot', star: 'colospring' },
+};
+// With premium, XP counts 25% more on the premium row, from January 2027. The free row keeps the plain XP: it pays coins,
+// and money must never bring coins, not even sooner.
+export const PASS_BOOST = 25;
+const boostOf = month => month < '2027-01' ? 0 : PASS_BOOST;
 // The premium row pays gems, never coins: gems can be bought, and coins must never come from money (rule in _coins.js).
 const PREM_GEMS = { 1: 10, 3: 10, 6: 15, 9: 15, 12: 20, 16: 30, 19: 50 };
 export function tiersOf(month) {
   if (month < '2027-01') return TIERS;
   const all = Object.keys(SEASONS), i = (Number(month.slice(0, 4)) - 2027) * 12 + Number(month.slice(5)) - 1, row = SEASONS[month] || SEASONS[all[i % all.length]], f = row[0].split(' '), p = row[1].split(' ');
-  return TIERS.map(([a], k) => [typeof a === 'number' || gemsOf(a) ? a : f.shift(), PREM_GEMS[k + 1] ? 'gem:' + PREM_GEMS[k + 1] : p.shift()]);
+  const out = TIERS.map(([a], k) => [typeof a === 'number' || gemsOf(a) ? a : f.shift(), PREM_GEMS[k + 1] ? 'gem:' + PREM_GEMS[k + 1] : p.shift()]);
+  if (PASS_LOOKS[month]) out[out.length - 1][1] = PASS_LOOKS[month].star;
+  return out;
 }
 // An item of the pass you already own
 export const PASS_DUP = { coins: { common: 30, rare: 60, epic: 120, legendary: 240 }, gems: { common: 5, rare: 10, epic: 20, legendary: 40 } };
@@ -160,12 +174,19 @@ export async function passState(redis, pid, me) {
   const [h] = await redis([['HGETALL', seasonKey(pid)]]);
   const m = {};
   if (Array.isArray(h)) for (let i = 0; i < h.length; i += 2) m[h[i]] = h[i + 1]; else Object.assign(m, h || {});
-  const xp = Number(m.xp) || 0, tiers = tiersOf(parisMonth());
+  const month = parisMonth(), xp = Number(m.xp) || 0, tiers = tiersOf(month), looks = PASS_LOOKS[month] || null, boost = boostOf(month);
   // Old Premium still running on this account: it becomes this season's premium pass, kept until the season ends
   if (!m.gp && isPremium(me)) { await openPremiumPass(redis, pid); m.gp = '1'; }
   const gp = !!m.gp;
+  // The first look comes with premium however it was opened (gems, code, gift, old premium): here, once, when the pass is read
+  let firstNew = false;
+  if (gp && looks && !m['c:s']) {
+    const [ok] = await redis([['HSETNX', seasonKey(pid, month), 'c:s', '1']]);
+    if (ok) { await redis([['SADD', 'own:' + pid, looks.first]]); firstNew = true; }
+  }
+  const tierAt = v => Math.min(tiers.length, Math.floor(v / TIER_XP)), pxp = gp ? Math.floor(xp * (100 + boost) / 100) : xp;
   const missions = await missionsState(redis, pid).catch(() => null);
-  return { missions, season: parisMonth(), ends: seasonEnd(), xp, tierXp: TIER_XP, tier: Math.min(tiers.length, Math.floor(xp / TIER_XP)), premium: gp, gp, passGems: PASS_GEMS, xpRules: XP,
+  return { missions, season: month, ends: seasonEnd(), xp, tierXp: TIER_XP, tier: tierAt(xp), pxp, ptier: tierAt(pxp), boost, first: looks ? looks.first : '', star: looks ? looks.star : '', ...(firstNew ? { firstNew } : {}), premium: gp, gp, passGems: PASS_GEMS, xpRules: XP,
     tiers: tiers.map((t, i) => ({ n: i + 1, f: t[0], p: t[1], cf: !!m['c:f' + (i + 1)], cp: !!m['c:p' + (i + 1)] })) };
 }
 
@@ -208,18 +229,20 @@ export async function openPremiumPass(redis, pid) {
 // Unlock this season's premium track with gems. Returns 'ok', 'has' (already premium) or 'short' (not enough gems).
 export async function passWithGems(redis, pid, me, spendGems) {
   if (isPremium(me)) { await openPremiumPass(redis, pid); return 'has'; }
-  if (!await openPremiumPass(redis, pid)) return 'has';
+  const k = seasonKey(pid), [had] = await redis([['HGET', k, 'gp']]);
+  if (had) return 'has';
+  // Paid first, opened after: opened first, another call at the same moment could take the looks of a pass that was never paid
   const r = await spendGems(redis, pid, PASS_GEMS, 'pass:' + parisMonth());
-  if (r < 0) { await redis([['HDEL', seasonKey(pid), 'gp']]); return 'short'; }
+  if (r < 0) return 'short';
+  if (!await openPremiumPass(redis, pid)) { await addGems(redis, pid, PASS_GEMS, 'pass:back'); return 'has'; } // two taps at once: the second one gets its gems back
   return 'ok';
 }
 // Take every reward that is open and not taken yet (premium track only with premium). Returns what was given.
 export async function claimAll(redis, pid, me) {
-  const st = await passState(redis, pid, me), k = seasonKey(pid), got = [];
+  const st = await passState(redis, pid, me), k = seasonKey(pid), got = st.firstNew ? [{ item: st.first, first: true }] : [];
   for (const t of st.tiers) {
-    if (t.n > st.tier) break;
     for (const [tr, r, done] of [['f', t.f, t.cf], ['p', t.p, t.cp]]) {
-      if (done || (tr === 'p' && !st.premium)) continue;
+      if (done || t.n > (tr === 'p' ? st.ptier : st.tier) || (tr === 'p' && !st.premium)) continue;
       const [first] = await redis([['HSETNX', k, 'c:' + tr + t.n, '1']]);
       if (!first) continue;
       const g = await give(redis, pid, r, 'Season pass', tr === 'p');

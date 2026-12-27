@@ -1576,6 +1576,18 @@ The Chess Queen|La Reine d'échecs|La Reina del ajedrez
 CHECK!|ÉCHEC !|¡JAQUE!
 CHECKMATE!|ÉCHEC ET MAT !|¡JAQUE MATE!
 POP!|POP !|¡POP!
+The Aurora Fox|Le Renard des aurores|El Zorro de la aurora
+Walking Igloo|Igloo sur pattes|Iglú con patas
+Four-Faced Harlequin|L'Arlequin aux quatre visages|Arlequín de cuatro caras
+The Piñata|La Piñata|La Piñata
+The Spring Colossus|Le Colosse du printemps|El Coloso de la primavera
+The Flower Pot|Le Pot de fleurs|La Maceta
+Only this month, only in this pass|Seulement ce mois-ci, seulement dans ce pass|Solo este mes, solo en este pase
+Never again after|Jamais après|Nunca más después
+Yours right away|À toi tout de suite|Tuyo al instante
+Pass XP|XP du pass|XP del pase
+On the premium row|Sur la ligne premium|En la fila premium
+to free tier|avant le palier gratuit|para el nivel gratis
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]

@@ -282,7 +282,7 @@ export default async function handler(req, res) {
       if (vip) {
         const [set] = await redis([['SET', 'vcode:' + hv, JSON.stringify({ id, name: me.name || '', email: me.email || '', at: Date.now() }), 'NX']]);
         if (set !== 'OK') return res.status(400).json({ error: 'This code has already been used.' });
-        if (vip.all) { await redis([['SADD', 'own:' + id, ...CATALOG.filter(x => x.price !== 0).map(x => x.id)]]); await openPremiumPass(redis, id); }
+        if (vip.all) { await redis([['SADD', 'own:' + id, ...CATALOG.filter(x => x.price !== 0 && x.price > -5).map(x => x.id)]]); await openPremiumPass(redis, id); }
         if (vip.coins) await addCoins(redis, id, vip.coins, 'code');
         if (vip.gems) await addGems(redis, id, vip.gems, 'code');
         return res.status(200).json({ ...(await state(id, me, { req, b })), pass: await passState(redis, id, me), redeemed: { all: !!vip.all, coins: vip.coins || 0, gems: vip.gems || 0 } });
