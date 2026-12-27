@@ -763,7 +763,6 @@
 .rw-it{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:110px;padding:14px 12px;border-radius:18px;background:rgba(255,215,124,.1);border:1px solid rgba(255,215,124,.4);animation:pkpop2 .45s cubic-bezier(.2,1.5,.4,1) both}
 .rw-it.g{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.45);animation-delay:.15s}
 .rw-it .rw-ic{font-size:2.2rem;line-height:1.1}.rw-it b{font-size:1.7rem;color:var(--gold)}.rw-it.g b{color:#c4b5fd}
-@keyframes pkpop2{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .rw-lines{width:100%;display:flex;flex-direction:column;gap:4px;font-size:.85rem}.rw-lines div{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.05);text-align:left}
 .rw-tier{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05)}
 .rw-bar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.rw-bar i{display:block;height:100%;border-radius:99px;transition:width 1s cubic-bezier(.2,.8,.3,1)}
@@ -784,10 +783,6 @@
 .age-ask{z-index:9999}.age-box{background:var(--card,#10207c);border-radius:16px;padding:18px;max-width:320px;width:88%;display:flex;flex-direction:column;gap:10px;text-align:center}
 .age-box h3{margin:0}.age-box select{font-size:1.1rem;padding:10px;border-radius:10px;background:#07103f;color:#fff;border:1px solid rgba(255,255,255,.2)}.age-btns{display:flex;gap:8px;align-items:stretch}.pko .age-btns .btn{flex:1 1 0;min-width:0;width:auto!important;box-sizing:border-box;margin:0;min-height:48px;padding:10px}.age-ck{display:flex;gap:8px;text-align:left;font-size:.8rem;align-items:flex-start}
 .pko{position:fixed;inset:0;z-index:70;background:radial-gradient(70% 60% at 50% 45%,rgba(24,52,168,.96),rgba(4,10,40,.98));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px}
-.pko .pk-art{width:120px;height:158px;font-size:3.4rem;animation:pkshake .12s linear 7,pkpop .3s .84s ease-in forwards}
-@keyframes pkshake{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
-@keyframes pkpop{to{transform:scale(1.6);opacity:0}}
-.wpk .pk-art{animation:wpkb 1.1s ease-in-out infinite;cursor:pointer;border:0;font-family:inherit}.wpk.go .pk-art{animation:pkshake .12s linear 6,pkpop .3s .72s ease-in forwards}@keyframes wpkb{50%{transform:scale(1.06) rotate(-2deg)}}
 .wpk h2{margin:0;font-family:var(--display);text-transform:uppercase;font-size:2rem;line-height:1;text-align:center}
 .wpk-av{width:min(74vw,290px);height:min(80vw,320px);display:flex;align-items:center;justify-content:center;border-radius:28px;background:radial-gradient(closest-side,var(--rc),transparent);animation:wpkin .45s cubic-bezier(.2,1.3,.4,1) both}.wpk-av>span{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 @keyframes wpkin{from{transform:scale(.6);opacity:0}}
@@ -802,14 +797,7 @@
 .pkc.legendary{background:radial-gradient(circle at 50% 30%,rgba(245,179,1,.28),var(--panel) 70%)}
 .pkc.on{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes pkcin{from{opacity:0;transform:rotateY(90deg) scale(.6)}to{opacity:1;transform:none}}
-.pkc.dn{opacity:1;animation:none;border-color:rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(0,0,0,.4);background:linear-gradient(160deg,#2546c4,#0d1c70)}
-.pkc.dn>*{visibility:hidden}.pkc.dn::after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.4rem;font-weight:900;color:rgba(255,255,255,.35)}
 .pkc.up{opacity:1;animation:none}
-.pko-cards.enter .pkc.dn{animation:pkcin .35s ease-out both}
-.pkc.flip{animation:pkflip .45s cubic-bezier(.2,1.4,.4,1) both,pkglow 1.2s ease-out}
-@keyframes pkflip{from{transform:rotateY(90deg) scale(.85)}to{transform:none}}
-@keyframes pkglow{0%{box-shadow:0 0 0 0 var(--rc)}35%{box-shadow:0 0 46px 10px var(--rc)}100%{box-shadow:0 0 22px -4px var(--rc)}}
-.pkc.legendary.flip{animation:pkflip .6s cubic-bezier(.2,1.4,.4,1) both,pkglow 1.6s ease-out,pkshake .1s .6s linear 4}
 .pko-cards.many{gap:6px;max-width:440px}
 .pko-cards.many .pkc{width:70px;min-height:96px;font-size:.6rem;padding:5px 2px;border-radius:12px}
 .pko-cards.many .pkc .em{font-size:1.5rem}.pko-cards.many .pkc svg{max-width:44px;max-height:52px}
@@ -1161,7 +1149,7 @@
       // their price, nothing random, and the season pass premium track. Never packs, never points or power-ups.
       const gl = data.catalog.filter(x => x.gems), art = x => x.type === 'kit' ? svg({ ...draft, kp: x.id }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : `<span class="em">${(x.type === 'badge' ? BADGE : EMO)[x.id] || '💎'}</span>`;
       const sp = LS.get('fld.sp', null), hrs = Math.max(1, Math.ceil(((data.shopNext || 0) - Date.now()) / 3600e3));
-      const dsArt = x => { const f = FIELD[x.type] || ''; return x.type === 'outfit' ? svg({ ...draft, of: x.id, st: 0 }, { size: 52, full: true }) : x.type === 'hold' ? holdSvg(x.id, draft, 56) : x.type === 'kit' ? svg({ ...draft, kp: x.id, of: 'nofit' }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : x.type === 'badge' ? `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id]}</i></span>` : x.type === 'emote' ? `<span class="em">${EMO[x.id]}</span>` : x.type === 'cel' ? celArt(x.id, 60) : f ? mini({ [f]: x.id, ...(f === 'hs' || f === 'hd' ? { of: 'nofit' } : {}) }) : `<span class="em">🎁</span>`; };
+      const dsArt = x => { const f = FIELD[x.type] || ''; return x.type === 'outfit' ? svg({ ...draft, of: x.id, st: 0 }, { size: 52, full: true }) : x.type === 'hold' ? holdSvg(x.id, draft, 56) : x.type === 'kit' ? svg({ ...draft, kp: x.id, of: 'nofit' }, { size: 56 }) : x.type === 'frame' ? mini({ fr: x.id }) : x.type === 'badge' ? `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id]}</i></span>` : x.type === 'emote' ? `<span class="em">${EMO[x.id]}</span>` : x.type === 'cel' ? celArt(x.id, 60) : f ? mini({ [f]: x.id, ...(['hs', 'hc', 'hd', 'ey'].includes(f) ? { of: 'nofit' } : {}) }) : `<span class="em">🎁</span>`; };
       const ds = (data.shop || []).map(d => ({ ...d, ...(data.catalog.find(x => x.id === d.id) || {}) }));
       const fOf = x => x.type === 'emote' ? '' : FIELD[x.type] || (window.FLDAvatar && FLDAvatar.slotOf ? FLDAvatar.slotOf(x.id) : '');
       return `${ds.length ? `<div class="ds-h"><h4>${T("Today's shop")}</h4><span class="ds-t">⏱ ${T('New items in')} <b data-noi18n>${hrs} h</b></span></div>
@@ -1346,7 +1334,7 @@
   }
 
   // ---------- Packs (Dec 6) ----------
-  // First tap: "Tap again to open". Second tap: pay, the pack shakes, then the items flip in one by one.
+  // First tap: "Tap again to open". Second tap: pay, then the opening (packopen.js).
   async function openPack(pid, pay, times) {
     if (window.FLDCtl && !FLDCtl.ok('packs')) return;
     times = times === 5 ? 5 : 1;
@@ -1357,52 +1345,33 @@
     if (!free && arm !== ak) { arm = ak; msg = ''; draw(); return; }
     arm = null;
     if (gem ? data.gems < pk.gems * times : data.coins < pk.price * times) { msg = T(gem ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); return; }
-    const ov = document.createElement('div'); ov.className = 'pko pk-' + pid; ov.innerHTML = '<div class="pk-art">?</div>';
+    const ov = document.createElement('div'); ov.className = 'pko pk-' + pid; ov.setAttribute('role', 'dialog');
     document.body.appendChild(ov);
-    try { APP().buzz && APP().buzz([20, 40, 20, 40, 20]); } catch (e) {}
-    let b;
-    try { [b] = await Promise.all([api(free ? { action: 'freepk' } : { action: 'open', pack: pid, ...(times > 1 ? { times } : {}), ...(gem ? { pay: 'gems' } : {}) }), new Promise(r => setTimeout(r, 1100))]); }
+    // Dec 27: the pack is torn open by hand and the cards come one by one, worst first and the best one last (packopen.js).
+    // Each picture is drawn once with the look worn when the pack was opened: "Wear" on one card must not change the others.
+    const T0 = g => T(NAMES[g.id] || g.id);
+    let b; const got = api(free ? { action: 'freepk' } : { action: 'open', pack: pid, ...(times > 1 ? { times } : {}), ...(gem ? { pay: 'gems' } : {}) }).then(r => {
+      b = r; b.got = b.got.map((g, k) => ({ ...g, k })).sort((x, y) => RAR.indexOf(x.rar) - RAR.indexOf(y.rar) || x.k - y.k);
+      b.got.forEach(g => { if (!g.dup) markNew(g.id); }); draw();
+      return b.got.map(g => ({ lv: Math.max(0, RAR.indexOf(g.rar)), color: RARC[g.rar], art: () => art(g), name: E(T0(g)), rar: T(cap(g.rar)), isNew: !g.dup, dup: g.dup ? `${T('Duplicate')} +${g.back} 🪙` : '' }));
+    });
+    const art = g => g.art || (g.art = `<span class="po-pic">${artOf(g, g.type === 'hold' ? 210 : 150)}</span>`);
+    try { await FLDPack.run(ov, { pic: `/img/look/pack-${pid === 'goldpk' ? 'gold' : pid}.webp`, n: times, got }); }
     catch (e) { ov.remove(); msg = e.message; draw(); return; }
-    // Dec 20: suspense. Cards come face down, worst first and the best one last; each one flips with its rarity's glow and sound.
-    b.got = b.got.map((g, k) => ({ ...g, k })).sort((x, y) => RAR.indexOf(x.rar) - RAR.indexOf(y.rar) || x.k - y.k);
     const best = Math.max(...b.got.map(g => RAR.indexOf(g.rar)));
-    b.got.forEach(g => { if (!g.dup) markNew(g.id); });
-    const art = g => {
-      const f = FIELD[g.type];
-      if (g.type === 'hold') return holdSvg(g.id, draft, 64);
-      if (g.type === 'kit') return svg({ ...draft, kp: g.id, st: 0 }, { size: 64 });
-      if (g.type === 'outfit' || g.type === 'neck') return svg({ ...draft, [f]: g.id, st: 0 }, { size: 46, full: true, num: false });
-      if (['hair', 'hc', 'head', 'eyes', 'frame'].includes(g.type)) return svg({ ...draft, [f]: g.id, st: 0 }, { size: 64, num: false });
-      if (g.type === 'badge') return `<span class="em"><i class="bdg b-${BADGE_ANIM[g.id] || 'bob'}">${BADGE[g.id] || '✨'}</i></span>`;
-      if (g.type === 'cel') return celArt(g.id, 78);
-      return `<span class="em">${EMO[g.id] || '✨'}</span>`;
-    };
-    let shown = 0, timer = null; const many = b.got.length > 3;
-    const flipSfx = ['flip', 'pick', 'power', 'win'];
-    const cards = () => b.got.map((g, k) => { const f = FIELD[g.type], on = f && draft[f] === g.id;
-      return `<button class="pkc ${g.rar} ${on ? 'on' : ''} ${shown > k ? 'up' : 'dn'}" style="--rc:${RARC[g.rar]}" data-g="${k}">${g.dup ? '' : `<span class="nw">${T('New')}</span>`}${art(g)}<span>${E(T(NAMES[g.id] || g.id))}</span><span class="rr">${T(cap(g.rar))}</span>${g.dup ? `<span class="dp" data-noi18n>${T('Duplicate')} +${g.back} 🪙</span>` : f ? `<span class="dp">${on ? '✓' : T('Wear')}</span>` : ''}</button>`; }).join('');
+    // Everything together at the end, with "Wear"
     const paint = () => {
-      const done = shown >= b.got.length;
-      ov.innerHTML = `<h2 class="pko-t" style="margin:0;font-family:var(--display);text-transform:uppercase;font-size:1.8rem;color:${done && best >= 3 ? RARC.legendary : 'var(--text)'}">${done ? T(best >= 3 ? 'Legendary!' : best === 2 ? 'Epic!' : PKN[pid]) : T(PKN[pid]) + (b.opened > 1 ? ' ×' + b.opened : '')}</h2>
-        <div class="pko-cards ${many ? 'many' : ''} ${shown === 0 ? 'enter' : ''}">${cards()}</div><button class="btn ${done ? '' : 'ghost'}" id="pko-ok">${T(done ? 'Continue' : 'Show all')}</button>`;
-      ov.querySelector('#pko-ok').onclick = () => { if (shown < b.got.length) { clearTimeout(timer); shown = b.got.length; paint(); if (best >= 2 && window.FLDLook) FLDLook.confetti(best >= 3 ? 170 : 90); return; } ov.remove(); draw(); };
+      ov.innerHTML = `<h2 class="pko-t" style="margin:0;font-family:var(--display);font-size:1.8rem;color:${best >= 3 ? RARC.legendary : 'var(--text)'}">${T(best >= 3 ? 'Legendary!' : best === 2 ? 'Epic!' : PKN[pid])}${b.opened > 1 ? ' ×' + b.opened : ''}</h2>
+        <div class="pko-cards ${b.got.length > 3 ? 'many' : ''}">${b.got.map((g, k) => { const f = FIELD[g.type], on = f && draft[f] === g.id;
+        return `<button class="pkc up ${g.rar} ${on ? 'on' : ''}" style="--rc:${RARC[g.rar]}" data-g="${k}">${g.dup ? '' : `<span class="nw">${T('New')}</span>`}${art(g)}<span>${E(T0(g))}</span><span class="rr">${T(cap(g.rar))}</span>${g.dup ? `<span class="dp" data-noi18n>${T('Duplicate')} +${g.back} 🪙</span>` : f ? `<span class="dp">${on ? '✓' : T('Wear')}</span>` : ''}</button>`; }).join('')}</div>
+        <button class="btn" id="pko-ok">${T('Continue')}</button>`;
+      ov.querySelector('#pko-ok').onclick = () => { ov.remove(); draw(); };
       ov.querySelectorAll('[data-g]').forEach(c => c.onclick = () => {
-        const k = Number(c.dataset.g); if (k >= shown) { clearTimeout(timer); flip(); return; }
-        const g = b.got[k], f = FIELD[g.type]; seenNew(g.id);
+        const g = b.got[Number(c.dataset.g)], f = FIELD[g.type]; seenNew(g.id);
         if (f) { setLook(f, g.id); paint(); } else if (g.type === 'emote') previewEmote(g.id);
       });
     };
-    // Flip the next card; the last (best) one waits a little longer
-    const flip = () => {
-      if (shown >= b.got.length) return;
-      const g = b.got[shown]; shown++; paint();
-      const c = ov.querySelector(`[data-g="${shown - 1}"]`); if (c) c.classList.add('flip');
-      try { APP().sfx && APP().sfx(flipSfx[RAR.indexOf(g.rar)] || 'flip'); APP().buzz && APP().buzz(RAR.indexOf(g.rar) >= 2 ? [40, 60, 120] : 25); } catch (e) {}
-      if (shown === b.got.length && best >= 2 && window.FLDLook) FLDLook.confetti(best >= 3 ? 170 : 90);
-      if (shown < b.got.length) timer = setTimeout(flip, many ? (shown === b.got.length - 1 ? 700 : 260) : (shown === b.got.length - 1 ? 1100 : 650));
-    };
-    paint(); timer = setTimeout(flip, 450);
-    draw();
+    paint();
   }
 
   // ---------- Welcome pack (Dec 22) ----------
@@ -1416,11 +1385,11 @@
     const ask = guest ? null : api({ action: 'welcomepk' }).then(b => b.got || null, () => null);
     if (ask && !(await ask)) { LS.set('fld.wpk', { done: 1 }); return done(false); }
     const ov = document.createElement('div'); ov.className = 'pko wpk'; ov.setAttribute('role', 'dialog');
-    ov.innerHTML = `<h2>${T('Your welcome pack')}</h2><button class="pk-art" aria-label="${E(T('Open'))}">🎁</button><button class="btn" id="wp-open">${T('Open')}</button>`;
+    ov.innerHTML = `<h2>${T('Your welcome pack')}</h2><button class="btn" id="wp-open">${T('Open')}</button>`;
     document.body.appendChild(ov);
+    const pk = FLDPack.pack({ pic: '/img/look/pack-free.webp', trail: (x, y) => sp.trail(x, y) }), sp = FLDPack.sparks(ov); ov.insertBefore(pk.el, ov.querySelector('#wp-open'));
     const openIt = async () => {
       if (ov.classList.contains('go')) return; ov.classList.add('go'); ov.querySelector('#wp-open').style.visibility = 'hidden';
-      try { APP().buzz && APP().buzz([20, 40, 20, 40, 20]); } catch (e) {}
       const keys = Object.keys(WPOOL), id = guest ? keys[Math.floor(Math.random() * keys.length)] : (await ask).id, rar = WPOOL[id] || 'rare';
       if (guest) {
         LS.set('fld.wpk', { id, at: Date.now() }); LS.set('fld.own', [...new Set([...LS.get('fld.own', []), id])]);
@@ -1429,7 +1398,7 @@
         LS.set('fld.wpk', { id, at: Date.now(), done: 1 });
         const l = fix(myLook()); if (l.ob !== id && (!l.ob || l.ob === 'noob')) { draft = { ...l, ob: id }; data.look = draft; save().catch(() => {}); } // an account with no saved look yet
       }
-      await new Promise(r => setTimeout(r, 1000)); if (!ov.isConnected) return;
+      await new Promise(r => setTimeout(r, 380)); if (!ov.isConnected) return;
       const look = { ...fix(myLook()), ob: id, st: 0 };
       ov.style.setProperty('--rc', RARC[rar]);
       ov.innerHTML = `<div class="wpk-av"><span></span></div><h2>${E(T(NAMES[id] || id))}</h2><span class="rr">${T(cap(rar))}</span>
@@ -1437,12 +1406,12 @@
       const box = ov.querySelector('.wpk-av>span'); let a3 = null;
       if (window.FLD3D) { a3 = FLD3D.mount(box, look, { face: .35, drag: true, room: .12, big: true }); setTimeout(() => ov.isConnected && a3.play('ob'), 350); box.onclick = () => a3.play('ob'); }
       else box.innerHTML = svg(look, { size: 220, full: true });
-      try { APP().sfx && APP().sfx('win'); APP().buzz && APP().buzz([40, 60, 120]); } catch (e) {}
+      FLDPack.sparks(ov).burst(RAR.indexOf(rar)); try { APP().sfx && APP().sfx('win'); APP().buzz && APP().buzz([40, 60, 120]); } catch (e) {}
       const bye = acc => { if (a3) a3.stop(); ov.remove(); card(); done(acc); };
       ov.querySelector('#wp-ok').onclick = () => bye(false);
       const ac = ov.querySelector('#wp-acc'); if (ac) ac.onclick = () => bye(true);
     };
-    ov.querySelector('.pk-art').onclick = ov.querySelector('#wp-open').onclick = openIt;
+    pk.torn.then(openIt); ov.querySelector('#wp-open').onclick = pk.open;
   }
 
   // "New!" on items won from packs until the player taps them (this phone only)
@@ -1771,7 +1740,7 @@
     if (x.type === 'emote') return `<span class="em">${EMO[x.id] || '💬'}</span>`;
     if (x.type === 'cel') return celArt(x.id, Math.round(size * 1.1));
     if (x.type === 'neck' && window.FLD3D) return `<img class="lk-chest" alt="" src="${FLD3D.snap({ ...draft, nk: x.id, of: 'nofit', st: 0 }, { size, chest: true, face: .3 })}">`;
-    if (f) return mini({ [f]: x.id, ...(f === 'hs' || f === 'hd' ? { of: 'nofit' } : {}) }, size);
+    if (f) return mini({ [f]: x.id, ...(['hs', 'hc', 'hd', 'ey'].includes(f) ? { of: 'nofit' } : {}) }, size);
     return '<span class="em">🎁</span>';
   }
   const eurTag = g => appStoreOn() ? `<small class="eur">${gemEur(g)}</small>` : '';

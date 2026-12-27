@@ -320,6 +320,7 @@ Boots|Scarpini
 Victory|Vittoria
 Winner|Vincitore
 Tap to continue|Tocca per continuare
+Swipe to open|Scorri per aprire
 1 point = 1 coin in online duels|1 punto = 1 moneta nei duelli online
 Each point you score in an online duel|Ogni punto segnato in un duello online
 Welcome|Benvenuto

@@ -341,6 +341,7 @@ Boots|Crampons|Botas
 Victory|Victoire|Victoria
 Winner|Vainqueur|Ganador
 Tap to continue|Touche pour continuer|Toca para continuar
+Swipe to open|Glisse pour ouvrir|Desliza para abrir
 1 point = 1 coin in online duels|1 point = 1 pièce en duel en ligne|1 punto = 1 moneda en duelos en línea
 Each point you score in an online duel|Chaque point marqué en duel en ligne|Cada punto que marcas en un duelo en línea
 Welcome|Bienvenue|Bienvenido
@@ -1846,6 +1847,16 @@ Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros d
     // keep-ups: a perfect touch rings a note that climbs with the combo (n = 1..5), a star is a quick sparkle
     jhit(t, n) { const m = [72, 74, 76, 79, 81, 84][Math.max(0, Math.min(5, (n || 1) - 1))]; tone(sfxBus, 150, t, 0.1, { type: 'sine', vol: 0.2, a: 0.002, f2: 60 }); tone(sfxBus, hz(m), t, 0.16, { type: 'triangle', vol: 0.12, a: 0.003 }); },
     jstar(t) { [88, 91, 96].forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.05, 0.14, { type: 'sine', vol: 0.09, a: 0.002 })); },
+    // Pack opening (Dec 27): foil tearing bit by bit, the top coming off, a card leaving, the build-up and the sparks (v = rarity 0-3)
+    rip(t) { noise(sfxBus, t, 0.06, { vol: 0.1, type: 'highpass', freq: 3400, a: 0.002 }); },
+    tear(t) { noise(sfxBus, t, 0.32, { vol: 0.2, freq: 3800, q: 0.7, a: 0.01 }); tone(sfxBus, 240, t, 0.3, { type: 'sine', vol: 0.14, f2: 900 }); },
+    swish(t) { noise(sfxBus, t, 0.16, { vol: 0.07, freq: 1700, q: 0.8, a: 0.04 }); },
+    charge(t, v) { const d = v === 3 ? 1 : 0.5; tone(sfxBus, 110, t, d, { type: 'sawtooth', vol: 0.09, a: d * 0.7, f2: v === 3 ? 520 : 330, q: 1500 }); duck(d); },
+    spark(t, v) {
+      const N = [[79], [79, 84], [76, 81, 85, 88], [72, 76, 79, 84, 88, 91]][v || 0]; N.forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.07, 0.3 + 0.15 * (v || 0), { type: 'triangle', vol: 0.1 + 0.015 * (v || 0) }));
+      if (v > 1) { noise(sfxBus, t, 0.5 + v * 0.3, { vol: 0.07, type: 'highpass', freq: 5000, a: 0.02 }); tone(sfxBus, 90, t, 0.4, { type: 'sine', vol: 0.24, a: 0.003, f2: 42 }); }
+      if (v === 3) { [60, 64, 67].forEach(m => tone(sfxBus, hz(m), t + 0.42, 1.4, { type: 'triangle', vol: 0.08, a: 0.03 })); duck(2); }
+    },
     // Dec 16: emote sounds (original, made here). Timed to the avatar's move. Any emote without its own sound pops.
     em_pop(t) { tone(sfxBus, 520, t, 0.1, { type: 'sine', vol: 0.12, a: 0.003, f2: 1100 }); },
     em_clown(t) { [0, 0.22].forEach(d => { tone(sfxBus, 360, t + d, 0.16, { type: 'square', vol: 0.07, f2: 330, q: 1400 }); tone(sfxBus, 452, t + d, 0.16, { type: 'square', vol: 0.05, f2: 415, q: 1400 }); }); duck(1); },
