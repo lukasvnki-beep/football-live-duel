@@ -72,11 +72,11 @@ import { fakeWeather } from '../../api/_weather.js';
 export async function football(q) {
   const path_ = q.path;
   if (path_ === 'weather') { const f = FX.get(Number(q.id)); return [(f && f.wx) || fakeWeather(Number(q.id))]; }
-  if (path_ === 'fixtures' && (q.date || q.live)) return [...FX.values()].map(f => { const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff); delete x.events; delete x.players; delete x.lineups; return x; });
+  if (path_ === 'fixtures' && (q.date || q.live)) return [...FX.values()].map(f => { const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff); if (f.lg) x.league = { ...x.league, id: f.lg }; delete x.events; delete x.players; delete x.lineups; return x; });
   if (path_ === 'lineups/out') return String(q.ids).split('-').map(Number).filter(i => FX.has(i) && !FX.get(i).noLu); // noLu = true: the official lineups aren't out yet
   if (path_ === 'players/squads') { for (const f of FX.values()) { const s = squadOf(f.P.R, q.team); if (s.length) return s; } return []; }
   const f = FX.get(Number(q.id || q.fixture)); if (!f) return [];
-  const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff);
+  const x = fixtureAt(f.P, f.k, f.apiId, f.kickoff); if (f.lg) x.league = { ...x.league, id: f.lg }; // f.lg = another competition, e.g. 2 = Champions League
   // Shirt colours like API-Football gives them with the lineups. f.colors = [[shirt, number], [shirt, number]]
   if (f.colors) x.lineups.forEach((t, i) => { const [p, n] = f.colors[i]; t.team = { ...t.team, colors: { player: { primary: p, number: n, border: p }, goalkeeper: { primary: 'f0e62a', number: '111111', border: 'f0e62a' } } }; });
   if (path_ === 'fixtures/lineups') return f.noLu ? [] : x.lineups;
@@ -140,7 +140,7 @@ export async function startServer({ port = 8790, redisPort = 6390 } = {}) {
       let f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
       if (!f.startsWith(ROOT) || f.includes('/tools/') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
       if (f.endsWith('/index.html')) { // let the browser bots reach the app's own functions (only in this local copy)
-        const html = fs.readFileSync(f, 'utf8').replace('window.FLDApp={', 'window.__sim={S,PL,POWER,startOnline,fxFromApi,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,openOnline,syncOnce,sideScore,powerAdjust,finishDuel,swapUsed,tradesLeft,pwCount,liveMin,penOnline};window.FLDApp={');
+        const html = fs.readFileSync(f, 'utf8').replace('window.FLDApp={', 'window.__sim={S,PL,POWER,startOnline,fxFromApi,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,openOnline,syncOnce,sideScore,powerAdjust,finishDuel,swapUsed,tradesLeft,pwCount,liveMin,penOnline,checkUname};window.FLDApp={');
         res.writeHead(200, { 'content-type': 'text/html' }); return res.end(html);
       }
       res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });

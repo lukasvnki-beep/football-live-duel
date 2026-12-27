@@ -271,7 +271,22 @@ function readMatch(x){
   (x.players||[]).forEach(t=>{const k=teamKey(t.team);(t.players||[]).forEach(pp=>{const id=regPlayer(pp.player,k);if(id)raw[id]=statsOf(pp.statistics)})});
   return {evs,raw}}
 // Only what comes after the duel's start (kick) counts
-function sinceKick(evs,raw,kick){
+// Duel started during the match (kick.late, Dec 27): stats and events arrive minutes late, so what was already known at the
+// start says nothing. Only the real minute counts: after [kick.el, kick.ex]. Goals and stats from before never score.
+const lateAt=e=>[e.el||0,Math.max(0,Math.floor(((e.ord||0)-(e.el||0))*100+1e-6))];
+const afterKick=(e,kick)=>tlCmp(lateAt(e),[kick.el,kick.ex||0])>0;
+const sumLines=l=>l.reduce((o,e)=>{for(const k in e.d)o[k]=(o[k]||0)+e.d[k];return o},{});
+function sinceKick(evs,raw,kick,x){
+  if(kick&&kick.late){const known=new Set(kick.keys||[]);
+    // A sub that happened before but arrives now still counts: the player coming on takes over the slot
+    evs=evs.filter(e=>e.type==='sub'?!known.has(evKey(e)):afterKick(e,kick)&&!(e.type==='var'&&e.ref&&!afterKick(e.ref,kick)));
+    const st={};for(const id in raw){const l=x&&x.tl&&x.tl[id.slice(1)];
+      st[id]=l&&l.length?{minutes:raw[id].minutes,...sumLines(tlPieces(x,id,null,null).filter(e=>afterKick(e,kick)))}:statDiff(raw[id],kick.base&&kick.base[id]);
+      const o=st[id];o.goals=o.assists=o.yellow=o.red=0;
+      evs.forEach(e=>{const g=e.type==='var'?e.ref:e,n=e.type==='var'?-1:1;if(!g)return;
+        if(g.type==='goal'){if(g.player===id)o.goals+=n;if(g.assist===id)o.assists+=n}
+        else if(g.player===id&&g.type==='yellow')o.yellow+=n;else if(g.player===id&&(g.type==='red'||g.type==='second'))o.red+=n})}
+    return {evs,st,maxMin:Math.max(90,...evs.map(e=>e.el+1))}}
   if(kick){const skip=new Set(kick.keys||[]);evs=evs.filter(e=>!skip.has(evKey(e))&&!(e.type==='var'&&e.ref&&skip.has(evKey(e.ref))))}
   const st={};for(const id in raw)st[id]=kick?statDiff(raw[id],kick.base&&kick.base[id]):raw[id];
   return {evs,st,maxMin:Math.max(90,...evs.map(e=>e.el+1))}}
@@ -279,12 +294,13 @@ function sinceKick(evs,raw,kick){
 function tlFeed(x,kick){
   const held=new Set(ALL().flatMap(i=>S.picks[i]));(S.swaps||[]).forEach(w=>{held.add(w.in);held.add(w.out)});
   parseEvents(x.events,null).forEach(e=>{if(e.type==='sub'&&e.player&&e.assist){if(held.has(e.player))held.add(e.assist);else if(held.has(e.assist))held.add(e.player)}});
+  if(kick&&kick.late)return [...held].flatMap(id=>tlPieces(x,id,null,null).filter(e=>afterKick(e,kick)));
   const kb=kick&&kick.base||{};
   return [...held].flatMap(id=>tlPieces(x,id,kb[id]||null,kick&&kb[id]?kick.el:null))}
 // Points of every player, power-ups and ×2 not included
 function playerPts(E){
   const pp={};
-  if(E.final&&Object.keys(E.stats).length){
+  if(E.final&&Object.keys(E.stats).length&&!(E.kick&&E.kick.late)){
     // Full-time reconciliation from official player totals
     E.events.forEach(e=>{for(const k in e.pts)pp[k]=(pp[k]||0)+e.pts[k]}); // fallback for players without stats
     for(const id in E.stats){pp[id]=eventPointsFromTotals(E.stats[id])+statPoints(E.stats[id])+E.events.filter(e=>e.type==='og'&&e.player===id).reduce((x,e)=>x+(e.pts[id]||0),0)}

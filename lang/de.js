@@ -91,7 +91,6 @@ Supersub between 75′ and 80′|Superjoker zwischen 75′ und 80′
 Paused for 3 min after a card or VAR|3 Min. Pause nach einer Karte oder dem VAR
 You already used your supersub|Du hast deinen Superjoker schon genutzt
 Trades are closed after 80′|Nach der 80′ kein Tausch mehr
-Only one power-up at a time.|Immer nur ein Power-up gleichzeitig.
 Shootout won|Elfmeterschießen gewonnen
 d|T
 Claim|Abholen
@@ -1135,7 +1134,6 @@ VAR cancel|VAR: aberkannt
 2nd yellow|Gelb-Rot
 This match was not found.|Dieses Spiel wurde nicht gefunden.
 This match is over. Pick another one.|Dieses Spiel ist vorbei. Wähle ein anderes.
-This match has already started. Duels open only before kickoff.|Dieses Spiel hat schon begonnen. Duelle öffnen nur vor dem Anpfiff.
 red card|Rote Karte
 yellow card|Gelbe Karte
 Did not play|Nicht gespielt
@@ -1469,6 +1467,40 @@ CLICK|KLICK
 SNAP!|SCHNAPP!
 YUM!|MJAM!
 CHOO CHOO!|TSCHU TSCHU!
+Too late: a duel can start until the 60th minute.|Zu spät: Ein Duell kann bis zur 60. Minute beginnen.
+This match has already started. Try again in a moment.|Dieses Spiel hat schon begonnen. Versuch es gleich noch einmal.
+Your free late start of the month is used. With the premium pass, start whenever you like.|Dein kostenloser später Start des Monats ist verbraucht. Mit dem Premium-Pass startest du, wann du willst.
+Your free late start of the month is used.|Dein kostenloser Start des Monats ist verbraucht.
+1 free late start a month, then with the premium pass.|1 kostenloser später Start pro Monat, danach mit dem Premium-Pass.
+Points start from zero for both of you. Your ranking doesn't move.|Die Punkte starten für euch beide bei null. Deine Rangliste ändert sich nicht.
+Get the premium pass|Premium-Pass holen
+for each of you|für jeden von euch
+For the winner, tonight only|Für den Sieger, nur heute Abend
+On which of your players?|Bei welchem deiner Spieler?
+Half-time trade|Halbzeit-Tausch
+Trade used ✓|Tausch genutzt ✓
+Supersub used ✓|Superjoker genutzt ✓
+everything counts ×2|alles zählt ×2
+Coin challenge|Münz-Herausforderung
+Propose a coin challenge|Münz-Herausforderung vorschlagen
+proposes a coin challenge|schlägt eine Münz-Herausforderung vor
+· waiting for an answer|· wartet auf Antwort
+· answer|· antworten
+The winner gets the coins from the game. The loser loses nothing.|Der Sieger bekommt die Münzen vom Spiel. Der Verlierer verliert nichts.
+Propose less|Weniger vorschlagen
+Coin challenge refused|Münz-Herausforderung abgelehnt
+Only between friends.|Nur unter Freunden.
+Too late: this is agreed in the first 10 minutes of the duel.|Zu spät: Das wird in den ersten 10 Minuten des Duells vereinbart.
+The offer has changed. Look again.|Das Angebot hat sich geändert. Schau noch einmal.
+This player already has a power-up.|Dieser Spieler hat schon ein Power-up.
+Add as a friend|Als Freund hinzufügen
+✓ Request sent|✓ Anfrage gesendet
+Big match|Großes Spiel
+Coin challenge won|Münz-Herausforderung gewonnen
+Tonight's object|Objekt des Abends
+Stadium owl|Stadioneule
+Floodlight|Flutlicht
+Moon on a string|Mond an der Schnur
 Failed flip|Missglückter Salto
 Pitch nap|Nickerchen auf dem Rasen
 Photo with the crowd|Foto mit den Fans
@@ -1548,4 +1580,18 @@ The Chess Queen|Die Schachkönigin
 CHECK!|SCHACH!
 CHECKMATE!|SCHACHMATT!
 POP!|PLOPP!
+The Aurora Fox|Der Polarlichtfuchs
+Walking Igloo|Iglu auf Beinen
+Four-Faced Harlequin|Harlekin mit vier Gesichtern
+The Piñata|Die Piñata
+The Spring Colossus|Der Frühlingskoloss
+The Flower Pot|Der Blumentopf
+Only this month, only in this pass|Nur diesen Monat, nur in diesem Pass
+Never again after|Danach nie wieder
+Yours right away|Sofort für dich
+Pass XP|Pass-XP
+On the premium row|In der Premium-Reihe
+Late start|Später Einstieg
+As often as you like|So oft du willst
+to free tier|bis zur Gratis-Stufe
 `;

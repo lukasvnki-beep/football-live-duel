@@ -21,6 +21,7 @@ node tools/sim/live-load.mjs 9000 max     # 9000 phones writing as fast as the s
 node tools/sim/sources.mjs                # API-Football / Sportmonks comparison and translation, with two fake servers (under a minute)
 node tools/sim/resume.mjs                 # duel against the computer reopened after a trade, also from an older save, and every avatar move from just before its start (a few seconds)
 node tools/sim/matchstats.mjs /tmp/ms fr   # match stats without a duel: live minute, players, player sheet, match ending on screen, same sheet in a duel
+PART=1 node tools/sim/duelbatch.mjs /tmp/db   # coin challenge, power-up pop-up, two power-ups at once, friend button, trade button, final 10 minutes, Champions League bonus; PART=2 = a duel started during the match (about a minute each, can run together)
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)
 APP=ios STORE=on node tools/sim/screens.mjs /tmp/ios en,fr   # the same in the app version (fake phone plugins): also lists the texts a store reviewer would refuse. Without STORE=on, purchases are off
@@ -28,8 +29,10 @@ node tools/sim/app-batch.mjs              # creator codes (one a month, never tw
 node tools/sim/kpi.mjs                    # the admin page's key numbers with days going by (who comes back, weekends), live map by country, no IP kept (a few seconds)
 node tools/sim/control.mjs                # tracking links, match health alerts, emergency switches the message to players, coins and gems given by hand (admin tabs Liens, Santé, Urgence, Message, Joueurs; a few seconds)
 node tools/sim/duels.mjs                  # admin tab Duels en direct: 2 phones and the admin page, points, messages from the admin, then 3,000 people at once, and people against the computer (about a minute)
+node tools/sim/history-names.mjs        # My duels after a full online duel: the other player's name, own score first, wrong names repaired, accepted challenge gone (under a minute)
 node tools/sim/packs.mjs                  # pack opening: swipe, tap, skip, x5, "Wear", refusal, welcome pack, with screenshots (under a minute)
 node tools/sim/economy.mjs                # the coin economy over 6 months: duels per pack, coins a month, collection. Add ads (with the videos) or origin/main (what is live now)
+node tools/sim/pass.mjs                   # premium season pass month by month: first look, star look, XP boost, never in packs or the shop, then the Pass tab with screenshots (under a minute)
 node tools/check-filter.mjs               # the chat filter in 5 languages: what is refused, what gets stars, what must stay as it is
 node tools/check-lang.mjs                 # texts missing in German or Italian
 ```
