@@ -1541,6 +1541,23 @@ The Commentator|Le Commentateur|El Comentarista
 You can't write in the chat for 24 hours. Emotes still work.|Tu ne peux plus écrire dans le chat pendant 24 heures. Les emotes marchent toujours.|No puedes escribir en el chat durante 24 horas. Los emotes siguen funcionando.
 Message not sent. Insults, hate and threats are not allowed. Next time: no chat for 24 hours.|Message pas envoyé. Les insultes graves, la haine et les menaces sont interdites. La prochaine fois : 24 heures sans chat.|Mensaje no enviado. Los insultos graves, el odio y las amenazas están prohibidos. La próxima vez: 24 horas sin chat.
 Links, phone numbers and emails can't be sent in the chat.|Les liens, numéros de téléphone et e-mails ne peuvent pas être envoyés dans le chat.|No se pueden enviar enlaces, teléfonos ni correos en el chat.
+Character|Personnage|Personaje
+Male character|Personnage masculin|Personaje masculino
+Female character|Personnage féminin|Personaje femenino
+High ponytail|Queue de cheval haute|Coleta alta
+Bob with fringe|Carré à frange|Melena con flequillo
+Wavy|Ondulés|Ondulado
+Bathtub Mermaid|Sirène en baignoire|Sirena en bañera
+The Gorgon|La Gorgone|La Gorgona
+Russian Doll|Poupée russe|Muñeca rusa
+Turbo Granny|Mamie Turbo|Abuela Turbo
+The Corner Witch|La Sorcière du corner|La Bruja del córner
+Miss Weather|Miss Météo|Miss Tiempo
+Lady Moon|Dame Lune|Dama Luna
+The Chess Queen|La Reine d'échecs|La Reina del ajedrez
+CHECK!|ÉCHEC !|¡JAQUE!
+CHECKMATE!|ÉCHEC ET MAT !|¡JAQUE MATE!
+POP!|POP !|¡POP!
 `;
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
