@@ -215,7 +215,7 @@ Packs with gems are not available in your country. Use coins.|Les packs avec gem
 Packs with gems are coming soon.|Les packs avec gemmes arrivent bientôt.|Los sobres con gemas llegarán pronto.
 Nothing from a pack can be sold, traded or turned into money.|Rien de ce qui sort d'un pack ne peut être vendu, échangé ou transformé en argent.|Nada de un sobre se puede vender, intercambiar ni convertir en dinero.
 Chance of each item|Chance de chaque objet|Probabilidad de cada objeto
-Each item is drawn on its own.|Chaque objet est tiré séparément.|Cada objeto se sortea por separado.
+Each item is drawn on its own, never the same one twice in a pack.|Chaque objet est tiré séparément, jamais deux fois le même dans un pack.|Cada objeto se sortea por separado, nunca dos veces el mismo en un sobre.
 One draw.|Un seul tirage.|Un solo sorteo.
 Your birth year|Ton année de naissance|Tu año de nacimiento
 Asked once to protect younger players. You cannot change it later.|Demandée une seule fois pour protéger les plus jeunes. Tu ne pourras plus la modifier.|Se pide una sola vez para proteger a los más jóvenes. No podrás cambiarlo después.
@@ -341,7 +341,22 @@ Boots|Crampons|Botas
 Victory|Victoire|Victoria
 Winner|Vainqueur|Ganador
 Tap to continue|Touche pour continuer|Toca para continuar
-Swipe to open|Glisse pour ouvrir|Desliza para abrir
+Yours|À toi|Tuyos
+To unlock|À débloquer|Por desbloquear
+Swipe for the next card|Glisse pour la carte suivante|Desliza para ver la siguiente
+Costume|Costume|Disfraz
+Haircut|Coiffure|Peinado
+Accessory|Accessoire|Accesorio
+Frame|Cadre|Marco
+Badge|Badge|Insignia
+Celebration|Célébration|Celebración
+Object|Objet|Objeto
+Emote|Emote|Emote
+Swipe here to open|Glisse ici pour ouvrir|Desliza aquí para abrir
+or tap the pack|ou touche le pack|o toca el sobre
+Not enough coins|Pas assez de pièces|Faltan monedas
+Not enough gems|Pas assez de gemmes|Faltan gemas
+You need {n} more|Il te manque {n}|Te faltan {n}
 1 point = 1 coin in online duels|1 point = 1 pièce en duel en ligne|1 punto = 1 moneda en duelos en línea
 Each point you score in an online duel|Chaque point marqué en duel en ligne|Cada punto que marcas en un duelo en línea
 Welcome|Bienvenue|Bienvenido
@@ -962,6 +977,7 @@ Pick before kickoff.|Choisis avant le coup d'envoi.|Elige antes del inicio.
 Your pick|Ton choix|Tu elección
 Picked by|Choisi par|Elegido por
 Draft complete|Draft terminé|Draft completo
+Picking…|Choisit…|Eligiendo…
 is picking…|choisit…|está eligiendo…
 Your turn|À toi|Tu turno
 · Same phone|· Même téléphone|· Mismo móvil

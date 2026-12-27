@@ -194,7 +194,7 @@ Packs with gems are not available in your country. Use coins.|I pacchetti con ge
 Packs with gems are coming soon.|I pacchetti con gemme arrivano presto.
 Nothing from a pack can be sold, traded or turned into money.|Niente di ciò che esce da un pacchetto può essere venduto, scambiato o trasformato in denaro.
 Chance of each item|Probabilità di ogni oggetto
-Each item is drawn on its own.|Ogni oggetto viene estratto separatamente.
+Each item is drawn on its own, never the same one twice in a pack.|Ogni oggetto viene estratto separatamente, mai due volte lo stesso in un pacchetto.
 One draw.|Una sola estrazione.
 Your birth year|Il tuo anno di nascita
 Asked once to protect younger players. You cannot change it later.|Richiesto una sola volta per proteggere i più giovani. Non potrai cambiarlo dopo.
@@ -320,7 +320,22 @@ Boots|Scarpini
 Victory|Vittoria
 Winner|Vincitore
 Tap to continue|Tocca per continuare
-Swipe to open|Scorri per aprire
+Yours|Tuoi
+To unlock|Da sbloccare
+Swipe for the next card|Scorri per la prossima carta
+Costume|Costume
+Haircut|Acconciatura
+Accessory|Accessorio
+Frame|Cornice
+Badge|Badge
+Celebration|Esultanza
+Object|Oggetto
+Emote|Emote
+Swipe here to open|Scorri qui per aprire
+or tap the pack|o tocca il pacchetto
+Not enough coins|Monete insufficienti
+Not enough gems|Gemme insufficienti
+You need {n} more|Ti mancano {n}
 1 point = 1 coin in online duels|1 punto = 1 moneta nei duelli online
 Each point you score in an online duel|Ogni punto segnato in un duello online
 Welcome|Benvenuto
@@ -929,6 +944,7 @@ Pick before kickoff.|Scegli prima del calcio d'inizio.
 Your pick|La tua scelta
 Picked by|Scelto da
 Draft complete|Draft completato
+Picking…|Sceglie…
 is picking…|sta scegliendo…
 Your turn|Tocca a te
 · Same phone|· Stesso telefono

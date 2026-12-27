@@ -291,16 +291,18 @@ export function packsNow(t = Date.now()) {
   return PACKS.map(pk => pk.id !== b.pack ? pk : { ...pk, boost: true, odds: { ...pk.odds, rare: pk.odds.rare - (b.to - pk.odds.legendary), legendary: b.to } });
 }
 // rnd(n) -> whole number 0..n-1 (crypto.randomInt on the server)
-export function rollPack(pk, rnd) {
+// Never the same item twice (Dec 27, Lukas): the item is picked among those of its rarity not drawn yet. The rarity is still drawn on its own,
+// and every item of a rarity still has the same chance, so the odds shown in the app stay exactly true. skip = drawn by the other packs of an "Open x5".
+export function rollPack(pk, rnd, skip = []) {
   const out = [];
   for (let k = 0; k < pk.n; k++) {
     let x = rnd(100000) / 1000, rar = 'common';
     for (const r of RARS) { if (x < pk.odds[r]) { rar = r; break; } x -= pk.odds[r]; }
-    const pool = POOL[rar]; out.push(pool[rnd(pool.length)]);
+    const left = POOL[rar].filter(id => !out.includes(id) && !skip.includes(id)), pool = left.length ? left : POOL[rar]; out.push(pool[rnd(pool.length)]);
   }
   return out;
 }
-// Pay for the pack and add what it gave, in one step. Duplicates (owned before, or twice in this pack) are paid back.
+// Pay for the pack and add what it gave, in one step. Duplicates (owned before) are paid back.
 // ARGV: price, logJSON, then id1, back1, id2, back2 ... Returns {bal, -1 (not enough coins), dup flags...}
 const OPEN = "local b=tonumber(redis.call('GET',KEYS[1]) or '0') local p=tonumber(ARGV[1]) if b<p then return {-1} end local back=0 local res={} for i=3,#ARGV,2 do if redis.call('SADD',KEYS[2],ARGV[i])==1 then res[#res+1]=0 else res[#res+1]=1 back=back+tonumber(ARGV[i+1]) end end local nb=redis.call('INCRBY',KEYS[1],back-p) redis.call('LPUSH',KEYS[3],ARGV[2]) if back>0 then redis.call('LPUSH',KEYS[3],'{\"n\":'..back..',\"why\":\"dup\",\"at\":0}') end redis.call('LTRIM',KEYS[3],0,49) table.insert(res,1,nb) return res";
 // Same with gems (Dec 7): gems pay, duplicates still come back as coins
