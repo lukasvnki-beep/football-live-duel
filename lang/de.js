@@ -320,6 +320,7 @@ Boots|Schuhe
 Victory|Sieg
 Winner|Sieger
 Tap to continue|Tippen zum Weitermachen
+Swipe to open|Zum Öffnen wischen
 1 point = 1 coin in online duels|1 Punkt = 1 Münze in Online-Duellen
 Each point you score in an online duel|Jeder Punkt in einem Online-Duell
 Welcome|Willkommen
