@@ -1955,22 +1955,28 @@ function viewReveal(){
     else{S.eng=realEngine(f,replay);saveActive();go('live');S.eng.start()}
   };
 }
+// Every player named in a list of trades and power-ups
+const moveIds=l=>l.flatMap(p=>[p.target,p.in,p.out]).filter(Boolean);
+// A player can be unknown until the squads are loaded (page reloaded after a trade): a placeholder keeps the live screen
+// working until his name arrives
+function stubPlayers(ids,team){ids.forEach(id=>{if(id&&!PL[id])PL[id]={id,team,name:'…',pos:'',stub:1}})}
 function saveActive(){
   const f=S.fixture;if(f.kind!=='real')return;
   store.set('fld.active',{title:`${TEAMS[f.home].name} vs ${TEAMS[f.away].name}`,names:ALL().map(pname),np:NP(),mode:S.mode,
-    fx:{...f},teams:{[f.home]:TEAMS[f.home],[f.away]:TEAMS[f.away]},picks:S.picks,players:S.picks.flat().map(id=>PL[id]),powers:S.powers,pwFeed:S.pwFeed,cpuPlan:S.cpuPlan,dares:S.dares,dareOk:S.dareOk,capt:S.capt,swaps:S.swaps,htTot:S.htTot,pen:S.pen,start:S.eng&&S.eng.kind==='real'?S.eng.kick:null});
+    fx:{...f},teams:{[f.home]:TEAMS[f.home],[f.away]:TEAMS[f.away]},picks:S.picks,players:[...new Set([...S.picks.flat(),...moveIds([...S.swaps,...S.powers])])].map(id=>PL[id]).filter(Boolean),powers:S.powers,pwFeed:S.pwFeed,cpuPlan:S.cpuPlan,dares:S.dares,dareOk:S.dareOk,capt:S.capt,swaps:S.swaps,htTot:S.htTot,pen:S.pen,start:S.eng&&S.eng.kind==='real'?S.eng.kick:null});
 }
 function resumeDuel(){
   const a=store.get('fld.active',null);if(!a)return;
-  Object.assign(TEAMS,a.teams);a.players.forEach(p=>{if(!PL[p.id])PL[p.id]=p});
-  S.fixture=a.fx;S.picks=a.picks;S.mode=a.mode;resetPowers();S.powers=(a.powers||[]).filter(p=>POWER[p.type]);S.pwFeed=a.pwFeed||[];if(a.cpuPlan)S.cpuPlan=a.cpuPlan;S.dares=a.dares||['',''];S.dareOk=a.dareOk||[true,true];S.capt=a.capt||a.picks.map(()=>0);S.swaps=a.swaps||[];S.htTot=a.htTot||null;S.pen=a.pen||null;rebuildPwFeed();
+  Object.assign(TEAMS,a.teams);a.players.forEach(p=>{if(p&&(!PL[p.id]||PL[p.id].stub))PL[p.id]=p});
+  S.fixture=a.fx;S.picks=a.picks;S.mode=a.mode;resetPowers();S.powers=(a.powers||[]).filter(p=>POWER[p.type]);S.pwFeed=a.pwFeed||[];if(a.cpuPlan)S.cpuPlan=a.cpuPlan;S.dares=a.dares||['',''];S.dareOk=a.dareOk||[true,true];S.capt=a.capt||a.picks.map(()=>0);S.swaps=a.swaps||[];S.htTot=a.htTot||null;S.pen=a.pen||null;
+  stubPlayers([...S.picks.flat(),...moveIds([...S.swaps,...S.powers])],S.fixture.home);rebuildPwFeed();
   S.np=a.np||2;
   if(a.mode==='friend')S.names=a.names.slice();else S.names[0]=a.names[0];
   S.speed=1;S.paused=false;
   ensureSquad(S.fixture);S.eng=realEngine(S.fixture,FINAL.has(S.fixture.status)&&!a.start,a.start);go('live');S.eng.start();
 }
 // Dec 18: a duel reopened after a reload had only the 4 picked players, so the trade list said "No players available"
-function ensureSquad(f){if(f&&f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f).catch(()=>{})}
+function ensureSquad(f){if(f&&f.kind==='real'&&!(SQUAD[f.home]&&SQUAD[f.home].length&&SQUAD[f.away]&&SQUAD[f.away].length))loadPlayers(f).then(()=>{if(S.view==='live'&&S.fixture===f)updateLive()}).catch(()=>{})}
 
 // ================= Online duels (two phones) =================
 const shareUrl=code=>location.origin+location.pathname+'#duel-'+code;
@@ -2022,7 +2028,7 @@ function applyOnline(st){
     S.swaps.forEach(w=>{if(w.pl&&(!PL[w.in]||PL[w.in].stub))PL[w.in]=w.pl});
     // Dec 21 (simulator): after a refresh, a player who came on as a sub and was then traded or boosted is not known until
     // the squads are loaded. The live screen crashed and stayed stuck. Use a placeholder until his name arrives.
-    all.forEach(p=>[p.target,p.in,p.out].forEach(id=>{if(id&&!PL[id])PL[id]={id,team:st.fx.home,name:'…',pos:'',stub:1}}));
+    stubPlayers(moveIds(all),st.fx.home);
     rebuildPwFeed();
   }
 }
