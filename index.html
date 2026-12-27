@@ -1000,7 +1000,9 @@ const crest=(tid,cls='')=>{const L=clubLook(tid),id='cs'+hash(tid+L.c1+L.c2+cls)
 const myName=()=>{const n=store.get('fld.names',['You'])[0];return signedIn()?(store.get('fld.acct',null)||{}).uname||(n&&n!=='You'?n:'Player'):guestName()};
 // Is side i this phone's player?
 const isMe=i=>S.mode==='cpu'?i===0:S.mode==='online'?!!S.online&&S.online.slot===i:S.names[i]==='You';
-const pname=i=>i>=2?(S.names[i]||'Player '+(i+1)):i===0?(S.mode==='cpu'?myName():S.names[0]||'You'):(S.mode==='cpu'?(window.FLDSettings?FLDSettings.t('Computer'):'Computer'):(S.names[1]||(S.mode==='online'?'your friend':'Friend')));
+// Online, the names come from the duel itself. S.names stays this phone's own names: it used to hold the duel's names too, and the
+// account refresh then wrote your name over the host's ("vs yourself" in My duels when you were the invited player, Dec 27)
+const pname=i=>S.mode==='online'&&S.online&&S.online.state?((S.online.state.players||[])[i]||{}).name||(i===1?'your friend':'Player '+(i+1)):i>=2?(S.names[i]||'Player '+(i+1)):i===0?(S.mode==='cpu'?myName():S.names[0]||'You'):(S.mode==='cpu'?(window.FLDSettings?FLDSettings.t('Computer'):'Computer'):(S.names[1]||(S.mode==='online'?'your friend':'Friend')));
 // Same phone with 3 or 4 players (online and computer stay 2 players)
 // Lukas (Nov 27): 1v1 only for now. Set to true to bring back 3-4 player games (same phone + online).
 const MULTI_ON=false;
@@ -2013,6 +2015,7 @@ function saveSeat(code,token,slot,title,fx){
   const m=seatsAll(),p=m[code]||{};m[code]={code,token,slot,title,at:Date.now(),fx:fx?fx.apiId:p.fx,ko:fx?Date.parse(fx.kickoff):p.ko};
   const o={};Object.keys(m).sort((a,b)=>(m[b].at||0)-(m[a].at||0)).slice(0,10).forEach(c=>o[c]=m[c]);
   store.set('fld.duels',o);store.set('fld.online',{code,token,slot,title});
+  if(S.inbox)S.inbox.invs=(S.inbox.invs||[]).filter(x=>x.code!==code); // accepted (also from a link or a notification): no longer a challenge
 }
 function dropSeat(code){const m=seatsAll();delete m[code];store.set('fld.duels',m);const o=store.get('fld.online',null);if(o&&o.code===code)store.del('fld.online')}
 const stTitle=st=>{const f=st.fx||{},t=st.teams||{};return `${natName((t[f.home]||TEAMS[f.home]||{}).name)} vs ${natName((t[f.away]||TEAMS[f.away]||{}).name)}`};
@@ -2030,7 +2033,6 @@ function applyOnline(st){
   if(!st)return;
   if(st.seatTok&&S.online&&st.slot>=0&&st.code===S.online.code){S.online.token=st.seatTok;S.online.slot=st.slot;saveSeat(st.code,st.seatTok,st.slot,stTitle(st),st.fx)}if(st.chatSame)st.chat=S.online.chat||[];else if(st.chat)S.online.chatAt=st.chat.length?st.chat[st.chat.length-1].at:0;S.online.state=st;S.online.penAt=Date.now();gotChat(st.chat||[]);
   Object.entries(st.teams||{}).forEach(([k,t])=>{if(!TEAMS[k])TEAMS[k]=t});
-  S.names=st.players.map((p,i)=>(p&&p.name)||(i===0?'Player 1':i===1?'':'Player '+(i+1)));
   st.players.forEach(p=>p&&(p.players||[]).forEach(x=>{if(!PL[x.id])PL[x.id]=x}));
   if(st.draft){st.draft.picks.forEach(x=>{if(!PL[x.id]&&x.pl)PL[x.id]=x.pl});if(!st.both)S.picks=st.players.map((_,i)=>i).map(i=>st.draft.picks.filter(x=>x.s===i).map(x=>x.id))}
   if(st.both){
@@ -3818,8 +3820,10 @@ async function accFetch(body){
 const localData=()=>({name:S.names[0]&&S.names[0]!=='You'?S.names[0]:'',history:S.history.map(({d,...x})=>x)}); // the point-by-point details (d) stay on this phone
 // Each duel once (same online code, or same time). The copy with the official score wins; the details kept on this phone stay.
 const sameDuel=(x,y)=>x.at===y.at||!!(x.code&&x.code===y.code);
+// Duels saved before Dec 27 can have your own name on both sides: a repaired copy wins over those
+const histRank=x=>(x.fin?2:0)+(x.names&&x.names[0]===x.names[1]?0:1);
 function mergeHist(a,b){const out=[];
-  [...(a||[]),...(b||[])].filter(x=>x&&x.at).sort((x,y)=>(y.fin?1:0)-(x.fin?1:0)).forEach(x=>{const o=out.find(y=>sameDuel(x,y));if(!o)out.push({...x});else if(x.d&&!o.d)o.d=x.d});
+  [...(a||[]),...(b||[])].filter(x=>x&&x.at).sort((x,y)=>histRank(y)-histRank(x)).forEach(x=>{const o=out.find(y=>sameDuel(x,y));if(!o)out.push({...x});else if(x.d&&!o.d)o.d=x.d});
   return out.sort((x,y)=>y.at-x.at).slice(0,30)}
 const outOf=t=>t[0]>t[1]?'W':t[0]<t[1]?'L':'D';
 function addHist(x){S.history=[x,...S.history.filter(y=>!sameDuel(x,y))].sort((a,b)=>b.at-a.at).slice(0,30);store.set('fld.history',S.history)}
@@ -3829,7 +3833,7 @@ function officialHist(done){let ch=false;
   (done||[]).forEach(f=>{
     if(!S.online||S.online.code!==f.code)dropSeat(f.code); // over: no longer under Ongoing
     const x=S.history.find(y=>sameDuel(y,f))||S.history.find(y=>!y.code&&y.online&&y.names[1]===f.names[1]&&y.teams&&y.teams.join()===f.teams.join()&&Math.abs(y.at-f.at)<864e5);
-    if(x){if(x.fin&&x.code)return;Object.assign(x,{code:f.code,fin:1,tot:f.tot,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot)},f.gu?{gu:f.gu}:{});ch=true}
+    if(x){if(x.fin&&x.code&&x.names[1]===f.names[1])return;Object.assign(x,{code:f.code,names:f.names,fin:1,tot:f.tot,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot)},f.gu?{gu:f.gu}:{});ch=true}
     else{S.history.push({at:f.at,code:f.code,fin:1,names:f.names,tot:f.tot,score:f.sc,teams:f.teams,out:f.gu?(f.gu==='me'?'L':'W'):outOf(f.tot),real:true,online:true,...(f.gu?{gu:f.gu}:{})});ch=true}});
   if(ch){S.history=S.history.sort((a,b)=>b.at-a.at).slice(0,30);store.set('fld.history',S.history);syncAccount()}}
 function applyAccount(b){

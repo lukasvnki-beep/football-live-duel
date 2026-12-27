@@ -27,6 +27,7 @@ node tools/sim/app-batch.mjs              # creator codes (one a month, never tw
 node tools/sim/kpi.mjs                    # the admin page's key numbers with days going by (who comes back, weekends), live map by country, no IP kept (a few seconds)
 node tools/sim/control.mjs                # tracking links, match health alerts, emergency switches the message to players, coins and gems given by hand (admin tabs Liens, Santé, Urgence, Message, Joueurs; a few seconds)
 node tools/sim/duels.mjs                  # admin tab Duels en direct: 2 phones and the admin page, points, messages from the admin, then 3,000 people at once, and people against the computer (about a minute)
+node tools/sim/history-names.mjs        # My duels after a full online duel: the other player's name, own score first, wrong names repaired, accepted challenge gone (under a minute)
 node tools/sim/packs.mjs                  # pack opening: swipe, tap, skip, x5, "Wear", refusal, welcome pack, with screenshots (under a minute)
 node tools/sim/economy.mjs                # the coin economy over 6 months: duels per pack, coins a month, collection. Add ads (with the videos) or origin/main (what is live now)
 node tools/check-filter.mjs               # the chat filter in 5 languages: what is refused, what gets stars, what must stay as it is

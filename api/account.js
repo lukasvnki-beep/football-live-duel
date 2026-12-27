@@ -75,9 +75,11 @@ async function auth(id, token) { const p = await getProfile(id); return p && awa
 
 // Merge duel history lists from two phones: keep each duel once (by its online code or its time), newest first.
 // The copy with the official score (fin) wins over the one a phone worked out by itself. Same as mergeHist in index.html.
+// Between two official copies, the one without the same name on both sides wins (bug fixed Dec 27).
+const histRank = x => (x.fin ? 2 : 0) + (x.names && x.names[0] === x.names[1] ? 0 : 1);
 function mergeHistory(a, b) {
   const out = [];
-  [...(a || []), ...(b || [])].filter(x => x && x.at).sort((x, y) => (y.fin ? 1 : 0) - (x.fin ? 1 : 0)).forEach(x => {
+  [...(a || []), ...(b || [])].filter(x => x && x.at).sort((x, y) => histRank(y) - histRank(x)).forEach(x => {
     if (!out.some(y => y.at === x.at || (x.code && y.code === x.code))) out.push(x); });
   return out.sort((x, y) => y.at - x.at).slice(0, 30);
 }
