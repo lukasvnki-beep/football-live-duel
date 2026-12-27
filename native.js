@@ -165,20 +165,43 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
     badge(0);
   }
 
-  // ---------- 5. Rewarded ad (Dec 6) ----------
-  // Only when the AdMob plugin (@capacitor-community/admob) is installed in the app (steps in the README).
-  // Without it the app shows its own test ad screen instead (avatar.js). Resolves true when the ad was watched to the end.
+  // ---------- 5. Optional videos (reward ads): Google AdMob via @capacitor-community/admob ----------
+  // Nothing here runs until the videos are switched on (Admin > Urgence) AND the player taps a "Watch an ad" button: before that
+  // Google's code is asleep in the app and sends nothing. Ads are never personalised (npa), so no iPhone tracking question.
+  // Put the two "rewarded" ad unit ids here (AdMob > Apps > Ad units). Empty = no video, except Google's test video for testers.
+  var ADMOB = { ios: '', android: '' };
   var AD_TEST = { ios: 'ca-app-pub-3940256099942544/1712485313', android: 'ca-app-pub-3940256099942544/5224354917' };
-  var adReady = null;
-  function rewardedAd() {
-    var Ad = P('AdMob');
-    var unit = (window.FLD_ADMOB && window.FLD_ADMOB[plat]) || AD_TEST[plat];
-    if (!adReady) adReady = Ad.initialize({ initializeForTesting: !(window.FLD_ADMOB && window.FLD_ADMOB[plat]) }).catch(function () {});
-    return adReady.then(function () { return Ad.prepareRewardVideoAd({ adId: unit, isTesting: unit === AD_TEST[plat] }); })
-      .then(function () { return Ad.showRewardVideoAd(); })
-      .then(function (r) { return !!r; }, function (e) { if (cancelled(e)) return false; throw e; });
+  var hasAdMob = !!(C.isPluginAvailable && C.isPluginAvailable('AdMob')), Ad = hasAdMob ? P('AdMob') : null, adReady = null, adEnd = null, adWon = false;
+  // The consent window Google asks for in Europe (only shown there, and only once), then the start of the ad service.
+  // minor = under 18 or age unknown: no consent window, and Google only sends ads made for that age.
+  function adStart(minor) {
+    if (adReady) return adReady;
+    adReady = Ad.requestConsentInfo({ tagForUnderAgeOfConsent: !!minor }).then(function (i) {
+      return i.status === 'REQUIRED' && i.isConsentFormAvailable ? Ad.showConsentForm() : i;
+    }).then(function (i) {
+      LS.setItem('fld.adpriv', JSON.stringify(i.privacyOptionsRequirementStatus === 'REQUIRED'));
+      if (!i.canRequestAds) throw new Error('no consent');
+      Ad.addListener('onRewardedVideoAdReward', function () { adWon = true; });
+      Ad.addListener('onRewardedVideoAdDismissed', function () { if (adEnd) adEnd(adWon); });
+      Ad.addListener('onRewardedVideoAdFailedToShow', function () { if (adEnd) adEnd(null); });
+      return Ad.initialize({ initializeForTesting: !ADMOB[plat], tagForUnderAgeOfConsent: !!minor, maxAdContentRating: 'ParentalGuidance' });
+    });
+    adReady.catch(function () { adReady = null; }); // no network, or no choice made: asked again at the next tap
+    return adReady;
   }
-  var hasAdMob = !!(C.isPluginAvailable && C.isPluginAvailable('AdMob'));
+  // Resolves true (watched to the end), false (closed before the end) or null (no video to show).
+  // The plugin only answers showRewardVideoAd when the reward is won, never when the player closes early: the events tell the end.
+  function rewardedAd(minor) {
+    return adStart(minor).then(function () { return Ad.prepareRewardVideoAd({ adId: ADMOB[plat] || AD_TEST[plat], isTesting: !ADMOB[plat], npa: true }); })
+      .then(function () {
+        return new Promise(function (done) {
+          adWon = false; adEnd = function (r) { adEnd = null; done(r); };
+          Ad.showRewardVideoAd().catch(function () { if (adEnd) adEnd(null); });
+        });
+      }).catch(function () { return null; });
+  }
+  // Settings > Ad choices: opens Google's consent window again (it must stay reachable where it was shown)
+  function adPrivacy() { return Ad.requestConsentInfo({}).then(function () { return Ad.showPrivacyOptionsForm(); }).catch(function () {}); }
 
   // ---------- 6. Buying gems (Dec 20): Apple StoreKit 2 / Google Play Billing via @capgo/native-purchases ----------
   // Purchases stay unfinished until our server has checked them and given the gems; then the app finishes them.
@@ -271,7 +294,7 @@ window.FLDPayUI = function () { return !window.NATIVE || !!window.NATIVE.payment
   } : null;
 
   window.NATIVE = { platform: plat, buzz: buzz, share: share, hideSplash: hideSplash, google: google, apple: apple,
-    pushOn: pushOn, pushSetup: pushSetup, pushAskable: pushAskable, pushSignOut: pushSignOut, pushPost: post, rewardedAd: hasAdMob ? rewardedAd : null,
+    pushOn: pushOn, pushSetup: pushSetup, pushAskable: pushAskable, pushSignOut: pushSignOut, pushPost: post, rewardedAd: Ad ? rewardedAd : null, adReal: !!ADMOB[plat], adPrivacy: Ad ? adPrivacy : null,
     payments: FLD_APP_PAYMENTS && !!IAP,
     buyGems: IAP ? buyGems : null, doneGems: doneGems, pendingGems: IAP ? pendingGems : null, gemPrices: IAP ? gemPrices : null,
     badge: badge, la: la };

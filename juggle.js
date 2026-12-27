@@ -373,7 +373,7 @@
       const r = G.res || {};
       const gain = !isIn() ? '' : r.wait ? `<p class="jg-sub">…</p>`
         : r.err ? `<p class="jg-sub">${E(T(r.err))}</p>`
-        : r.got ? `<p class="jg-gain" data-noi18n>+${num(r.got + (r.adGot || 0))} 🪙${r.xp ? ' · +' + num(r.xp) + ' XP' : ''}</p>${r.adGot || r.adBusy || (window.NATIVE && !NATIVE.rewardedAd) ? '' : `<button class="btn ghost" id="jg-ad" style="margin:0 auto;width:auto;padding:9px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`}`
+        : r.got ? `<p class="jg-gain" data-noi18n>+${num(r.got + (r.adGot || 0))} 🪙${r.xp ? ' · +' + num(r.xp) + ' XP' : ''}</p>${r.adGot || r.adBusy || !(window.FLDAvatar && FLDAvatar.adsReady()) ? '' : `<button class="btn ghost" id="jg-ad" style="margin:0 auto;width:auto;padding:9px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`}`
         : r.xp ? `<p class="jg-gain" data-noi18n>+${num(r.xp)} XP</p>` : '';
       el.innerHTML = `<p class="jg-big" data-noi18n>${num(r.score)}</p>
         <p class="jg-sub">${r.isBest ? '🏆 ' + T('New record!') : T('Best score') + ' <span data-noi18n>' + num(best()) + '</span>'}</p>

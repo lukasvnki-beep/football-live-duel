@@ -353,6 +353,9 @@ Wear|Anlegen
 Continue|Weiter
 wins in a row|Siege in Folge
 Watch an ad|Werbung ansehen
+left today|heute übrig
+No video available right now. Try again later.|Gerade kein Video verfügbar. Versuch es später noch mal.
+Ad choices|Werbeeinstellungen
 Test ad|Testwerbung
 The real ad will play here once the app is on the App Store.|Hier läuft die echte Werbung, sobald die App im App Store ist.
 Reward in|Belohnung in

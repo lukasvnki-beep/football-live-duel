@@ -3171,7 +3171,7 @@ function viewResult(){
       <div class="final num" style="display:flex;align-items:center;justify-content:center;gap:12px">${av(0)}<span>${tot[0]<0?"−"+(-tot[0]):tot[0]} : ${tot[1]<0?"−"+(-tot[1]):tot[1]}</span>${av(1)}</div>
       <div class="small muted">${esc(pname(0))} vs ${esc(pname(1))}</div>
       ${coins?`<div style="display:flex;gap:6px;justify-content:center;margin:8px auto 0"><button class="coinpill" id="rwagain" style="cursor:${RW?'pointer':'default'}">🪙 <span data-noi18n>+${adDone()&&RW?coins+RW.base:adDone()?coins*2:coins}</span>${cpuC?' <small>(½)</small>':''}</button>${RT&&RT.gems?`<button class="gempill" id="rwagain2">💎 <span data-noi18n>+${RT.gems}</span></button>`:''}</div>`:''}
-      ${coins&&S.mode==='online'&&!adDone()&&(!window.NATIVE||NATIVE.rewardedAd)?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
+      ${coins&&S.mode==='online'&&!adDone()&&AV.adsReady()?`<button class="btn ghost" id="adx2" style="margin:10px auto 0;width:auto;padding:10px 16px">▶ <span>Watch an ad</span> · 🪙 ×2</button>`:''}
     </div>
     ${S.dares&&(S.dares[0]||S.dares[1])?(w===-1?`<div class="dare-res"><b>🤝 Draw.</b> Both forfeits stay locked.</div>`
       :S.dares[w]&&S.dareOk[w]?`<div class="dare-res"><span class="eyebrow" style="color:var(--gold)">🔓 Forfeit unlocked</span><b>${esc(pname(1-w))} must:</b><q>${esc(S.dares[w])}</q><span class="small muted">Chosen by ${esc(pname(w))}</span></div>`
@@ -4009,7 +4009,7 @@ function viewSettings(){
     ${sSec('App',sSel('s-lang','Language',[['fr','Français'],['en','English'],['es','Español'],['de','Deutsch'],['it','Italiano']].map(([c,n])=>`<option value="${c}" ${L===c?'selected':''}>${n}</option>`).join(''))
       +sTog('s-music',o.music&&!o.all,'Music')+sTog('s-sfx',o.sfx&&!o.all,'Sound effects')+sTog('s-vib',vib,'Vibration'))}
     ${blk.length?sSec('Blocked players',blk.map((x,i)=>`<div class="srow"><span data-noi18n>${esc(x.name||'Player')}</span><button class="linkbtn" data-unblock="${i}">Unblock</button></div>`).join('')):''}
-    ${sSec('Help and legal',sRow('Rules','',{id:'s-rules'})+sRow('Report a bug','',{href:bugMail(),attr:'data-bug="1"'})+sRow('Help and contact','',{href:'/support.html'})+sRow('Privacy policy','',{href:'/privacy.html'})+sRow('Terms of use','',{href:'/terms.html'})+(hasAcc?sRow('Download my data','',{id:'acdata'}):''))}
+    ${sSec('Help and legal',sRow('Rules','',{id:'s-rules'})+sRow('Report a bug','',{href:bugMail(),attr:'data-bug="1"'})+sRow('Help and contact','',{href:'/support.html'})+sRow('Privacy policy','',{href:'/privacy.html'})+sRow('Terms of use','',{href:'/terms.html'})+(window.NATIVE&&NATIVE.adPrivacy&&store.get('fld.adpriv',false)?sRow('Ad choices','',{id:'s-ads'}):'')+(hasAcc?sRow('Download my data','',{id:'acdata'}):''))}
     ${hasAcc?`<div class="ssec"><div class="slist">${sRow('Sign out','',{id:'acout'})}${sRow('Delete my account','',{id:'acdel',red:1})}</div></div>`:''}
     <p class="small muted" style="text-align:center;margin:0">Not affiliated with any club or player.<br><span>Weather:</span> <a href="https://api.met.no" target="_blank" rel="noopener" data-noi18n style="color:inherit">MET Norway</a> <span data-noi18n>(<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a>)</span></p>
   </section>`;
@@ -4017,6 +4017,7 @@ function viewSettings(){
   app.querySelectorAll('[data-unblock]').forEach(b=>b.onclick=()=>{const l=blockedList();l.splice(+b.dataset.unblock,1);store.set('fld.blocked',l);toast('Unblocked');viewSettings()});
   document.getElementById('s-lang').onchange=e=>{(FS?FS.setLang(e.target.value):Promise.resolve(true)).then(ok=>{if(!ok)toast('No connection. Check your internet and try again.');if(S.view==='settings')viewSettings()})};
   document.getElementById('s-rules').onclick=()=>{buzz(8);go('rules')};
+  {const x=document.getElementById('s-ads');if(x)x.onclick=()=>NATIVE.adPrivacy()}
   const on=(id,f)=>{document.getElementById(id).onchange=e=>{f(e.target.checked)}};
   // The old "Mute everything" switch is gone: turning one sound back on ends the mute, the other stays off
   const snd=(k,other)=>v=>{if(!FS)return;const c=FS.opt();if(c.all&&v){FS.setOpt(other,false);FS.setOpt('all',false)}FS.setOpt(k,v)};

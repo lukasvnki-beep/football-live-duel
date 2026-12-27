@@ -353,6 +353,9 @@ Wear|Indossa
 Continue|Continua
 wins in a row|vittorie di fila
 Watch an ad|Guarda una pubblicità
+left today|rimasti oggi
+No video available right now. Try again later.|Nessun video disponibile al momento. Riprova più tardi.
+Ad choices|Scelte pubblicitarie
 Test ad|Pubblicità di prova
 The real ad will play here once the app is on the App Store.|Qui ci sarà la vera pubblicità quando l'app sarà sull'App Store.
 Reward in|Ricompensa tra

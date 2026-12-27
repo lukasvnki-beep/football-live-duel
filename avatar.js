@@ -1631,13 +1631,27 @@
   const mountAll = root => window.FLD3D && FLD3D.mountAll(root || document);
   // A held object's picture finished loading: draw the avatars that use it again
   function repaint() { card(); if (document.getElementById('lk-ov')) draw(); }
-  // ---------- Rewarded ad (Dec 6) ----------
-  // Optional, after an online duel: watch an ad, get the duel's coins again. In the app with AdMob: a real ad
-  // (Google test ads until the ad unit is set). Everywhere else: our own 5-second test ad. Resolves true if watched to the end.
-  function watchAd() {
-    if (window.NATIVE && NATIVE.rewardedAd) return NATIVE.rewardedAd().catch(() => false);
-    if (window.NATIVE) return Promise.resolve(false); // no fake ad inside the store app
-    return testAd();
+  // ---------- Optional videos (reward ads, Dec 6, off by default since Dec 27) ----------
+  // Off until switched on in Admin > Urgence. Then only in the phone app with AdMob set up (native.js), because AdMob has no videos
+  // for websites. Testers also get Google's test video, or our own 5-second screen on the website.
+  function adsReady() {
+    if (!isIn() || !data || !window.FLDCtl || !FLDCtl.on('ads')) return false;
+    return window.NATIVE ? !!NATIVE.rewardedAd && (NATIVE.adReal || !!data.canTest) : !!data.canTest;
+  }
+  // Resolves true if the video was watched to the end
+  async function watchAd() {
+    if (!adsReady()) return false;
+    if (!window.NATIVE) return testAd();
+    const L = data.loot || {}, r = await NATIVE.rewardedAd(!L.age || L.minor);
+    if (r === null && APP().toast) APP().toast('No video available right now. Try again later.');
+    return r === true;
+  }
+  // The one in the shop: a few coins, a few times a day (the server counts)
+  const adLeft = () => adsReady() && data.ad ? data.ad.left : 0;
+  let adBusy = false;
+  async function shopAd() {
+    if (adBusy || !adLeft()) return; adBusy = true;
+    try { if (await watchAd()) await run({ action: 'adshop' }, `🎬 +${data.ad.n} 🪙`); } finally { adBusy = false; }
   }
   function testAd() {
     return new Promise(done => {
@@ -1789,8 +1803,9 @@
     const gl = data.catalog.filter(x => x.gems), sp = LS.get('fld.sp', null), lv = data.level || null;
     // [icon, name, small text, reward, where a tap goes], in three groups
     const daily = ['☀️', 'Daily bonus', '', '+' + ((data.pay || {}).daily || 10) + ' 🪙', data.daily ? 'daily' : ''], free = ['🎁', 'Free daily pack', '1 item every day', '', data.freePack ? 'free' : ''];
+    const adRow = data.ad ? ['🎬', 'Watch an ad', adLeft() + ' ' + T('left today'), '+' + data.ad.n + ' 🪙', 'ad'] : null;
     const earn = [
-      ['Ready to claim', [free, daily].filter(r => r[4])],
+      ['Ready to claim', [free, daily].filter(r => r[4]).concat(adLeft() ? [adRow] : [])],
       ['By playing', [
         ['⚔️', 'Online duel', '1 point = 1 coin', '+1 / +2 💎', 'home'],
         ...(APP().DOTD ? [['🔥', 'Match of the week', "Saturday's duel of the day: coins ×2", '', 'home']] : []),
@@ -1811,6 +1826,7 @@
     if (spTab === 'packs') return `${note}
     <div class="sp-free ${data.freePack ? 'ready' : ''}"><span class="pk-free"><span class="pk-art">🎁</span></span><span class="sp-free-m"><b>${T('Free daily pack')}</b>${data.freePack ? `<span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span>` : timer(data.shopNext, 'Next one in')}</span>
       ${data.freePack ? `<button class="btn" data-open="free" data-pay="free">${T('Open')}</button>` : ''}</div>
+    ${adLeft() ? `<div class="sp-list"><button class="sp-e" data-go="ad"><span class="sp-e-ic">${adRow[0]}</span><span class="sp-e-m"><b>${T(adRow[1])}</b><span class="small" data-noi18n>${adRow[2]}</span></span><span class="sp-e-x" data-noi18n>${adRow[3]}</span>${ARR}</button></div>` : ''}
     <button class="sp-collb" data-sheet="coll"><span class="sp-row2"><b>${T('My collection')}</b><span class="small muted" data-noi18n>${mine}/${all.length} · ${pc}% ›</span></span><span class="sp-coll"><i style="width:${pc}%"></i></span></button>
     <div class="sp-x15" role="group" aria-label="${E(T('How many packs'))}">${[1, 5].map(n => `<button data-x15="${n}" aria-pressed="${spX === n}" data-noi18n>${n} ${T(n > 1 ? 'packs' : 'pack')}</button>`).join('')}</div>
     <div class="sp-pks">${(data.boxes || []).slice().reverse().map(pk => packHtml(pk, L, gemPk)).join('')}</div>
@@ -1925,6 +1941,7 @@
     const R = spRoot;
     R.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (spTab === b.dataset.tab) return; spTab = b.dataset.tab; arm = null; msg = ''; try { APP().buzz && APP().buzz(8); } catch (e) {} window.scrollTo(0, 0); spPaint(); });
     R.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => { if (b.dataset.jump === 'gems' && !appStoreOn()) return spSheet('earn'); spTab = 'shop'; spJump = b.dataset.jump; spPaint(); });
+    const ad = R.querySelector('[data-go="ad"]'); if (ad) ad.onclick = shopAd;
     R.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { try { APP().buzz && APP().buzz(8); } catch (e) {} tryOpen(b.dataset.look); });
     R.querySelectorAll('[data-sheet]').forEach(b => b.onclick = () => spSheet(b.dataset.sheet));
     R.querySelectorAll('[data-x15]').forEach(b => b.onclick = () => { spX = Number(b.dataset.x15); arm = null; spPaint(); });
@@ -1988,6 +2005,7 @@
       const g = b.dataset.go; spSheet(); try { APP().buzz && APP().buzz(8); } catch (e) {}
       if (g === 'free') return openPack('free', 'free', 1);
       if (g === 'daily') return run({ action: 'daily' }, '☀️ +' + data.dailyN + ' 🪙');
+      if (g === 'ad') return shopAd();
       if (g === 'pass' && window.FLDSeason) { spTab = 'pass'; window.scrollTo(0, 0); return spPaint(); }
       if (g === 'ref' && window.FLDSeason) return FLDSeason.openRef('shop');
       if (g === 'jug' && window.FLDJuggle) return FLDJuggle.open('shop');
@@ -2037,5 +2055,5 @@
   }
   setInterval(shopDot, 60e3);
 
-  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, adsReady, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();

@@ -64,6 +64,17 @@ await admin('switch', { k: 'chat', off: true }); shift += 11e3; ok('chat off, em
 await admin('switch', { k: 'chat', off: false }); await admin('switch', { k: 'emotes', off: true }); shift += 11e3; ok('emotes off, chat on', (await say({ em: 'gg' })).body.paused === 'emotes' && (await say()).status === 200);
 await admin('switch', { k: 'emotes', off: false });
 
+// ---- Optional videos: off until switched on
+{ const coins = async () => (await shop('get')).body.coins; ok('videos off at first', (await get()).on.length === 0 && (await get()).off.length === 0, await get());
+  const c0 = await coins(); for (const x of ['jad', 'adshop']) { const r = await shop(x); ok(x + ' refused while off', r.status === 503 && r.body.paused === 'ads', r); }
+  { const r = await duel({ action: 'adx2', code, token: d.body.token }); ok('duel x2 refused while off', r.status === 503 && r.body.paused === 'ads', r); } ok('no coins while off', await coins() === c0);
+  await admin('switch', { k: 'ads', off: false }); shift += 11e3; ok('phones are told: on', (await get()).on.join() === 'ads' && (await get()).off.length === 0, await get());
+  { const r = await duel({ action: 'adx2', code, token: d.body.token }); ok('duel not finished: nothing to double', r.status === 409, r); }
+  const r = await Promise.all(Array.from({ length: 8 }, () => shop('adshop'))), won = r.filter(x => x.status === 200); ok('8 at once: 3 paid', won.length === 3 && r.filter(x => x.status === 409).length === 5 && await coins() === c0 + 75, r.map(x => x.status));
+  ok('none left today, said in the shop', (await shop('get')).body.ad.left === 0); shift += 864e5; ok('3 again tomorrow', (await shop('get')).body.ad.left === 3);
+  await rds([['SET', 'jad:' + a.id, JSON.stringify({ n: 12 })]]); { const j = await shop('jad'); ok('keep-ups doubled once', j.body.n === 12 && (await shop('jad')).status === 409, j); }
+  await admin('switch', { k: 'ads', off: true }); shift += 11e3; ok('off again', (await get()).on.length === 0 && (await shop('adshop')).status === 503); }
+
 // ---- Shirt colours of a match (tab Maillots)
 { const ko = Date.now(), W = ['#ffffff', '#c8102e'];
   ok('bad match refused', (await adminR('kit', { id: 'x', k: [W, null] })).status === 400 && (await adminR('kit', { id: '5' })).status === 400);
@@ -127,5 +138,5 @@ await clean(); await rds([['SET', 'duel:' + code + ':chat', 'broken']]); for (le
 await callApi('duel', { method: 'POST', body: '{bad json' }); ok('a broken request is not our problem', (await titles()).length === 1);
 ok('wrong key: nothing', (await callApi('admin', { method: 'POST', body: { key: 'x', action: 'switch', k: 'chat', off: true } })).status === 403);
 // the database itself is down: phones still get an answer, everything counts as on
-rd.kill(); await new Promise(z => setTimeout(z, 300)); shift += 11e3; const g = await callApi('ping', {}); ok('database down: phones get an answer', g.status === 200 && g.body.v && g.body.off.length === 0, g);
+rd.kill(); await new Promise(z => setTimeout(z, 300)); shift += 11e3; const g = await callApi('ping', {}); ok('database down: phones get an answer', g.status === 200 && g.body.v && g.body.off.length === 0 && g.body.on.length === 0, g);
 console.log('BUGS FOUND: ' + (bad || 'none')); process.exit(bad ? 1 : 0);

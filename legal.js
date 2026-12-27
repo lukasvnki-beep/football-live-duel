@@ -8,6 +8,10 @@
     document.documentElement.lang=x;document.querySelectorAll('.lang a').forEach(function(a){a.setAttribute('aria-current',a.dataset.l===x?'true':'false')});
     document.querySelectorAll('.other a').forEach(function(a){a.href=a.getAttribute('href').split('#')[0]+'#'+x});
     if(titles[x])document.title=titles[x]+' · Football Live Duel'}
+  // The page always says what is true now: the optional ad videos are off until switched on (Admin > Urgence)
+  if(document.querySelector('[data-ads]'))fetch('/api/ping',{cache:'no-store'}).then(function(r){return r.json()}).then(function(b){
+    if((b.on||[]).indexOf('ads')<0)return;
+    document.querySelectorAll('[data-ads]').forEach(function(e){e.hidden=e.dataset.ads!=='on'})}).catch(function(){});
   // #fr-rights style anchors open the right language and jump to the section
   var lh=h.split('-')[0];
   show(ok[lh]?lh:l);
