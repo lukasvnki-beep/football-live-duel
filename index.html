@@ -732,6 +732,7 @@ body{overflow-x:clip}
 </nav>
 <div class="splash" id="splash" aria-hidden="true"><div class="sp-ball"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><radialGradient id="sbbg" cx="30%" cy="20%" r="95%"><stop offset="0" stop-color="#13283d"/><stop offset="1" stop-color="#08111e"/></radialGradient><linearGradient id="sba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8ff7c8"/><stop offset="1" stop-color="#2fd48d"/></linearGradient><linearGradient id="sbb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7dff"/><stop offset="1" stop-color="#2a3fd6"/></linearGradient><clipPath id="sbc"><circle cx="256" cy="256" r="176"/></clipPath></defs><g transform="translate(256 256) scale(1) translate(-256 -256)"><g clip-path="url(#sbc)"><rect width="256" height="512" fill="url(#sba)"/><rect x="256" width="256" height="512" fill="url(#sbb)"/><path d="M256.0 188.0 L315.0 230.8 L292.4 300.2 L219.6 300.2 L197.0 230.8Z" fill="#08111e" stroke="#08111e" stroke-width="30" stroke-linejoin="round"/><line x1="256.0" y1="180.0" x2="256.0" y2="60.0" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="322.6" y1="228.4" x2="436.7" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="297.1" y1="306.6" x2="367.7" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="214.9" y1="306.6" x2="144.3" y2="403.7" stroke="#08111e" stroke-width="14" stroke-linecap="round"/><line x1="189.4" y1="228.4" x2="75.3" y2="191.3" stroke="#08111e" stroke-width="14" stroke-linecap="round"/></g><circle cx="256" cy="256" r="176" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="6"/><ellipse cx="200" cy="160" rx="60" ry="30" fill="#fff" opacity=".18" transform="rotate(-30 200 160)"/></g></svg></div><div class="sp-logo">FOOTBALL<br><span>LIVE</span> DUEL</div><div class="sp-bar"><i></i></div></div>
 <script src="/score.js" onerror="setTimeout(()=>location.reload(),3000)"></script>
+<script src="/matchview.js" onerror="setTimeout(()=>location.reload(),3000)"></script>
 <script src="/kits.js" onerror="setTimeout(()=>location.reload(),3000)"></script>
 <script src="/stats.js"></script>
 <script src="/native.js"></script>
@@ -863,7 +864,7 @@ function fxFromApi(x){
   const home=teamKey(x.teams.home),away=teamKey(x.teams.away);
   return {id:'r'+x.fixture.id,apiId:x.fixture.id,kind:'real',home,away,
     comp:x.league.name+(x.league.country&&x.league.country!=='World'?' · '+x.league.country:''),leagueId:x.league.id,
-    kickoff:x.fixture.date,status:x.fixture.status.short,elapsed:x.fixture.status.elapsed,goals:x.goals,
+    kickoff:x.fixture.date,status:x.fixture.status.short,elapsed:x.fixture.status.elapsed,extra:x.fixture.status.extra,goals:x.goals,at:Date.now(),
     homeTeam:x.teams.home,awayTeam:x.teams.away};
 }
 function fxStatus(f){
@@ -987,7 +988,7 @@ function takeKits(lineups){(lineups||[]).forEach(t=>{const k=t&&t.team&&teamKey(
 function kitOf(tid,gk){
   const t=TEAMS[tid];if(!t)return ['#8899aa','#06121f'];
   if(gk&&t.kit&&t.kit.g)return FLDKits.ink(t.kit.g);
-  const f=S.fixture,of=k=>{const x=TEAMS[k];return {name:x.name,kit:x.kit,own:/^#/.test(x.color||'')?{home:[x.color,null],away:null,third:null}:null}};
+  const f=S.view==='match'&&S.mv?S.mv.f:S.fixture,of=k=>{const x=TEAMS[k];return {name:x.name,kit:x.kit,own:/^#/.test(x.color||'')?{home:[x.color,null],away:null,third:null}:null}};
   if(!f||f.home===f.away||!TEAMS[f.home]||!TEAMS[f.away]||(tid!==f.home&&tid!==f.away))return FLDKits.match(of(tid),of(tid))[0];
   return FLDKits.match(of(f.home),of(f.away),f.apiId?FLDKits.chosen(f.apiId):null)[tid===f.home?0:1]}
 function lum(hex){const h=String(hex).replace('#','');if(h.length<6)return .5;const [r,g,b]=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255);return .2126*r+.7152*g+.0722*b}
@@ -1028,7 +1029,7 @@ const PCOL=['var(--accent)','var(--gold)','#7cc4ff','#ff9ad5'];
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const backBtn=`<button class="back" id="back" aria-label="Back to matches"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>`;
 
-function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);
+function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);if(view!=='match')mvClose();
   // Dec 18: remember the live duel, so a page reload (Safari's own pull-to-refresh) reopens it
   if(view==='live'&&!S.watch&&S.eng&&S.eng.kind==='real')store.set('fld.last',S.online?{code:S.online.code,at:Date.now()}:{cpu:1,at:Date.now()});else if(['home','result','duels'].includes(view))store.del('fld.last');
   if(S.backShop!==view)S.backShop=null;
@@ -1047,8 +1048,8 @@ function render(){
   document.body.dataset.v=S.view;tabbar.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===S.view?'page':'false'));
   acBadge(TABS.includes(S.view));if(TABS.includes(S.view))fetchInbox();
   if(['friends','ranking','profile','shop','tours','tnew','tour'].includes(S.view)&&!signedIn()){viewSignedOut();const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view)sc.classList.add('enter');S.lastView=S.view;return}
-  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour,shop:viewShop,past:viewPast})[S.view]();
-  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view&&S.view!=='live'){sc.classList.add('enter');if(['draft','pass','reveal','wait','seek','join','flip','lflip','past'].includes(S.view))sc.classList.add('push')}S.lastView=S.view;inboxDots();if(window.FLDAvatar&&FLDAvatar.shopDot)FLDAvatar.shopDot();
+  ({home:viewHome,duels:viewDuels,draft:viewDraft,pass:viewPass,reveal:viewReveal,live:viewLive,result:viewResult,profile:viewProfile,wait:viewWait,seek:viewSeek,join:viewJoin,flip:viewFlip,lflip:viewLocalFlip,friends:viewFriends,ranking:viewRanking,rules:viewRules,settings:viewSettings,onboard:viewOnboard,tours:viewTours,tnew:viewTnew,tour:viewTour,shop:viewShop,past:viewPast,match:viewMatch})[S.view]();
+  const sc=app.querySelector('.screen');if(sc&&S.lastView!==S.view&&S.view!=='live'){sc.classList.add('enter');if(['draft','pass','reveal','wait','seek','join','flip','lflip','past','match'].includes(S.view))sc.classList.add('push')}S.lastView=S.view;inboxDots();if(window.FLDAvatar&&FLDAvatar.shopDot)FLDAvatar.shopDot();
 }
 tabbar.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{buzz(8);go(b.dataset.tab)});
 // Signed in or not, shown at the top of every main tab
@@ -1114,30 +1115,68 @@ function loadFixtures(){
   const day=S.day||isoDay(new Date());
   S.fxLoading=true;S.fxErr=null;S.fixtures=null;
   Promise.all([api('fixtures',{date:day,timezone:TZ}),ALL_MATCHES?null:loadTop6(day).catch(()=>null)]).then(([list,top6])=>{
-    S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);
+    S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);freshLive();
     S.top6=top6;
     S.fxAt=Date.now();
-  }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome();loadDotd();luTick()});
+  }).catch(e=>{S.fxErr=e.message}).finally(()=>{S.fxLoading=false;S.fxDay=day;if(S.view==='home')viewHome();loadDotd();luTick();liveTick()});
 }
 // The list can stay open for hours: reload it quietly (no skeleton) when it is older than 3 min
 function refreshFixtures(){
   const day=S.day||isoDay(new Date());S.fxAt=Date.now();
-  return api('fixtures',{date:day,timezone:TZ}).then(list=>{if((S.day||isoDay(new Date()))!==day)return;S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);if(S.view==='home'&&!document.getElementById('msheet'))viewHome()}).catch(()=>{});
+  return api('fixtures',{date:day,timezone:TZ}).then(list=>{if((S.day||isoDay(new Date()))!==day)return;S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);freshLive();if(S.view==='home'&&!document.getElementById('msheet'))viewHome()}).catch(()=>{});
 }
+// ---- Live minute and score on the match list (Dec 27, Lukas) ----
+// The day's list is kept 10 minutes by the CDN, so while a match on screen is being played the app asks once a minute for
+// "every live match" (one small answer shared by all phones, api/football.js). Between two answers the minute runs on the phone.
+const lvMap={};   // fixture id -> newest {status, elapsed, extra, goals, at}
+const bigToday=()=>(S.fixtures||[]).filter(f=>ALL_MATCHES||isBig(f,S.top6));
+function setLive(id,x){lvMap[id]={status:x.fixture.status.short,elapsed:x.fixture.status.elapsed,extra:x.fixture.status.extra,goals:x.goals,at:Date.now()}}
+// The list can be older than what we already know: a finished match stays finished, a live one keeps its newest minute for 10 min
+function freshLive(){(S.fixtures||[]).forEach(f=>{const l=lvMap[f.apiId];if(l&&!FINAL.has(f.status)&&(FINAL.has(l.status)||Date.now()-l.at<11*60e3))Object.assign(f,l)})}
+// Minute to show now. It never runs past 45, 90, 105 or 120 by itself: added time comes from the server.
+function minNow(f){
+  if(f.status==='HT')return 'Half time';if(f.status==='P')return 'Penalties';if(!f.elapsed)return 'Live';
+  if(f.extra)return f.elapsed+'+'+f.extra+'′';
+  const cap=[45,90,105,120].find(c=>f.elapsed<=c)||120,run=['1H','2H','ET','LIVE'].includes(f.status)?Math.floor((Date.now()-(f.at||Date.now()))/60000):0;
+  return Math.min(cap,f.elapsed+Math.min(3,Math.max(0,run)))+'′'}
+const lvPill=f=>LIVE.has(f.status)?`<span class="lvm on" data-lvm="${f.apiId}"${/^[A-Z]/.test(minNow(f))?'':' data-noi18n'}>${minNow(f)}</span>`:'<span class="lvm">Ended</span>';
+const hasStats=f=>f.kind==='real'&&(LIVE.has(f.status)||FINAL.has(f.status));
+function paintLive(){if(S.view!=='home')return;(S.fixtures||[]).forEach(f=>{if(!hasStats(f))return;
+  app.querySelectorAll(`.mrow[data-f="${f.id}"]`).forEach(b=>{const m=b.querySelector('.lvm'),g=b.querySelector('.mx'),h=lvPill(f),t=`${f.goals.home??0} - ${f.goals.away??0}`;
+    if(m&&m._h!==h){const d=document.createElement('template');d.innerHTML=h;const n=d.content.firstChild;n._h=h;m.replaceWith(n)}if(g&&g.textContent!==t)g.textContent=t})})}
+let lvBusy=false,lvAt=0;
+async function liveTick(){
+  if(S.view!=='home'||document.hidden||S.fxLoading||!S.fixtures)return;
+  paintLive();
+  // Being played, or should be: from kickoff to 3 h 30 after
+  const now=Date.now(),l=bigToday().filter(f=>f.kind==='real'&&!FINAL.has(f.status)&&!OFF_ST.includes(f.status)&&now>Date.parse(f.kickoff)&&now<Date.parse(f.kickoff)+3.5*3600e3);
+  if(!l.length||lvBusy||now-lvAt<60000)return;lvBusy=true;lvAt=now;
+  try{
+    const on=new Map((await api('fixtures',{live:'all'})).map(x=>[x.fixture.id,x]));let redraw=false;
+    for(const f of l){const was=f.status;let x=on.get(f.apiId);
+      // No longer in the live list: it has just ended
+      if(!x&&LIVE.has(was)){try{x=(await api('fixtures',{id:f.apiId,timezone:TZ}))[0]}catch(e){}}
+      if(!x||!x.fixture)continue;setLive(f.apiId,x);const g=(S.fixtures||[]).find(y=>y.apiId===f.apiId);if(g)Object.assign(g,lvMap[f.apiId]);
+      if(LIVE.has(was)!==LIVE.has(x.fixture.status.short))redraw=true}
+    if(S.view==='home')redraw&&!document.getElementById('msheet')?viewHome():paintLive();
+  }catch(e){}finally{lvBusy=false}
+}
+setInterval(liveTick,10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)liveTick()});
 // 🔔 on a match line (a tap on it doesn't open the match): told when the lineups are out
 const luPill=f=>{const on=!!(window.FLDSeason&&FLDSeason.follows(f.apiId));return `<span class="mbell${on?' on':''}" role="button" data-lub="${f.apiId}" aria-pressed="${on}">🔔 <span>${on?'Alert on':'Notify me'}</span></span>`};
 app.addEventListener('click',e=>{const t=e.target.closest('[data-lub]');if(!t||!window.FLDSeason)return;e.stopPropagation();e.preventDefault();
   const f=luList().find(x=>String(x.apiId)===t.dataset.lub);if(f)FLDSeason.toggleBell(f,TEAMS[f.home].name+' – '+TEAMS[f.away].name,on=>app.querySelectorAll(`[data-lub="${f.apiId}"]`).forEach(b=>{b.outerHTML=luPill(f)}))},true);
 // One match line, like a scores app: status left, home name + shield, score or time, shield + away name
+const STAT_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>';
 function matchRow(f){
   const sim=f.kind==='sim',off=!sim&&['PST','CANC','ABD','AWD','WO'].includes(f.status);
   const live=!sim&&LIVE.has(f.status),fin=!sim&&FINAL.has(f.status),lock=!sim&&notOpenYet(f);
-  const can=sim||(!lock&&canChallenge(f)),shut=!sim&&!lock&&!can;
-  const pill=sim?'<span></span>':live?`<span class="mp live">${f.status==='HT'?'HT':(f.elapsed||'')+'′'}</span>`:fin?'<span class="mp">FT</span>'
+  const can=sim||(!lock&&canChallenge(f)),stats=hasStats(f),shut=!sim&&!lock&&!can&&!stats;
+  const pill=sim?'<span></span>':stats?lvPill(f)
     :off?`<span class="mp">${f.status==='PST'?'PST':'—'}</span>`:lock?'<span class="mp lock" aria-label="Waiting for the official lineups">🔒</span>':'<span></span>';
-  const cta=can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock"><span>Waiting for the official lineups</span>${luPill(f)}</span>`:'';
+  const cta=stats&&!can?`<span class="mst">${STAT_ICO}<span>Stats</span></span>`:can?`<span class="mcta">⚔ <span>Challenge</span></span>`:lock?`<span class="mlock"><span>Waiting for the official lineups</span>${luPill(f)}</span>`:'';
   const mid=sim?'<span class="mx tm">▶</span>':(live||fin)?`<span class="mx${live?' lv':''}" data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</span>`:`<span class="mx tm" data-noi18n>${hhmm(f.kickoff)}</span>`;
-  return `<button class="mrow${can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm${lg(tn(f.home))}" data-noi18n>${esc(tn(f.home))}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm${lg(tn(f.away))}" data-noi18n>${esc(tn(f.away))}</span></span>${cta}</button>`;
+  return `<button class="mrow${stats?' st':can?' can':' dim'}" data-f="${f.id}" ${shut?'disabled':''}>${pill}<span class="h"><span class="nm${lg(tn(f.home))}" data-noi18n>${esc(tn(f.home))}</span>${crest(f.home)}</span>${mid}<span class="a">${crest(f.away)}<span class="nm${lg(tn(f.away))}" data-noi18n>${esc(tn(f.away))}</span></span>${cta}</button>`;
 }
 const CUP_ICO='<svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 21h8M9 18h6"/></svg>';
 const CHEV='<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 15l6-6 6 6"/></svg>';
@@ -1201,11 +1240,51 @@ function viewHome(){
   app.querySelectorAll('[data-comp]').forEach(b=>b.onclick=()=>{S.shut=S.shut||{};const k=b.dataset.comp,c=b.parentNode;S.shut[k]=!c.classList.contains('shut');c.classList.toggle('shut',S.shut[k]);b.setAttribute('aria-expanded',!S.shut[k])});
   const rt=document.getElementById('retry');if(rt)rt.onclick=()=>{S.fxDay=null;loadFixtures();viewHome()};
   const rs=document.getElementById('resume');if(rs)rs.onclick=resumeDuel;
-  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{
-    const f=[...SIM_FIXTURES,...(S.fixtures||[])].find(x=>x.id===b.dataset.f);if(f)tapMatch(f,b)});
+  app.querySelectorAll('[data-f]').forEach(b=>b.onclick=ev=>{
+    const f=[...SIM_FIXTURES,...(S.fixtures||[])].find(x=>x.id===b.dataset.f);if(!f)return;
+    // A match that has started opens its stats. Your own duel on it stays in the card above the list and in My duels.
+    if(hasStats(f)&&!ev.target.closest('.mcta')){buzz(8);openMatch(f);return}tapMatch(f,b)});
   if(LK)LK.list(app.querySelector('.comps'),old,S.fxLoading);
   drawDotd();if(S.fixtures&&(!S.dotd||Date.now()-(S.dotdAt||0)>60000))loadDotd();
 }
+const PTS_ROWS=[
+  ['Attack',[['Goal',POINTS.goal],['Assist',POINTS.assist],['Penalty won','penWon'],['Shot on target','shotsOn'],['Shot off target','shotsOff'],['Successful dribble','dribbles']]],
+  ['Passing',[['Key pass (a pass that leads to a shot)','keyPasses'],['Completed pass','passes']]],
+  ['Defending',[['Tackle','tackles'],['Interception','interceptions'],['Block (shot or pass blocked)','blocks'],['Duel won','duelsWon'],['Foul won','foulsDrawn']]],
+  ['Goalkeeper',[['Penalty saved (goalkeeper)','penSaved'],['Goalkeeper save','saves'],['Goal conceded (goalkeeper)','conceded']]],
+  ['Mistakes',[['Missed pass','passFail'],['Failed dribble','dribbleFail'],['Offside','offsides'],['Dribbled past by an opponent','dribbledPast'],['Foul committed','fouls'],['Yellow card',POINTS.yellow],['Penalty conceded','penCommitted'],['Own goal',POINTS.og],['Penalty missed','penMissed'],['Red card (second yellow: −25 in total)',POINTS.red]]]];
+// ================= Stats of a match, without a duel (matchview.js) =================
+const MV=FLDMatch({PL,TEAMS,STATDEF,PTS_ROWS,LIVE,FINAL,readMatch,pitchState,tlPieces,statPoints,esc,shirt,nsign:v=>v>0?'+'+v:v<0?'−'+(-v):'0',tn});
+function openMatch(f){S.mv={f,x:null,by:'pts',err:null,at:0};go('match')}
+function mvClose(){document.getElementById('mvsheet')?.remove();document.getElementById('mvscrim')?.remove();if(S.mv)S.mv.pl=null}
+function mvSheet(){
+  const m=S.mv;if(!m||!m.pl||!m.x||S.view!=='match')return;let sh=document.getElementById('mvsheet');
+  if(!sh){const sc=document.createElement('div');sc.id='mvscrim';sc.className='scrim';sc.onclick=mvClose;document.body.appendChild(sc);
+    sh=document.createElement('div');sh.id='mvsheet';sh.className='sheet';sh.setAttribute('role','dialog');document.body.appendChild(sh);
+    sh.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.close)mvClose();else if(b.dataset.det!=null){m.det=b.dataset.det==='1';mvSheet();sh.scrollTop=0}}}
+  setHTML(sh,pdHead(m.det)+MV.sheetHtml(m.x,m.pl,m.det))}
+const pdHead=det=>`<div class="hd">${det?'<button class="x" data-det="0">‹ <span>Back</span></button>':'<span></span>'}<button class="x" data-close="1">Close</button></div>`;
+function viewMatch(){
+  const m=S.mv;if(!m){go('home');return}
+  app.innerHTML=`<section class="screen mv"><div class="topbar">${backBtn}<div class="t"><h2>Match stats</h2></div></div><div id="mvh"></div>
+    <div class="mvseg" role="group"><button data-by="pts" aria-pressed="${m.by==='pts'}">Points</button><button data-by="form" aria-pressed="${m.by==='form'}">In form</button></div><div id="mvl" class="mv"></div></section>`;
+  document.getElementById('back').onclick=()=>{mvClose();go('home')};
+  app.querySelectorAll('[data-by]').forEach(b=>b.onclick=()=>{m.by=b.dataset.by;app.querySelectorAll('[data-by]').forEach(x=>x.setAttribute('aria-pressed',x===b));mvDraw()});
+  document.getElementById('mvl').onclick=e=>{const b=e.target.closest('[data-pl]');if(b){buzz(8);m.pl=b.dataset.pl;m.det=false;mvSheet()}else if(e.target.closest('#mvretry')){m.err=null;m.at=0;mvDraw();mvLoad()}};
+  mvDraw();mvLoad()}
+function mvDraw(){
+  const m=S.mv,f=m&&m.f;if(S.view!=='match'||!f||!document.getElementById('mvh'))return;
+  setHTML(document.getElementById('mvh'),`<div class="mvh"><div class="t">${crest(f.home)}<span data-noi18n>${esc(tn(f.home))}</span></div><div class="m"><b data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</b>${lvPill(f)}</div><div class="t">${crest(f.away)}<span data-noi18n>${esc(tn(f.away))}</span></div></div>`);
+  setHTML(document.getElementById('mvl'),m.x?MV.listHtml(m.x,m.by):m.err?`<div class="note err"><b>Couldn't load players.</b> ${esc(m.err)}<br><button class="linkbtn" id="mvretry" style="padding:6px 0">Try again</button></div>`:'<div class="skel" style="height:320px"></div>');
+  mvSheet()}
+// Same question as a live duel on this match, so both share the answer kept by the CDN (25 s)
+async function mvLoad(){
+  const m=S.mv;if(!m||m.busy||S.view!=='match')return;m.busy=true;m.at=Date.now();
+  try{const x=(await api('fixtures',{id:m.f.apiId,timezone:TZ}))[0];if(!x)throw new Error('This match was not found.');
+    takeKits(x.lineups);m.x=x;m.err=null;setLive(m.f.apiId,x);Object.assign(m.f,lvMap[m.f.apiId])}
+  catch(e){m.err=e.message}finally{m.busy=false}
+  if(S.mv===m)mvDraw()}
+setInterval(()=>{const m=S.mv;if(S.view!=='match'||!m||document.hidden)return;mvDraw();if(LIVE.has(m.f.status)&&Date.now()-m.at>30000)mvLoad()},5000);
 async function tapMatch(f,b){
   if(b.dataset.busy)return;b.dataset.busy='1';
   try{
@@ -1700,6 +1779,7 @@ function drawSheet(){
     sh=document.createElement('div');sh.id='sheet';sh.className='sheet';sh.setAttribute('role','dialog');document.body.appendChild(sh);
     sh.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;
       if(b.dataset.close){closeSheet();return}
+      if(b.dataset.det!=null){S.sheet.det=b.dataset.det==='1';drawSheet();sh.scrollTop=0;return}
       if(b.dataset.dm){const k=b.dataset.dm;if(k==='pts'){S.sheet.kind='pts';drawSheet()}else if(k==='home')S.leaveLive();else if(k==='cancel'){closeSheet();askCancel()}else askGiveUp();return}
       if(b.dataset.pw){const [o,tp]=b.dataset.pw.split(':');S.pwPick={owner:+o,type:tp};drawSheet();return}
       if(b.dataset.pwt){const pk=S.pwPick;activatePower(pk.owner,pk.type,b.dataset.pwt);buzz(40);closeSheet();return}
@@ -1708,9 +1788,12 @@ function drawSheet(){
       if(b.dataset.lag){const v=b.dataset.lag,f=S.fixture;let lag=lagOf(f);
         if(v==='set'){const m=parseInt(document.getElementById('lagmin').value,10);if(isNaN(m))return;lag=(liveMin(S.eng)-m)*60}else if(v==='0')lag=0;else lag+=+v;
         setLag(f,lag);buzz(20);document.activeElement&&document.activeElement.blur&&document.activeElement.blur();drawSheet();return}}}
-  const sw=S.sheet.kind==='swap',pt=S.sheet.kind==='pts',ed=S.sheet.kind==='ev',pd=S.sheet.kind==='pl';
+  const E0=S.eng,sw=S.sheet.kind==='swap',pt=S.sheet.kind==='pts',ed=S.sheet.kind==='ev',pd=S.sheet.kind==='pl';
   if(S.sheet.kind==='lag'){if(document.activeElement&&document.activeElement.id==='lagmin')return;setHTML(sh,`<div class="hd"><h3>📺 Sync with my stream</h3><button class="x" data-close="1">Close</button></div>${lagSheet()}`);return}
   if(S.sheet.kind==='menu'){setHTML(sh,`<div class="hd"><h3>Menu</h3><button class="x" data-close="1">Close</button></div>${duelMenu()}`);return}
+  // Real match: the same player sheet as on the match stats screen
+  if(pd&&E0&&E0.kind==='real'&&!E0.replay&&E0.data){const h=ALL().find(i=>current(i).includes(S.sheet.id));
+    setHTML(sh,pdHead(S.sheet.det)+MV.sheetHtml(E0.data,S.sheet.id,S.sheet.det,h!=null?' · <span>held by</span> <b data-noi18n>'+esc(pname(h))+'</b>':''));return}
   if(ed||pd){const [h,b]=ed?evDetail(S.sheet.e):plDetail(S.sheet.id);setHTML(sh,`<div class="hd"><h3>${h}</h3><button class="x" data-close="1">Close</button></div>${b}`);return}
   setHTML(sh,`<div class="hd"><h3>${pt?'📋 Points table':sw?'⇄ Trade a player':'⚡ Power-ups'}</h3><button class="x" data-close="1">Close</button></div>${pt?`<div class="rules">${ptsTableHtml()}</div>`:sw?swapSheet(S.sheet.owner,S.sheet.k):powersSheet()}`);
 }
@@ -3229,12 +3312,6 @@ function viewResult(){
 
 // ================= Extra tabs: Friends, Ranking, Rules =================
 // Points per action (rules page and the 📋 button on the live screen)
-const PTS_ROWS=[
-  ['Attack',[['Goal',POINTS.goal],['Assist',POINTS.assist],['Penalty won','penWon'],['Shot on target','shotsOn'],['Shot off target','shotsOff'],['Successful dribble','dribbles']]],
-  ['Passing',[['Key pass (a pass that leads to a shot)','keyPasses'],['Completed pass','passes']]],
-  ['Defending',[['Tackle','tackles'],['Interception','interceptions'],['Block (shot or pass blocked)','blocks'],['Duel won','duelsWon'],['Foul won','foulsDrawn']]],
-  ['Goalkeeper',[['Penalty saved (goalkeeper)','penSaved'],['Goalkeeper save','saves'],['Goal conceded (goalkeeper)','conceded']]],
-  ['Mistakes',[['Missed pass','passFail'],['Failed dribble','dribbleFail'],['Offside','offsides'],['Dribbled past by an opponent','dribbledPast'],['Foul committed','fouls'],['Yellow card',POINTS.yellow],['Penalty conceded','penCommitted'],['Own goal',POINTS.og],['Penalty missed','penMissed'],['Red card (second yellow: −25 in total)',POINTS.red]]]];
 function ptsTableHtml(){
   const v=x=>typeof x==='number'?x:STATBY[x][3],n=x=>x>0?'+'+x:'−'+(-x);
   return `<h3>How points work</h3>`+PTS_ROWS.map(([h,rows])=>`<div class="pgrp">${h}</div><div class="ptable">${rows.map(([l,x])=>`<span>${l}</span><span class="${v(x)>0?'pos':'neg'}">${n(v(x))}</span>`).join('')}</div>`).join('')
