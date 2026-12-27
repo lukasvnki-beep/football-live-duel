@@ -60,7 +60,7 @@ export const PASS_DUP = { coins: { common: 30, rare: 60, epic: 120, legendary: 2
 export const PASS_GEMS = 300;
 export const gemsOf = r => typeof r === 'string' && r.startsWith('gem:') ? Number(r.slice(4)) || 0 : 0;
 
-const parisMonth = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
+export const parisMonth = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
 const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const seasonKey = (pid, m) => 'sp:' + pid + ':' + (m || parisMonth());
 

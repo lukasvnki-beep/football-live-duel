@@ -1695,7 +1695,7 @@
     const hasT = o.elo != null, t0 = hasT ? tierOf(o.elo0 != null ? o.elo0 : o.elo) : null, t1 = hasT ? tierOf(o.elo) : null, up = hasT && t1.i * 3 + (3 - t1.d) > t0.i * 3 + (3 - t0.d), dn = hasT && t1.i * 3 + (3 - t1.d) < t0.i * 3 + (3 - t0.d);
     const ch = hasT && o.elo0 != null ? o.elo - o.elo0 : 0;
     ov.innerHTML = `<div class="rw-box"><span class="eyebrow" style="color:var(--gold)">${E(T(o.sub || 'Rewards'))}</span><h2>${E(T(o.title || 'You won'))}</h2>
-      <div class="rw-items">${o.coins || !o.gems ? `<div class="rw-it"><span class="rw-ic">🪙</span><b class="num" data-n="${o.coins || 0}" data-noi18n>+0</b><small>${T('Coins')}</small></div>` : ''}${o.gems ? `<div class="rw-it g"><span class="rw-ic">💎</span><b class="num" data-n="${o.gems}" data-noi18n>+0</b><small>${T('Gems')}</small></div>` : ''}</div>
+      <div class="rw-items">${o.prem ? `<div class="rw-it"><span class="rw-ic">⭐</span><b>Premium</b><small>${T('Until')} <span data-noi18n>${E(o.prem)}</span></small></div>` : ''}${o.coins || (!o.gems && !o.prem) ? `<div class="rw-it"><span class="rw-ic">🪙</span><b class="num" data-n="${o.coins || 0}" data-noi18n>+0</b><small>${T('Coins')}</small></div>` : ''}${o.gems ? `<div class="rw-it g"><span class="rw-ic">💎</span><b class="num" data-n="${o.gems}" data-noi18n>+0</b><small>${T('Gems')}</small></div>` : ''}</div>
       ${(o.lines || []).length ? `<div class="rw-lines">${o.lines.map(([a, b]) => `<div><span>${a}</span><b data-noi18n>${b}</b></div>`).join('')}</div>` : ''}
       ${X ? `<div class="rw-tier">${lvUp ? `<span class="rw-up">▲ ${T('Level up!')}</span>` : ''}<div class="rw-badges">${lvlBadge(X.lvl, true)}</div>
         <div class="rw-bar"><i class="xpbar" style="width:${lvUp ? 0 : Math.max(0, (X.into - X.add) / X.need * 100)}%;background:var(--accent)"></i></div>
@@ -1717,7 +1717,13 @@
   // Coins or gems given from the admin page (Dec 25): said once, never in the middle of a duel or over another window
   function giftPop(g) {
     if (['live', 'draft', 'flip', 'reveal', 'wait', 'seek'].includes((APP().S || {}).view) || document.querySelector('.ito,.tuttip,.rwp,.wcam,.sheet,#unsheet')) return void setTimeout(() => giftPop(g), 3000);
-    rewardPop({ title: '🎁 ' + T('A gift for you'), sub: 'Gift from Live Duel', coins: g.coins, gems: g.gems });
+    rewardPop({ title: '🎁 ' + T('A gift for you'), sub: 'Gift from Live Duel', coins: g.coins, gems: g.gems, prem: g.prem && monthEnd(g.prem) });
+    if (g.prem && window.FLDSeason) FLDSeason.load(true);
+  }
+  // '2027-01' -> "31 janvier", the day a season ends
+  function monthEnd(m) {
+    const [y, k] = m.split('-').map(Number);
+    return new Date(Date.UTC(y, k, 0, 12)).toLocaleDateString(document.documentElement.lang || 'fr', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   }
   // Everything one duel paid: duel coins, promotion gift, level-up gift
   function duelTotal(r) { const G = r.xp && r.xp.gift; return { coins: r.coins + (r.promo ? r.promo.coins : 0) + (G ? G.coins : 0), gems: r.gems + (r.promo ? r.promo.gems : 0) + (G ? G.gems : 0) }; }

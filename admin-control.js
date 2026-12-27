@@ -107,14 +107,20 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px}label.ck input
   }
   // ---------- Joueurs > Donner ----------
   const CUR = { coins: ['🪙', 'pièces', [100, 500, 1000, 5000]], gems: ['💎', 'gemmes', [10, 50, 100, 500]] };
+  const monthFr = m => new Date(m + '-01T12:00:00Z').toLocaleDateString('fr-FR', { month: 'long', timeZone: 'UTC' });
+  const dayFr = m => { const [y, k] = m.split('-').map(Number); return new Date(Date.UTC(y, k, 0, 12)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }); };
   // box: where to draw. p: the player's line, its balance is updated. after(): the list must be drawn again
   function give(c, box, p, after) {
     const { esc, fmt } = c; let cur = 'coins', rid = '', said = '';
+    const seg = () => `<div class="seg">${[...Object.entries(CUR), ['prem', ['⭐', 'premium']]].map(([k, x]) => `<button data-c="${k}" aria-pressed="${k === cur}">${x[0]} ${x[1][0].toUpperCase() + x[1].slice(1)}</button>`).join('')}</div>`;
+    const top = () => `<div class="row"><div><b>${esc(p.name || '(sans nom)')}</b><br><span class="small muted">${esc(p.email || p.id)}</span></div><button class="ghost" data-x>Fermer</button></div>`;
+    const nav = () => { box.querySelector('[data-x]').onclick = () => { box.innerHTML = ''; }; box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { cur = b.dataset.c; rid = said = ''; draw(); }; }); };
     const draw = () => {
+      if (cur === 'prem') return premium();
       const [ic, word, quick] = CUR[cur];
-      box.innerHTML = `<div class="card gv"><div class="row"><div><b>${esc(p.name || '(sans nom)')}</b><br><span class="small muted">${esc(p.email || p.id)}</span></div><button class="ghost" data-x>Fermer</button></div>
+      box.innerHTML = `<div class="card gv">${top()}
         <p style="margin:8px 0">Solde : <b>${fmt(p.coins)} 🪙</b> et <b>${fmt(p.gems)} 💎</b></p>
-        <div class="seg">${Object.entries(CUR).map(([k, x]) => `<button data-c="${k}" aria-pressed="${k === cur}">${x[0]} ${x[1][0].toUpperCase() + x[1].slice(1)}</button>`).join('')}</div>
+        ${seg()}
         <div class="fld"><input id="gn" inputmode="numeric" autocomplete="off" placeholder="Combien de ${word} ?" aria-label="Combien de ${word} ?"><div class="seg" style="margin:0">${quick.map(q => `<button data-q="${q}">${fmt(q)}</button>`).join('')}</div>
         <button id="gy">Donner</button><button id="gr" class="ghost">Retirer</button><span class="small" id="gs" role="status">${said}</span></div></div>`;
       const inp = box.querySelector('#gn'), y = box.querySelector('#gy'), r = box.querySelector('#gr'), st = box.querySelector('#gs'), val = () => Number(inp.value.replace(/[\s\u00a0\u202f]/g, ''));
@@ -122,8 +128,7 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px}label.ck input
       const say = (t, bad) => { st.className = 'small ' + (bad ? 'bad' : 'free'); st.textContent = t; };
       if (said) st.className = 'small free';
       inp.oninput = () => { rest(); say(''); };
-      box.querySelector('[data-x]').onclick = () => { box.innerHTML = ''; };
-      box.querySelectorAll('[data-c]').forEach(b => { b.onclick = () => { cur = b.dataset.c; rid = said = ''; draw(); }; });
+      nav();
       box.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => { inp.value = b.dataset.q; rest(); say(''); }; });
       // First tap shows the exact amount and the name, second tap does it. rid stays the same if the network cuts: no double gift
       const act = (btn, sign) => { btn.onclick = async () => {
@@ -136,11 +141,36 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px}label.ck input
       }; };
       act(y, 1); act(r, -1);
     };
+    // The premium pass of the season. A season = a month, so near the end of a month the next one is proposed too
+    async function premium() {
+      box.innerHTML = `<div class="card gv">${top()}<div style="margin-top:8px">${seg()}</div><p class="small muted">Chargement…</p></div>`; nav();
+      const who = p.name || 'ce joueur', call = x => c.api('/api/admin', { action: 'prem', pid: p.id, ...x });
+      let b, n = 0; try { b = await call({ op: 'get' }); } catch (e) { const x = box.querySelector('p'); if (x && cur === 'prem') { x.className = 'small bad'; x.textContent = e.message; } return; }
+      const show = (msg, bad) => {
+        if (cur !== 'prem' || !box.querySelector('.gv')) return;
+        const on = b.months.filter(x => x.on), mine = b.months.filter(x => x.given), last = on.length ? on[on.length - 1].m : '', free = b.months.map((x, i) => [x, i + 1]).filter(([, k]) => b.months.slice(0, k).some(x => !x.on));
+        if (!free.some(([, k]) => k === n)) n = free.length ? free[0][1] : 0;
+        box.innerHTML = `<div class="card gv">${top()}<div style="margin-top:8px">${seg()}</div>
+          <p style="margin:8px 0">${b.always ? '⭐ Premium pour toujours (compte de test).' : on.length ? `⭐ Premium en ${on.map(x => monthFr(x.m)).join(', ')}.` : 'Pas premium.'}${on.length > mine.length ? '<br><span class="small muted">Un mois acheté ou eu avec un code ne peut pas être retiré ici.</span>' : ''}</p>
+          <div class="fld">${free.length ? `<div class="seg" style="margin:0" role="group" aria-label="Durée">${free.map(([x, k]) => `<button data-n="${k}" aria-pressed="${k === n}">Jusqu'au ${dayFr(x.m)}</button>`).join('')}</div><button id="gy">Donner le premium</button>` : ''}
+          ${mine.length ? '<button id="gr" class="ghost">Retirer le premium</button>' : ''}<span class="small ${bad ? 'bad' : 'free'}" id="gs" role="status">${esc(msg || '')}</span></div></div>`;
+        nav(); const y = box.querySelector('#gy'), r = box.querySelector('#gr');
+        box.querySelectorAll('[data-n]').forEach(x => { x.onclick = () => { n = Number(x.dataset.n); show(); }; });
+        const act = (x, op, ask, done) => { if (x) x.onclick = async () => {
+          if (!x.dataset.arm) { x.dataset.arm = 1; x.textContent = ask; return; }
+          box.querySelectorAll('button').forEach(z => { z.disabled = true; });
+          try { b = await call({ op, n }); show(done()); after(); } catch (e) { show(e.status ? e.message : 'Pas de réponse. Touche encore pour réessayer : rien ne sera compté deux fois.', true); }
+        }; };
+        act(y, 'give', `Confirmer : premium jusqu'au ${n ? dayFr(b.months[n - 1].m) : ''} à ${who}`, () => `✓ Donné. Premium jusqu'au ${dayFr(b.until)}.`);
+        act(r, 'take', `Confirmer : retirer le premium à ${who}`, () => '✓ Premium retiré.');
+      };
+      show();
+    }
     draw(); box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
   async function gifts(c, box) {
     const b = await c.api('/api/admin', { action: 'gifts' }); if (!box.isConnected) return;
-    box.innerHTML = b.list.map(x => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><div><b>${c.esc(x.name || 'Compte supprimé')}</b><br><span class="small muted">${c.when(x.at)}</span></div><b class="${x.n > 0 ? 'free' : 'bad'}" style="white-space:nowrap">${x.n > 0 ? '+' : '−'}${c.fmt(Math.abs(x.n))} ${CUR[x.c][0]}</b></div>`).join('') || '<p class="small muted">Rien pour l\'instant.</p>';
+    box.innerHTML = b.list.map(x => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line)"><div><b>${c.esc(x.name || 'Compte supprimé')}</b><br><span class="small muted">${c.when(x.at)}</span></div><b class="${x.n > 0 ? 'free' : 'bad'}" style="white-space:nowrap">${x.c === 'prem' ? (x.n > 0 ? `⭐ jusqu'au ${dayFr(x.until)}` : '⭐ retiré') : `${x.n > 0 ? '+' : '−'}${c.fmt(Math.abs(x.n))} ${CUR[x.c][0]}`}</b></div>`).join('') || '<p class="small muted">Rien pour l\'instant.</p>';
   }
   window.FLDCTRL = { give, gifts, links, health, control, message };
 })();

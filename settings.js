@@ -31,6 +31,7 @@ All details|Tous les détails|Todos los detalles
 Minute by minute|Minute par minute|Minuto a minuto
 Goals and cards|Buts et cartons|Goles y tarjetas
 Stats received at|Stats reçues à|Stats recibidas en el
+Until|Jusqu'au|Hasta el
 A gift for you|Un cadeau pour toi|Un regalo para ti
 Gift from Live Duel|Cadeau de Live Duel|Regalo de Live Duel
 Correction|Correction|Corrección

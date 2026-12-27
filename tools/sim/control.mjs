@@ -41,7 +41,20 @@ await admin('link', { slug: 'createur-tom', del: true }); ok('link deleted', !(a
   ok('wrong key: no gift', (await callApi('admin', { method: 'POST', body: { key: 'x', action: 'gift', pid: a3.id, cur: 'coins', n: 5, rid: rid() } })).status === 403);
   const all = await Promise.all(Array.from({ length: 20 }, () => give('coins', -100))), end = (await sh(a3)).body.coins; ok('20 at once: still not under zero', end >= 0 && end === Math.max(0, s0.coins + 500 - 2000), { end, all: all.map(x => x.status) });
   const h = await admin('gifts'); ok('history', h.list.some(x => x.pid === a3.id && x.c === 'coins' && x.n === 500 && x.name) && !JSON.stringify(h).includes('@'), h.list.slice(0, 3));
-  await give('coins', 5); await callApi('account', { method: 'POST', body: { action: 'delete', id: a3.id, token: a3.token } }); ok('account deleted: waiting gift gone, no name in the history', !(await rds([['EXISTS', 'gft:' + a3.id]]))[0] && (await admin('gifts')).list[0].name === ''); }
+  // Premium pass by hand
+  { const prem = (op, n, pid = a3.id) => adminR('prem', { op, n, pid }), pass = async w => (await callApi('shop', { method: 'POST', body: { action: 'pass', id: w.id, token: w.token } })).body.pass, mon = i => { const d = new Date(Date.now()).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' }), [y, m] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + i, 1)).toISOString().slice(0, 7); };
+    await sh(a3); let q = await prem('get'); ok('not premium at first', q.body.months.length === 3 && !q.body.months.some(x => x.on) && !(await pass(a3)).premium, q);
+    q = await prem('give', 2); ok('given for 2 months', q.body.moved === 2 && q.body.until === mon(1) && (await pass(a3)).premium, q); q = await prem('give', 2); ok('given again: nothing more', q.status === 200 && q.body.moved === 0 && q.body.until === mon(1), q);
+    const back = shift; shift += Date.parse(mon(1) + '-15T12:00:00Z') - Date.now(); ok('still premium next month', (await pass(a3)).premium); shift += 31 * 86400e3; ok('over the month after', !(await pass(a3)).premium); shift = back;
+    let t = (await sh(a3)).body.gift; ok('player told once', t && t.prem === mon(1) && !t.coins && (await sh(a3)).body.gift === null, t);
+    ok('in the history', (await admin('gifts')).list.filter(x => x.c === 'prem').length === 1);
+    q = await prem('take'); ok('taken back', q.body.moved === -2 && !q.body.until && !(await pass(a3)).premium && (await sh(a3)).body.gift === null, q);
+    await prem('give', 1); await prem('take'); ok('taken back before being seen: nothing said', (await sh(a3)).body.gift === null);
+    await rds([['SET', 'gems:' + a3.id, '300']]); const bought = await callApi('shop', { method: 'POST', body: { action: 'passgems', id: a3.id, token: a3.token } }); q = await prem('take'); ok('a pass paid with gems is never taken back', bought.status === 200 && q.body.moved === 0 && q.body.months[0].on && !q.body.months[0].given && (await pass(a3)).premium, q);
+    q = await prem('give', 3); ok('added after the paid month', q.body.moved === 2 && q.body.until === mon(2), q);
+    for (const [w, r] of [['guest', prem('give', 1, 'guest001')], ['nobody', prem('give', 1, 'zzzzzzzz')], ['4 months', prem('give', 4)], ['0 month', prem('give', 0)], ['other word', prem('all', 1)]]) ok('refused: ' + w, (await r).status === 400);
+    ok('wrong key: no premium', (await callApi('admin', { method: 'POST', body: { key: 'x', action: 'prem', op: 'give', n: 1, pid: a3.id } })).status === 403); }
+  await give('coins', 5); await callApi('account', { method: 'POST', body: { action: 'delete', id: a3.id, token: a3.token } }); ok('account deleted: no season left', !(await rds([['KEYS', 'sp:' + a3.id + ':*']]))[0].length); ok('account deleted: waiting gift gone, no name in the history', !(await rds([['EXISTS', 'gft:' + a3.id]]))[0] && (await admin('gifts')).list[0].name === ''); }
 
 // ---- Switches
 const shop = (action, x) => callApi('shop', { method: 'POST', body: { action, id: a.id, token: a.token, ...x } });

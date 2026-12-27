@@ -20,6 +20,7 @@ All details|Tutti i dettagli
 Minute by minute|Minuto per minuto
 Goals and cards|Gol e cartellini
 Stats received at|Stats ricevute al
+Until|Fino al
 A gift for you|Un regalo per te
 Gift from Live Duel|Regalo di Live Duel
 Correction|Correzione
