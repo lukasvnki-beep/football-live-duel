@@ -40,7 +40,7 @@ import { addXp, XP, payRef, levelOf, missionTick, firstWinToday } from './_seaso
 import { addCoins, addGems, PAY, duelCoins, lookOf, looksOf, canEmote, EMOTE_TXT } from './_coins.js';
 import { guardChat } from './_chatguard.js';
 import { editProfile } from './_profile.js';
-import { paused } from './_control.js';
+import { paused, notOn } from './_control.js';
 import { trouble } from './_health.js';
 import { waitCmds } from './_lineups.js';
 
@@ -868,6 +868,8 @@ export default async function handler(req, res) {
     } else if (b.action === 'adx2') {
       // Rewarded ad (Dec 6): after full time, a player who watched an ad gets the coins this duel paid a second time.
       // Once per player per duel, online 1v1 between two accounts only (the same duels that pay coins).
+      // Refused while the optional videos are switched off, which is the default (_control.js)
+      const no = await notOn(redis, 'ads'); if (no) return res.status(503).json(no);
       if (d.max > 2 || !me.pid) return res.status(409).json({ error: 'Only online duels pay coins.' });
       const [fv, pa, pb] = await redis([['GET', k + ':final'], ['GET', 'pl:' + (d.p[0] || {}).pid], ['GET', 'pl:' + (d.p[1] || {}).pid]]);
       const fin = fv ? JSON.parse(fv) : null;

@@ -23,6 +23,8 @@
 // POST {action:'claim', id, token}          -> takes every open season-pass reward -> { pass, ref, got }
 // POST {action:'jstart'|'jend'|'jtop'|'jad', id, token} -> keep-ups mini-game (api/_juggle.js): start a run, end it (coins), records
 // POST {action:'cpuxp', id, token, pts, fx} -> a finished real-match duel against the computer: half the points in coins (2 a day), no XP
+// POST {action:'adshop', id, token}         -> the player chose to watch a video in the shop: AD_SHOP.coins, AD_SHOP.max times a day (Paris).
+//                                              'adshop' and 'jad' answer 503 while the videos are switched off (_control.js), which is the default
 // Coins never buy points, power-ups or any advantage. Rules and keys are in api/_coins.js.
 import { newGifts } from './_gifts.js';
 import { tokValid } from './_tok.js';
@@ -30,7 +32,7 @@ import { track, visit } from './_kpi.js';
 import { jStart, jEnd, jTop, jAd } from './_juggle.js';
 import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
-import { paused } from './_control.js';
+import { paused, notOn } from './_control.js';
 import { findCreator, useCreator } from './_creators.js';
 import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, WELCOME_POOL, OWNER_CODES, ownerCodeHash, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
 
@@ -50,6 +52,8 @@ export const GEM_OFFERS = [
   { id: 'fld.gems.2500', gems: 2500, eur: 19.99, bonus: 25 },
   { id: 'fld.gems.6500', gems: 6500, eur: 49.99, bonus: 30, tag: 'best' },
 ];
+// Optional video in the shop (Dec 27): coins per video and videos per day
+export const AD_SHOP = { coins: 25, max: 3 };
 const PACKS = Object.fromEntries(GEM_OFFERS.map(o => [o.id, o.gems]));
 const IAP_ON = process.env.APPLE_IAP === 'on';
 const GIAP_ON = process.env.GOOGLE_IAP === 'on' && !!process.env.GOOGLE_PLAY_SA;
@@ -65,7 +69,7 @@ async function redis(cmds) {
   return (await r.json()).map(x => { if (x.error) throw new Error(x.error); return x.result; });
 }
 const isAccount = p => !!(p && (p.email || p.google || p.apple));
-const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(Date.now());
 
 // Apple StoreKit 2 signed transaction (JWS): check the certificate chain up to Apple's root and the signature.
 // Apple Root CA - G3, SHA-256 fingerprint (check it again against apple.com/certificateauthority before turning IAP on).
@@ -132,13 +136,13 @@ async function state(id, me, ctx) {
   const away = prev ? Math.floor((Date.now() - Number(prev)) / 86400e3) : 0;
   if (!first && away >= WELCOME_BACK.days) { back = { days: away, coins: WELCOME_BACK.coins, gems: WELCOME_BACK.gems }; await addCoins(redis, id, back.coins, 'back'); await addGems(redis, id, back.gems, 'back'); }
   const gift = await newGifts(redis, id).catch(() => null); // given from the admin page, to say once
-  const [bal, own, av, dly, log, gems, glog, fp, xpv, gf] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9'], ['EXISTS', 'fp:' + id + ':' + parisDay()], ['GET', 'xp:' + id], ['EXISTS', 'gfirst:' + id]]);
+  const [bal, own, av, dly, log, gems, glog, fp, xpv, gf, adN] = await redis([['GET', 'coins:' + id], ['SMEMBERS', 'own:' + id], ['GET', 'av:' + id], ['EXISTS', 'cd:' + id + ':' + parisDay()], ['LRANGE', 'coinlog:' + id, '0', '9'], ['GET', 'gems:' + id], ['LRANGE', 'gemlog:' + id, '0', '9'], ['EXISTS', 'fp:' + id + ':' + parisDay()], ['GET', 'xp:' + id], ['EXISTS', 'gfirst:' + id], ['GET', 'as:' + id + ':' + parisDay()]]);
   const parse = l => (l || []).map(x => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: packsNow(), dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
     log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av && Date.now() - (me.at || 0) < 7 * 86400e3, // new account without a look yet: the phone sends the one it started with
     freePack: !fp, back, gift, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
-    poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), week: weeklyOffer(), boost: boostNow(), firstX2: !gf, now: Date.now(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
+    poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), week: weeklyOffer(), boost: boostNow(), firstX2: !gf, ad: { n: AD_SHOP.coins, left: Math.max(0, AD_SHOP.max - (Number(adN) || 0)) }, now: Date.now(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 
 // A paid purchase, in one step (Dec 23): remember the purchase, give the gems, count them for the month, and double the first
@@ -172,7 +176,7 @@ export default async function handler(req, res) {
     if (!me || !(await tokValid(redis, id, me, b.token)) || !isAccount(me)) return res.status(401).json({ error: 'Sign in to use the shop.', signin: true });
 
     // Emergency switches (_control.js). 'iap' is never one of them: the player has already paid.
-    const sw = { jstart: 'keep', open: 'packs', freepk: 'packs', buy: 'shop', passgems: 'shop', iapok: 'shop' }[b.action], off = sw && await paused(redis, sw);
+    const sw = { jstart: 'keep', open: 'packs', freepk: 'packs', buy: 'shop', passgems: 'shop', iapok: 'shop' }[b.action], off = sw ? await paused(redis, sw) : ['jad', 'adshop'].includes(b.action) ? await notOn(redis, 'ads') : null;
     if (off) return res.status(503).json(off);
     if (b.action === 'jstart') return res.status(200).json(await jStart(redis, id));
     if (b.action === 'jend') { const r = await jEnd(redis, id, b); return res.status(r.error ? 400 : 200).json(r); }
@@ -267,6 +271,11 @@ export default async function handler(req, res) {
       if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next bonus.' });
       await addCoins(redis, id, PAY.daily, 'daily');
       await addXp(redis, id, XP.daily);
+    } else if (b.action === 'adshop') {
+      // INCR gives each call its own number, so several calls at once can't be paid more than AD_SHOP.max times
+      const ak = 'as:' + id + ':' + parisDay(), [n] = await redis([['INCR', ak], ['EXPIRE', ak, String(2 * 86400)]]);
+      if (Number(n) > AD_SHOP.max) return res.status(409).json({ error: 'Daily coin limit reached. Come back tomorrow.', done: true });
+      await addCoins(redis, id, AD_SHOP.coins, 'ad:shop');
     } else if (b.action === 'redeem') {
       const sha = t => crypto.createHash('sha256').update(String(t)).digest('hex');
       const hv = ownerCodeHash(b.code, sha), vip = OWNER_CODES[hv];

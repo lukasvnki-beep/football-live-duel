@@ -70,13 +70,18 @@ label.ck{display:flex;gap:10px;align-items:center;min-height:44px}label.ck input
   const SW = [['chat', '💬 Chat', 'Messages écrits et emojis entre joueurs. Le bouton du chat disparaît.'], ['emotes', '🕺 Emotes', 'Les animations envoyées pendant un duel.'],
     ['seek', '🎲 Trouver un adversaire', 'La recherche d\'un inconnu. Inviter un ami marche toujours.'], ['duels', '📲 Nouveaux duels en ligne', 'Plus de nouveaux duels. Ceux en cours continuent, l\'ordinateur marche toujours.'],
     ['packs', '🎁 Ouverture des packs', 'Le pack de bienvenue du premier duel marche toujours.'], ['shop', '🛒 Achats dans la boutique', 'Objets, pass premium et achat de gemmes.'], ['keep', '⚽ Jongles', 'Le mini-jeu et ses pièces.']];
+  // Off until switched on (the other way round from SW)
+  const OPT = [['ads', '🎬 Vidéos facultatives', 'Le joueur choisit de regarder une pub pour des pièces : après un duel en ligne, après les jongles, et 3 par jour dans la boutique. Jamais imposé. À allumer seulement quand AdMob est branché.']];
   async function control(c, got) {
     const b = got || await c.api('/api/admin', { action: 'control' }); if (!c.alive()) return;
     const n = SW.filter(([k]) => b.sw[k]).length;
     c.sum.textContent = n ? `${n} fonction${n > 1 ? 's' : ''} coupée${n > 1 ? 's' : ''}. N'oublie pas de rallumer.` : 'Tout est allumé. Coupe une fonction si elle bug, puis rallume-la quand c\'est réparé.';
     c.out.innerHTML = '<p class="small bad" id="ac-err" role="alert"></p>' + SW.map(([k, t, d]) => `<div class="card row ${b.sw[k] ? 'off' : ''}"><div><b>${t}</b><br><span class="small muted">${d}</span>${b.sw[k] ? `<br><span class="small bad">Coupé depuis le ${c.when(b.sw[k])}</span>` : ''}</div><button class="sw ${b.sw[k] ? '' : 'ghost'}" data-k="${k}">${b.sw[k] ? 'Rallumer' : 'Couper'}</button></div>`).join('')
+      + '<h2>Éteint pour l\'instant, à allumer plus tard</h2>'
+      + OPT.map(([k, t, d]) => { const at = b.sw['+' + k]; return `<div class="card row"><div><b>${t}</b><br><span class="small muted">${d}</span>${at ? `<br><span class="small free">Allumé depuis le ${c.when(at)}</span>` : ''}</div><button class="sw ghost" data-o="${k}">${at ? 'Éteindre' : 'Allumer'}</button></div>`; }).join('')
       + '<p class="small muted">Effet en 10 secondes environ côté serveur. Les joueurs voient « C\'est en pause pour le moment ». Personne ne perd rien.</p>';
     c.out.querySelectorAll('[data-k]').forEach(x => { const k = x.dataset.k, run = guard(c, async () => control(c, await c.api('/api/admin', { action: 'switch', k, off: !b.sw[k] }))); if (b.sw[k]) x.onclick = run; else twice(x, 'Couper ?', run); });
+    c.out.querySelectorAll('[data-o]').forEach(x => { const k = x.dataset.o, on = !!b.sw['+' + k], run = guard(c, async () => control(c, await c.api('/api/admin', { action: 'switch', k, off: on }))); if (on) x.onclick = run; else twice(x, 'Allumer ?', run); });
   }
 
   // ---------- Message ----------

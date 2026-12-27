@@ -75,7 +75,7 @@ export default async function handler(req, res) {
   if (site && site !== 'same-origin' && site !== 'none') return res.status(403).json({ error: 'Not allowed.' });
   // GET: which version of the site is live (the iPhone app reloads itself when a new one comes out)
   if (req.method === 'GET') {
-    const c = URL_ && TOKEN ? await publicControl(redis) : { off: [], msg: null };
+    const c = URL_ && TOKEN ? await publicControl(redis) : { off: [], on: [], msg: null };
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15');
     return res.status(200).json({ v: String(process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_DEPLOYMENT_ID || 'dev').slice(0, 12), ...c });
   }

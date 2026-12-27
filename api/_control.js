@@ -5,11 +5,15 @@
 //
 // And the shirt colours chosen by hand for a match (tab Maillots, Dec 26): same road, so nothing changes in the duels' own code.
 //
+// The optional videos (reward ads, Dec 27) work the other way round: OFF until switched on in tab Urgence, and off again if the
+// database can't be read. Kept in the same key as '+ads', so nothing else that reads the switches sees it.
+//
 // Keys: kits  JSON {match id: {k: [home, away], at: kickoff}}, home and away = [shirt, number] or null; forgotten 3 days after the match
 //       sw    JSON {feature: time it was switched off}     annc  JSON {id, t:{fr,en,es,de,it}, live, at, until}
 // Preview links share the database with the real site: they get their own copies ("pv:").
 export const NS = process.env.VERCEL_ENV === 'preview' ? 'pv:' : '';
 export const SWITCHES = ['chat', 'emotes', 'seek', 'duels', 'packs', 'shop', 'keep'];
+export const OPTIN = ['ads']; // off until switched on
 export const PAUSED = 'This is paused for a moment. Try again a little later.';
 const LANGS = ['fr', 'en', 'es', 'de', 'it'];
 const json = v => { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
@@ -26,18 +30,21 @@ export async function control(redis, fresh) {
 }
 // null, or what to answer (status 503) when this feature is switched off
 export async function paused(redis, key) { return (await control(redis)).sw[key] ? { error: PAUSED, paused: key } : null; }
+// Same answer as paused(), for a feature that is off until switched on
+export async function notOn(redis, key) { return (await control(redis)).sw['+' + key] ? null : { error: PAUSED, paused: key }; }
 // For the phones: nothing but what they need
 export async function publicControl(redis) {
   const c = await control(redis), m = c.msg, on = m && !(m.until && m.until < Date.now());
-  return { off: Object.keys(c.sw).filter(k => SWITCHES.includes(k)), msg: on ? { id: m.id, t: m.t, live: m.live ? 1 : 0, until: m.until || 0 } : null, kits: Object.fromEntries(Object.entries(c.kits).map(([id, x]) => [id, x.k])) };
+  return { off: Object.keys(c.sw).filter(k => SWITCHES.includes(k)), on: OPTIN.filter(k => c.sw['+' + k]), msg: on ? { id: m.id, t: m.t, live: m.live ? 1 : 0, until: m.until || 0 } : null, kits: Object.fromEntries(Object.entries(c.kits).map(([id, x]) => [id, x.k])) };
 }
 
 // ---- Admin page ----
 export async function adminControl(redis) { const c = await control(redis, true); return { sw: c.sw, msg: c.msg, now: Date.now() }; }
 export async function setSwitch(redis, b) {
-  if (!SWITCHES.includes(b.k)) return { error: 'Ce bouton n\'existe pas.' };
+  const opt = OPTIN.includes(b.k), k = opt ? '+' + b.k : b.k;
+  if (!opt && !SWITCHES.includes(b.k)) return { error: 'Ce bouton n\'existe pas.' };
   const [v] = await redis([['GET', NS + 'sw']]), sw = json(v) || {};
-  if (b.off) sw[b.k] = sw[b.k] || Date.now(); else delete sw[b.k];
+  if (!!b.off !== opt) sw[k] = sw[k] || Date.now(); else delete sw[k];
   await redis([['SET', NS + 'sw', JSON.stringify(sw)]]);
   return adminControl(redis);
 }

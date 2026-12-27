@@ -375,6 +375,9 @@ Wear|Porter|Poner
 Continue|Continuer|Continuar
 wins in a row|victoires d'affilée|victorias seguidas
 Watch an ad|Regarder une pub|Ver un anuncio
+left today|restantes aujourd'hui|restantes hoy
+No video available right now. Try again later.|Pas de vidéo disponible pour le moment. Réessaie plus tard.|No hay vídeos disponibles ahora. Inténtalo más tarde.
+Ad choices|Choix publicitaires|Opciones de anuncios
 Test ad|Pub de test|Anuncio de prueba
 The real ad will play here once the app is on the App Store.|La vraie pub passera ici quand l'app sera sur l'App Store.|El anuncio real se verá aquí cuando la app esté en la App Store.
 Reward in|Récompense dans|Recompensa en
