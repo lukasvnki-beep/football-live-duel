@@ -84,6 +84,7 @@ const C = {
   carbon: ['kit', -1, 'epic'], tiger: ['kit', -1, 'epic'], marble: ['kit', -1, 'epic'], holo: ['kit', -1, 'legendary'], aurora: ['kit', -1, 'legendary'],
   // Hair styles and colours
   short: ['hair', 0], buzz: ['hair', 0], curly: ['hair', 0], bald: ['hair', 0], long: ['hair', 0], afro: ['hair', 0],
+  hpony: ['hair', 0], bobcut: ['hair', 0], wavy: ['hair', 0], // Dec 27: came with the female base character (fm: 1), free for everyone
   mohawk: ['hair', 200], bun: ['hair', 200], spiky: ['hair', 250], braids: ['hair', 300], flattop: ['hair', -1, 'common'], quiff: ['hair', -1, 'rare'],
   black: ['hc', 0], brown: ['hc', 0], blonde: ['hc', 0], ginger: ['hc', 0], grey: ['hc', 0],
   platinum: ['hc', 150], pink: ['hc', 150], blue: ['hc', 150], green: ['hc', 150],
@@ -131,6 +132,9 @@ const C = {
   // January 2027: 9 more, each with its own little habit, all our own designs
   turfman: ['outfit', -1, 'legendary'], snowglob: ['outfit', -1, 'legendary'], vendmac: ['outfit', -1, 'legendary'], bumble: ['outfit', -1, 'legendary'], windup: ['outfit', -1, 'legendary'],
   lightho: ['outfit', -1, 'legendary'], statue: ['outfit', -1, 'legendary'], sixarms: ['outfit', -1, 'legendary'], maki: ['outfit', -1, 'legendary'],
+  // Dec 27: 8 female characters (drawn in avatar3d-fem.js), all our own designs
+  tubmaid: ['outfit', -1, 'legendary'], gorgon: ['outfit', -1, 'legendary'], matryosh: ['outfit', -1, 'legendary'], turbogran: ['outfit', -1, 'legendary'],
+  cornwitch: ['outfit', -1, 'legendary'], weathgirl: ['outfit', -1, 'legendary'], moonlady: ['outfit', -1, 'legendary'], chessq: ['outfit', -1, 'legendary'],
   // Dec 22: creators' skins. Price -3 = only with a creator's code (api/_creators.js): never in packs, never in the shop
   crstream: ['outfit', -3, 'legendary'], crvlog: ['outfit', -3, 'legendary'], crmic: ['outfit', -3, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
@@ -238,13 +242,14 @@ const LATE = new Set('conductor diver mrvar furycoach cyborg sandking grandpa to
 // Same for the January items: a shop already running never changes under players' eyes
 const LATE2 = new Set('turfman snowglob vendmac bumble windup lightho statue sixarms maki lavalamp kite fishbowl cuckoo chamel gumball volcano fireflies flytrain'.split(' ')), LATE2_FROM = '2027-01-18';
 const LATE3 = new Set(['groove']), LATE3_FROM = '2026-12-29'; // the Bench groove emote
+const LATE4 = new Set('tubmaid gorgon matryosh turbogran cornwitch weathgirl moonlady chessq'.split(' ')), LATE4_FROM = '2027-01-04'; // the 8 female characters
 const DAILY_SKIP = new Set(['hc']); // hair colour swatches have no tile
 export function dailyShop(day) {
   let h = 2166136261; for (const ch of 'fld-shop:' + day) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
   const rnd = n => { h = (Math.imul(h ^ (h >>> 15), 2246822519) + 3266489917) >>> 0; return h % n; };
   const big = rnd(3) === 0 ? 'legendary' : 'epic', out = [], types = new Set();
   for (const r of ['common', 'common', 'rare', big]) {
-    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !(day < LATE_FROM && LATE.has(id)) && !(day < LATE2_FROM && LATE2.has(id)) && !(day < LATE3_FROM && LATE3.has(id)) && !out.includes(id));
+    const pool = POOL[r].filter(id => !DAILY_SKIP.has(C[id][0]) && !(day < LATE_FROM && LATE.has(id)) && !(day < LATE2_FROM && LATE2.has(id)) && !(day < LATE3_FROM && LATE3.has(id)) && !(day < LATE4_FROM && LATE4.has(id)) && !out.includes(id));
     // try to show 4 different kinds of things (a hat, an emote, a costume...)
     const fresh = pool.filter(id => !types.has(C[id][0])), pick = (fresh.length ? fresh : pool)[rnd((fresh.length ? fresh : pool).length)];
     out.push(pick); types.add(C[pick][0]);
@@ -352,7 +357,7 @@ export async function openPack(redis, pid, pk, ids) {
   return { bal: Number(r[0]), got: ids.map((id, i) => { const it = item(id), dup = Number(r[i + 1]) === 1; return { id, type: it.type, rar: it.rar, dup, back: dup ? DUP_BACK[it.rar] : 0 }; }) };
 }
 
-export const DEFAULT_LOOK = { sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
+export const DEFAULT_LOOK = { fm: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
 const FIELDS = { hs: 'hair', hc: 'hc', kp: 'kit', hd: 'head', ey: 'eyes', nk: 'neck', of: 'outfit', fr: 'frame', bd: 'badge', cel: 'cel', ob: 'hold' };
 // Old looks (before Dec 20) had one "extra" (ac): it moves to its slot
 const AC_TO = { headband: 'hd', cap: 'hd', crown: 'hd', horns: 'hd', halo: 'hd', shades: 'ey', visor: 'ey', chain: 'nk', earring: 'nk' };
@@ -362,7 +367,7 @@ const int = (v, lo, hi, d) => { const n = Math.floor(Number(v)); return Number.i
 export function cleanLook(l, owned) {
   l = l && typeof l === 'object' ? { ...l } : {};
   if (AC_TO[l.ac] && !l[AC_TO[l.ac]]) l[AC_TO[l.ac]] = l.ac;
-  const out = { bt: int(l.bt, 0, 7, 0), sk: int(l.sk, 0, 5, DEFAULT_LOOK.sk), k1: int(l.k1, 0, 11, DEFAULT_LOOK.k1), k2: int(l.k2, 0, 11, DEFAULT_LOOK.k2), n: int(l.n, 0, 99, DEFAULT_LOOK.n) };
+  const out = { fm: int(l.fm, 0, 1, 0), bt: int(l.bt, 0, 7, 0), sk: int(l.sk, 0, 5, DEFAULT_LOOK.sk), k1: int(l.k1, 0, 11, DEFAULT_LOOK.k1), k2: int(l.k2, 0, 11, DEFAULT_LOOK.k2), n: int(l.n, 0, 99, DEFAULT_LOOK.n) };
   for (const [f, type] of Object.entries(FIELDS)) {
     const it = item(String(l[f] || ''));
     out[f] = l[f] === 'none' && DEFAULT_LOOK[f] === 'none' ? 'none' : it && it.type === type && (it.price === 0 || owned.has(it.id)) ? it.id : DEFAULT_LOOK[f];

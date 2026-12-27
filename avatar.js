@@ -17,7 +17,7 @@
   const KIT = ['#e63946', '#1d4ed8', '#ffffff', '#111827', '#16a34a', '#facc15', '#7c3aed', '#f97316', '#0ea5e9', '#9f1239', '#64748b', '#ec4899'];
   const HC = { black: '#1b1b1f', brown: '#5b3a29', blonde: '#e2b65f', ginger: '#c2552b', grey: '#a3a3a3', platinum: '#eef2f7', pink: '#f472b6', blue: '#3b82f6', green: '#22c55e', purple: '#8b5cf6', red: '#dc2626', teal: '#14b8a6', white: '#f8fafc', goldh: '#f5c542', mint: '#6ee7b7', coral: '#fb7185', lilac: '#c4b5fd', navy: '#1e3a8a', copper: '#b45309', lime: '#a3e635', sky: '#7dd3fc', peach: '#fdba74' };
   const BOOT = ['#f1f5f9', '#111827', '#ef4444', '#facc15', '#22c55e', '#3b82f6', '#f97316', '#ec4899'];
-  const DEF = { bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
+  const DEF = { fm: 0, bt: 0, sk: 2, hs: 'short', hc: 'black', kp: 'plain', k1: 4, k2: 2, n: 10, ac: 'none', hd: 'none', ey: 'none', nk: 'none', of: 'nofit', fr: 'nofr', bd: 'rookie', cel: 'pump', ob: 'noob', em: '' };
   const CPU = { sk: 6, hs: 'bald', hc: 'grey', kp: 'neon', k1: 3, k2: 8, n: 0, ey: 'shades', hd: 'antenna', fr: 'neonfr', bd: 'tactician', cel: 'robot' };
   // Everybody starts with the same neutral character in a plain shirt (Dec 26, Lukas: no more choice of 4 characters).
   // Only the shirt colour is drawn at random, so two new players don't look identical. White shirts get blue shorts.
@@ -76,6 +76,9 @@
     // Dec 22: 8 objects, 7 characters, 3 celebrations, 7 teasing emotes (drawn in avatar3d-extra.js)
     candyfl: 'Candyfloss', claw: 'Claw machine', octopus: 'Juggling octopus', toaster: 'Toaster', discoball: 'Disco ball', dancact: 'Dancing cactus', stadium: 'Mini stadium', minigal: 'Mini galaxy',
     conductor: 'The Grand Maestro', diver: 'The Diver', mrvar: 'Mister VAR', furycoach: 'The Furious Coach', cyborg: 'The Cyborg Striker', sandking: 'The Sandpit King', grandpa: 'Grandpa Golden Ball',
+    // Dec 27: 8 female characters (drawn in avatar3d-fem.js), 3 free hair styles
+    tubmaid: 'Bathtub Mermaid', gorgon: 'The Gorgon', matryosh: 'Russian Doll', turbogran: 'Turbo Granny', cornwitch: 'The Corner Witch', weathgirl: 'Miss Weather', moonlady: 'Lady Moon', chessq: 'The Chess Queen',
+    hpony: 'High ponytail', bobcut: 'Bob with fringe', wavy: 'Wavy',
     crstream: 'The Streamer', crvlog: 'The Vlogger', crmic: 'The Commentator',
     // January 2027: 9 characters, 9 objects (drawn in avatar3d-jan.js)
     turfman: 'The Turf Master', snowglob: 'Snow Globe', vendmac: 'Vending Machine', bumble: 'Captain Bumble', windup: 'Wind-up Toy', lightho: 'The Lighthouse', statue: 'Stadium Statue', sixarms: 'Six-Armed Keeper', maki: 'Runaway Maki',
@@ -99,7 +102,7 @@
   // The moment that shows each celebration best, for its picture in the Changing room
   const CEL_AT = { pump: 1.72, shush: 1.75, slide: 1, robot: .5, flip: .98, fireworks: 2.55, lightning: 1.1, heart: 1.45, spin: 1.1, rocketc: 1, dragon: 1.3, cradle: 1.3, boxer: 2, phone: 1.6, salsa: 1.35, plane: 1.4, airgtr: 1.6, surf: 1.5, heli: 1.3, failflip: 1.45, nap: 1.8, crowdpic: 1.3 };
   const celArt = (id, h) => window.FLD3D ? `<img class="lk-cel" alt="" src="${FLD3D.snap({ ...draft, ob: 'noob', st: 0 }, { w: Math.round(h * .92), h, pose: id, t: CEL_AT[id] || 1, face: .35 })}">` : `<span class="em">${CEL[id] || '✨'}</span>`;
-  const FREE = new Set(['plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob', 'easy', 'nofit']);
+  const FREE = new Set(['hpony', 'bobcut', 'wavy', 'plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob', 'easy', 'nofit']);
   const RAR = ['common', 'rare', 'epic', 'legendary'];
   const KIND = { kit: 'Kit', hair: 'Haircut', hc: 'Hair colour', head: 'Accessory', eyes: 'Accessory', neck: 'Accessory', outfit: 'Costume', frame: 'Frame', badge: 'Badge', cel: 'Celebration', hold: 'Object', emote: 'Emote' };
   const RARC = { common: '#9aa7b8', rare: '#3b82f6', epic: '#a855f7', legendary: '#f5b301' };
@@ -327,7 +330,7 @@
       flattop: `<path d="M33 40L33 19Q50 16 67 19L67 40C64 33 58 31 50 31C42 31 36 33 33 40Z" fill="${hc}"/>`,
       quiff: `<path d="M32 42C31 28 38 22 46 21C50 12 62 9 71 15C64 15 62 19 66 25C68 30 68 36 68 42C66 34 60 30 50 30C41 30 35 33 32 42Z" fill="${hc}"/>`,
       braids: `<path d="M32 42C31 26 40 20 50 20C61 20 69 26 68 42C66 34 60 30 50 30C41 30 35 33 32 42Z" fill="${hc}"/><path d="M40 22L38 31M46 20L45 30M54 20L55 30M60 22L62 31" stroke="#000" stroke-opacity=".25" stroke-width="1.5"/><path d="M33 44L31 64M67 44L69 64" stroke="${hc}" stroke-width="4" stroke-linecap="round"/>`,
-    }[l.hs] || '';
+    }[{ hpony: 'bun', bobcut: 'long', wavy: 'long' }[l.hs] || l.hs] || '';
     // Accessories
     const A0 = {
       headband: `<path d="M32 36C38 32 62 32 68 36L68 40C62 36 38 36 32 40Z" fill="${k1 === '#ffffff' ? k2 : k1}"/>`,
@@ -598,6 +601,7 @@
 .bdg.b-float{animation:b-float 3s ease-in-out infinite}@keyframes b-float{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-18%) rotate(4deg)}}
 .bdg.b-drop{animation:b-drop 2s ease-in infinite}@keyframes b-drop{0%,50%{transform:translateY(0)}70%{transform:translateY(18%)}85%{transform:translateY(8%)}100%{transform:translateY(0)}}
 .ds-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.ds-h h4{margin-bottom:6px}.ds-t{font-size:.78rem;color:var(--muted);font-weight:700}.ds-t b{color:var(--accent)}
+.lk-fm{display:flex;gap:10px;margin:0 0 12px}.lk-fm button{flex:1;display:flex;justify-content:center;padding:8px;border-radius:14px;border:2px solid var(--line);background:var(--panel)}.lk-fm button[aria-pressed="true"]{border-color:var(--accent)}
 .lk-sub{display:flex;gap:6px;margin:0 0 8px}.lk-sub button{flex:1;padding:8px 6px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font:inherit;font-weight:800;font-size:.85rem;cursor:pointer}
 .lk-sub button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink,#04150c);border-color:var(--accent)}
 .lk-chest{width:58px;height:58px;border-radius:50%;background:#1d3fae}
@@ -1104,6 +1108,8 @@
   }
   // Dec 22: an accessory that doesn't go with the costume being worn (hat on a helmet, glasses on a screen...): greyed with 🚫
   const NOFIT = 'This doesn\'t go with your costume.';
+  // The two base characters, free for everyone (Dec 27). Each has its own default hair; a hair style the player picked stays
+  const asFm = k => { const hs = draft.hs; return { ...draft, fm: k, of: 'nofit', ob: 'noob', st: 0, hs: k && hs === 'short' ? 'hpony' : !k && hs === 'hpony' ? 'short' : hs }; };
   const fitsNow = (f, id) => !window.FLD3D || !FLD3D.fits || !['hd', 'ey', 'nk'].includes(f) || FLD3D.fits(shown().of, f, id);
   // Accessories the look wears but its costume hides
   const hiddenBy = l => window.FLD3D && FLD3D.fits ? ['hd', 'ey', 'nk'].filter(f => l[f] && l[f] !== 'none' && !FLD3D.fits(l.of, f, l[f])).map(f => T(NAMES[l[f]] || l[f])) : [];
@@ -1182,7 +1188,8 @@
         ${(data.gemLog || []).length ? `<h4>${T('History')}</h4><div class="lk-log">${data.gemLog.map(x => `<div><span>${E(why(x.why))}</span><b class="${x.n < 0 ? 'neg' : ''}" data-noi18n>${x.n > 0 ? '+' : '−'}${coinsTxt(Math.abs(x.n))} 💎</b></div>`).join('')}</div>` : ''}`;
     }
     if (tab === 'hold') return `${count('hold')}${lists(ids('hold'), id => tile(id, holdSvg(id, draft, 56), 'ob'))}`;
-    if (tab === 'face') return `<h4>Skin</h4>${sw('sk', SKIN.slice(0, 6), true)}
+    if (tab === 'face') return `<h4>${T('Character')}</h4><div class="lk-fm">${[0, 1].map(k => `<button data-fm="${k}" aria-pressed="${(draft.fm ? 1 : 0) === k}" aria-label="${E(T(k ? 'Female character' : 'Male character'))}">${svg(asFm(k), { size: 92, full: true })}</button>`).join('')}</div>
+      <h4>Skin</h4>${sw('sk', SKIN.slice(0, 6), true)}
       <h4>Hair</h4>${count('hair')}${lists(ids('hair'), id => tile(id, mini({ hs: id, hd: 'none', of: 'nofit' }), 'hs'))}
       <h4>Hair colour</h4>${sw('hc', mineFirst(ids('hc')))}`;
     // Dec 20: Accessories = 3 slots you wear together: headwear, glasses, jewellery
@@ -1271,6 +1278,7 @@
       try { await buyGemsFlow(b.dataset.gpack); } catch (e) { msg = e.message || ''; draw(); } finally { b.disabled = false; }
     });
     ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open, b.dataset.pay || 'coins', Number(b.dataset.x) || 1));
+    ov.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { const k = Number(b.dataset.fm); if ((draft.fm ? 1 : 0) === k) return; msg = ''; draft.hs = asFm(k).hs; setLook('fm', k); });
     ov.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
       const f = b.dataset.sw, v = f === 'hc' ? b.dataset.v : Number(b.dataset.v);
       if (f === 'hc' && !owned().has(v)) return preview(v, f);

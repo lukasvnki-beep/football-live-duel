@@ -1512,4 +1512,21 @@ You reach {t}|Sali a {t}
 Refreshing…|Aggiornamento…
 Match finished|Partita finita
 Result|Risultato
+Character|Personaggio
+Male character|Personaggio maschile
+Female character|Personaggio femminile
+High ponytail|Coda alta
+Bob with fringe|Caschetto con frangia
+Wavy|Mossi
+Bathtub Mermaid|Sirena in vasca
+The Gorgon|La Gorgone
+Russian Doll|Matrioska
+Turbo Granny|Nonna Turbo
+The Corner Witch|La Strega del corner
+Miss Weather|Miss Meteo
+Lady Moon|Dama Luna
+The Chess Queen|La Regina degli scacchi
+CHECK!|SCACCO!
+CHECKMATE!|SCACCO MATTO!
+POP!|POP!
 `;

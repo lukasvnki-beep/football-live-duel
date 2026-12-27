@@ -1512,4 +1512,21 @@ You reach {t}|Du steigst auf: {t}
 Refreshing…|Wird aktualisiert…
 Match finished|Spiel beendet
 Result|Ergebnis
+Character|Figur
+Male character|Männliche Figur
+Female character|Weibliche Figur
+High ponytail|Hoher Pferdeschwanz
+Bob with fringe|Bob mit Pony
+Wavy|Gewellt
+Bathtub Mermaid|Badewannen-Nixe
+The Gorgon|Die Gorgone
+Russian Doll|Matroschka
+Turbo Granny|Turbo-Oma
+The Corner Witch|Die Eckball-Hexe
+Miss Weather|Miss Wetter
+Lady Moon|Frau Mond
+The Chess Queen|Die Schachkönigin
+CHECK!|SCHACH!
+CHECKMATE!|SCHACHMATT!
+POP!|PLOPP!
 `;
