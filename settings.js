@@ -103,7 +103,6 @@ Supersub between 75′ and 80′|Supersub entre 75′ et 80′|Supersub entre el
 Paused for 3 min after a card or VAR|En pause 3 min après un carton ou la VAR|En pausa 3 min tras una tarjeta o el VAR
 You already used your supersub|Tu as déjà utilisé ton supersub|Ya has usado tu supersub
 Trades are closed after 80′|Plus d'échange après la 80′|No hay cambios después del 80′
-Only one power-up at a time.|Un seul bonus à la fois.|Solo un poder a la vez.
 Shootout won|Tirs au but gagnés|Penaltis ganados
 d|j|d
 Claim|Récupérer|Reclamar
@@ -1192,7 +1191,6 @@ VAR cancel|VAR annulé|VAR anulado
 2nd yellow|2e jaune|2.ª amarilla
 This match was not found.|Ce match est introuvable.|No se encontró este partido.
 This match is over. Pick another one.|Ce match est terminé. Choisis-en un autre.|Este partido ha terminado. Elige otro.
-This match has already started. Duels open only before kickoff.|Ce match a déjà commencé. Les duels s'ouvrent seulement avant le coup d'envoi.|Este partido ya ha empezado. Los duelos solo se abren antes del inicio.
 red card|carton rouge|tarjeta roja
 yellow card|carton jaune|tarjeta amarilla
 Did not play|N'a pas joué|No jugó
@@ -1503,6 +1501,40 @@ CLICK|CLIC|CLIC
 SNAP!|CLAC !|¡CLAC!
 YUM!|MIAM !|¡ÑAM!
 CHOO CHOO!|TCHOU TCHOU !|¡CHU CHU!
+Too late: a duel can start until the 60th minute.|Trop tard : un duel peut commencer jusqu'à la 60e minute.|Demasiado tarde: un duelo puede empezar hasta el minuto 60.
+This match has already started. Try again in a moment.|Ce match a déjà commencé. Réessaie dans un instant.|Este partido ya ha empezado. Inténtalo de nuevo en un momento.
+Your free late start of the month is used. With the premium pass, start whenever you like.|Ton essai gratuit du mois en retard est utilisé. Avec le pass premium, tu commences quand tu veux.|Ya usaste tu entrada tardía gratis del mes. Con el pase premium, empiezas cuando quieras.
+Your free late start of the month is used.|Ton essai gratuit du mois est utilisé.|Ya usaste tu prueba gratis del mes.
+1 free late start a month, then with the premium pass.|1 essai gratuit par mois, ensuite avec le pass premium.|1 prueba gratis al mes, después con el pase premium.
+Points start from zero for both of you. Your ranking doesn't move.|Les points partent de zéro pour vous deux. Ton classement ne bouge pas.|Los puntos empiezan de cero para los dos. Tu clasificación no cambia.
+Get the premium pass|Prendre le pass premium|Conseguir el pase premium
+for each of you|pour chacun de vous|para cada uno
+For the winner, tonight only|Pour le gagnant, ce soir seulement|Para el ganador, solo esta noche
+On which of your players?|Sur lequel de tes joueurs ?|¿En cuál de tus jugadores?
+Half-time trade|Échange de la mi⁠-⁠temps|Cambio del descanso
+Trade used ✓|Échange utilisé ✓|Cambio usado ✓
+Supersub used ✓|Supersub utilisé ✓|Supersub usado ✓
+everything counts ×2|tout compte ×2|todo cuenta ×2
+Coin challenge|Défi à enjeu|Reto de monedas
+Propose a coin challenge|Proposer un défi à enjeu|Proponer un reto de monedas
+proposes a coin challenge|propose un défi à enjeu|propone un reto de monedas
+· waiting for an answer|· en attente de réponse|· esperando respuesta
+· answer|· répondre|· responder
+The winner gets the coins from the game. The loser loses nothing.|Le gagnant reçoit les pièces du jeu. Le perdant ne perd rien.|El ganador recibe las monedas del juego. El perdedor no pierde nada.
+Propose less|Proposer moins|Proponer menos
+Coin challenge refused|Défi à enjeu refusé|Reto de monedas rechazado
+Only between friends.|Seulement entre amis.|Solo entre amigos.
+Too late: this is agreed in the first 10 minutes of the duel.|Trop tard : ça se décide dans les 10 premières minutes du duel.|Demasiado tarde: se acuerda en los primeros 10 minutos del duelo.
+The offer has changed. Look again.|La proposition a changé. Regarde à nouveau.|La propuesta ha cambiado. Vuelve a mirar.
+This player already has a power-up.|Ce joueur a déjà un bonus.|Este jugador ya tiene un poder.
+Add as a friend|Ajouter en ami|Añadir como amigo
+✓ Request sent|✓ Demande envoyée|✓ Solicitud enviada
+Big match|Gros match|Gran partido
+Coin challenge won|Défi à enjeu gagné|Reto de monedas ganado
+Tonight's object|Objet du soir|Objeto de la noche
+Stadium owl|Chouette du stade|Lechuza del estadio
+Floodlight|Projecteur de stade|Foco de estadio
+Moon on a string|Lune au bout d'un fil|Luna con cuerda
 Failed flip|Salto raté|Voltereta fallida
 Pitch nap|Sieste sur la pelouse|Siesta en el césped
 Photo with the crowd|Photo avec le public|Foto con el público
@@ -1585,7 +1617,8 @@ POP!|POP !|¡POP!
     [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min', 'Eingesetzt bei $1′ für $2 Min.', 'Usato al $1′ per $2 min'],
     ...[['Double', 'Double', 'Doble', 'Doppelt', 'Doppi'], ['Metronome', 'Métronome', 'Metrónomo', 'Metronom', 'Metronomo'], ['The Wall', 'Le Mur', 'El Muro', 'Die Mauer', 'Il Muro'], ['Sniper', 'Sniper', 'Francotirador', 'Scharfschütze', 'Cecchino'], ['Freeze', 'Gel', 'Congelar', 'Frost', 'Gelo']]
       .map(([en, fr, es, de, it]) => [new RegExp('^(\\S+) ' + en + ' on (.+)$', 'g'), '$1 ' + fr + ' sur $2', '$1 ' + es + ' en $2', '$1 ' + de + ' bei $2', '$1 ' + it + ' su $2']),
-    [/^One at a time · from (.+)$/g, 'Un seul à la fois · dès $1', 'Uno a la vez · desde el $1', 'Nur eins auf einmal · ab $1', 'Uno alla volta · dal $1'],
+    [/^Already has one · from (.+)$/g, 'Déjà un bonus · dès $1', 'Ya tiene uno · desde el $1', 'Hat schon eins · ab $1', 'Ne ha già uno · dal $1'],
+    [/^🪙 Coin challenge accepted: (\d+) coins for the winner$/g, '🪙 Défi accepté : $1 pièces pour le gagnant', '🪙 Reto aceptado: $1 monedas para el ganador', '🪙 Herausforderung angenommen: $1 Münzen für den Sieger', '🪙 Sfida accettata: $1 monete per il vincitore'],
     [/^gave up at (\d+)′$/g, 'a abandonné à la $1′', 'abandonó en el $1′', 'hat bei $1′ aufgegeben', 'ha abbandonato al $1′'],
     [/^Your trade starts at (\d+)′$/g, 'Ton échange démarre à la $1′', 'Tu cambio empieza en el $1′', 'Dein Tausch startet bei $1′', 'Il tuo scambio inizia al $1′'],
     [/Form (\d) of 3/g, 'Forme $1 sur 3', 'Forma $1 de 3', 'Form $1 von 3', 'Forma $1 su 3'],

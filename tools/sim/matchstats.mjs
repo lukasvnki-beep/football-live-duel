@@ -15,7 +15,9 @@ const calls=[];p.on('request',r=>{if(r.url().includes('/api/football'))calls.pus
 const shot=async n=>{await p.waitForTimeout(350);await p.screenshot({path:`${DIR}/${L}${W}-${n}.png`});const w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);if(w>0)ok(L+' '+n+' too wide',false,w)};
 await p.goto('http://127.0.0.1:8841/');await p.waitForSelector('.mrow.st');await p.waitForTimeout(1500);await shot('1home');ok('three cards with stats, two live',await p.$$eval('.mrow.st',a=>a.length)===3&&await p.$$eval('.mrow .lvm.on',a=>a.length)===2);
 A.k=75;await p.waitForTimeout(500);ok('one live call per minute',calls.filter(c=>c.includes('live=all')).length<=1,calls.length);
-await p.click('.mrow[data-f=r1]');await p.waitForSelector('.plrow');await shot('2match');
+ok('Challenge kept on both live matches, faded after 60',await p.$$eval('.mrow.st .mcta',a=>a.length)===2&&await p.$('.mrow[data-f=r1] .mcta.late')&&await p.$('.mrow[data-f=r4] .mcta:not(.late)')&&await p.$('.mrow[data-f=r2] .mst'));
+await p.click('.mrow[data-f=r1] .mcta');await p.waitForTimeout(900);await shot('1late');ok('too late: said why, no sheet',/60/.test(await p.evaluate(()=>[...document.querySelectorAll('[class*=toast],[id*=toast]')].map(e=>e.textContent).join()))&&!(await p.$('#mgo')));
+await p.click('.mrow[data-f=r1] .nm');await p.waitForSelector('.plrow');await shot('2match');
 const pts=await p.$$eval('.plrow .pt',a=>a.map(x=>+x.textContent.replace('−','-')));ok('sorted',pts.every((v,i)=>!i||pts[i-1]>=v),pts.length);
 const pick=async i=>{await p.click(`.plrow >> nth=${i}`);await p.waitForSelector('.pd')};
 await pick(0);await shot('3player');ok('ring',await p.$('.pd-r'));await p.click('[data-det="1"]');await shot('4details');
@@ -27,7 +29,7 @@ for(const[i,t]of(await p.$$eval('.plrow small',a=>a.map(x=>x.textContent))).entr
 await p.click('#back');await p.waitForSelector('.mrow.st');await p.click('.mrow.st:has(.lvm:not(.on))');await p.waitForSelector('.plrow');await pick(1);await shot('7ended');await p.click('[data-close]');await p.click('#back');
 // The match goes on, then ends, while the list is on screen
 const min=()=>T('.mrow[data-f=r1] .lvm'),a0=await min();A.k=95;await p.clock.fastForward(61e3);await p.waitForTimeout(500);ok('minute moves',await min()!==a0,a0+' > '+await min());
-const st=await p.evaluate(()=>FLDApp.S.fixtures.find(f=>f.apiId===1).goals);A.k=A.P.FINAL+1;await p.clock.fastForward(61e3);await p.waitForTimeout(700);ok('ended by itself',!(await p.$('.mrow[data-f=r1] .lvm.on')),JSON.stringify(st));
+const st=await p.evaluate(()=>FLDApp.S.fixtures.find(f=>f.apiId===1).goals);A.k=A.P.FINAL+1;await p.clock.fastForward(61e3);await p.waitForTimeout(700);ok('ended by itself',!(await p.$('.mrow[data-f=r1] .lvm.on'))&&!(await p.$('.mrow[data-f=r1] .mcta')),JSON.stringify(st));
 // The sheet inside a duel against the computer
 await p.evaluate(async()=>{const x=(await(await fetch('/api/football?path=fixtures&id=4')).json()).response[0],k=s=>'t'+x.teams[s].id,T=s=>({name:x.teams[s].name,short:x.teams[s].name.slice(0,3).toUpperCase(),color:'#334155'}),pl=[];
 x.lineups.forEach((l,i)=>l.startXI.slice(6,8).forEach(({player:q})=>pl.push({id:'p'+q.id,team:k(i?'away':'home'),name:q.name,pos:'MID',num:q.number})));

@@ -21,6 +21,8 @@ const Q = [0, .1, .25, .5, .75, .9, 1], WIN = [70, 126, 146, 192, 231, 277, 400]
 const draw = t => { const x = rand(), i = Q.findIndex((q, k) => k && x <= q); return Math.round(t[i - 1] + (t[i] - t[i - 1]) * (x - Q[i - 1]) / (Q[i] - Q[i - 1])); };
 // Keep-ups: about 80 points a minute with the restarts (a touch every 0.7-1 s, mostly x1), in runs of 60. A guess, not measured on players.
 const PTS_MIN = 80, RUN = 60;
+// Big evenings and coin challenges (Dec 27). Guesses: 1 duel in 4 is a Champions League match, 1 in 3 has a challenge of 100 coins on average
+const L = await load('_late.js').catch(() => null), rand2 = rng(9), BIG_SHARE = .25, STAKE_SHARE = 1 / 3, STAKE_AVG = 100;
 const small = (before, pts) => J.smallTotal ? J.smallTotal(before + pts) - J.smallTotal(before) : J.smallCoins(pts);
 
 const WHO = [ // duels a week, days with a visit, days with keep-ups, minutes of keep-ups on those days, duels against the computer
@@ -38,10 +40,11 @@ function life(w, box) {
   for (let d = 0; d < DAYS; d++) {
     if (d % 30 === 0) { sp = 0; tier = 0; }
     if (hits(w.days, d)) { add(C.PAY.daily, 'daily'); addXp(S.XP.daily); give(C.rollPack(C.FREE_PACK, rnd)); if (ADS) add(A.AD_SHOP.coins * A.AD_SHOP.max, 'videos'); }
-    let won = false;
+    let won = false, paid = 0;
     for (let k = hits(w.duels, d); k > 0; k--) {
       const win = rand() < .5, n = C.duelCoins(draw(win ? WIN : LOSE)); add(n, 'duels'); o.gems += T.duelGems(win ? 'w' : 'l'); if (ADS) add(T.adDuel ? T.adDuel(n) : n, 'videos');
       addXp(S.XP.finish + (win ? S.XP.win + (won ? 0 : S.XP.firstWin) : 0)); if (win) won = true;
+      if (L) { if (rand2() < BIG_SHARE) add(L.BIG_PAY[2], 'big matches'); if (rand2() < STAKE_SHARE && win && paid < L.STAKE_DAY) { paid += STAKE_AVG; add(STAKE_AVG, 'challenges'); } }
     }
     for (let k = hits(w.cpu, d); k > 0; k--) add(Math.min(S.CPU_COIN_MAX, Math.round(draw(rand() < .5 ? WIN : LOSE) / 2)), 'computer');
     if (hits(w.jd, d)) { let p = 0; add(Object.values(J.STEPS).slice(0, 3).reduce((a, b) => a + b, 0), 'keep-ups'); for (; p < w.jm * PTS_MIN; p += RUN) add(small(p, RUN), 'keep-ups'); addXp(S.XP.jugDay / 2); }

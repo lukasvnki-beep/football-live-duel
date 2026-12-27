@@ -90,7 +90,6 @@ Supersub between 75′ and 80′|Supersub tra il 75′ e l'80′
 Paused for 3 min after a card or VAR|In pausa 3 min dopo un cartellino o il VAR
 You already used your supersub|Hai già usato il tuo supersub
 Trades are closed after 80′|Niente scambi dopo l'80′
-Only one power-up at a time.|Un solo power-up alla volta.
 Shootout won|Rigori vinti
 d|g
 Claim|Ritira
@@ -1134,7 +1133,6 @@ VAR cancel|Annullato VAR
 2nd yellow|2º giallo
 This match was not found.|Partita non trovata.
 This match is over. Pick another one.|Questa partita è finita. Scegline un'altra.
-This match has already started. Duels open only before kickoff.|Questa partita è già iniziata. I duelli si aprono solo prima del calcio d'inizio.
 red card|cartellino rosso
 yellow card|cartellino giallo
 Did not play|Non ha giocato
@@ -1468,6 +1466,40 @@ CLICK|CLIC
 SNAP!|CLAC!
 YUM!|GNAM!
 CHOO CHOO!|CIUF CIUF!
+Too late: a duel can start until the 60th minute.|Troppo tardi: un duello può iniziare fino al 60º minuto.
+This match has already started. Try again in a moment.|Questa partita è già iniziata. Riprova tra un attimo.
+Your free late start of the month is used. With the premium pass, start whenever you like.|Hai già usato l'ingresso in ritardo gratuito del mese. Con il pass premium inizi quando vuoi.
+Your free late start of the month is used.|Hai già usato la prova gratuita del mese.
+1 free late start a month, then with the premium pass.|1 prova gratuita al mese, poi con il pass premium.
+Points start from zero for both of you. Your ranking doesn't move.|I punti partono da zero per entrambi. La tua classifica non cambia.
+Get the premium pass|Prendi il pass premium
+for each of you|per ciascuno di voi
+For the winner, tonight only|Per il vincitore, solo stasera
+On which of your players?|Su quale dei tuoi giocatori?
+Half-time trade|Scambio dell'intervallo
+Trade used ✓|Scambio usato ✓
+Supersub used ✓|Supersub usato ✓
+everything counts ×2|tutto vale ×2
+Coin challenge|Sfida di monete
+Propose a coin challenge|Proponi una sfida di monete
+proposes a coin challenge|propone una sfida di monete
+· waiting for an answer|· in attesa di risposta
+· answer|· rispondi
+The winner gets the coins from the game. The loser loses nothing.|Il vincitore riceve le monete dal gioco. Chi perde non perde nulla.
+Propose less|Proponi meno
+Coin challenge refused|Sfida di monete rifiutata
+Only between friends.|Solo tra amici.
+Too late: this is agreed in the first 10 minutes of the duel.|Troppo tardi: si decide nei primi 10 minuti del duello.
+The offer has changed. Look again.|La proposta è cambiata. Guarda di nuovo.
+This player already has a power-up.|Questo giocatore ha già un power-up.
+Add as a friend|Aggiungi agli amici
+✓ Request sent|✓ Richiesta inviata
+Big match|Grande partita
+Coin challenge won|Sfida di monete vinta
+Tonight's object|Oggetto della serata
+Stadium owl|Civetta dello stadio
+Floodlight|Riflettore da stadio
+Moon on a string|Luna al guinzaglio
 Failed flip|Capriola fallita
 Pitch nap|Pisolino sul prato
 Photo with the crowd|Foto con il pubblico

@@ -83,6 +83,7 @@
     // January 2027: 9 characters, 9 objects (drawn in avatar3d-jan.js)
     turfman: 'The Turf Master', snowglob: 'Snow Globe', vendmac: 'Vending Machine', bumble: 'Captain Bumble', windup: 'Wind-up Toy', lightho: 'The Lighthouse', statue: 'Stadium Statue', sixarms: 'Six-Armed Keeper', maki: 'Runaway Maki',
     lavalamp: 'Lava lamp', kite: 'Stunt kite', fishbowl: 'Goldfish bowl', cuckoo: 'Cuckoo clock', chamel: 'Chameleon', gumball: 'Gumball machine', volcano: 'Pocket volcano', fireflies: 'Jar of fireflies', flytrain: 'Flying toy train',
+    nightowl: 'Stadium owl', floodlt: 'Floodlight', moonstr: 'Moon on a string',
     failflip: 'Failed flip', nap: 'Pitch nap', crowdpic: 'Photo with the crowd',
     donewt: 'Done already?', slowclap: 'Slow clap', snooze: 'So boring…', tissue: 'Need a tissue?', cinema: 'What a movie', tomorrow: 'Come back tomorrow', magnify: "Where's your score?", groove: 'Bench groove',
   };
@@ -194,6 +195,10 @@
       case 'volcano': return `<path d="M-22 4Q-12 -6 -6 -30H6Q12 -6 22 4Z" fill="#57534e"/><path d="M6 -30Q12 -6 22 4H8Q6 -14 2 -30Z" fill="#44403c"/><path d="M-22 4Q0 -3 22 4Z" fill="#65a30d"/><g><path d="M-3 -29Q-7 -20 -9 -12M1 -28Q2 -20 0 -10M4 -29Q8 -20 10 -14" stroke="#dc2626" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M-3 -29Q-7 -20 -9 -12M1 -28Q2 -20 0 -10M4 -29Q8 -20 10 -14" stroke="#fbbf24" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="-5" cy="-38" r="2.5" fill="#fb923c"/><circle cx="4" cy="-43" r="3" fill="#fde047"/><circle cx="9" cy="-36" r="2" fill="#ef4444"/></g><ellipse cx="0" cy="-30" rx="6" ry="2.2" fill="#fde047"/><path d="M-20 2L-20 -4M-23 -3Q-20 -8 -17 -3" stroke="#22c55e" stroke-width="2" fill="none"/>`;
       case 'fireflies': case 'jaropen': return `<path d="M-13 -38Q-13 -42 -9 -43H9Q13 -42 13 -38V0Q13 4 9 4H-9Q-13 4 -13 0Z" fill="#bef264" opacity=".22"/><path d="M-10 2Q-6 -9 -4 2M-2 2Q1 -12 3 2M5 2Q8 -8 10 2" fill="#22c55e"/>${ob === 'jaropen' ? '' : `<g fill="#fef9c3"><circle cx="-6" cy="-28" r="2.2"/><circle cx="5" cy="-33" r="1.8"/><circle cx="2" cy="-19" r="2.4"/><circle cx="-7" cy="-14" r="1.7"/><circle cx="8" cy="-23" r="1.6"/></g>`}<path d="M-13 -38Q-13 -42 -9 -43H9Q13 -42 13 -38V0Q13 4 9 4H-9Q-13 4 -13 0Z" fill="none" stroke="#ecfccb" stroke-width="1.6"/><path d="M-9 -36V-12" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>${ob === 'jaropen' ? '<ellipse cx="0" cy="-43" rx="9" ry="2" fill="none" stroke="#ecfccb" stroke-width="1.6"/>' : `<rect x="-10.5" y="-49" width="21" height="6.5" rx="2" fill="${k1}"/><path d="M-6 -46H-3M-1 -46H2M4 -46H7" stroke="#0f172a" stroke-width="1.2"/>`}`;
       case 'flytrain': return `<path d="M-22 5H22M-22 9H22" stroke="#94a3b8" stroke-width="1.8"/><g fill="#f8fafc"><circle cx="12" cy="-34" r="4" opacity=".9"/><circle cx="6" cy="-42" r="5" opacity=".7"/><circle cx="-3" cy="-48" r="6" opacity=".5"/></g><rect x="-15" y="-16" width="30" height="15" rx="4" fill="${k1}"/><rect x="-18" y="-27" width="15" height="27" rx="2" fill="#1f2937"/><rect x="-15" y="-23" width="8" height="8" rx="1" fill="#fde68a"/><rect x="8" y="-26" width="6" height="11" rx="1" fill="#f5c542"/><path d="M14 -4L22 3H13Z" fill="#f5c542"/><circle cx="15" cy="-9" r="2.6" fill="#fef9c3"/><g fill="#334155" stroke="#f5c542" stroke-width="1.2"><circle cx="-12" cy="1" r="4.5"/><circle cx="0" cy="1" r="4.5"/><circle cx="10" cy="1" r="4.5"/></g>`;
+      // Dec 27: only won on big evenings (api/_late.js). The blinks, beams and twinkles are drawn in avatar3d-jan.js
+      case 'nightowl': return `<path d="M-14 -1H14" stroke="#92400e" stroke-width="4" stroke-linecap="round"/><path d="M-12 -44L-7 -36H7L12 -44Q17 -34 15 -20Q13 -3 0 -3Q-13 -3 -15 -20Q-17 -34 -12 -44Z" fill="#4338ca"/><path d="M-15 -24Q-20 -12 -10 -5Q-9 -16 -15 -24ZM15 -24Q20 -12 10 -5Q9 -16 15 -24Z" fill="#312e81"/><path d="M0 -21Q9 -20 8 -10Q6 -4 0 -4Q-6 -4 -8 -10Q-9 -20 0 -21Z" fill="#c7d2fe"/><path d="M-4 -15l2 2 2-2M0 -15l2 2 2-2M-2 -10l2 2 2-2" stroke="#6366f1" stroke-width="1.3" fill="none"/><circle cx="-6" cy="-30" r="7" fill="#fef9c3"/><circle cx="6" cy="-30" r="7" fill="#fef9c3"/><circle cx="-5" cy="-30" r="3.6" fill="#111827"/><circle cx="5" cy="-30" r="3.6" fill="#111827"/><circle cx="-6.2" cy="-31.5" r="1.2" fill="#fff"/><circle cx="3.8" cy="-31.5" r="1.2" fill="#fff"/><path d="M-2.2 -25.5H2.2L0 -21Z" fill="#f59e0b"/><path d="M-6 -3V1M-3 -3V1M3 -3V1M6 -3V1" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round"/>`;
+      case 'floodlt': return `<path d="M-8 5L-3 -32H3L8 5" stroke="#94a3b8" stroke-width="2.2" fill="none"/><path d="M-6.5 -5L5 -14M6.5 -5L-5 -14M-4.5 -18L3.5 -27M4.5 -18L-3.5 -27" stroke="#64748b" stroke-width="1.4"/><rect x="-11" y="3" width="22" height="4" rx="1.5" fill="${k1}"/><rect x="-18" y="-54" width="36" height="23" rx="3" fill="#1f2937"/><g fill="#fef9c3">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle cx="${-12.6 + (i % 4) * 8.4}" cy="${i < 4 ? -48 : -37}" r="3.6"/>`).join('')}</g><g fill="#fff">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => `<circle cx="${-12.6 + (i % 4) * 8.4}" cy="${i < 4 ? -48 : -37}" r="1.7"/>`).join('')}</g>`;
+      case 'moonstr': return `<path d="M0 2Q-6 -8 0 -17" stroke="#e2e8f0" stroke-width="1.2" fill="none"/><path d="M7 -54A19 19 0 1 0 17 -26A15.5 15.5 0 0 1 7 -54Z" fill="#fde68a"/><path d="M7 -54A19 19 0 0 0 -9 -21A21 21 0 0 1 7 -54Z" fill="#fff" opacity=".45"/><circle cx="-9" cy="-37" r="2.4" fill="#f5c542" opacity=".7"/><circle cx="-4" cy="-26" r="1.7" fill="#f5c542" opacity=".7"/><path d="M-7 -33Q-5 -31 -3 -33" stroke="#92400e" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M12 -44V-37M18 -50V-46" stroke="#e2e8f0" stroke-width=".9"/><circle cx="12" cy="-34.5" r="3" fill="#a5f3fc"/><circle cx="18" cy="-43.5" r="2.4" fill="#f9a8d4"/>`;
       // Dec 22: 8 more, each from its own little world. The moving parts (claw, tentacles, toasts, stars...) are drawn in avatar3d-extra.js
       case 'candyfl': return `<path d="M0 6V-20" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/><g fill="#f9a8d4"><circle cx="-9" cy="-24" r="8"/><circle cx="9" cy="-24" r="8"/><circle cx="-10" cy="-36" r="9"/><circle cx="10" cy="-36" r="9"/><circle cx="0" cy="-44" r="9"/></g><circle cx="0" cy="-31" r="12" fill="#fbcfe8"/><path d="M-7 -30Q0 -40 7 -31Q3 -23 -3 -28Q-1 -33 3 -31" stroke="#f472b6" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
       case 'claw': return `${clawBox(k1)}<path d="M-2 -47V-36" stroke="#e2e8f0" stroke-width="1.4"/><path d="M-2 -36L-6 -32L-4 -28M-2 -36L2 -32L0 -28" stroke="#e2e8f0" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
@@ -479,7 +484,7 @@
     // Welcome back (Dec 16): first visit after a few days away
     if (b.back) setTimeout(() => rewardPop({ title: 'Welcome back', sub: b.back.days + ' ' + T('days away'), coins: b.back.coins, gems: b.back.gems }), 400);
     // Creators' skins only show once you have them: they come with a creator's code, never from packs or the shop
-    if (b.catalog) b.catalog = b.catalog.filter(x => x.price !== -3 || (b.own || []).includes(x.id));
+    if (b.catalog) b.catalog = b.catalog.filter(x => x.price > -3 || (b.own || []).includes(x.id));
     clearTimeout(askT); askT = setTimeout(askCreator, 900);
     data = b; if (b.now) skew = b.now - Date.now(); LS.set('fld.fpk', { ready: !!b.freePack, next: b.shopNext || 0 }); setTimeout(shopDot, 0); LS.set('fld.av', b.look); LS.set('fld.own', b.own); LS.set('fld.coins', b.coins); LS.set('fld.gems', b.gems || 0); LS.set('fld.st', b.streak || 0); noteGot();
     return b;
@@ -583,6 +588,7 @@
 .av-em{display:grid;grid-template-columns:repeat(var(--n,5),44px);max-width:none}.av-em .avshop{grid-column:1/-1;width:100%}
 .av-card{flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 18px;max-width:200px}
 .av-card b{font-size:1rem}
+.av-pop .addfr.big{width:auto;height:auto;min-height:40px;padding:9px 16px;margin-top:6px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:.9rem;font-weight:800;white-space:nowrap}.av-pop .addfr.big:disabled{background:var(--panel);color:var(--muted)}
 .av-tag{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--gold)}
 .bdg{display:inline-block;font-style:normal;animation:b-bob 2.2s ease-in-out infinite;transform-origin:50% 70%}
 .bdg.b-sx7{animation:b-sx7 .7s ease-in-out infinite}@keyframes b-sx7{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-22%) rotate(8deg)}}
@@ -949,7 +955,8 @@
       };
     } else {
       const l = fix(lookOfSide(i)), nm = (APP().pname ? APP().pname(i) : '');
-      popAt(b, `${svg(l, { size: 80, face: -1, full: true })}<b data-noi18n>${E(nm)}</b><span class="av-tag">${badgeTag(l.bd)}</span>`, 'av-card');
+      const p = popAt(b, `${svg(l, { size: 80, face: -1, full: true })}<b data-noi18n>${E(nm)}</b><span class="av-tag">${badgeTag(l.bd)}</span>${APP().addFrBig ? APP().addFrBig(i) : ''}`, 'av-card');
+      p.onclick = e2 => { if (e2.target.closest('[data-addseat]')) APP().addFriendFromDuel(i); };
     }
   });
   let lastEmote = 0;
@@ -1149,7 +1156,7 @@
   function body() {
     if (!data) return '<p class="muted" style="text-align:center">…</p>';
     if (tab === 'packs') {
-      const own = owned(), all = data.catalog.filter(x => x.price !== 0 && !x.gems), mine = all.filter(x => own.has(x.id)).length;
+      const own = owned(), all = data.catalog.filter(x => x.price !== 0 && x.price !== -4 && !x.gems), mine = all.filter(x => own.has(x.id)).length;
       // Packs with gems (Dec 7): shown where the server says they may exist (flag on); greyed for minors and blocked countries
       const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off';
       const pct = v => (Math.round(v * 1000) / 1000).toString().replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',') + '%';
@@ -1721,12 +1728,22 @@
   }
   // Everything one duel paid: duel coins, promotion gift, level-up gift
   function duelTotal(r) { const G = r.xp && r.xp.gift; return { coins: r.coins + (r.promo ? r.promo.coins : 0) + (G ? G.coins : 0), gems: r.gems + (r.promo ? r.promo.gems : 0) + (G ? G.gems : 0) }; }
+  // The object of a big evening, one after the other by Paris day: same list as NIGHT_ITEMS in api/_late.js
+  const NIGHT = ['nightowl', 'floodlt', 'moonstr'];
+  function nightItem(t) {
+    const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t || Date.now()));
+    const id = NIGHT[Math.floor(Date.parse(day + 'T00:00:00Z') / 864e5) % NIGHT.length];
+    return { id, name: NAMES[id], svg: holdSvg(id, myLook(), 44) };
+  }
   // After an online duel: the reward the server worked out for this seat (api/duel.js 'final', api/_tier.js)
   function duelReward(r) {
     if (!r) return;
     const lines = [[T('Points scored'), '+' + coinsTxt(r.base) + ' 🪙']];
     if (r.tierB) lines.push([T('Tier bonus') + ' · ' + tierName(r.t0) + ' +' + Math.round(r.t0.bonus * 100) + '%', '+' + coinsTxt(r.tierB) + ' 🪙']);
     if (r.boostB) lines.push(['🔥 ' + T('Match of the week') + ' ×2', '+' + coinsTxt(r.boostB) + ' 🪙']);
+    if (r.big) lines.push(['⭐ ' + T('Big match'), '+' + r.big + ' 🪙']);
+    if (r.stake) lines.push(['🤝 ' + T('Coin challenge won'), '+' + r.stake + ' 🪙']);
+    if (r.item && NAMES[r.item]) lines.push(['🎁 ' + T("Tonight's object"), T(NAMES[r.item])]);
     if (r.promo) lines.push(['🎉 ' + T('Promotion gift') + ' · ' + T(cap(r.promo.tier)), '+' + coinsTxt(r.promo.coins) + ' 🪙 +' + r.promo.gems + ' 💎']);
     const G = r.xp && r.xp.gift;
     if (G) lines.push(['⭐ ' + T('Level') + ' ' + r.xp.lvl, '+' + coinsTxt(G.coins) + ' 🪙' + (G.gems ? ' +' + G.gems + ' 💎' : '') + (G.items && G.items.length ? ' +' + G.items.length + ' 🎁' : '')]);
@@ -1797,7 +1814,7 @@
   }
   function spBody() {
     if (!data) return `<div class="sp-load"><div class="pk-art">?</div><p class="muted">…</p></div>`;
-    const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off', own = owned(), all = data.catalog.filter(x => x.price !== 0 && !x.gems), mine = all.filter(x => own.has(x.id)).length, pc = Math.floor(mine / Math.max(1, all.length) * 100);
+    const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off', own = owned(), all = data.catalog.filter(x => x.price !== 0 && x.price !== -4 && !x.gems), mine = all.filter(x => own.has(x.id)).length, pc = Math.floor(mine / Math.max(1, all.length) * 100);
     const wk = data.week && data.catalog.find(x => x.id === data.week.id), bo = data.boost;
     const ds = (data.shop || []).map(d => ({ ...d, ...(data.catalog.find(x => x.id === d.id) || {}) }));
     const gl = data.catalog.filter(x => x.gems), sp = LS.get('fld.sp', null), lv = data.level || null;
@@ -1866,7 +1883,7 @@
   function spSheet(k) {
     document.getElementById('sp-sheet')?.remove(); document.getElementById('sp-scrim')?.remove();
     if (!k || !data) return;
-    const all = data.catalog.filter(x => x.price !== 0 && !x.gems);
+    const all = data.catalog.filter(x => x.price !== 0 && x.price !== -4 && !x.gems);
     const sc = document.createElement('div'); sc.id = 'sp-scrim'; sc.className = 'scrim'; sc.onclick = () => spSheet();
     const sh = document.createElement('div'); sh.id = 'sp-sheet'; sh.className = 'sheet'; sh.setAttribute('role', 'dialog');
     sh.innerHTML = `<div class="hd"><h3>${T(k === 'earn' ? 'How to earn coins and gems' : k === 'log' ? 'History' : 'My collection')}</h3><button class="x" id="sp-sx">${T('Close')}</button></div>
@@ -2061,5 +2078,5 @@
 
   // An item of the season pass: its name, picture and the part of the look it changes
   function passItem(id, size) { const c = data && data.catalog.find(x => x.id === id); return { name: NAMES[id] || id, art: c ? artOf(c, Math.round((size || 54) * (c.type === 'cel' ? .75 : 1))) : '', field: c && c.type !== 'emote' ? fOfItem(c) : '' }; }
-  window.FLDAvatar = { passItem, preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, adsReady, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
+  window.FLDAvatar = { nightItem, passItem, preSoon, welcomePack, faceOff, shopPage, shopPaint: () => spPaint(), eurTag, shopDot, toShop, tierOf, tierBadge, lvlBadge, duelTotal, tierName, rewardPop, duelReward, liveStrip, slotOf, versus, mountAll, repaint, adsReady, watchAd, holdSvg, winner, playWinner, svg, chip, lookOfSide, myLook, fromName, open, card, refresh, incoming, celebrateSide, goalAv, duelPay, CPU };
 })();
