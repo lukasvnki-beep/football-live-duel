@@ -13,6 +13,24 @@
   // One line per text: English | French | Spanish. German and Italian are in lang/de.js and lang/it.js (loaded only when
   // needed): a new text needs a line there too. tools/check-lang.mjs finds what is missing.
   const DICT = `
+point|point|punto
+points|points|puntos
+Stats|Stats|Stats
+Ended|Fini|Final
+Match stats|Stats du match|Stats del partido
+In form|En forme|En forma
+Last 10 minutes|10 dernières minutes|Últimos 10 minutos
+Points through the match|Points au fil du match|Puntos durante el partido
+Passes|Passes|Pases
+Duels won|Duels gagnés|Duelos ganados
+Shots on target|Tirs cadrés|Tiros a puerta
+Dribbles|Dribbles|Regates
+Saves|Arrêts|Paradas
+Goals conceded|Buts encaissés|Goles encajados
+All details|Tous les détails|Todos los detalles
+Minute by minute|Minute par minute|Minuto a minuto
+Goals and cards|Buts et cartons|Goles y tarjetas
+Stats received at|Stats reçues à|Stats recibidas en el
 A gift for you|Un cadeau pour toi|Un regalo para ti
 Gift from Live Duel|Cadeau de Live Duel|Regalo de Live Duel
 Correction|Correction|Corrección
@@ -1562,6 +1580,7 @@ POP!|POP !|¡POP!
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
   const PATTERNS = [
+    [/^Better than (\d+)% of the players on the pitch$/g, 'Mieux que $1 % des joueurs sur le terrain', 'Mejor que el $1 % de los jugadores en el campo', 'Besser als $1 % der Spieler auf dem Platz', 'Meglio del $1% dei giocatori in campo'],
     [/^📋 Lineups are out: (.+)$/g, '📋 Compos officielles : $1', '📋 Alineaciones oficiales: $1', '📋 Aufstellungen da: $1', '📋 Formazioni ufficiali: $1'],
     [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min', 'Eingesetzt bei $1′ für $2 Min.', 'Usato al $1′ per $2 min'],
     ...[['Double', 'Double', 'Doble', 'Doppelt', 'Doppi'], ['Metronome', 'Métronome', 'Metrónomo', 'Metronom', 'Metronomo'], ['The Wall', 'Le Mur', 'El Muro', 'Die Mauer', 'Il Muro'], ['Sniper', 'Sniper', 'Francotirador', 'Scharfschütze', 'Cecchino'], ['Freeze', 'Gel', 'Congelar', 'Frost', 'Gelo']]

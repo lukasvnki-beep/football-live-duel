@@ -106,6 +106,9 @@ body::after{content:"";position:fixed;left:0;right:0;top:var(--st);height:14px;z
 :root .mrow .crest{width:26px;height:30px}
 :root .mrow .mx,:root .mrow .mx.tm{grid-column:2;grid-row:1;justify-self:center;font-family:var(--display);font-stretch:94%;font-weight:800;font-size:1.42rem;line-height:1;font-variant-numeric:tabular-nums}
 :root .mrow .mp{grid-column:2;grid-row:2;justify-self:center;letter-spacing:0;font-size:.74rem;background:rgba(0,2,30,.45);color:#fff}
+:root .mrow.st{grid-template-rows:auto auto auto;row-gap:5px}:root .mrow.st .h{grid-row:1/span 2;align-self:center;padding-bottom:10px}:root .mrow.st .a{grid-row:2/span 2;align-self:center;padding-top:10px}
+:root .mrow.st .lvm{grid-column:2;grid-row:1;justify-self:center}:root .mrow.st .mx{grid-row:2}:root .mrow.st .mst,:root .mrow.st .mcta{grid-column:2;grid-row:3;justify-self:center;margin:0}
+:root .mrow .mst{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:99px;background:rgba(255,255,255,.16);font-weight:700;font-size:.8rem}:root .mrow .mst svg{width:13px;height:13px}
 :root .mrow .mp.live{background:#e5484d;color:#fff}:root .mrow .mx.lv{color:#fff}
 :root .mrow>span:empty,:root .mrow .mp.lock,:root .mrow.can .mp{display:none}
 :root .mrow .mcta{grid-column:2;grid-row:2;margin:0;padding:8px 4px 7px;border-radius:12px;font-size:.88rem;width:104px;justify-self:center}:root .mrow .mcta{font-size:0;gap:0}:root .mrow .mcta span{font-size:.9rem}

@@ -20,6 +20,7 @@ node tools/sim/live.mjs                   # instant chat and emotes on 2 phones:
 node tools/sim/live-load.mjs 9000 max     # 9000 phones writing as fast as the spam limit allows, chat server behind Caddy (needs caddy; see the top of the file)
 node tools/sim/sources.mjs                # API-Football / Sportmonks comparison and translation, with two fake servers (under a minute)
 node tools/sim/resume.mjs                 # duel against the computer reopened after a trade, also from an older save, and every avatar move from just before its start (a few seconds)
+node tools/sim/matchstats.mjs /tmp/ms fr   # match stats without a duel: live minute, players, player sheet, match ending on screen, same sheet in a duel
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)
 APP=ios STORE=on node tools/sim/screens.mjs /tmp/ios en,fr   # the same in the app version (fake phone plugins): also lists the texts a store reviewer would refuse. Without STORE=on, purchases are off
