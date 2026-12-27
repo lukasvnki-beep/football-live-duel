@@ -31,6 +31,7 @@ const mark = 'window.FLDApp={'; if (!code.includes(mark)) throw new Error('page 
 code = code.replace(mark, 'window.__sim={S,PL,SQUAD,POWER,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,syncOnce,swapUsed,ghostPts,activateSwaps,applyOnline,realEngine,fxFromApi,sideScore,powerAdjust,giveUpBlock};' + mark);
 let shared = ''; try { shared = read('score.js'); } catch (e) { /* versions before Dec 22 have everything in the page */ }
 try { shared += '\n;' + read('kits.js'); } catch (e) { /* versions before Dec 26 have the shirt colours in the page */ }
+try { shared += '\n;' + read('matchview.js'); } catch (e) { /* versions before Dec 27 have no match view */ }
 const pageScript = new vm.Script(shared + '\n;' + code, { filename: 'page.js' });
 const any = () => { const f = function () { return any1; }; return new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : k === 'forEach' || k === 'then' ? (k === 'then' ? undefined : () => {}) : any1, set: () => true, apply: () => any1, construct: () => any1, has: () => true }); };
 const any1 = any();
@@ -61,7 +62,7 @@ function phone() {
 // ---------- duels ----------
 const rand = rng(SEED), chance = p => rand() < p, pick = a => a[Math.floor(rand() * a.length)];
 const bugs = new Map(), bug = (k, d) => { const b = bugs.get(k) || { n: 0, ex: [] }; b.n++; if (b.ex.length < 4) b.ex.push(d); bugs.set(k, b); };
-const stats = { duels: 0, finished: 0, gaveUp: 0, lateDraft: 0, powers: 0, trades: 0, shootouts: 0, over200: 0, best: 0, msPerScore: 0 };
+const stats = { duels: 0, finished: 0, gaveUp: 0, lateDraft: 0, late: 0, powers: 0, trades: 0, shootouts: 0, over200: 0, best: 0, msPerScore: 0 };
 let acctN = 0, fxN = 0;
 async function account() {
   const id = crypto.randomBytes(4).toString('hex'), token = crypto.randomBytes(16).toString('hex'), n = ++acctN;
@@ -74,13 +75,18 @@ async function oneDuel(n, phones) {
   const acc = [await account(), await account()], tag = `duel#${n} ${Rm.home.name}-${Rm.away.name}`;
   const post = (s, body) => callApi('duel', { method: 'POST', body: { ...body, pid: acc[s].id, ptok: acc[s].token }, headers: { 'x-forwarded-for': '10.4.0.' + n % 250 } });
   const tid = s => 't' + Rm[s].id, team = s => ({ name: Rm[s].name, short: Rm[s].name.slice(0, 3).toUpperCase(), color: '#fff' });
+  // Some duels start while the match is on (premium pass or the free try of the month): only what happens after the draft counts
+  let k0 = 0; const late = !REF && chance(0.2);
+  if (late) { const ks = P.frames.map((x, k) => k).filter(k => k > 0 && ['1H', 'HT', '2H'].includes(P.frames[k].status) && P.frames[k].el <= 60); k0 = pick(ks); stats.late++; f.k = k0; clk().T = T0 + (20 + k0) * 60e3; await football({ path: 'fixtures', id: f.apiId }); }
   const c = await post(0, { action: 'create', fx: { apiId: f.apiId, home: tid('home'), away: tid('away'), comp: Rm.comp, kickoff: f.kickoff, status: 'NS', homeTeam: Rm.home, awayTeam: Rm.away }, teams: { [tid('home')]: team('home'), [tid('away')]: team('away') } });
+  if (c.status !== 200) { bug('create refused', tag + ` ${late ? 'late ' + P.frames[k0].el : ''} ${c.body.error}`); return; }
   const code = c.body.state.code, j = await post(1, { action: 'join', code, draft: true }), tok = [c.body.token, j.body.token];
   // Most duels are drafted before kickoff, some a little after it
-  let k0 = 0; if (chance(0.15)) { k0 = 1 + Math.floor(rand() * 15); stats.lateDraft++; f.k = k0; clk().T = T0 + (20 + k0) * 60e3; await football({ path: 'fixtures', id: f.apiId }); }
+  if (!late && chance(0.15)) { k0 = 1 + Math.floor(rand() * 15); stats.lateDraft++; f.k = k0; clk().T = T0 + (20 + k0) * 60e3; await football({ path: 'fixtures', id: f.apiId }); }
   const start = Object.entries(Rm.players).filter(([, p]) => p.start).map(([id, p]) => ({ id: 'p' + id, team: tid(p.team === 'h' ? 'home' : 'away'), name: p.name, pos: p.pos, num: String(p.num ?? '') })).sort(() => rand() - 0.5);
   let first = j.body.state.draft.first;
-  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 - first : first, r = await post(s, { action: 'pick', code, token: tok[s], id: start[i].id, pl: start[i] }); if (r.status !== 200) { bug('draft refused', tag + ' ' + r.body.error); return; } }
+  for (let i = 0; i < 4; i++) { if (late && chance(0.3)) { f.k = ++k0; clk().T += 60e3; await football({ path: 'fixtures', id: f.apiId }); }
+    const s = i % 2 ? 1 - first : first, r = await post(s, { action: 'pick', code, token: tok[s], id: start[i].id, pl: start[i] }); if (r.status !== 200) { bug('draft refused', tag + ' ' + r.body.error); return; } }
   if (!k0) clk().T = T0 + 20 * 60e3;
   // Both phones open the live screen, sometimes late
   const x0 = (await football({ path: 'fixtures', id: f.apiId }))[0], opens = [0, 1].map(() => chance(0.2) ? k0 + 1 + Math.floor(rand() * 60) : k0 + 1);
@@ -92,7 +98,7 @@ async function oneDuel(n, phones) {
     S.mode = 'online'; S.powers = []; S.swaps = []; S.history = []; S.online = { code, token: tok[s], slot: s }; S.fixture = ph.sim.fxFromApi(x0); S.fixture.lineupsOut = true;
     await ph.sim.syncOnce(); S.eng = ph.sim.realEngine(S.fixture, false, S.online.state.start); S.view = 'x'; await S.eng.fetch();
   };
-  const tot = s => Array.from(phones[s].sim.totals()), ffAt = chance(0.12) ? k0 + 2 + Math.floor(rand() * 75) : 0;
+  const tot = s => Array.from(phones[s].sim.totals()), ffAt = chance(0.12) && k0 < 40 ? k0 + 2 + Math.floor(rand() * 75) : 0;
   let pen = false; const up = [false, false];
   for (let k = k0 + 1; k <= P.FINAL; k++) {
     f.k = k; clk().T += 60e3; const fr = P.frames[k];
@@ -117,7 +123,7 @@ async function oneDuel(n, phones) {
       if (!up[s] || k < opens[s] || k === P.FINAL) continue; const { sim } = phones[s], { S } = sim, E = S.eng;
       await sim.syncOnce();
       if (chance(0.08) && !sim.pwBlock(s, E)) {
-        const t = pick(['double', 'freeze', 'passer', 'wall', 'shot'].filter(t => !S.powers.some(p => p.owner === s && p.type === t))), ids = sim.current(t === 'freeze' ? 1 - s : s);
+        const t = pick(['double', 'freeze', 'passer', 'wall', 'shot'].filter(t => !S.powers.some(p => p.owner === s && p.type === t))), ids = sim.current(t === 'freeze' ? 1 - s : s).filter(id => !sim.pwBlock(s, E, id));
         if (ids.length) { sim.activatePower(s, t, pick(ids)); stats.powers++; }
       }
       if (chance(0.5) && !sim.tradeBlock(E) && !sim.swapUsed(s)) { const pool = sim.swapPool(s); if (pool.length) { sim.doSwap(s, Math.floor(rand() * 2), pick(pool.slice(0, 10))); stats.trades++; } }
@@ -144,7 +150,7 @@ async function oneDuel(n, phones) {
     }
   }
   if (a.join() !== b.join()) bug('the two phones differ', tag + ` ${a} / ${b}`);
-  if (o.join() !== a.join()) bug('server score ≠ phone score', tag + ` server ${o} phones ${a} late draft ${k0} powers ${JSON.stringify(r.body.state.powers.map(p => [p.owner, p.type, p.from, p.pend]))}`);
+  if (o.join() !== a.join()) bug('server score ≠ phone score', tag + ` server ${o} phones ${a} ${late ? 'late start' : 'late draft'} ${k0} powers ${JSON.stringify(r.body.state.powers.map(p => [p.owner, p.type, p.from, p.pend]))}`);
   stats.finished++; stats.best = Math.max(stats.best, ...o); if (Math.max(...o) > 200) stats.over200++;
   FX.delete(f.apiId);
   await R([['DEL', 'fxf:' + f.apiId, 'fxn:' + f.apiId, 'tl:' + f.apiId]]);

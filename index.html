@@ -224,6 +224,20 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .chatsheet header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
 .chatsheet header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .delwrap{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.pwbox{--k:255,215,124;border-color:rgba(var(--k),.7);gap:14px}.pwbox.freeze{--k:160,222,255}.pwbox.passer{--k:127,176,255}.pwbox.wall{--k:255,156,85}.pwbox.shot{--k:255,123,123}
+.pwbox .pwt{display:flex;align-items:center;gap:12px}.pwbox .pwt .i{font-size:2rem;line-height:1}.pwbox h3{margin:0;color:rgb(var(--k))}.pwbox small{color:var(--muted)}
+.pwc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pwc button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:14px 8px;border-radius:16px;border:2px solid rgba(var(--k),.45);background:var(--panel2);color:var(--text);font:inherit;text-align:center;cursor:pointer}
+.pwc button:active{transform:scale(.97);border-color:rgb(var(--k))}.pwc button:disabled{opacity:.55;border-color:var(--line);cursor:default}
+.pwc .shirt{width:52px;height:46px}.pwc b{max-width:100%;overflow-wrap:anywhere;line-height:1.15}.pwc em{font-style:normal;font-weight:800;font-size:.85rem}.pwc button:disabled em{font-weight:600;font-size:.75rem}
+.pwl{--k:255,215,124;box-shadow:inset 0 0 0 1.5px rgb(var(--k))!important;border-color:rgb(var(--k))!important}.pwl.freeze{--k:160,222,255}.pwl.passer{--k:127,176,255}.pwl.wall{--k:255,156,85}.pwl.shot{--k:255,123,123}.pwl.pen{--k:69,193,88}
+.pwl .tag{background:rgba(var(--k),.18)!important;color:rgb(var(--k))!important;font-size:.72rem}
+.tr .pt i{font-style:normal;font-size:.68em;opacity:.85;margin-left:3px}.tr .pt.p.f10p{color:var(--gold)}
+.f10sep{position:relative;z-index:1;display:block;margin:4px 0;padding:6px 10px;border-radius:10px;text-align:center;font-size:.74rem;font-weight:800;color:#ffd77c;background:#3a2c10;border:1px solid rgba(255,215,124,.45)}
+#stake:empty{display:none}#stake{text-align:center}.stk{display:inline-block;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;font-size:.82rem;font-weight:700}button.stk{cursor:pointer}.stk.on b,.stk.go b{color:var(--gold)}.stk.go{border-color:var(--gold)}
+.stkn{display:flex;gap:8px}.stkn button{flex:1;padding:14px 4px;border-radius:14px;border:1.5px solid rgba(255,215,124,.5);background:var(--panel2);color:var(--gold);font:inherit;font-weight:800;cursor:pointer}.stkb{text-align:center;font-family:var(--display);font-weight:800;font-size:2.2rem;color:var(--gold)}
+.latep{margin:0;text-align:center;color:var(--muted)}.latep b{color:var(--red)}
+.bigm{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 12px;border-radius:14px;background:rgba(255,215,124,.12);border:1px solid rgba(255,215,124,.4);font-size:.82rem}.bigm b{color:var(--gold);display:block}.bigm .it{display:flex;align-items:center;gap:8px;text-align:left}.bigm svg{width:44px;height:44px;flex:none}
 .delbox{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px}
 .chatsheet header i{flex:0 0 100%;height:0;margin-top:-8px}
 .chatsheet header button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:.8rem;cursor:pointer}
@@ -581,8 +595,6 @@ body:has(.chatsheet) .toast{bottom:calc(150px + max(env(safe-area-inset-bottom,0
 .pwb.on.neg{background:rgba(255,107,107,.15);border-color:var(--red)}
 .pwb[disabled]{cursor:default}
 .pwb[disabled]:not(.on){opacity:.55}
-.pwpick{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.85rem}
-.pwpick>span{width:100%;color:var(--muted)}
 .tag{font-style:normal;display:inline-block;margin-left:4px;font-size:.62rem;font-weight:700;padding:1px 6px;border-radius:999px;vertical-align:1px}
 .pgrp{margin:12px 0 4px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .oboard{display:grid;grid-template-columns:1fr 1fr;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;overflow:hidden}
@@ -616,13 +628,6 @@ body:has(.chatsheet) .toast{bottom:calc(150px + max(env(safe-area-inset-bottom,0
 .btn.danger{background:var(--red);color:#fff}
 #backshop{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));z-index:6;display:flex;align-items:center;gap:8px;background:var(--gold);color:#2a1c00;border:0;border-radius:999px;padding:11px 18px;font:inherit;font-weight:800;font-size:.9rem;box-shadow:0 6px 22px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}
 #backshop span:first-child{font-size:1.2rem;line-height:.8}
-#pwglow{position:fixed;inset:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .5s;--g:255,215,124}
-#pwglow:before{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px rgba(var(--g),.75),inset 0 0 26px 5px rgba(var(--g),.6),inset 0 0 80px 8px rgba(var(--g),.22)}
-#pwglow.on{opacity:1}
-#pwglow.on:before{animation:pwglow 1.8s ease-in-out infinite}
-#pwglow[data-pw="freeze"]{--g:160,222,255}#pwglow[data-pw="passer"]{--g:92,150,255}#pwglow[data-pw="wall"]{--g:255,146,64}#pwglow[data-pw="shot"]{--g:255,84,84}#pwglow[data-pw="pen"]{--g:69,193,88}
-@keyframes pwglow{50%{opacity:.45}}
-@media (prefers-reduced-motion:reduce){#pwglow.on:before{animation:none}}
 .ghost{margin-top:4px;font-size:.68rem;color:var(--muted);background:rgba(0,0,0,.2);border-radius:10px;padding:5px 6px;width:100%}
 .ghost b{color:var(--text)}
 .fhead{display:grid;grid-template-columns:1fr 46px 1fr;gap:6px;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
@@ -900,15 +905,16 @@ function isBig(f,top6){
   if(top6)return top6.has(f.homeTeam.id)||top6.has(f.awayTeam.id);
   return [f.home,f.away].some(t=>BIG_CLUBS.has(clubLook(t).ab));   // no standings at all: fall back to the big clubs list
 }
-// A new duel on a real match can only start before kickoff (Lukas, Dec 17). LATE_JOIN=true brings back joining during the match.
-// Test switch (Dec 18, Lukas "just to test"): open the site once with #test-late to allow joining a match in progress
-// on this phone/browser only (never a finished match; points count from when the duel starts). #test-late-off turns it off.
-if(location.hash==='#test-late'||location.hash==='#test-late-off'){store.set('fld.late',location.hash==='#test-late'?1:0);history.replaceState(null,'',location.pathname)}
-const LATE_JOIN=store.get('fld.late',0)===1;
+// A duel starts before kickoff, or until the 60th minute with the premium pass or the free try of the month (Dec 27, Lukas; api/_late.js):
+// online only, points from zero for both, no ranking change.
+const LATE_MAX=60;
+const isLate=f=>!!f&&f.kind==='real'&&LIVE.has(f.status);
+const canLate=f=>['1H','HT','2H'].includes(f.status)&&(f.elapsed||0)<=LATE_MAX;
+const shutWhy=f=>FINAL.has(f.status)?'This match is over. Pick another one.':isLate(f)?'Too late: a duel can start until the 60th minute.':'This match has already started. Try again in a moment.';
 const OFF_ST=['PST','CANC','ABD','AWD','WO'];
 function fxStarted(f){return f.kind==='real'&&(LIVE.has(f.status)||FINAL.has(f.status)||(!OFF_ST.includes(f.status)&&Date.now()>Date.parse(f.kickoff||'')+5*60000))}
 function canChallenge(f){if(f.kind!=='real')return true;if(FINAL.has(f.status)||OFF_ST.includes(f.status))return false;
-  if(LIVE.has(f.status))return LATE_JOIN;if(fxStarted(f))return false;return true}
+  if(LIVE.has(f.status))return canLate(f);if(fxStarted(f))return false;return true}
 // Before a new duel: ask for the match's current status (the home list can be hours old), so a match that has
 // started or finished since can't start a duel. Returns false (and says why) when it can't be played.
 async function fxStillOpen(f){
@@ -918,7 +924,7 @@ async function fxStillOpen(f){
   if(luSoon(f)&&await checkLu([f])&&S.view==='home')viewHome();
   if(f.apiId&&!notOpenYet(f)&&!(ko&&Date.now()<ko-120000)){try{const r=await api('fixtures',{id:f.apiId});const x=r&&r[0];if(x){f.status=x.fixture.status.short;f.elapsed=x.fixture.status.elapsed;f.goals=x.goals}}catch(e){}}
   if(canChallenge(f))return true;
-  toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');
+  toast(shutWhy(f));
   if(S.view==='home')viewHome();
   return false;
 }
@@ -1038,7 +1044,7 @@ function go(view){if(view!=='seek'&&S.seek)cancelSeek(true);if(view!=='match')mv
 function backShopUI(){let b=document.getElementById('backshop');const on=S.backShop&&S.backShop===S.view;if(!on){if(b)b.remove();return}if(b)return;
   b=document.createElement('button');b.id='backshop';b.innerHTML='<span aria-hidden="true">‹</span><span>Back to the shop</span>';b.onclick=()=>{buzz(8);S.backShop=null;FLDAvatar.toShop('earn')};document.body.appendChild(b)}
 function render(){
-  backShopUI();if(S.view!=='live')pwGlow(null);
+  backShopUI();
   if(window.FLDCtl)FLDCtl.paint(S.view,S.tut);
   if(window.FLDStats)FLDStats.view(S.view);
   const TABS=['home','duels','shop','friends','ranking','profile','rules','settings','tours'];
@@ -1287,9 +1293,18 @@ async function tapMatch(f,b){
   if(b.dataset.busy)return;b.dataset.busy='1';
   try{
     if(f.kind==='real'){if(signedIn()&&!S.mine)await fetchMine();if(openMyDuel(f))return}
-    if(await fxStillOpen(f))openModeSheet(f)
+    if(!await fxStillOpen(f))return;
+    if(isLate(f))await askLate();
+    openModeSheet(f)
   }finally{delete b.dataset.busy}
 }
+// Match already on: does this account have the premium pass, or its free try of the month? S.lateR = {prem, free}, null = not known
+async function askLate(){S.lateR=null;const me=store.get('fld.me',null);if(!me||!signedIn())return;
+  try{S.lateR=await onlineFetch({body:{action:'late',pid:me.id,ptok:me.token}})}catch(e){}}
+// Champions League evening: more coins for both, and an object only the winner of a duel on that match gets (api/_late.js)
+const BIG_PAY={2:35};
+function bigHtml(f){const n=f.kind==='real'&&BIG_PAY[f.leagueId];if(!n)return '';const it=window.FLDAvatar&&FLDAvatar.nightItem(Date.parse(f.kickoff));
+  return `<div class="bigm"><span><b data-noi18n>+${n} 🪙</b> <span>for each of you</span></span>${it?`<span class="it">${it.svg}<span><span>For the winner, tonight only</span><b>${esc(it.name)}</b></span></span>`:''}</div>`}
 // One duel per match per player, online or against the computer (Dec 21, Lukas): Challenge opens the duel you already have
 function cpuDuelOn(f){const a=store.get('fld.active',null);return a&&f&&f.apiId&&a.fx&&a.fx.apiId===f.apiId&&Date.parse(a.fx.kickoff)===Date.parse(f.kickoff)?a:null}
 function openMyDuel(f){
@@ -1304,23 +1319,25 @@ function openModeSheet(f){
   if(window.FLDStats)FLDStats.step('match');
   closeModeSheet();
   if(notOpenYet(f)){openLockSheet(f);return}
-  if(!canChallenge(f)){toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');return}
-  const sim=f.kind==='sim',fin=FINAL.has(f.status);
+  if(!canChallenge(f)){toast(shutWhy(f));return}
+  const sim=f.kind==='sim',fin=FINAL.has(f.status),late=isLate(f),LR=late?S.lateR:null,need=!!LR&&!LR.prem&&!LR.free;
   const onlineOk=!sim&&!fin;
   let mode=S.mode==='online'&&!onlineOk||S.mode==='friend'&&!SAME_PHONE?LOCAL_MODE:S.mode,np=Math.min(4,Math.max(2,S.np||2));
   const sc=document.createElement('div');sc.id='mscrim';sc.className='scrim';sc.onclick=closeModeSheet;
   const sh=document.createElement('div');sh.id='msheet';sh.className='sheet modesheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','How do you want to play?');
   document.body.append(sc,sh);
-  if(mode==='seek'&&ctlOff('seek')||mode!=='friend'&&ctlOff('duels'))mode='cpu';
+  if(late&&mode!=='seek')mode='online';
+  if(!late&&(mode==='seek'&&ctlOff('seek')||mode!=='friend'&&ctlOff('duels')))mode='cpu';
   const draw=()=>{
     const opt=(k,ic,t,d,ok=true)=>{if(k!=='cpu'&&(ctlOff('duels')||k==='seek'&&ctlOff('seek'))){ok=false;d='Paused for a moment. Back soon.'}return `<button class="modeopt" data-mode="${k}" aria-pressed="${mode===k}" ${ok?'':'disabled'}><span class="mi">${ic}</span><span><b>${t}</b><small>${d}</small></span></button>`};
     sh.innerHTML=`<div class="hd"><h3>How do you want to play?</h3><button class="x" data-close="1">Close</button></div>
-      <div class="mmatch">${crest(f.home)}<b>${esc(tn(f.home))}</b><span class="vs">vs</span><b>${esc(tn(f.away))}</b>${crest(f.away)}</div>
+      <div class="mmatch">${crest(f.home)}<b>${esc(tn(f.home))}</b><span class="vs">vs</span><b>${esc(tn(f.away))}</b>${crest(f.away)}</div>${bigHtml(f)}
+      ${late?`<p class="small latep"><b data-noi18n>${f.elapsed||0}′</b> <span>Points start from zero for both of you. Your ranking doesn't move.</span>${LR&&!LR.prem?`<br><span>${need?'Your free late start of the month is used.':'1 free late start a month, then with the premium pass.'}</span>`:''}</p>`:''}
       <div class="modes">
         ${opt('online','📲','Friend online',onlineOk?'You each play on your own phone. Send them a link.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
         ${opt('seek','🎲','Find an opponent',onlineOk?'Play someone online who picked this match.':sim?'Only for real matches.':'Only before or during the match.',onlineOk)}
         ${SAME_PHONE?opt('friend','🤝','Same phone','Pass the phone to pick players, then watch together.'):''}
-        ${opt('cpu','🤖','Computer','Play solo against the computer.')}
+        ${late?'':opt('cpu','🤖','Computer','Play solo against the computer.')}
       </div>
       ${mode==='friend'?`<div class="names">
         <div class="field"><label for="mn1">Player 1</label><input id="mn1" maxlength="14" value="${esc(S.names[0]==='You'?'':S.names[0])}" placeholder="You"></div>
@@ -1328,11 +1345,11 @@ function openModeSheet(f){
         ${MULTI_ON?[2,3].filter(k=>k<np).map(k=>`<div class="field"><label for="mn${k+1}">Player ${k+1}</label><input id="mn${k+1}" maxlength="14" value="${esc(S.names[k]&&S.names[k]!=='Player '+(k+1)?S.names[k]:'')}" placeholder="Player ${k+1}"></div>`).join(''):''}
       </div>`:''}
       ${MULTI_ON&&(mode==='friend'||mode==='online')?`<div class="npick" role="group" aria-label="Number of players"><span class="small muted">Players</span>${[2,3,4].map(k=>`<button data-np="${k}" aria-pressed="${np===k}">${k}</button>`).join('')}</div>`:''}
-      <button class="btn" id="mgo" style="width:100%">${mode==='online'?'Create duel & invite':mode==='seek'?'Find an opponent':'Start duel'}</button>`;
+      <button class="btn" id="mgo" style="width:100%">${need?'Get the premium pass':mode==='online'?'Create duel & invite':mode==='seek'?'Find an opponent':'Start duel'}</button>`;
     sh.querySelector('[data-close]').onclick=closeModeSheet;
     sh.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{save();mode=b.dataset.mode;draw()});
     sh.querySelectorAll('[data-np]').forEach(b=>b.onclick=()=>{save();np=+b.dataset.np;buzz(8);draw()});
-    sh.querySelector('#mgo').onclick=()=>{save();if(mode==='seek'){buzz(20);closeModeSheet();startSeek(f);return}S.mode=mode;S.np=MULTI_ON&&(mode==='friend'||mode==='online')?np:2;store.set('fld.np',S.np);store.set('fld.mode',mode);S.src=sim?'sim':'real';buzz(20);closeModeSheet();startDuel(f)};
+    sh.querySelector('#mgo').onclick=()=>{save();if(need){closeModeSheet();if(window.FLDSeason)FLDSeason.openPass();return}if(mode==='seek'){buzz(20);closeModeSheet();startSeek(f);return}S.mode=mode;S.np=MULTI_ON&&(mode==='friend'||mode==='online')?np:2;store.set('fld.np',S.np);store.set('fld.mode',mode);S.src=sim?'sim':'real';buzz(20);closeModeSheet();startDuel(f)};
   };
   const save=()=>{if(mode!=='friend')return;const a=sh.querySelector('#mn1'),b=sh.querySelector('#mn2');if(a)S.names[0]=a.value.trim()||'You';if(b)S.names[1]=b.value.trim()||'Friend';[2,3].forEach(k=>{const c=sh.querySelector('#mn'+(k+1));if(c)S.names[k]=c.value.trim()||'Player '+(k+1)});store.set('fld.names',S.names)};
   draw();
@@ -1379,7 +1396,7 @@ function fixtureCard(f){
 function startDuel(f,firstPicker=0){
   stopTimer();
   if(S.mode==='online'&&!S.joining){startOnline(f);return}
-  if(S.mode!=='online'&&!canChallenge(f)){toast(FINAL.has(f.status)?'This match is over. Pick another one.':'This match has already started. Duels open only before kickoff.');go('home');return}
+  if(S.mode!=='online'&&(isLate(f)||!canChallenge(f))){toast(shutWhy(f));go('home');return}
   S.joining=false;
   S.fixture=f;S.picks=ALL().map(()=>[]);S.capt=ALL().map(()=>0);S.swaps=[];S.dares=ALL().map(()=>'');S.dareOk=ALL().map(()=>false);S.turn=S.mode==='cpu'?0:S.mode==='online'?(S.online?S.online.slot:0):firstPicker;S.first=S.turn;S.filter='all';S.eng=null;S.draftErr=null;
   S.ldraft=null;
@@ -1536,6 +1553,8 @@ function viewDraftOnline(){
   app.querySelectorAll('[data-flt]').forEach(b=>b.onclick=()=>{S.filter=b.dataset.flt;viewDraft()});
   app.querySelectorAll('.prow').forEach(b=>b.onclick=async()=>{
     if(!myTurn||S.picking)return;const id=b.dataset.p,p=PL[id];S.picking=true;b.classList.add('busy');
+    // Match already on: the server must know the minute it really is, because the points start with the last pick
+    if(isLate(f)&&f.apiId)await api('fixtures',{id:f.apiId}).catch(()=>{});
     try{await onlinePost({action:'pick',id,pl:{team:p.team,name:p.name,pos:p.pos,num:p.num!=null?String(p.num):''}});buzz(25)}catch(e){toast(e.message);b.classList.remove('busy')}
     S.picking=false;const y=window.scrollY;const st2=S.online.state;if(st2.both){go('reveal');startSync(5000)}else{viewDraft();window.scrollTo(0,y)}});
   const dr=document.getElementById('dare');if(!dr)return;
@@ -1702,7 +1721,7 @@ function duelPanel(live){
       const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:x.p.type==='freeze'?'🧊':'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(live&&boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
       const pw=live&&(S.swaps||[]).find(x=>x.owner===i&&x.k===k&&x.pend);if(pw)prev=`⇄ <b data-noi18n>${esc(PL[pw.in].name)}</b> <span>comes in at</span> ${pw.from}′`;
       const o=off.has(id),fz=live&&frozenNow(i,id,act);
-      return `<div class="sc ${cap?'cap':''} ${o?'off':''} ${fz?'frz':''}">${cap?'<span class="cb" title="Captain ×1.5">C</span>':''}${shirt(id)}
+      return `<div class="sc ${cap?'cap':''} ${o?'off':''} ${fz?'frz':''}${live?pwLine(i,id,act,E):''}">${cap?'<span class="cb" title="Captain ×1.5">C</span>':''}${shirt(id)}
         <b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
         ${live?`<div class="spts num">${v<0?'−'+(-v):v}<small> pts</small></div>`:''}
         ${tags?`<div class="tags">${tags}</div>`:''}${prev?`<span class="prev">${prev}</span>`:''}
@@ -1719,11 +1738,11 @@ function onlineBoard(sc,tot,act,blk,ok,off,t){
     const tags=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)).map(x=>`<i class="tag ${x.p.type}" data-noi18n>${isBoost(x.p.type)?POWER[x.p.type].tag:x.p.type==='freeze'?'🧊':'FLIP'} ${x.left>POWER[x.p.type].dur?'⏳'+(x.left-POWER[x.p.type].dur):x.left}′</i>`).join('')+(boostOn(E)&&penWin()===i?`<i class="tag pen">⚽ ×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
     const w=(S.swaps||[]).filter(x=>x.owner===i&&x.k===k).pop();return {id,v,tags,w,fz:frozenNow(i,id,act)}};
   const card=(i,k)=>{const x=slot(i,k);if(!x)return '';const p=PL[x.id],o=off.has(x.id),me=i===L;
-    return `<div class="obig ${o?'off':''} ${x.fz?'frz':''}">${shirt(x.id)}<b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
+    return `<div class="obig ${o?'off':''} ${x.fz?'frz':''}${pwLine(i,x.id,act,E)}">${shirt(x.id)}<b class="nm">${esc(p.name)}</b><span class="sub">${p.pos||'–'} · ${esc(TEAMS[p.team].short)}${o?' · sent off':''}</span>
       <div class="opts num">${n(x.v)} <small>PTS</small></div>${x.tags?`<div class="tags">${x.tags}</div>`:''}
       ${x.w&&x.w.pend?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.in].name)}</b> <span>comes in at</span> <b class="num" data-noi18n>${x.w.from}′</b></div>`
         :(x.w?`<div class="ghost">⇄ <b data-noi18n>${esc(PL[x.w.out].name)}</b> <span>since the trade</span> <b class="num" data-noi18n>${(g=>g<0?'−'+(-g):'+'+g)(ghostPts(x.w,t))}</b></div>`:'')
-        +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${!tradesLeft(L)?'disabled':tradeWhy(L)?'aria-disabled="true"':''}>${!tradesLeft(L)?'No trades left':(tradeKind(E)==='sub'?'Supersub':'Trade')+` <span class="num" data-noi18n>${tradesLeft(L)}/${MAX_TRADES}</span>`}</button>`:'')}</div>`};
+        +(me&&!E.final&&!S.watch?`<button class="tradebtn" data-swap="${L}:${k}" ${!tradesLeft(L)?'disabled':tradeWhy(L)?'aria-disabled="true"':''}>${tradeName(L)}</button>`:'')}</div>`};
   const lead=tot[L]>tot[R]?L:tot[R]>tot[L]?R:-1;
   const col=i=>`<div class="ocol ${lead===i?'lead':''}"><div class="ohd"><div class="ohn ${i===R?'r':''}">${window.FLDAvatar&&!window.FLD3D?FLDAvatar.chip(i,i===L):''}<small>${esc(pname(i))}</small></div><b class="num tot">${n(tot[i])}<span> pts</span></b></div>${card(i,0)}${card(i,1)}</div>`;
   return `<div class="oboard duel">${col(L)}${col(R)}</div>`;
@@ -1741,14 +1760,9 @@ function pbar(){
   if(S.watch)return `<div class="pbar"><div class="pact">${pl(sd.slice(0,half))}</div><span class="pbtn watching"><span class="i">👀</span><span>Watching</span></span><div class="pact r">${pl(sd.slice(half))}</div></div>`;
   return `<div class="pbar"><div class="pact">${pl(sd.slice(0,half))}</div><button class="pbtn ${inF10(E)?'lock':mine>=max?'full':''}" id="pwopen" ${E.final||inF10(E)?'disabled':''}>${!inF10(E)&&x2Count(L)>1?'<em class="x2b" data-noi18n>×2 <b>2</b></em>':''}<span class="i">${inF10(E)?'🔒':BOLT}</span><span>Power-ups</span><small>${inF10(E)?'Locked':mine+'/'+max+' used'}</small></button><div class="pact r">${pl(sd.slice(half))}</div></div>`;
 }
-// Edges of the screen glow in the colour of your power-up while it's running (Dec 21, Lukas)
-function pwGlow(type){let g=document.getElementById('pwglow');
-  if(!type){if(g)g.className='';return}
-  if(!g){g=document.createElement('div');g.id='pwglow';g.setAttribute('aria-hidden','true');document.body.appendChild(g);void g.offsetWidth}
-  if(g.className!=='on'||g.dataset.pw!==type){g.className='on';g.dataset.pw=type;buzz(30)}}
-function drawGlow(){const E=S.eng,me=SIDES()[0];if(S.watch||S.mode==='friend'||E.final||!inPlay(E)){pwGlow(null);return}
-  const a=activePowers().find(x=>x.p.owner===me&&x.left<=POWER[x.p.type].dur);
-  pwGlow(a?a.p.type:boostOn(E)&&penWin()===me?'pen':null)}
+// Thin line around the card of a player with a power-up running, in its colour (Dec 27, Lukas: replaces the glow around the screen)
+const pwLine=(i,id,act,E)=>{const x=act.find(x=>x.p.target===id&&x.left<=POWER[x.p.type].dur&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i));
+  return x?' pwl '+x.p.type:boostOn(E)&&penWin()===i?' pwl pen':''};
 function powersSheet(){
   const E=S.eng,now=nowMin(E);
   const sides=ALL().filter(canControl);
@@ -1757,9 +1771,22 @@ function powersSheet(){
       const left=used?used.from+P.dur-now:0,on=used&&left>0,why=pwBlock(i,E);
       const state=used?(on?(left>P.dur?`Starts in ${left-P.dur}′`:`Active · ${left}′ left`):'Used'):why||`Tap to use · ${P.dur} min`;
       return `<button class="pwb ${type} ${on?'on':''}" data-pw="${i}:${type}" ${used||why?'disabled':''}>${type==='double'&&x2Count(i)>1?'<em class="x2b" data-noi18n>2</em>':''}<b>${P.icon} ${P.label}</b><span>${P.desc}</span><span class="st">${state}</span>${type==='double'&&penPending(i)?`<span class="pwx">⚽ +1 ×2 from the penalties: both your players, 46′–50′</span>`:''}</button>`}).join('')}</div>
-    ${S.pwPick&&S.pwPick.owner===i?`<div class="pwpick"><span>${isBoost(S.pwPick.type)?'Use it on which of your players?':S.pwPick.type==='freeze'?'Freeze which of their players?':'Flip the points of which of their players?'}</span><div class="tlist">${(isBoost(S.pwPick.type)?[i]:multi()?ALL().filter(j=>j!==i):[1-i]).flatMap(j=>current(j).map(id=>[j,id])).map(([j,id])=>`<button data-pwt="${id}">${shirt(id)}<span><b>${esc(PL[id].name)}</b> <small>${esc(TEAMS[PL[id].team].short)}${multi()&&j!==i?' · '+esc(pname(j)):''}</small></span></button>`).join('')}</div><button class="linkbtn" data-pwx="1">Cancel</button></div>`:''}
   </div>`).join('')+`<p class="small muted" style="margin:0">Choose 2 power-ups per match. Each one starts 3 minutes after you tap it, so nobody can use one just before a penalty. Not from the 80th minute.</p>`+(E&&quietNow(E)?`<p class="small muted" style="margin:0">After a card, penalty or VAR check, power-ups and trades are paused for 3 minutes, because the data arrives late.</p>`:'');
 }
+// Tap a power-up: its player is chosen in a pop-up over the duel (Dec 27, Lukas). The match stays paused where it can be (practice).
+function pickPower(owner,type){
+  const E=S.eng,P=POWER[type],mine=isBoost(type),paused=S.pwPaused;S.pwPaused=false;closeSheet();S.pwPaused=paused;
+  document.getElementById('pwbox')?.remove();
+  const sc=E.tally().pp,w=document.createElement('div');w.id='pwbox';w.className='delwrap';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','pwboxt');
+  const ids=(mine?[owner]:ALL().filter(j=>j!==owner)).flatMap(j=>current(j).map(id=>[j,id]));
+  w.innerHTML=`<div class="delbox pwbox ${type}"><div class="pwt"><span class="i">${P.icon}</span><span><h3 id="pwboxt">${P.label}</h3><small>${P.desc} · ${P.dur} min</small></span></div>
+    <b>${mine?'On which of your players?':'Freeze which of their players?'}</b>
+    <div class="pwc">${ids.map(([j,id])=>{const no=E.sentOff.has(id)?'sent off':pwBlock(owner,E,id),v=sc[id]||0;return `<button data-pwt="${id}" ${no?'disabled':''}>${shirt(id)}<b data-noi18n>${esc(PL[id].name)}</b><small>${PL[id].pos||'–'} · ${esc(TEAMS[PL[id].team].short)}${multi()&&j!==owner?' · '+esc(pname(j)):''}</small>${no?`<em>${no}</em>`:`<em class="num" data-noi18n>${v<0?'−'+(-v):v} pts</em>`}</button>`}).join('')}</div>
+    <button class="btn ghost" data-pwx="1">Cancel</button></div>`;
+  const off=()=>{w.remove();if(S.pwPaused){S.paused=false;S.pwPaused=false}if(S.view==='live')updateLive()};
+  w.onclick=ev=>{const b=ev.target.closest('button');if(ev.target===w||b&&b.dataset.pwx){off();return}if(!b||b.disabled||!b.dataset.pwt)return;
+    if(S.view==='live'&&S.eng===E){const no=pwBlock(owner,E,b.dataset.pwt);if(no)toast(no.replace(/<[^>]*>/g,''));else{activatePower(owner,type,b.dataset.pwt);buzz(40)}}off()};
+  document.body.appendChild(w)}
 function swapSheet(owner,k){
   const out=current(owner)[k],pool=swapPool(owner);
   const E=S.eng,pp=E?E.tally().pp:{},n=v=>v<0?'−'+(-v):v;
@@ -1769,7 +1796,7 @@ function swapSheet(owner,k){
     <div class="trlist">${list.map(id=>{const v=pp[id]||0;return `<div class="trow"><span class="tp ${v>0?'p':v<0?'n':''}"><i>${v>0?'↗':v<0?'↘':'→'}</i><b class="num">${n(v)}</b><small>pts</small></span>${shirt(id)}<span class="tn"><b>${esc(PL[id].name)}</b><small>${PL[id].pos||''} · ${esc(TEAMS[PL[id].team].short)}</small></span><button class="selbtn" data-swin="${id}">Select</button></div>`}).join('')||'<p class="muted small">No players available.</p>'}</div>`;
 }
 function openSheet(kind,arg){S.sheet={kind,...(arg||{})};const E=S.eng;if(E&&(E.kind==='sim'||E.replay)&&!S.paused){S.paused=true;S.pwPaused=true}drawSheet()}
-function closeSheet(){S.sheet=null;S.pwPick=null;if(S.pwPaused){S.paused=false;S.pwPaused=false}document.getElementById('sheet')?.remove();document.getElementById('scrim')?.remove();if(S.view==='live')updateLive()}
+function closeSheet(){S.sheet=null;if(S.pwPaused){S.paused=false;S.pwPaused=false}document.getElementById('sheet')?.remove();document.getElementById('scrim')?.remove();if(S.view==='live')updateLive()}
 function drawSheet(){
   if(!S.sheet||S.view!=='live'){document.getElementById('sheet')?.remove();document.getElementById('scrim')?.remove();return}
   let sh=document.getElementById('sheet');
@@ -1779,9 +1806,7 @@ function drawSheet(){
       if(b.dataset.close){closeSheet();return}
       if(b.dataset.det!=null){S.sheet.det=b.dataset.det==='1';drawSheet();sh.scrollTop=0;return}
       if(b.dataset.dm){const k=b.dataset.dm;if(k==='pts'){S.sheet.kind='pts';drawSheet()}else if(k==='home')S.leaveLive();else if(k==='cancel'){closeSheet();askCancel()}else askGiveUp();return}
-      if(b.dataset.pw){const [o,tp]=b.dataset.pw.split(':');S.pwPick={owner:+o,type:tp};drawSheet();return}
-      if(b.dataset.pwt){const pk=S.pwPick;activatePower(pk.owner,pk.type,b.dataset.pwt);buzz(40);closeSheet();return}
-      if(b.dataset.pwx){S.pwPick=null;drawSheet();return}
+      if(b.dataset.pw){const [o,tp]=b.dataset.pw.split(':');pickPower(+o,tp);return}
       if(b.dataset.swin){doSwap(S.sheet.owner,S.sheet.k,b.dataset.swin);closeSheet();return}
       if(b.dataset.lag){const v=b.dataset.lag,f=S.fixture;let lag=lagOf(f);
         if(v==='set'){const m=parseInt(document.getElementById('lagmin').value,10);if(isNaN(m))return;lag=(liveMin(S.eng)-m)*60}else if(v==='0')lag=0;else lag+=+v;
@@ -1838,15 +1863,15 @@ function tradeKind(E){if(!E||E.done||E.final)return null;if(atHT(E))return 'ht';
   const m=E.kind==='real'&&!E.replay?liveMin(E):nowMatchMin(E);return inPlay(E)&&m>=SUB_FROM&&m<SUB_TO?'sub':null}
 function tradeBlock(E){const k=tradeKind(E);if(!k)return '⇄ <span>Trades: 1 at half-time, 1 supersub between 75′ and 80′.</span>';if(k==='sub'&&quietNow(E))return quietWhy(E);return ''}
 const pwCount=i=>S.powers.filter(p=>p.owner===i&&POWER[p.type]).length;
-function pwBlock(i,E){if(!E)return 'Wait for play';if(inF10(E)||Math.max(nowMatchMin(E),liveMin(E))+PW_DELAY>=F10)return 'Locked in the final 10′';
+// target: on this footballer (two power-ups may run at once, but never on the same one). Without it: the rules for any of them.
+function pwBlock(i,E,target){if(!E)return 'Wait for play';if(inF10(E)||Math.max(nowMatchMin(E),liveMin(E))+PW_DELAY>=F10)return 'Locked in the final 10′';
   if(pwCount(i)>=PW_MAX)return `You used your ${PW_MAX} power-ups`;if(!inPlay(E))return 'Wait for play';
-  // Dec 21 (Lukas): one at a time. The next one can be tapped once the last one is over.
-  const m=Math.max(nowMin(E),liveMin(E)),p=S.powers.find(p=>p.owner===i&&POWER[p.type]&&p.from+POWER[p.type].dur>m);
-  if(p){const end=p.from+POWER[p.type].dur;return `One at a time · from ${E.lblAt?E.lblAt(end-1):end+'′'}`}
+  const m=Math.max(nowMin(E),liveMin(E)),p=target&&S.powers.find(p=>p.owner===i&&p.target===target&&POWER[p.type]&&p.from+POWER[p.type].dur>m);
+  if(p){const end=p.from+POWER[p.type].dur;return `Already has one · from ${E.lblAt?E.lblAt(end-1):end+'′'}`}
   if(quietNow(E))return quietWhy(E);return ''}
 // Lukas (Nov 27): Negative Points removed (too many power-ups). Old 'neg' code paths stay inert.
 const PTYPES=['double','freeze','passer','wall','shot'];
-function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwPick=null;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),freeze:r(10,70),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
+function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),freeze:r(10,70),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
 resetPowers();
 // Added time at the end of the match (90+, 120+) counts as minutes, so trades and timers don't stop at 90′
 function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;const el=E.elapsed||0;return el+(el>=90?E.extra||0:0)}
@@ -1876,7 +1901,7 @@ function inPlay(E){
 function activePowers(){const E=S.eng;if(!E||E.final)return [];const now=nowMin(E);
   return S.powers.filter(p=>POWER[p.type]).map(p=>({p,left:p.from+POWER[p.type].dur-now})).filter(x=>x.left>0)}
 function activatePower(owner,type,target){
-  const E=S.eng;if(pwBlock(owner,E)||S.powers.some(p=>p.owner===owner&&p.type===type))return;
+  const E=S.eng;if(pwBlock(owner,E,target)||S.powers.some(p=>p.owner===owner&&p.type===type))return;
   const shown=E.shown();const from=liveMin(E)+PW_DELAY;
   const ord=Math.max(from,...shown.map(e=>e.ord||0),...S.powers.map(p=>p.ord||0))+0.0001;
   const pw={owner,type,target,from,ord,lbl:E.clock().min,seen:shown.filter(e=>!e.tl).map(e=>e.ord)};
@@ -1893,8 +1918,8 @@ const frozenNow=(i,id,act)=>act.some(x=>x.p.type==='freeze'&&x.p.target===id&&x.
 function cpuPowers(){
   const E=S.eng;if(S.mode!=='cpu'||S.tut||pwBlock(1,E))return; /* guided first duel: the computer plays no power-ups */const now=nowMin(E);
   PTYPES.forEach(type=>{
-    if(S.powers.some(p=>p.owner===1&&p.type===type)||now<S.cpuPlan[type])return;
-    const pool=current(isBoost(type)?1:0).filter(id=>!E.sentOff.has(id));if(!pool.length)return;
+    if(S.powers.some(p=>p.owner===1&&p.type===type)||now<S.cpuPlan[type]||pwCount(1)>=PW_MAX)return;
+    const pool=current(isBoost(type)?1:0).filter(id=>!E.sentOff.has(id)&&!pwBlock(1,E,id));if(!pool.length)return;
     const w={FWD:3,MID:2,DEF:1,GK:.5,'':1};const t=pickWeighted(pool.map(id=>PL[id]),p=>w[p.pos]||1);
     activatePower(1,type,t.id);
   });
@@ -1968,6 +1993,9 @@ function ghostPts(w,t){const E=S.eng;if(!E||!w)return 0;return segPts({id:w.out,
 const MAX_TRADES=2;
 const tradesLeft=i=>Math.max(0,MAX_TRADES-(S.swaps||[]).filter(w=>w.owner===i).length);
 function swapUsed(i){const k=tradeKind(S.eng);return !tradesLeft(i)||(S.swaps||[]).some(w=>w.owner===i&&(w.pend||(k&&w.tk===k)))}
+// The trade of this part of the match, and whether it is used (Dec 27, Lukas: "Supersub 1/2" was misleading)
+function tradeName(i){const E=S.eng,used=k=>(S.swaps||[]).some(w=>w.owner===i&&w.tk===k),sub=in2H(E);
+  return sub?(used('sub')?'Supersub used ✓':'Supersub'):used('ht')?'Trade used ✓':'Half-time trade'}
 // Why a trade can't be made right now, in a few words (Dec 21, Lukas: say it when the button is tapped). '' = go
 function tradeWhy(i){
   const E=S.eng,k=tradeKind(E),w=(S.swaps||[]).find(x=>x.owner===i&&x.pend);
@@ -2026,6 +2054,7 @@ function viewReveal(){
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">Picks locked</div><h2>${vs?'Face to face':'Lineups revealed'}</h2></div></div>
     ${mstrip()}
     ${vs||duelPanel(false)}
+    <div id="stake"></div>
     ${[0,1].filter(i=>FORFEITS&&S.dares&&S.dares[i]).map(i=>`<div class="dare">
       <span class="small muted">Forfeit from <b>${esc(pname(i))}</b> for <b>${esc(pname(1-i))}</b>, if they lose:</span>
       <q class="dq">${esc(S.dares[i])}</q>
@@ -2038,7 +2067,7 @@ function viewReveal(){
     ${S.mode==='online'&&beforeKo(f)?cancelLink():''}
   </section>
   <div class="actionbar"><div><button class="btn" id="ko">${f.kind==='sim'?'Kick off':replay?'Start replay':'Follow live'}</button></div></div>`;
-  document.getElementById('back').onclick=()=>go('home');bindCancel();
+  document.getElementById('back').onclick=()=>go('home');bindCancel();drawStake();
   if(window.FLDAvatar)FLDAvatar.faceOff(app,oldVs);
   if(window.FLDWx)FLDWx.show(app,f);
   app.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>{if(S.mode==='online'){onlinePost({action:'consent',accept:true}).then(()=>viewReveal(),e=>toast(e.message));return}S.dareOk[+b.dataset.acc]=true;viewReveal()});
@@ -2210,7 +2239,7 @@ function viewSeek(){
     ${k.none?'<div class="note" style="text-align:center"><p style="margin:0">Nobody else is looking for this match right now.</p></div>'
       :`<div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0"><span>Searching…</span> <b id="seekt" data-noi18n>${mmss(Date.now()-k.since)}</b></p></div>`}
   </section>
-  <div class="actionbar"><div>${k.none?'<button class="btn ghost" id="scpu">Play the computer</button><button class="btn" id="sagain">Search again</button>':'<button class="btn ghost" id="sx">Cancel</button>'}</div></div>`;
+  <div class="actionbar"><div>${k.none?(isLate(f)?'<button class="btn ghost" id="sx">Cancel</button>':'<button class="btn ghost" id="scpu">Play the computer</button>')+'<button class="btn" id="sagain">Search again</button>':'<button class="btn ghost" id="sx">Cancel</button>'}</div></div>`;
   document.getElementById('back').onclick=()=>go('home');
   const x=document.getElementById('sx');if(x)x.onclick=()=>go('home');
   const a=document.getElementById('sagain');if(a)a.onclick=()=>startSeek(f);
@@ -2412,6 +2441,37 @@ function viewJoin(){
   };
 }
 
+// ---- Coin challenge between friends (Dec 27, Lukas) ----
+// One proposes 50, 100 or 200 coins, the other accepts, refuses or proposes less. The winner gets them from the game, the loser loses
+// nothing: nobody ever stakes their own coins. Rules in api/_late.js.
+const STAKES=[50,100,200],STAKE_MIN=10;
+const stakeOf=()=>S.online&&S.online.state&&S.online.state.stake||null;
+function stakeOpen(){const st=S.mode==='online'&&!S.watch&&S.online&&S.online.state,E=S.eng;if(!st||st.mm||st.tour||st.ff||st.final||(st.max||2)!==2||!(st.players||[]).every(Boolean))return false;
+  if(S.view!=='live')return true;return !!E&&!E.final&&(!st.start||!E.elapsed||liveMin(E)<=(st.start.el||0)+STAKE_MIN)}
+function drawStake(){
+  const el=document.getElementById('stake');if(!el)return;const c=stakeOf(),me=S.online&&S.online.slot,open=stakeOpen();let h='';
+  if(c&&c.st==='ok')h=`<span class="stk on"><span>Coin challenge</span> <b data-noi18n>${c.n} 🪙</b></span>`;
+  else if(open&&c&&c.st==='ask')h=c.by===me?`<span class="stk"><span>Coin challenge</span> <b data-noi18n>${c.n} 🪙</b> <span>· waiting for an answer</span></span>`:`<button class="stk go" data-stk="1"><span>Coin challenge</span> <b data-noi18n>${c.n} 🪙</b> <span>· answer</span></button>`;
+  else if(open&&!(c&&c.by===me&&c.no!==me))h='<button class="stk" data-stk="1">🪙 <span>Propose a coin challenge</span></button>';
+  setHTML(el,h);const b=el.querySelector('[data-stk]');if(b)b.onclick=()=>{buzz(8);stakeBox()};
+  const w=document.getElementById('stkbox');if(w&&(!open||w.dataset.k!==stkKey()))w.remove();
+  // A new offer opens by itself, once
+  if(open&&c&&c.st==='ask'&&c.by!==me&&S.stkSeen!==c.at&&!document.querySelector('.delwrap,.sheet,#penov,.rwp')){S.stkSeen=c.at;sfx('msg');stakeBox()}
+  if(c&&c.by===me&&S.stkTold!==c.at){if(c.st==='ok'&&S.stkTold!==undefined){sfx('power');toast(`🪙 Coin challenge accepted: ${c.n} coins for the winner`)}else if(c.st==='no'&&c.no!==me&&S.stkTold!==undefined)toast('Coin challenge refused');}
+  S.stkTold=c?c.at:0}
+const stkKey=()=>{const c=stakeOf();return S.online.code+':'+(c?c.at:0)};
+function stakeBox(){
+  document.getElementById('stkbox')?.remove();const c=stakeOf(),me=S.online.slot,ans=c&&c.st==='ask'&&c.by!==me,less=ans?STAKES.filter(n=>n<c.n):[];
+  const w=document.createElement('div');w.id='stkbox';w.className='delwrap';w.dataset.k=stkKey();w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','stkt');
+  const nb=l=>`<div class="stkn">${l.map(n=>`<button data-n="${n}" data-noi18n>${n} 🪙</button>`).join('')}</div>`;
+  w.innerHTML=`<div class="delbox"><h3 id="stkt" style="margin:0">${ans?`<span data-noi18n>${esc(pname(1-me))}</span> <span>proposes a coin challenge</span>`:'Coin challenge'}</h3>
+    ${ans?`<div class="stkb" data-noi18n>${c.n} 🪙</div>`:''}<p class="small muted" style="margin:0">The winner gets the coins from the game. The loser loses nothing.</p>
+    ${ans?`<button class="btn" data-do="yes">Accept</button>${less.length?`<span class="small muted" style="text-align:center">Propose less</span>${nb(less)}`:''}<button class="btn ghost" data-do="no">Refuse</button>`:nb(STAKES)+'<button class="btn ghost" data-x="1">Cancel</button>'}</div>`;
+  document.body.appendChild(w);
+  w.onclick=async ev=>{const b=ev.target.closest('button');if(ev.target===w||b&&b.dataset.x){w.remove();return}if(!b||w.dataset.busy)return;w.dataset.busy='1';buzz(12);
+    try{await onlinePost(b.dataset.n?{action:'stake',do:ans?'less':'ask',n:+b.dataset.n}:{action:'stake',do:b.dataset.do,n:c.n})}catch(e){toast(e.message)}
+    w.remove();drawStake()}}
+
 // ---- Chat and quick reactions (online duels only) ----
 const EMOJIS=['😂','🔥','💀','😭','👀','🤡','🙌','⚽','😤','🫡'];
 const chatOn=()=>!ctlOff('chat')&&!S.watch&&S.mode==='online'&&S.online&&S.online.state&&['wait','reveal','live','result'].includes(S.view);
@@ -2453,7 +2513,8 @@ const lineUp=()=>!!(window.FLDLive&&FLDLive.up());
 function chatBusy(){S.fastUntil=Date.now()+45000;if(!lineUp()&&S.view==='live'&&S.syncT&&S.syncMs>4000)startSync(4000)}
 function lineLost(){if(Date.now()<(S.fastUntil||0))chatBusy()}
 // One message: brought by the open line, or your own as saved by the server
-function gotLive(m){const o=S.online;if(!o||(o.chat||[]).some(x=>x.id===m.id))return;gotChat([...(o.chat||[]),{...m,line:1}]);chatUI()}
+function gotLive(m){const o=S.online;if(m.sync){if(o&&m.s!==o.slot)syncOnce();return} // the other player moved in the coin challenge
+  if(!o||(o.chat||[]).some(x=>x.id===m.id))return;gotChat([...(o.chat||[]),{...m,line:1}]);chatUI()}
 // Full-screen moments: goals, power-ups, Final 10'
 function fx(kind,o){o=o||{};if(S.view!=='live')return;
   const d=document.createElement('div');d.className='fx fx-'+kind+(o.type?' '+o.type:'')+(o.bad?' bad':'');d.setAttribute('aria-hidden','true');
@@ -2684,7 +2745,7 @@ function realEngine(f,replay,start){
         // Online: the server keeps where the duel starts (saved with the last draft pick). Without it yet, ask again at each update.
         if(E.kickTmp){const s0=S.online&&S.online.state&&S.online.state.start;E.kick=s0||null;E.kickTmp=false}
         if(!E.replay&&!E.kick)await E.setStart({el:LIVE.has(E.status)||FINAL.has(E.status)?(E.elapsed||0):0,keys:evs.map(evKey),base:Object.fromEntries([...picked()].filter(id=>raw[id]).map(id=>[id,raw[id]]))});
-        const {evs:cnt,st,maxMin}=sinceKick(evs,raw,E.kick);E.events=cnt;
+        const {evs:cnt,st,maxMin}=sinceKick(evs,raw,E.kick,x);E.events=cnt;
         E.raw=raw;
         if(!E.replay&&E.elapsed&&!back){ // Timeline for every player: what changed at each update (Lukas, Nov 30)
           let ch=false;for(const id in raw){const pr=E.plPrev[id],d={};let any=false;
@@ -2991,6 +3052,7 @@ function viewLive(){
     <div class="topbar">${backBtn}<div class="t"><div class="eyebrow">${E.kind==='sim'?'Practice match':S.watch?'👀 Watching':S.online&&S.online.state&&S.online.state.tour?'🏟 '+RNAMES[S.online.state.tour.r]:S.mode==='online'?'Online duel':'Duel'}${S.preview&&E.kind==='real'?' · preview (fake match)':''}</div></div>${S.tut?'':`<div class="lvbtns"><button class="lvb" id="lvmute">${muteIco()}</button><button class="lvb" id="lvmenu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>`}</div>
     <div id="mstrip"></div>
     <div id="banner"></div>
+    <div id="stake"></div>
     <div id="lv3"></div>
     <div id="board"></div>
     <div id="pbar"></div>
@@ -3120,7 +3182,7 @@ function updateLive(before){
   setHTML(document.getElementById('mstrip'),mstrip());
   setHTML(document.getElementById('board'),duelPanel(true));
   if(before){SIDES().forEach((i,n)=>{if(before[i]!==tot[i]){const el=document.querySelectorAll('.duel .tot')[n];if(el)el.classList.add('bump')}})}
-  setHTML(document.getElementById('pbar'),pbar());drawGlow();
+  setHTML(document.getElementById('pbar'),pbar());drawStake();
   // Half-time totals (for the comeback badge), Final 10' banner
   if(!S.htTot&&nowMatchMin(E)>=46)S.htTot=tot.slice();
   const f10=inF10(E);if(f10&&!S.f10Seen){S.f10Seen=true;buzz([100,50,100]);fx('f10');toast('🔥 Final 10 minutes: every point counts ×2, power-ups are locked')}
@@ -3133,7 +3195,11 @@ function updateLive(before){
   const [L,R]=SIDES();
   const ev=[...E.shown().filter(e=>e.type!=='stats'||ALL().some(i=>sideEvPts(i,e)||sideHas(i,e))),...pwFeedNow()].sort((x,y)=>y.ord-x.ord);
   const cell=(e,i,cls)=>{const v=e.type==='power'||e.type==='swap'?null:sideEvPts(i,e)*evMult(i,e);const [h,w]=evShort(e,i);
-    return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${v?`<span class="pt ${v>0?'p':'n'}">${sign(v)}</span>`:''}</div>`};
+    return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${ptTag(e,i,v)}</div>`};
+  // Final 10 minutes: a line where they start, and gold points with a small ×2
+  const ptTag=(e,i,v)=>v?`<span class="pt ${v>0?'p':'n'}${matchMin(e)>=F10&&!e.spread?' f10p':''}">${sign(v)}${evMult(i,e)>1?'<i data-noi18n>×2</i>':''}</span>`:'';
+  const isF=e=>matchMin(e)>=F10&&!e.spread,f10At=ev.findIndex((e,j)=>isF(e)&&!ev.slice(j+1).some(isF));
+  const f10Row=j=>j===f10At?'<div class="f10sep"><span>Last 10 minutes</span> · <span>everything counts ×2</span></div>':'';
   S.feedEv=ev;const fi=(j,h)=>h.replace('<div class="tr','<div data-fi="'+j+'" class="tr');
   const onl=(S.mode==='online'||S.mode==='cpu')&&!multi();
   document.getElementById('feed').classList.toggle('noline',S.ftab==='all');
@@ -3143,10 +3209,10 @@ function updateLive(before){
     const rows=ev.map((e,j)=>fi(j,(()=>{const mc=`<span class="mc">${esc(String(e.lbl||'').replace('′',''))}′</span>`;
       const pw=e.type==='power'||e.type==='swap';
       const vs=[L,R].map(i=>{if(pw)return e.owner===i?null:0;const v=sideEvPts(i,e)*evMult(i,e);return !v&&sideHas(i,e)?null:v});
-      const c=(i,v,cls)=>{const [h,w]=evShort(e,i);return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${v?`<span class="pt ${v>0?'p':'n'}">${sign(v)}</span>`:''}</div>`};
+      const c=(i,v,cls)=>{const [h,w]=evShort(e,i);return `<div class="c ${cls}"><b>${h}</b><span class="who">${w}</span>${ptTag(e,i,v)}</div>`};
       if(!vs[0]&&vs[0]!==null&&!vs[1]&&vs[1]!==null){const [h,w]=evShort(e,null);return `<div class="tr neu ${e.type==='var'?'void':''}"><span></span>${mc}<span></span><div class="c mid">${h}${w?' · '+w:''}</div></div>`}
       const on=v=>v===null||!!v;
-      return `<div class="tr ${e.type==='var'?'void':''}">${on(vs[0])?c(L,vs[0],'l'):'<span></span>'}${mc}${on(vs[1])?c(R,vs[1],'r'):'<span></span>'}</div>`})()));
+      return `<div class="tr ${e.type==='var'?'void':''}">${on(vs[0])?c(L,vs[0],'l'):'<span></span>'}${mc}${on(vs[1])?c(R,vs[1],'r'):'<span></span>'}</div>`})())+f10Row(j));
     setHTML(document.getElementById('feed'),(rows.length?`<div class="fhead"><span>${esc(pname(L))}</span><span>Feed</span><span>${esc(pname(R))}</span></div>`+rows.join(''):`<div class="empty">${E.kind==='real'&&!E.data?(E.waitLag?'📺 Waiting for your stream delay…':'Loading the match…'):'Waiting for kickoff. Your players\' actions will show up here.'}</div>`));
   }else
   setHTML(document.getElementById('feed'),ev.length?ev.map((e,j)=>fi(j,(()=>{
@@ -3156,7 +3222,7 @@ function updateLive(before){
       const cs=(e.type==='power'||e.type==='swap')?`<span class="chip p${e.owner+1}">${esc(pname(e.owner))}</span>`:ALL().map(i=>{const v=sideEvPts(i,e)*evMult(i,e);return v?`<span class="chip p${i+1}">${esc(pname(i))} ${sign(v)}</span>`:''}).join('');
       return `<div class="tr neu ${e.type==='var'?'void':''}"><span></span>${mc}<span></span><div class="c mid">${h}${w?' · '+w:''}${cs?'<div class="mchips">'+cs+'</div>':''}</div></div>`}
     if(!on[0]&&!on[1]){const [h,w]=evShort(e,null);return `<div class="tr neu ${e.type==='var'?'void':''}"><span></span>${mc}<span></span><div class="c mid">${h}${w?' · '+w:''}</div></div>`}
-    return `<div class="tr ${e.type==='var'?'void':''}">${on[L]?cell(e,L,'l'):'<span></span>'}${mc}${on[R]?cell(e,R,'r'):'<span></span>'}</div>`})())).join('')
+    return `<div class="tr ${e.type==='var'?'void':''}">${on[L]?cell(e,L,'l'):'<span></span>'}${mc}${on[R]?cell(e,R,'r'):'<span></span>'}</div>`})())+f10Row(j)).join('')
     :`<div class="empty">${E.kind==='real'&&!E.data?(E.waitLag?'📺 Waiting for your stream delay…':'Loading the match…'):E.kind==='real'&&!E.replay&&!LIVE.has(E.status)&&!FINAL.has(E.status)?'Waiting for kickoff. Your players\' actions will show up here.':'Goals, assists and cards will show up here as they happen.'}</div>`);
   if(E.kind==='real'&&!E.replay){
     const lt=document.getElementById('lagtxt');if(lt){const lg=lagOf(S.fixture);lt.textContent=lg?fmtLag(lg):''}
@@ -3469,10 +3535,13 @@ function bindInbox(){
 // "+ Friend" on the other player of an online 1v1 duel (live screen and chat)
 const canAddFr=i=>!S.watch&&S.mode==='online'&&S.online&&S.online.state&&(S.online.state.max||2)===2&&i!==S.online.slot&&signedIn()&&!!(S.online.state.players||[])[i];
 function addFrBtn(i){if(!canAddFr(i))return '';const k=S.online.code+':'+i;return `<button class="addfr" data-addseat="${i}">${(S.frSent||{})[k]?'✓':'+ Friend'}</button>`}
+// The same as a wide button, on the card that opens when you tap the opponent's character
+const isFriend=i=>{const p=S.online.state.players[i];return !!(p&&S.league&&S.league.friends.some(f=>f.name===p.name))}; // usernames are unique
+function addFrBig(i){if(!canAddFr(i)||isFriend(i))return '';const sent=(S.frSent||{})[S.online.code+':'+i];return `<button class="addfr big" data-addseat="${i}" ${sent?'disabled':''}>${sent?'✓ Request sent':'Add as a friend'}</button>`}
 async function addFriendFromDuel(i){
   const me=store.get('fld.me',null),k=S.online.code+':'+i;if(!me||(S.frSent||{})[k])return;buzz(8);
   try{const b=await leagueFetch({body:{action:'request',id:me.id,token:me.token,duel:S.online.code,seat:i}});S.frSent={...(S.frSent||{}),[k]:1};toast(frToast(b));
-    app.querySelectorAll(`[data-addseat="${i}"]`).forEach(x=>x.textContent='✓');const cf=document.getElementById('cfriend');if(cf)cf.textContent='✓ Friend'}catch(e){toast(e.message)}
+    app.querySelectorAll(`[data-addseat="${i}"]`).forEach(x=>{x.textContent='✓'});document.querySelectorAll('.addfr.big').forEach(x=>{x.textContent='✓ Request sent';x.disabled=true});const cf=document.getElementById('cfriend');if(cf)cf.textContent='✓ Friend'}catch(e){toast(e.message)}
 }
 async function addFriendById(id,btn){
   const me=store.get('fld.me',null);if(!me||(S.frSent||{})[id])return;buzz(8);
@@ -4226,7 +4295,7 @@ function startTut(){S.tut={};S.mode='cpu';S.np=2;S.src='sim';resetPowers();start
 // Dec 20: after the guided duel the player lands straight on the match list (no account/name screens):
 // sign-in and the username are asked only when they play online (needAccount, checkUname) or from ☰.
 function endTut(){S.tut=null;stopTimer();closeSheet();store.set('fld.tutDone',1);store.set('fld.onboarded',1);go('home')}
-window.FLDApp={S,DOTD,pname,onlinePost,toast,buzz,sfx,needAccount,startTut,endTut,go,startTimer,chatBusy,syncOnce,gotLive,lineLost};
+window.FLDApp={S,DOTD,pname,onlinePost,toast,buzz,sfx,addFrBig,addFriendFromDuel,needAccount,startTut,endTut,go,startTimer,chatBusy,syncOnce,gotLive,lineLost};
 })();
 
 </script>

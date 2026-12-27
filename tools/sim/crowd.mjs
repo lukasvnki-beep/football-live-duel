@@ -68,7 +68,7 @@ if (mode === 'cheat') {
   const d = await mk(), z = await mk(), y = await mk(), act = (d, s, b) => duel(d.P[s], { code: d.code, token: d.tok[s], ...b });
   const pw = (d, s, from, type = 'double') => act(d, s, { action: 'power', type, target: st[0], from, ord: from, lbl: 'x', seen: [] });
   const e = await act(d, 0, { action: 'final', tot: [9999, 0] }); ok(e.status !== 200 && !await fin(d), `"I won 9999-0" sent before kickoff is refused (answer ${e.status})`);
-  const o = await ready(2, -200), q = await act(o, 0, { action: 'final', tot: [500, 0] }); ok(q.status !== 200, `same with an invented kickoff time in the past (answer ${q.status})`);
+  const late = await account(), o = await duel(late, { action: 'create', ...fxOf(2, -200) }); ok(o.status !== 200, `a duel with an invented kickoff time in the past is refused (answer ${o.status})`);
   const s0 = await act(d, 0, { action: 'start', start: { el: 0, keys: [], base: { [st[1]]: { goals: 50, passes: 900 } } } }); ok(s0.body.state.start.el === 0 && !Object.keys(s0.body.state.start.base).length, 'invented starting stats (to erase the opponent\'s points) are ignored');
   const pk = await act(d, 0, { action: 'picks', picks: [st[5], st[6]] }); ok(pk.status !== 200, 'players can\'t be changed after the draft');
   ok((await pw(d, 0, 10)).status !== 200, 'no power-up before kickoff');

@@ -60,7 +60,7 @@ export const PASS_DUP = { coins: { common: 30, rare: 60, epic: 120, legendary: 2
 export const PASS_GEMS = 300;
 export const gemsOf = r => typeof r === 'string' && r.startsWith('gem:') ? Number(r.slice(4)) || 0 : 0;
 
-const parisMonth = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
+export const parisMonth = (t = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit' }).format(new Date(t)).slice(0, 7);
 const parisDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 export const seasonKey = (pid, m) => 'sp:' + pid + ':' + (m || parisMonth());
 
@@ -258,4 +258,4 @@ export async function refState(redis, pid) {
   const [by, list, paid] = await redis([['GET', 'refby:' + pid], ['SMEMBERS', 'refs:' + pid], ['GET', 'refn:' + pid]]);
   return { n: REF_N, max: REF_MAX, invited: (list || []).length, paid: Math.min(Number(paid) || 0, REF_MAX), by: !!by };
 }
-export const seasonKeysToDelete = pid => [missionKey(pid), seasonKey(pid), seasonKey(pid, parisMonth(Date.now() - 32 * 86400e3)), 'refby:' + pid, 'refs:' + pid, 'refpaid:' + pid, 'refn:' + pid];
+export const seasonKeysToDelete = pid => [missionKey(pid), seasonKey(pid), seasonKey(pid, parisMonth(Date.now() - 32 * 86400e3)), 'refby:' + pid, 'refs:' + pid, 'refpaid:' + pid, 'refn:' + pid, 'late:' + pid + ':' + parisMonth()];

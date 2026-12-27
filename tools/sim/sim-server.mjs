@@ -35,7 +35,7 @@ let acctN = 0;
 async function account(opts = {}) {
   const id = crypto.randomBytes(4).toString('hex').replace(/[^a-z0-9]/g, 'a').slice(0, 8).padEnd(8, 'x');
   const token = crypto.randomBytes(16).toString('hex'), n = ++acctN;
-  const p = { id, name: 'Bot' + n, email: opts.email || `bot${n}@sim.local`, uname: 'bot' + n, premium: true, elo: 1000 + Math.round((rand() - 0.5) * 600), created: Date.now() };
+  const p = { id, name: 'Bot' + n, email: opts.email || `bot${n}@sim.local`, uname: 'bot' + n, premium: !opts.free, elo: 1000 + Math.round((rand() - 0.5) * 600), created: Date.now() };
   await R([['SET', 'pl:' + id, JSON.stringify(p)], ['SADD', 'tk:' + id, crypto.createHash('sha256').update(token).digest('hex')]]);
   return { id, token, name: p.name, email: p.email };
 }
@@ -248,7 +248,7 @@ async function oneDuel(n) {
     if (pw.length > 2) bug('more than 2 power-ups saved for one player', tag + ' ' + pw.map(p => p.type).join(','));
     if (new Set(pw.map(p => p.type)).size !== pw.length) bug('same power-up saved twice for one player', tag + ' ' + pw.map(p => p.type).join(','));
     const DUR = { double: 5, freeze: 3, passer: 5, wall: 5, shot: 3 };
-    if (pw.length === 2 && pw[0].from < pw[1].from + DUR[pw[1].type] && pw[1].from < pw[0].from + DUR[pw[0].type]) bug('two power-ups running at the same time', tag + ' ' + pw.map(p => p.type + '@' + p.from).join(','));
+    if (pw.length === 2 && pw[0].target === pw[1].target && pw[0].from < pw[1].from + DUR[pw[1].type] && pw[1].from < pw[0].from + DUR[pw[0].type]) bug('two power-ups running at the same time on one player', tag + ' ' + pw.map(p => p.type + '@' + p.from).join(','));
     if (pw.some(p => p.from >= 80)) bug('power-up accepted in the final 10 minutes', tag);
     if (sw.length > 2) bug('more than 2 trades saved for one player', tag + ' ' + sw.length);
     if (new Set(sw.map(p => p.tk)).size !== sw.length) bug('same kind of trade saved twice', tag);
@@ -310,6 +310,55 @@ async function mmRound(n) {
   }
 }
 
+// ---------- a duel started during the match (Dec 27), with a coin challenge, on a Champions League evening ----------
+async function lateRound(n) {
+  const at = (f, el) => f.P.frames.findIndex(x => ['1H', '2H'].includes(x.status) && x.el >= el);
+  const go = async (f, k) => { clk().T += (k - f.k) * 60e3 + (f.k ? 0 : 20 * 60e3); f.k = k; await football({ path: 'fixtures', id: f.apiId }); };
+  const f = newFixture(), A = await account({ free: n % 3 > 0 }), B = await account({ free: true }), prem = n % 3 === 0, tag = `late#${n}`; f.lg = n % 2 ? 2 : 39;
+  const el0 = 1 + Math.floor(rand() * 58); await go(f, at(f, el0));
+  const right = async a => (await duel(a, { action: 'late' })).body;
+  const r0 = await right(A); if (r0.prem !== prem || !r0.free) bug('late start: wrong right', tag + JSON.stringify(r0));
+  const cr = await duel(A, { action: 'create', name: A.name, ...fxBody(f) }); if (cr.status !== 200 || !cr.body.state.late) return bug('late start refused', tag + ` ${el0}′ ` + cr.body.error);
+  if ((await right(A)).free !== prem) bug('late start: free try not used, or used by a pass holder', tag);
+  const code = cr.body.state.code, tok = [cr.body.token], who = [A, B];
+  // Never joined, cancelled: the free try comes back
+  if (n % 5 === 0) { await duel(A, { action: 'cancel', code, token: tok[0] }); if (!(await right(A)).free) bug('free try not given back', tag); return; }
+  const j = await duel(B, { action: 'join', code, name: B.name, draft: true }); if (j.status !== 200) return bug('friend could not join a late duel', tag + j.body.error);
+  tok[1] = j.body.token; if (!(await right(B)).free) bug('the invited friend paid with a free try', tag);
+  // Another match on the same evening: refused without the pass
+  { const g = newFixture(); g.k = 1; await football({ path: 'fixtures', id: g.apiId }); const t = clk().T; const r = await duel(A, { action: 'create', name: A.name, ...fxBody(g) }), s = await duel(A, { action: 'seek', since: Date.now(), ...fxBody(g) });
+    if (prem ? r.status !== 200 : !(r.status === 402 && r.body.late && s.status === 402)) bug('second late start of the month', tag + ` ${r.status}/${s.status} ${r.body.error}`); clk().T = t; }
+  // The challenge: 200, no, 50 instead, or an answer to an old offer
+  const ch = (s, b) => duel(who[s], { action: 'stake', code, token: tok[s], ...b }), okd = r => r.status === 200; let stake = 0;
+  if (okd(await ch(0, { do: 'ask', n: 75 }))) bug('challenge with a wrong amount', tag);
+  if (!okd(await ch(0, { do: 'ask', n: 200 }))) bug('challenge refused by the server', tag);
+  if (okd(await ch(0, { do: 'yes', n: 200 }))) bug('accepted his own challenge', tag);
+  if (okd(await ch(1, { do: 'less', n: 200 }))) bug('"less" that is not less', tag);
+  if (n % 4 === 1) await ch(1, { do: 'no', n: 200 });
+  else if (n % 4 === 2) { if (!okd(await ch(1, { do: 'less', n: 50 })) || okd(await ch(1, { do: 'yes', n: 50 })) || !okd(await ch(0, { do: 'yes', n: 50 }))) bug('counter-offer', tag); stake = 50; }
+  else { const rs = await Promise.all([ch(1, { do: 'yes', n: 200 }), ch(1, { do: 'no', n: 200 })]); if (rs.filter(okd).length !== 1) bug('two answers at once both saved', tag); stake = okd(rs[0]) ? 200 : 0; }
+  const pool = starters(f), first = j.body.state.draft.first; let last;
+  for (let i = 0; i < 4; i++) { const s = i % 2 ? 1 - first : first; last = await duel(who[s], { action: 'pick', code, token: tok[s], id: pool[i].id, pl: pool[i] }); if (last.status !== 200) return bug('late draft', tag + last.body.error); }
+  if (!last.body.state.start || !last.body.state.start.late) bug('late duel without a late start', tag + JSON.stringify(last.body.state.start));
+  if (!((await duel(A, { action: 'mine' })).body.duels || []).some(d => d.code === code)) bug('late duel missing in My duels', tag);
+  const b4 = [await snap(A), await snap(B)];
+  for (const el of [70, 88]) await go(f, at(f, el));
+  if (okd(await ch(0, { do: 'ask', n: 50 }))) bug('challenge accepted at the end', tag);
+  { const Z = await account(), r = await duel(Z, { action: 'create', name: Z.name, ...fxBody(f) }); if (r.status === 200) bug('late start after the 60th minute', tag); }
+  await go(f, f.P.FINAL);
+  const fr = await duel(A, { action: 'final', code, token: tok[0], tot: [500, 1] }); if (fr.status !== 200) return bug('late duel: no result', tag + fr.body.error);
+  const [rv, own0, own1] = await R([['GET', 'duel:' + code + ':rw'], ['SMEMBERS', 'own:' + A.id], ['SMEMBERS', 'own:' + B.id]]), rw = JSON.parse(rv), tot = fr.body.state.final.tot, own = [own0, own1];
+  for (const s of [0, 1]) {
+    const a = await snap(who[s]), r = rw[s], won = tot[s] > tot[1 - s], night = own[s].some(x => ['nightowl', 'floodlt', 'moonstr'].includes(x));
+    if (a.elo !== b4[s].elo || a.games !== b4[s].games || a.w !== b4[s].w || r.elo != null) bug('a late duel moved the ranking', tag);
+    if ((r.big || 0) !== (f.lg === 2 ? 35 : 0)) bug('big match bonus', tag + ` league ${f.lg} ${r.big}`);
+    if (night !== (won && f.lg === 2) || !!r.item !== night) bug('object of the evening', tag + ` won ${won} league ${f.lg} ${r.item}`);
+    if ((r.stake || 0) !== (won ? stake : 0)) bug('challenge paid wrong', tag + ` ${r.stake} instead of ${won ? stake : 0}`);
+    if (r.coins !== r.base + r.tierB + r.boostB + (r.big || 0) + (r.stake || 0)) bug('coins of a late duel', tag);
+  }
+  stats.late = (stats.late || 0) + 1;
+}
+
 // ---------- run ----------
 const t0 = realNow();
 let next = 0;
@@ -317,6 +366,7 @@ async function worker() { while (next < N) { const n = ++next; try { await als.r
 await Promise.all(Array.from({ length: PAR }, worker));
 const MM = Math.max(20, Math.round(N / 20));
 for (let i = 0; i < MM; i++) await als.run({ T: realNow() }, () => mmRound(i));
+for (let i = 0; i < MM; i++) await als.run({ T: realNow() }, () => lateRound(i).catch(e => bug('simulator crash (late)', String(e && e.stack || e).slice(0, 300))));
 console.log(JSON.stringify({ ...stats, mmRounds: MM, seconds: Math.round((realNow() - t0) / 1000) }));
 console.log('\nBUGS FOUND:' + (bugs.size ? '' : ' none'));
 for (const [k, v] of [...bugs].sort((a, b) => b[1].n - a[1].n)) console.log(`- ${k}: ${v.n}×\n    e.g. ${v.ex.join('\n         ')}`);
