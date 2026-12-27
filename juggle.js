@@ -4,7 +4,7 @@
 // The middle gets narrower at each level (midOf); the zone that keeps the ball up stays the same (Lukas, Dec 22: x5 was too easy).
 // Stars pop up in the air: hit one with the ball for +5. The ball speeds up a little every touch; wind from 40 keep-ups.
 // Levels at 10, 25, 50, 100, 150 points, then every 50. The first five pay coins the first time each day, and every run
-// also pays 1 coin per 15 points. Only for signed-in accounts. The server checks every run:
+// also pays 1 coin per 15 points (per 60 once 40 of them are won that day). Only for signed-in accounts. The server checks every run:
 // api/shop.js (jstart, jend, jtop) -> api/_juggle.js. Coins only buy looks.
 (function () {
   const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -367,7 +367,7 @@
     const steps = [10, 25, 50, 100, 150].map(t => `<span class="${wonToday(t) || (G && G.res && G.res.score >= t) ? 'ok' : ''}" data-noi18n>${t}${!isIn() ? '' : wonToday(t) ? ' ✓' : ' · +' + tierCoins(t) + '🪙'}</span>`).join('');
     const ranking = isIn() ? `<div class="jg-tabs"><button data-tab="friends" class="${tab === 'friends' ? 'on' : ''}">Friends</button><button data-tab="world" class="${tab === 'world' ? 'on' : ''}">World</button></div><div class="jg-list" id="jg-list">${list()}</div>` : '';
     if (kind === 'start') {
-      el.innerHTML = `<div class="jg-steps">${steps}</div>${isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Plus 1 coin every 15 points')}</p>` : ''}${ranking}
+      el.innerHTML = `<div class="jg-steps">${steps}</div>${isIn() ? `<p class="small muted" style="text-align:center;margin:0">${T('Plus 1 coin every 15 points (every 60 after 40 coins that day)')}</p>` : ''}${ranking}
         ${isIn() ? '' : `<button class="btn ghost" id="jg-sign">Sign in to win coins</button>`}`;
     } else {
       const r = G.res || {};

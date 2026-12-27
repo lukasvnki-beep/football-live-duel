@@ -1410,7 +1410,7 @@ One of your opponent's players earns them no points for 3 min|Ein Spieler deines
 ⇄ Swap|⇄ Tausch
 🧊 Freeze: one of your opponent's players earns them no points (minus points still count)|🧊 Frost: Ein Spieler deines Gegners bringt ihm keine Punkte (Minuspunkte zählen trotzdem)
 Wins|Siege
-Plus 1 coin every 15 points|Plus 1 Münze alle 15 Punkte
+Plus 1 coin every 15 points (every 60 after 40 coins that day)|Plus 1 Münze alle 15 Punkte (alle 60 nach 40 Münzen am Tag)
 Nothing received? Check your spam folder.|Nichts bekommen? Schau in deinen Spam-Ordner.
 The Diver|Der Schwalbenkönig
 Mister VAR|Mister VAR

@@ -1410,7 +1410,7 @@ One of your opponent's players earns them no points for 3 min|Un giocatore del t
 ⇄ Swap|⇄ Scambio
 🧊 Freeze: one of your opponent's players earns them no points (minus points still count)|🧊 Gelo: un giocatore del tuo avversario non gli porta punti (i punti negativi contano comunque)
 Wins|Vittorie
-Plus 1 coin every 15 points|Più 1 moneta ogni 15 punti
+Plus 1 coin every 15 points (every 60 after 40 coins that day)|Più 1 moneta ogni 15 punti (ogni 60 dopo 40 monete nella giornata)
 Nothing received? Check your spam folder.|Non hai ricevuto niente? Guarda nello spam.
 The Diver|Il Tuffatore
 Mister VAR|Mister VAR
