@@ -20,6 +20,7 @@
 // Google sign-in needs GOOGLE_CLIENT_ID (website). In the iPhone app Google's web button can't work, so the app opens
 // Google's sign-in page in a secure system window instead; that needs GOOGLE_IOS_CLIENT_ID (an "iOS" OAuth client
 // in Google Cloud, bundle id app.footballliveduel). Until email is set up, preview deployments show the code on screen.
+import { premKeys } from './_gifts.js';
 import { locKeys } from './_compete.js';
 import { tokValid } from './_tok.js';
 import { setUname, unameFree } from './_uname.js';
@@ -245,7 +246,7 @@ export async function deleteAccount(id, me) {
     if (rt) await appleRevoke(rt).catch(e => console.error('apple revoke failed', e && e.message));
   }
   cmds.push(['DEL', 'pt:' + id, 'pp:' + id], ['SREM', 'pall', id]);
-  cmds.push(['DEL', ...seasonKeysToDelete(id)]);
+  cmds.push(['DEL', ...seasonKeysToDelete(id), ...premKeys(id)]);
   await redis(cmds);
 }
 

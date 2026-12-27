@@ -12,6 +12,7 @@
 // POST {key, action:'reports'}         last 100 chat reports (api/duel.js)
 // POST {key, action:'players'}         every player profile with coins, Elo (newest first, 1000 accounts and 1000 guests max)
 // POST {key, action:'gift', pid, cur:'coins'|'gems', n, rid}  gives coins or gems (n under zero takes back); action:'gifts' lists the last ones (api/_gifts.js)
+// POST {key, action:'prem', pid, op:'get'|'give'|'take', n}  premium pass of the season for this player, n months
 // POST {key, action:'newsletter'}      players who ticked "news and offers by email": email, name, language, date, unsubscribe link
 // POST {key, action:'resetname', pid}  moderation: replace a reported username with a neutral one (the player picks a new one)
 // POST {key, action:'src…'}            API-Football / Sportmonks comparison (api/_rec.js): srcday {date}, srcrec {id}, srcdel {id},
@@ -25,7 +26,7 @@ import { adminControl, setSwitch, setMessage, setKits, kitsNow } from './_contro
 import { listLinks, saveLink } from './_links.js';
 import { healthReport, mailOn, sendMail } from './_health.js';
 import { liveHealthUrl } from './_live.js';
-import { giveGift, listGifts } from './_gifts.js';
+import { giveGift, givePremium, listGifts } from './_gifts.js';
 import { liveDuels, matchDuels, adminSay } from './_duels.js';
 import { setUname } from './_uname.js';
 import { editProfile } from './_profile.js';
@@ -99,6 +100,7 @@ export default async function handler(req, res) {
     if (b.action === 'kit') return done(await setKits(redis, b));
     if (b.action === 'kitsm') return done(await smKits(String(b.id || '')).catch(() => ({ k: null })));
     if (b.action === 'gift') return done(await giveGift(redis, b));
+    if (b.action === 'prem') return done(await givePremium(redis, b));
     if (b.action === 'gifts') return done(await listGifts(redis));
     if (b.action === 'duels') return done(await liveDuels(redis));
     if (b.action === 'matchduels') return done(await matchDuels(redis, b));

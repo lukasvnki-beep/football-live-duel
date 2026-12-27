@@ -20,6 +20,7 @@ All details|Alle Details
 Minute by minute|Minute für Minute
 Goals and cards|Tore und Karten
 Stats received at|Stats erhalten bei
+Until|Bis
 A gift for you|Ein Geschenk für dich
 Gift from Live Duel|Geschenk von Live Duel
 Correction|Korrektur
