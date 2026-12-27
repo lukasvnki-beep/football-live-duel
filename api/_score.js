@@ -26,7 +26,7 @@ export function nowOf(x) {
   }));
   const who = p => p ? { id: p.id, name: p.name } : p, team = t => ({ id: t && t.id, name: t && t.name });
   const st = x.fixture.status;
-  return { at: Date.now(), c, goals: x.goals, teams: x.teams ? [x.teams.home, x.teams.away].map(t => t && t.name) : null, fixture: { id: x.fixture.id, date: x.fixture.date, status: { short: st.short, elapsed: st.elapsed, extra: st.extra } },
+  return { at: Date.now(), c, lg: (x.league && x.league.id) || 0, goals: x.goals, teams: x.teams ? [x.teams.home, x.teams.away].map(t => t && t.name) : null, fixture: { id: x.fixture.id, date: x.fixture.date, status: { short: st.short, elapsed: st.elapsed, extra: st.extra } },
     events: (x.events || []).map(e => ({ time: e.time, type: e.type, detail: e.detail, team: team(e.team), player: who(e.player), assist: who(e.assist), ...(e.comments ? { comments: e.comments } : {}) })),
     lineups: (x.lineups || []).map(t => ({ team: team(t.team), startXI: (t.startXI || []).map(p => ({ player: who(p.player) })) })) };
 }
@@ -78,11 +78,11 @@ function rawOf(x, C) { // totals of the short live copy, by player
 }
 function totals(d, x, pen, live) {
   const { S, PL, C, m } = engine(d, x, pen), kick = d.start || null, raw = live ? rawOf(x, C) : m.raw;
-  const { evs, st, maxMin } = C.sinceKick(m.evs, raw, kick);
+  const { evs, st, maxMin } = C.sinceKick(m.evs, raw, kick, x);
   // Players known from the draft or a trade, even if this match answer doesn't list them
   for (const id of [...S.picks.flat(), ...S.swaps.map(w => w.in)]) if (!PL[id]) PL[id] = { id };
   const all = [...evs, ...C.tlFeed(x, kick)].sort((a, b) => a.ord - b.ord);
-  const E = S.eng = { kind: 'real', replay: false, final: !live, events: evs, stats: st, maxMin, tlX: x, shown: () => all, memo: {} };
+  const E = S.eng = { kind: 'real', replay: false, final: !live, events: evs, stats: st, maxMin, kick, tlX: x, shown: () => all, memo: {} };
   const t = { pp: C.playerPts(E) }, a = C.powerAdjust();
   return S.picks.map((_, i) => C.sideScore(i, t, a).total);
 }
@@ -105,6 +105,13 @@ export function startOf(d, x) {
   if (!on) return { el: 0, keys: [], base: {}, at: Date.now() };
   const { S, C, m } = engine(d, x, null), raw = x.last ? rawOf(x, C) : m.raw, base = {};
   S.picks.flat().forEach(id => { if (raw[id]) base[id] = raw[id]; });
+  // Late duel (Dec 27): the exact minute matters, added time included. At half-time the whole 1st half is behind us.
+  if (d.meta && d.meta.late) {
+    // One minute more while the ball is in play: the TV is ahead of the data, so nobody can pick the player who has just scored.
+    const mn = minuteNow(x) || 0, ht = st.short === 'HT' && mn <= 45, added = st.short === '1H' && mn >= 45;
+    const el = !LIVE.has(st.short) ? 200 : ht || added ? 45 : mn + 1;
+    return { late: 1, el, ex: ht ? 99 : added ? (st.elapsed >= 45 ? Number(st.extra) || 0 : 0) + 1 + Math.floor((Date.now() - x.at) / 60e3) : 0, keys: m.evs.map(C.evKey), base, at: Date.now() };
+  }
   return { el: st.elapsed || 0, keys: m.evs.map(C.evKey), base, at: Date.now() };
 }
 

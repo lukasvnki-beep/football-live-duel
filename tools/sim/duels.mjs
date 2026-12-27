@@ -107,7 +107,7 @@ for (const n of ['LiveDuel', 'Live_Duel', 'Admin_1', 'a_dmin']) { const x = awai
   await C.goto(BASE + '/'); await until(C, () => !!window.__sim); await sleep(4300);
   ok('nothing about a match before a duel', sent.length > 0 && !sent.some(x => x.includes('7100001')), sent);
   // The whole path by hand: match, Computer, two players, follow live
-  addFixture(7100003, replayIds()[2], 1, Date.now() + 40e3); await C.reload(); await until(C, () => [...document.querySelectorAll('button')].some(b => /⚔/.test(b.textContent) && b.offsetParent)); await C.evaluate(() => [...document.querySelectorAll('button')].find(b => /⚔/.test(b.textContent) && b.offsetParent).click());
+  addFixture(7100003, replayIds()[2], 1, Date.now() + 40e3); await C.reload(); await until(C, () => !!document.querySelector('.mrow[data-f=r7100003] .mcta')); await C.evaluate(() => document.querySelector('.mrow[data-f=r7100003] .mcta').click());
   await until(C, () => !!document.querySelector('[data-mode=cpu]')); await C.evaluate(() => { document.querySelector('[data-mode=cpu]').click(); document.getElementById('mgo').click(); });
   for (const n of [3, 6]) { await until(C, () => document.querySelectorAll('.prow:not([disabled])').length > 8); await C.evaluate(n => document.querySelectorAll('.prow:not([disabled])')[n].click(), n); } await C.click('#lock'); await until(C, () => !!document.getElementById('ko'));
   await C.evaluate(() => document.getElementById('ko').click()); await sleep(4600);

@@ -135,10 +135,12 @@ const C = {
   // Dec 27: 8 female characters (drawn in avatar3d-fem.js), all our own designs
   tubmaid: ['outfit', -1, 'legendary'], gorgon: ['outfit', -1, 'legendary'], matryosh: ['outfit', -1, 'legendary'], turbogran: ['outfit', -1, 'legendary'],
   cornwitch: ['outfit', -1, 'legendary'], weathgirl: ['outfit', -1, 'legendary'], moonlady: ['outfit', -1, 'legendary'], chessq: ['outfit', -1, 'legendary'],
-  // Dec 22: creators' skins. Price -3 = only with a creator's code (api/_creators.js): never in packs, never in the shop
   // Dec 27: looks of the premium season pass, each in one month only (PASS_LOOKS in api/_season.js). Price -5: never in packs, never in the shop
   aurofox: ['outfit', -5, 'legendary'], igloo: ['outfit', -5, 'legendary'], harlek: ['outfit', -5, 'legendary'], pinata: ['outfit', -5, 'legendary'],
   colospring: ['outfit', -5, 'legendary'], flowerpot: ['outfit', -5, 'legendary'],
+  // Dec 27: objects of a big evening. Price -4 = only won there (api/_late.js): never in packs, never in the shop
+  nightowl: ['hold', -4, 'epic'], floodlt: ['hold', -4, 'epic'], moonstr: ['hold', -4, 'epic'],
+  // Dec 22: creators' skins. Price -3 = only with a creator's code (api/_creators.js): never in packs, never in the shop
   crstream: ['outfit', -3, 'legendary'], crvlog: ['outfit', -3, 'legendary'], crmic: ['outfit', -3, 'legendary'],
   // Objects the full-body avatar holds in one hand (Dec 6): only from packs
   noob: ['hold', 0],
