@@ -2,6 +2,24 @@
 // The same English texts are in settings.js (DICT, French and Spanish): add a line in the three files for each new text.
 // tools/check-lang.mjs finds what is missing.
 (window.FLD_LANG = window.FLD_LANG || {}).de = `
+point|Punkt
+points|Punkte
+Stats|Stats
+Ended|Ende
+Match stats|Spielstats
+In form|In Form
+Last 10 minutes|Letzte 10 Minuten
+Points through the match|Punkte im Spielverlauf
+Passes|Pässe
+Duels won|Gewonnene Zweikämpfe
+Shots on target|Schüsse aufs Tor
+Dribbles|Dribblings
+Saves|Paraden
+Goals conceded|Gegentore
+All details|Alle Details
+Minute by minute|Minute für Minute
+Goals and cards|Tore und Karten
+Stats received at|Stats erhalten bei
 A gift for you|Ein Geschenk für dich
 Gift from Live Duel|Geschenk von Live Duel
 Correction|Korrektur

@@ -96,7 +96,8 @@ function cacheSeconds(path, q) {
   if (path === 'standings') return 21600;   // 6 hours: the top 6 barely moves
   if (path === 'fixtures/lineups') return 300;
   // Live match: when the daily quota runs low, keep answers longer so all phones share fewer API calls
-  if (path === 'fixtures' && (q.id || q.live)) return quotaLeft != null && quotaLeft < 60 ? 180 : quotaLeft != null && quotaLeft < 120 ? 150 : quotaLeft != null && quotaLeft < 300 ? 60 : 25;
+  if (path === 'fixtures' && q.live) return quotaLeft != null && quotaLeft < 300 ? 180 : 60;   // one answer a minute for everybody
+  if (path === 'fixtures' && q.id) return quotaLeft != null && quotaLeft < 60 ? 180 : quotaLeft != null && quotaLeft < 120 ? 150 : quotaLeft != null && quotaLeft < 300 ? 60 : 25;
   if (path === 'fixtures' && q.date) {
     const today = new Date().toISOString().slice(0, 10);
     return q.date < today ? 86400 : 600;   // past days never change
@@ -290,6 +291,8 @@ export default async function handler(req, res) {
         const fz = oneMatch && (isFinal(x) || await overLong(redis, picked.id, x).catch(() => false)) ? await freezeFixture(redis, picked.id, x).catch(() => null) : null;
         if (fz) body.response = [fz]; else await addTimeline(picked.id, body);
       }
+      // Every live match, for the minute and score on the match list: only that is sent (the full answer is heavy)
+      if (r.ok && !errs && path === 'fixtures' && picked.live) body.response = (body.response || []).map(x => ({ fixture: { id: x.fixture.id, status: x.fixture.status }, goals: x.goals }));
       if (r.ok && !errs && path === 'fixtures/lineups' && !noLu && R_URL && R_TOK) await gotLineups(redis, picked.fixture, body.response).catch(() => {});
       if (r.ok && !errs) { memo.set(cacheKey, { until: Date.now() + ttl2 * 1000, body }); return { status: 200, cc: noLu ? 'public, s-maxage=15' : `public, s-maxage=${ttl2}, stale-while-revalidate=${ttl2}`, body }; }
       await lost(errText || 'erreur ' + r.status);
