@@ -1363,7 +1363,8 @@
     if (gem && data.loot && data.loot.why === 'age?') { if (await askAge()) { arm = 'pk:' + pid + ':gems'; draw(); } return; }
     const ak = 'pk:' + pid + ':' + pay + (times > 1 ? ':5' : '');
     if (gem ? data.gems < pk.gems * times : data.coins < pk.price * times) { arm = null; msg = T(gem ? 'Not enough gems yet.' : 'Not enough coins yet.'); draw(); return; }
-    if (!free && arm !== ak) { arm = ak; msg = ''; draw(); return; }
+    const k = pid === 'goldpk' ? 'gold' : pid;
+    if (!free && arm !== ak) { arm = ak; msg = ''; draw(); FLDPack.load(k); return; }
     arm = null;
     const ov = document.createElement('div'); ov.className = 'pko pk-' + pid; ov.setAttribute('role', 'dialog');
     document.body.appendChild(ov);
@@ -1376,7 +1377,7 @@
       return b.got.map(g => ({ lv: Math.max(0, RAR.indexOf(g.rar)), color: RARC[g.rar], art: () => art(g), type: T(KIND[g.type] || 'Object'), name: E(T0(g)), rar: T(cap(g.rar)), isNew: !g.dup, dup: g.dup ? `${T('Duplicate')} +${g.back} 🪙` : '' }));
     });
     const art = g => g.art || (g.art = `<span class="po-pic">${artOf(g, g.type === 'hold' ? 210 : 150)}</span>`);
-    try { await FLDPack.run(ov, { pic: `/img/look/pack-${pid === 'goldpk' ? 'gold' : pid}.webp`, n: times, got }); }
+    try { await FLDPack.run(ov, { k, n: times, got }); }
     catch (e) { ov.remove(); msg = e.message; draw(); return; }
     const best = Math.max(...b.got.map(g => RAR.indexOf(g.rar)));
     // Everything together at the end, with "Wear"
@@ -1407,7 +1408,8 @@
     const ov = document.createElement('div'); ov.className = 'pko wpk'; ov.setAttribute('role', 'dialog');
     ov.innerHTML = `<h2>${T('Your welcome pack')}</h2><button class="btn" id="wp-open">${T('Open')}</button>`;
     document.body.appendChild(ov);
-    const pk = FLDPack.pack({ pic: '/img/look/pack-free.webp', trail: (x, y) => sp.trail(x, y), area: ov }), sp = FLDPack.sparks(ov); ov.insertBefore(pk.el, ov.querySelector('#wp-open'));
+    await Promise.race([FLDPack.load('free'), new Promise(r => setTimeout(r, 2500))]);
+    const pk = FLDPack.pack({ k: 'free', trail: (x, y) => sp.trail(x, y), area: ov }), sp = FLDPack.sparks(ov); ov.insertBefore(pk.el, ov.querySelector('#wp-open'));
     const openIt = async () => {
       if (ov.classList.contains('go')) return; ov.classList.add('go'); ov.querySelector('#wp-open').style.visibility = 'hidden';
       const keys = Object.keys(WPOOL), id = guest ? keys[Math.floor(Math.random() * keys.length)] : (await ask).id, rar = WPOOL[id] || 'rare';

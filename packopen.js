@@ -23,20 +23,17 @@
 .po-fl{position:absolute;inset:0;animation:pofl 3.6s ease-in-out infinite}
 @keyframes pofl{0%,100%{transform:translateY(5px) rotate(-1deg)}50%{transform:translateY(-7px) rotate(1deg)}}
 .po-half{position:absolute;inset:0;background:var(--pk) center/100% 100% no-repeat;will-change:transform}
-.po-seam{position:absolute;left:0;width:100%;top:12.25%;height:0;transform:rotate(-3.8deg);z-index:3;pointer-events:none}
-.po-line{position:absolute;left:0;right:0;top:-2px;height:4px;border-radius:4px;background:#fff;box-shadow:0 0 12px 3px rgba(170,205,255,.9);transform:scaleX(0)}
-.po-head{position:absolute;left:-34px;top:-34px;width:68px;height:68px;background:radial-gradient(closest-side,#fff,rgba(170,205,255,.55) 35%,transparent);opacity:0}
-.po-guide{position:absolute;left:-9%;right:-9%;top:0;transition:opacity .15s}
-.po-cut{position:absolute;left:0;right:0;top:-7px;height:14px;border-radius:9px;background:#07103f;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
-.po-cut:before{content:"";position:absolute;left:9px;right:9px;top:5px;height:4px;background:repeating-linear-gradient(90deg,#fff 0 11px,transparent 11px 19px)}
-.po-go{position:absolute;left:9px;right:9px;top:-2.5px;height:5px;border-radius:5px;background:#5fe07a;transform-origin:0 50%;transform:scaleX(0);animation:pogo 2.1s cubic-bezier(.45,.05,.4,1) infinite}
-.po-hand{position:absolute;left:0;top:-8px;width:100%;animation:pohd 2.1s cubic-bezier(.45,.05,.4,1) infinite}
-.po-hand svg{display:block;width:62px;height:62px;margin-left:-14px;overflow:visible;transform:rotate(-8deg)}
-@keyframes pogo{0%,12%{transform:scaleX(0);opacity:1}72%{transform:scaleX(1);opacity:1}88%,100%{transform:scaleX(1);opacity:0}}
-@keyframes pohd{0%{transform:translateX(0) translateY(8px);opacity:0}12%{transform:none;opacity:1}72%{transform:translateX(94%);opacity:1}88%,100%{transform:translateX(94%) translateY(8px);opacity:0}}
-.po-pack.busy .po-guide{opacity:0}.po-pack.torn .po-fl{animation:none}
+.po-strip{position:absolute;left:-1.08%;top:-19%;width:105.83%;height:35.32%;background:var(--pl) 0 0/400% 600% no-repeat;will-change:transform;z-index:2}
+.po-seam{position:absolute;left:0;width:95%;top:13.5%;height:0;transform:rotate(-4.35deg);z-index:3;pointer-events:none}
+.po-line{position:absolute;left:0;right:0;top:-2px;height:4px;border-radius:4px;background:#fff;box-shadow:0 0 14px 4px rgba(255,255,255,.7);opacity:0}
+.po-head{position:absolute;left:-26px;top:-26px;width:52px;height:52px;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,.35) 40%,transparent);opacity:0}
+.po-gleam{position:absolute;left:0;right:0;top:-9px;height:18px;overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 40%,#000 60%,transparent);mask:linear-gradient(transparent,#000 40%,#000 60%,transparent);transition:opacity .15s}
+.po-gleam:before{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,#fff,rgba(255,255,255,.75) 35%,transparent) 0 0/34% 100% no-repeat;transform:translateX(-36%);animation:pogl 2.6s cubic-bezier(.45,.05,.5,1) infinite}
+@keyframes pogl{0%,18%{transform:translateX(-36%)}72%,100%{transform:translateX(102%)}}
+@media (prefers-reduced-motion:reduce){.po-gleam{display:none}}
+.po-pack.busy .po-gleam{opacity:0}.po-pack.torn .po-fl{animation:none}
 .po-flash{position:absolute;left:50%;top:50%;width:120vw;height:120vw;max-width:620px;max-height:620px;margin:0;translate:-50% -50%;background:radial-gradient(closest-side,#fff,var(--rc,#9cc2ff) 28%,transparent);opacity:0;pointer-events:none}
-.po-how{margin:0 0 30px;min-height:1.2em;font-family:var(--display);font-size:1.5rem;font-weight:800;color:#fff;text-align:center;padding:0 20px}
+.po-how{margin:0 0 46px;min-height:1.2em;font-family:var(--display);font-size:1.5rem;font-weight:800;color:#fff;text-align:center;padding:0 20px}
 .po-tip{margin:26px 0 0;min-height:1.4em;font-weight:700;font-size:1rem;color:#dce5ff;text-align:center}
 .po-n{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) + 18px);left:0;right:0;text-align:center;font-weight:800;color:#dce5ff;font-variant-numeric:tabular-nums}
 .po-skip{position:absolute;right:16px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) + 18px);z-index:6;border:0;border-radius:999px;padding:12px 20px;background:#1d3399;color:#f3f6ff;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer}
@@ -44,8 +41,6 @@
 .po-deck>i{position:absolute;inset:0;border-radius:22px;background:url(/icon.svg) center/38% no-repeat,linear-gradient(165deg,#2546c4,#0d1c70);border:3px solid #6f8bee;box-sizing:border-box;box-shadow:0 4px 12px rgba(0,3,30,.45);transition:transform .22s}
 .po-deck>i:nth-last-of-type(1){transform:translate(11px,9px) rotate(3deg)}.po-deck>i:nth-last-of-type(2){transform:translate(21px,17px) rotate(6deg)}.po-deck>i:nth-last-of-type(3){transform:translate(30px,24px) rotate(9deg)}
 .po-card .po-ty{position:absolute;top:12px;left:12px;background:rgba(3,8,40,.42);color:#fff;border-radius:999px;padding:3px 11px;font-size:.78rem;font-weight:800}
-.po-next{position:absolute;z-index:5;left:58%;top:62%;pointer-events:none;opacity:0;animation:ponx 1.9s .5s cubic-bezier(.45,.05,.4,1) infinite}.po-next svg{display:block;width:62px;height:62px;overflow:visible}
-@keyframes ponx{0%{transform:translateX(20px);opacity:0}15%{opacity:1}65%{transform:translateX(-150px) rotate(-10deg);opacity:1}82%,100%{transform:translateX(-150px) rotate(-10deg);opacity:0}}
 .po-card{position:absolute;inset:0;z-index:2;box-sizing:border-box;border-radius:22px;border:3px solid var(--rc);background:linear-gradient(165deg,var(--c1),var(--c2));color:#fff;overflow:hidden;will-change:transform}
 .po-card.r0{--c1:#4c5f95;--c2:#1c2a63}.po-card.r1{--c1:#2f6bf0;--c2:#12267f}.po-card.r2{--c1:#9a45ea;--c2:#33157d}.po-card.r3{--c1:#f0ad12;--c2:#7b3d05}
 .po-face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:8% 7%;box-sizing:border-box;text-align:center}
@@ -115,26 +110,28 @@
   }
 
   // ---------- The pack you tear ----------
-  // Torn along a line under the crimped top edge (the packs lean a little, so does the line). Any swipe or tap on o.area (default: the pack) opens it: the finger only leads the light.
-  const HAND = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 6.5a3.7 3.7 0 0 1 7.4 0V21l1.2-.1c.3-2 2-3.1 3.7-2.8 1.500.3 2.500 1.400 2.700 2.800 2.500-1.100 5.200.2 5.700 2.800 2.700-.5 4.800 1.300 4.800 4V33c0 7-4.600 12-11.500 12h-3.200c-4 0-7-1.700-9.200-5L9 28.800c-1.200-1.900-.7-4 .9-5 1.700-1 3.600-.6 5.100 1.100z" fill="#fff" stroke="#07103f" stroke-width="2.600" stroke-linejoin="round"/><path d="M23.600 22v6M30 22v6M35.700 24.500V29" stroke="#07103f" stroke-width="2" stroke-linecap="round" fill="none"/></svg>';
-  const LINE = [14.5, 10], JAG = Array.from({ length: 23 }, (_, i) => [i / 22 * 100, LINE[0] + (LINE[1] - LINE[0]) * i / 22 + (i % 2 ? .55 : -.55) + Math.sin(i * 2.3) * .3]);
-  const pt = (p, dy) => `${p[0].toFixed(2)}% ${(p[1] + (dy || 0)).toFixed(2)}%`;
-  const LOW = `polygon(${JAG.map(p => pt(p)).join(',')},100% 100%,0 100%)`, TOP = `polygon(0 0,100% 0,${JAG.slice().reverse().map(p => pt(p, .3)).join(',')})`;
-  // o = { pic, ready: promise the opening waits for (the server's answer), area, color: x => colour of the light once it is known, trail(x, y) }
+  // The perforated line is part of the foil (3D renders made by tools/look/packs): open-<k>.webp is the pack without its top strip, peel-<k>.webp the strip rolling off in
+  // 24 pictures. The corner lifts a little by itself (pictures 4 to 13) to show where to pull. Any swipe or tap on o.area (default: the pack) opens it.
+  const LAST = 23, url = (n, k) => `/img/look/${n}-${k}.webp`, kept = {};
+  const load = k => kept[k] || (kept[k] = Promise.all(['open', 'peel'].map(n => { const i = new Image(); i.src = url(n, k); return i.decode ? i.decode().then(() => i) : i; })).catch(() => { delete kept[k]; }));
+  // o = { k: gold | silver | bronze | free, ready: promise the opening waits for (the server's answer), area, color: x => colour of the light once it is known, trail(x, y) }
   // -> { el, open(), torn: promise, low: the bottom half }
   function pack(o) {
-    const e = el('po-pack', `<div class="po-fl"><div class="po-half lo" style="clip-path:${LOW};-webkit-clip-path:${LOW}"></div><div class="po-half hi" style="clip-path:${TOP};-webkit-clip-path:${TOP}"></div>
-      <div class="po-seam"><div class="po-line"></div><div class="po-head"></div><div class="po-guide"><div class="po-cut"></div><div class="po-go"></div><div class="po-hand">${HAND}</div></div></div></div>`);
-    e.style.setProperty('--pk', `url(${o.pic})`); e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', T('Open'));
-    const hi = e.querySelector('.hi'), low = e.querySelector('.lo'), line = e.querySelector('.po-line'), head = e.querySelector('.po-head');
-    let x0 = null, dir = 1, p = 0, tick = 0, state = '', dragged = false, raf = 0, done; const torn = new Promise(r => { done = r; });
+    const e = el('po-pack', '<div class="po-fl"><div class="po-half lo"></div><div class="po-strip"></div><div class="po-seam"><div class="po-gleam"></div><div class="po-line"></div><div class="po-head"></div></div></div>');
+    e.style.setProperty('--pk', `url(${url('open', o.k)})`); e.style.setProperty('--pl', `url(${url('peel', o.k)})`); e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', T('Open'));
+    const hi = e.querySelector('.po-strip'), low = e.querySelector('.lo'), line = e.querySelector('.po-line'), head = e.querySelector('.po-head');
+    let x0 = null, rest = 9, p = 0, tick = 0, state = '', dragged = false, raf = 0, done; const torn = new Promise(r => { done = r; });
+    const pic = i => { i = Math.round(i); hi.style.backgroundPosition = `${i % 4 / 3 * 100}% ${(i >> 2) / 5 * 100}%`; };
     const show = v => {
-      p = Math.max(0, Math.min(1, v)); const w = e.clientWidth;
-      line.style.transformOrigin = dir > 0 ? '0 50%' : '100% 50%'; line.style.transform = `scaleX(${p})`;
-      head.style.opacity = p > 0 && p < 1 ? 1 : 0; head.style.transform = `translateX(${dir > 0 ? p * w : (1 - p) * w}px)`;
-      hi.style.transformOrigin = dir > 0 ? '100% 12%' : '0 12%'; hi.style.transform = `rotate(${dir * p * 5}deg) translateY(${-p * 3}px)`;
-      const k = Math.floor(p * 9); if (k > tick) { buzz(6); sfx('rip'); const r = head.getBoundingClientRect(); if (o.trail && p < 1) o.trail(r.left + 34, r.top + 34); } tick = k;
+      p = Math.max(0, Math.min(1, v)); const at = rest + p * (LAST - rest); pic(at);
+      head.style.opacity = p > 0 && p < 1 ? 1 : 0; head.style.transform = `translateX(${Math.max(0, (at - 6) / (LAST - 6)) * e.clientWidth * .95}px)`;
+      const k = Math.floor(p * 9); if (k > tick) { buzz(6); sfx('rip'); const r = head.getBoundingClientRect(); if (o.trail && p < 1) o.trail(r.left + 26, r.top + 26); } tick = k;
     };
+    // The corner lifts and falls back while nobody touches the pack
+    pic(rest); if (!calm()) { const t0 = performance.now(), id = setInterval(() => {
+      if (state || p || !e.isConnected && performance.now() - t0 > 4000) return clearInterval(id);
+      const q = (performance.now() - t0) % 2600 / 2600, up = q < .42 ? Math.sin(q / .42 * Math.PI / 2) : q < .75 ? Math.cos((q - .42) / .33 * Math.PI / 2) : 0; pic(rest = 4 + 9 * up);
+    }, 40); }
     const glide = (to, ms) => new Promise(ok => {
       cancelAnimationFrame(raf); const from = p, t0 = performance.now(); if (calm()) { show(to); return ok(); }
       const f = now => { const q = Math.min(1, Math.max(0, now - t0) / ms); show(from + (to - from) * (1 - (1 - q) * (1 - q))); if (q < 1) raf = requestAnimationFrame(f); else ok(); }; raf = requestAnimationFrame(f);
@@ -144,16 +141,16 @@
       await glide(1, 90 + 420 * (1 - p));
       const r = await o.ready; if (!e.isConnected) return;
       e.classList.add('torn'); if (o.color) { const c = o.color(r); if (c) line.style.background = c; }
-      sfx('tear'); buzz([15, 30, 45]);
+      sfx('tear'); buzz([15, 30, 45]); head.style.opacity = 0;
       line.animate && line.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' });
       done(r);
-      move(hi, [{ transform: hi.style.transform, opacity: 1 }, { transform: `translate(${dir * 70}%,-75%) rotate(${dir * 48}deg)`, opacity: 0 }], 520, { easing: 'cubic-bezier(.3,.5,.6,1)' });
+      move(hi, [{ transform: 'none', opacity: 1 }, { transform: 'translate(45%,-190%) rotate(50deg)', opacity: 0 }], 520, { easing: 'cubic-bezier(.3,.5,.6,1)' });
     }
     const A = o.area || e, btn = ev => ev.target.closest && ev.target.closest('button'); let y0 = 0;
     A.addEventListener('pointerdown', ev => { if (state || x0 != null || btn(ev)) return; x0 = ev.clientX; y0 = ev.clientY; dragged = false; try { A.setPointerCapture(ev.pointerId); } catch (x) {} });
     A.addEventListener('pointermove', ev => {
       if (state || x0 == null) return; const dx = ev.clientX - x0, dy = ev.clientY - y0, d = Math.max(Math.abs(dx), Math.abs(dy)); if (!dragged && d < 8) return;
-      if (!dragged) { dragged = true; dir = dx < 0 && Math.abs(dx) >= Math.abs(dy) ? -1 : 1; tick = 0; e.classList.add('busy'); }
+      if (!dragged) { dragged = true; tick = 0; e.classList.add('busy'); }
       show(d / (e.clientWidth * .6)); if (p >= .97) { x0 = null; open(); }
     });
     const up = () => { if (x0 == null) return; x0 = null; if (dragged) open(); };
@@ -164,16 +161,16 @@
   }
 
   // ---------- The whole opening ----------
-  // o = { pic, n: how many packs, got: promise of the cards [{ lv: 0-3, color, art, type, name, rar, isNew, dup }] in the order they are shown }
+  // o = { k: gold | silver | bronze | free, n: how many packs, got: promise of the cards [{ lv: 0-3, color, art, type, name, rar, isNew, dup }] in the order they are shown }
   // Fills ov and answers when the last card was tapped, or right after "Skip". Throws what got throws.
   async function run(ov, o) {
-    ov.classList.add('po-on');
+    ov.classList.add('po-on'); o.got.catch(() => {}); await Promise.race([load(o.k), wait(2500)]);
     const st = el('po', `<div class="po-flash"></div>`), sp = sparks(st), skip = document.createElement('button');
     skip.className = 'po-skip'; skip.textContent = T('Skip');
     const top = el('po-n'), tip = el('po-tip'); tip.textContent = T('or tap the pack'); const how = el('po-how'); how.textContent = T('Swipe here to open'); top.dataset.noi18n = ''; if (o.n > 1) top.textContent = '×' + o.n;
     let over = false, quit; const skipped = new Promise(r => { quit = r; });
     skip.onclick = ev => { ev.stopPropagation(); over = true; skip.disabled = true; quit(); };
-    const best = l => l.reduce((a, b) => b.lv > a.lv ? b : a), pk = pack({ pic: o.pic, ready: o.got, color: l => best(l).color, trail: sp.trail, area: st });
+    const best = l => l.reduce((a, b) => b.lv > a.lv ? b : a), pk = pack({ k: o.k, ready: o.got, color: l => best(l).color, trail: sp.trail, area: st });
     pk.torn.then(() => { how.style.visibility = 'hidden'; });
     st.append(how, pk.el, tip, top); ov.append(st, skip);
     move(pk.el, [{ transform: 'translateY(60px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, { easing: 'cubic-bezier(.2,1.3,.4,1)' });
@@ -239,9 +236,10 @@
         // The next picture is drawn now, while this card is looked at, so the tap answers at once
         setTimeout(() => { if (!over && !soon && L[i + 1] && deck.contains(c)) soon = card(i + 1); }, 420);
         const more = i < L.length - 1; tip.textContent = T(more ? 'Swipe for the next card' : 'Tap to continue');
-        const hand = !i && more ? el('po-next', HAND) : null; if (hand) deck.append(hand); // shown on the first card only
+        // The first card leans aside and comes back, so you see the stack under it and that it can be pushed away
+        const lean = !i && more && !calm() && c.animate ? c.animate([{ transform: 'none' }, { transform: 'none', offset: .3 }, { transform: 'translate(-46px,4px) rotate(-6deg)', offset: .55 }, { transform: 'translate(-46px,4px) rotate(-6deg)', offset: .62 }, { transform: 'none', offset: .85 }, { transform: 'none' }], { duration: 2000, iterations: Infinity, easing: 'ease-in-out' }) : null;
         const v = await new Promise(r => { next = r; setTimeout(() => { free = true; }, L[i].lv > 1 ? 450 : 120); }); if (over) return;
-        if (hand) hand.remove(); tip.textContent = ''; rays.className = 'po-rays'; sfx('swish');
+        if (lean) lean.cancel(); tip.textContent = ''; rays.className = 'po-rays'; sfx('swish');
         const [x, y] = v || [0, 0], far = 460 / Math.max(1, Math.hypot(x, y));
         const out = move(c, [{ transform: v ? off(x, y) : 'none', opacity: 1 }, { transform: v ? off(x * far, y * far) : off(-430, -20), opacity: 0 }], 240, { easing: 'ease-in' }).then(() => c.remove());
         if (i === L.length - 1) await out;
@@ -250,5 +248,5 @@
     try { await Promise.race([show(), skipped, fail]); if (over) await o.got; } finally { over = true; st.remove(); skip.remove(); ov.classList.remove('po-on'); }
   }
 
-  window.FLDPack = { run, pack, sparks };
+  window.FLDPack = { run, pack, sparks, load };
 })();
