@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const { startRedis, startServer, addFixture, replayIds, redisPipeline, callApi } = await import('./server.mjs');
 
-const PORT = Number(process.env.SIM_PORT) || 8831, REDIS = PORT - 2000, BASE = `http://127.0.0.1:${PORT}`;
+const PORT = Number(process.env.SIM_PORT) || 8871, REDIS = PORT - 2000, BASE = `http://127.0.0.1:${PORT}`;
 const rd = await startRedis(REDIS), srv = await startServer({ port: PORT, redisPort: REDIS });
 const R = c => redisPipeline(REDIS, c), sleep = ms => new Promise(r => setTimeout(r, ms));
 let bad = 0; const ok = (m, c, x) => { if (!c) { bad++; console.log('BUG: ' + m, x === undefined ? '' : JSON.stringify(x).slice(0, 600)); } else console.log('ok    ' + m); };
