@@ -22,7 +22,7 @@ const p = await ctx.newPage(); p.setDefaultTimeout(9000); p.on('pageerror', e =>
 let want = null, refuse = false;
 await p.route('**/api/shop', async r => {
   const b = r.request().postDataJSON(); if (!b || b.action !== 'open') return r.continue();
-  if (refuse) return r.fulfill({ status: 400, json: { error: 'Not enough coins yet.' } });
+  if (refuse) await new Promise(k => setTimeout(k, 1500)); if (refuse) return r.fulfill({ status: 400, json: { error: 'Not enough coins yet.' } });
   const a = await r.fetch(), j = await a.json(); if (want && j.got) j.got = want; return r.fulfill({ response: a, json: j });
 });
 let n = 0; const shot = name => p.screenshot({ path: `${OUT}/${String(++n).padStart(2, '0')}-${name}.jpg`, type: 'jpeg', quality: 85 });
@@ -84,7 +84,7 @@ for (const t of ['kit', 'acc', 'hold', 'emote', 'badge', 'face']) {
 const top1 = () => p.evaluate(() => [...document.querySelectorAll('.lk-ov .lk-it')].map(e => e.dataset.it).join()); await p.evaluate(() => FLDAvatar.open('hold')); await p.waitForTimeout(400); const o1 = await top1(); await p.locator('.lk-ov .lk-it:not(.lock)').last().click(); await p.waitForTimeout(400); ok(o1 === await top1(), 'tapping an item does not move the list');
 await p.reload(); await p.waitForTimeout(1200);
 // 5. Refused by the server: closes with the message
-refuse = true; await start('bronze'); await p.waitForTimeout(400); ok(await p.locator('.pko').count() === 0, 'refused: the pack closes'); refuse = false;
+refuse = true; await start('bronze'); await p.waitForFunction(() => !document.querySelector('.pko')); ok(await p.locator('.pko').count() === 0, 'refused: the pack closes'); refuse = false;
 // 6. Reduce motion
 await p.emulateMedia({ reducedMotion: 'reduce' }); await start('silver'); await p.click('.po-pack'); for (let i = 0; i < 3; i++) { await tapNext(); await p.mouse.click(195, 380); } await p.waitForSelector('#pko-ok'); ok(true, 'works with "reduce motion"'); await p.emulateMedia({ reducedMotion: 'no-preference' });
 // 7. Welcome pack (guest)
