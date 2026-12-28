@@ -150,6 +150,22 @@ function fail(res, status, msg) {
   return res.status(status).json({ errors: { request: msg } });
 }
 
+// The minute timer (_collect.js): every match with a duel is asked through the normal road below, as if a phone did it
+async function collectNow(res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!R_URL || !R_TOK) return res.status(200).json({ ok: true, off: true });
+  try {
+    const { collect } = await import('./_collect.js');
+    return res.status(200).json(await collect(redis, async id => {
+      let status = 200, body = null;
+      const r = { setHeader() {}, status(s) { status = s; return r; }, json(b) { body = b; return r; } };
+      await handler({ method: 'GET', query: { path: 'fixtures', id }, headers: { 'x-forwarded-for': 'collect' }, collect: true }, r);
+      if (status !== 200) throw new Error('answer ' + status);
+      return body && body.requestsLeftToday != null ? body.requestsLeftToday : null;
+    }));
+  } catch (e) { console.error('collect', e && e.message); return res.status(502).json({ error: 'Try again.' }); }
+}
+
 export default async function handler(req, res) {
   const key = process.env.API_FOOTBALL_KEY;
   if (!key && !USE_MOCK) return fail(res, 500, 'The API key is missing. Add API_FOOTBALL_KEY in Vercel > Settings > Environment Variables, then redeploy.');
@@ -159,6 +175,7 @@ export default async function handler(req, res) {
   if (site && site !== 'same-origin' && site !== 'none') return fail(res, 403, 'Not allowed.');
 
   const path = String(req.query.path || '');
+  if (path === 'collect') return collectNow(res);
   const rule = ALLOWED[path];
   if (!rule) return fail(res, 400, 'This request is not allowed.');
 
@@ -247,7 +264,7 @@ export default async function handler(req, res) {
   const now = Date.now();
   let v = visitors.get(ip);
   if (!v || now - v.start > PER_IP_WINDOW) { v = { start: now, count: 0 }; visitors.set(ip, v); }
-  if (v.count >= PER_IP_LIMIT) {
+  if (v.count >= PER_IP_LIMIT && !req.collect) { // req.collect: our own minute timer, never set by a visitor
     res.setHeader('Cache-Control', 'no-store');
     return res.status(429).json({ errors: { request: 'Too many requests. Wait a few minutes and try again.' } });
   }

@@ -67,6 +67,12 @@ async function going(redis) {
   await Promise.all([...games.keys()].map(async k => games.set(k, await liveMatch(redis, k).catch(() => null))));
   return { games, list: all.map(o => ({ ...o, st: stateOf(o, games.get(o.k)) })).filter(o => o.st) };
 }
+// For _collect.js: the matches with at least one duel whose players are all chosen
+export async function readyMatches(redis) {
+  const { games, list } = await going(redis), out = new Map();
+  for (const o of list) if (o.ready && !out.has(o.k)) out.set(o.k, { k: o.k, ko: Date.parse(o.fx.kickoff), x: games.get(o.k) || null });
+  return [...out.values()];
+}
 const matchOf = (k, fx, x) => ({ k, title: fx.homeTeam.name + ' – ' + fx.awayTeam.name, ko: Date.parse(fx.kickoff), st: (x && x.fixture.status.short) || '', min: minuteNow(x),
   goals: x && x.goals && x.goals.home != null ? [x.goals.home, x.goals.away] : null, seen: x ? x.at : 0, n: { live: 0, ready: 0, draft: 0, wait: 0 }, cpu: 0 });
 
