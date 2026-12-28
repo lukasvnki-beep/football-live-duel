@@ -31,7 +31,7 @@ import { liveDuels, matchDuels, adminSay } from './_duels.js';
 import { setUname } from './_uname.js';
 import { editProfile } from './_profile.js';
 import { SM_DUELS, smKey, chooseSource, colorsIn, findMatch, smGet } from './_sm.js';
-import { afGet, recAdd, recDel, recList, recReport, compareNow } from './_rec.js';
+import { afGet, recAdd, recDel, recList, recReport, recSums, compareNow } from './_rec.js';
 import crypto from 'node:crypto';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -175,7 +175,7 @@ export default async function handler(req, res) {
             .map(x => ({ id: x.fixture.id, ko: Date.parse(x.fixture.date), st: x.fixture.status.short, title: x.teams.home.name + ' – ' + x.teams.away.name, league: x.league.name })).sort((p, q) => p.ko - q.ko);
         } catch (e) { err = String(e && e.message || e).slice(0, 160); }
         if (SM_DUELS && matches.length) { const [v] = await redis([['MGET', ...matches.map(m => 'src:' + m.id)]]); matches.forEach((m, i) => { m.src = v[i] ? 'sm' : 'af'; }); }
-        return res.status(200).json({ keySet: !!smKey(), duels: SM_DUELS, recs, matches, err });
+        return res.status(200).json({ keySet: !!smKey(), duels: SM_DUELS, recs, sums: await recSums(redis, recs), matches, err });
       }
       if (b.action === 'srcreport') return res.status(200).json(await recReport(redis, id));
       if (b.action === 'srcdel') { await recDel(redis, id); return res.status(200).json({ ok: true }); }

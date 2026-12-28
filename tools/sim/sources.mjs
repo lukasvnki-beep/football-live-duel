@@ -33,7 +33,8 @@ function smOf(k) {
         details: Object.entries(v).filter(([, n]) => n != null).map(([k, n]) => ({ type_id: Number(k), data: { value: Number(n) } })) }; })) };
 }
 const json = (s, b, c = 200) => { s.writeHead(c, { 'content-type': 'application/json' }); s.end(JSON.stringify(b)); };
-const af = http.createServer((q, s) => json(s, { errors: [], response: [fixtureAt(P, kAt(T), ID, iso)] })).listen(PORT + 1);
+let day = [];   // what the fake API-Football answers for a whole day
+const af = http.createServer((q, s) => json(s, { errors: [], response: q.url.includes('date=') ? day : [fixtureAt(P, kAt(T), ID, iso)] })).listen(PORT + 1);
 const sm = http.createServer((q, s) => { if (smDown) return json(s, { message: 'down' }, 500); if (q.headers.authorization !== 'fake') return json(s, { message: 'Invalid token' }, 401);
   const x = smOf(kAt(T - 30e3)); json(s, q.url.includes('fixtures/date/') ? { data: [{ ...x, id: 1, participants: [{ id: 1, name: 'Other', meta: { location: 'home' } }, { id: 2, name: 'Team', meta: { location: 'away' } }] }, x], pagination: { has_more: false } } : { data: x }); }).listen(PORT + 2);
 process.env.API_FOOTBALL_KEY = 'fake'; process.env.API_RELAY_URL = `http://127.0.0.1:${PORT + 1}/`; process.env.PROMO_ADMIN_KEY = 'adm';
@@ -43,11 +44,20 @@ const admin = b => callApi('admin', { method: 'POST', body: { key: 'adm', ...b }
 const err = console.error; console.error = (...a) => String(a[0]).startsWith('sm') || err(...a); // the failures below are on purpose
 console.log('Recorder');
 const { applySource, chooseSource, matchPlayers } = await import('../../api/_sm.js');
+const { AUTO_UNTIL, speed } = await import('../../api/_rec.js');
 const { tlUpdate, TL_KEYS } = await import('../../api/_tl.js');
 let r = await step(); ok(r.body.off, 'without a Sportmonks key nothing happens');
 r = await admin({ action: 'srcrec', id: ID }); ok(r.status === 400, 'admin says the key is missing: ' + r.body.error);
 process.env.SPORTMONKS_KEY = 'fake';
 r = await step(); ok(r.body.active === 0 && !r.body.next, 'no match chosen: nothing recorded');
+if (T < AUTO_UNTIL) {
+  const m = (id, league, home, st = 'NS') => ({ fixture: { id, date: iso, status: { short: st } }, league: { id: league }, teams: { home: { id: home, name: 'H' }, away: { id: 1, name: 'A' } } });
+  day = [m(1, 140, 50), m(2, 39, 9999), m(3, 39, 50, 'PST')]; await R([['DEL', 'rec:auto']]); await step();
+  ok(!(await R([['HLEN', 'recs']]))[0], 'other leagues, smaller teams and postponed matches are not chosen');
+  day.push(m(ID, 39, 50)); await step(); ok(!(await R([['HLEN', 'recs']]))[0], 'looks for matches once an hour at most');
+  await R([['DEL', 'rec:auto']]); await step(); ok((await R([['HKEYS', 'recs']]))[0].join() === String(ID), 'the big match is chosen by itself');
+  await admin({ action: 'srcdel', id: ID }); await R([['DEL', 'rec:auto']]); await step(); ok(!(await R([['HLEN', 'recs']]))[0], 'deleted in admin: not chosen again'); day = [];
+}
 r = await admin({ action: 'srcrec', id: ID }); ok(r.body.rec && r.body.rec.smId === 19000001, 'the right Sportmonks match is found: ' + (r.body.rec && r.body.rec.title));
 r = await step(); ok(r.body.active === 0 && r.body.next === KO - 5 * 60e3, 'waits for 5 minutes before kickoff');
 let n = 0;
@@ -55,6 +65,10 @@ for (; T < KO + (P.FINAL + 25) * 60e3; T += 24e3) { await R([['DEL', 'rec:lock']
 ok(r.body.active === 0, `stops by itself after full time (${n} steps)`);
 r = await admin({ action: 'srcreport', id: ID }); const q = r.body, s = q.speed;
 console.log('   ', JSON.stringify({ asked: q.asked, failed: q.failed, match: q.match, speed: s, avgGap: q.numbers.avgGap }));
+r = await admin({ action: 'srcday', date: iso.slice(0, 10) }); const z = r.body.sums[ID];
+ok(z && z.af.avg === s.af.avg && z.af.min <= z.af.avg && z.af.avg <= z.af.max && z.sm.avg && z.af.gapMed === s.af.gapMed, `gaps kept for the list: API-Football every ${(z.af.avg / 60e3).toFixed(1)} min, Sportmonks every ${(z.sm.avg / 60e3).toFixed(1)} min`);
+{ const M = 60e3, l = (m, st, d) => ({ t: m * M, s: 'af', st, ...(d ? { d: { 1: [0, m] } } : {}) }), g = speed([l(0, '1H'), l(2, '1H', 1), l(3, '1H', 1), l(9, '1H', 1), l(45, 'HT', 0), l(47, 'HT', 1), l(60, '2H'), l(62, '2H', 1), l(64, '2H', 1), l(95, 'FT')]).af;
+  ok(g.min === M && g.max === 6 * M && g.stalls === 1 && g.avg === 3 * M, 'half-time left out of the gaps (' + JSON.stringify(g) + ')'); }
 ok(q.match.found === 22 && !q.match.missing.length, 'all 22 starters recognised');
 ok(q.failed.sm >= 4 && q.failed.sm <= 5, 'a 2-minute Sportmonks failure is counted (' + q.failed.sm + ')');
 ok(s.stats.med > 60e3 && s.sm.gapMed < s.af.gapMed, 'Sportmonks found faster on stats, by ' + Math.round(s.stats.med / 1000) + ' s');

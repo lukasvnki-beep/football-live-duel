@@ -15,6 +15,7 @@ import { smFixture, findMatch, matchPlayers, smStats, putStats, sideOf } from '.
 export const STEP = 24e3;
 const BEFORE = 5 * 60e3, LONGEST = 3.5 * 3600e3, AFTER = 15 * 60e3; // stops 15 min after full time (late corrections)
 const KEEP = String(60 * 86400), MAX_SAME_TIME = 1;
+const STALL = 5 * 60e3;   // nothing new for longer than this = the source was stuck
 const FINAL = new Set(['FT', 'AET', 'PEN']);
 const RELAY = process.env.API_RELAY_URL || '';
 const AF = RELAY ? RELAY.replace(/\/?$/, '/') : 'https://v3.football.api-sports.io/';
@@ -87,11 +88,36 @@ export async function recStep(redis, now = Date.now()) {
   const [all] = await redis([['HVALS', 'recs']]);
   const list = (all || []).map(parse).filter(Boolean), on = list.filter(r => inWindow(r, now)).slice(0, MAX_SAME_TIME);
   const next = list.filter(r => !r.done && r.ko - BEFORE > now).map(r => r.ko - BEFORE).sort((a, b) => a - b)[0] || null;
-  if (!on.length) return { active: 0, next };
+  if (!on.length) { await arm(redis, list, now).catch(e => console.error('record: auto', e && e.message)); return { active: 0, next }; }
   const [lock] = await redis([['SET', 'rec:lock', '1', 'NX', 'PX', String(STEP - 1500)]]);
   if (lock !== 'OK') return { active: on.length, busy: true, next };
   await Promise.all(on.map(r => one(redis, r, now)));
   return { active: on.length, next };
+}
+
+// The next big matches are chosen without anybody opening the admin page (Lukas, Dec 28): once an hour at most, today and
+// tomorrow, in the leagues Sportmonks' free plan has at the moment, the biggest first, PER_DAY at most.
+// To stop: AUTO_UNTIL in the past. A match deleted in admin isn't chosen again.
+export const AUTO_UNTIL = Date.parse('2027-02-01'), PER_DAY = 2;
+const LEAGUES = new Set([39, 78]);   // Premier League, Bundesliga
+const BIG = new Set([50, 42, 40, 49, 33, 47, 34, 66, 157, 165, 168, 173]); // City, Arsenal, Liverpool, Chelsea, United, Tottenham, Newcastle, Villa, Bayern, Dortmund, Leverkusen, Leipzig
+const parisDay = t => new Date(t).toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+async function arm(redis, list, now) {
+  if (now > AUTO_UNTIL) return;
+  const [ok] = await redis([['SET', 'rec:auto', '1', 'NX', 'EX', '3600']]); if (ok !== 'OK') return;
+  for (const day of [parisDay(now), parisDay(now + 86400e3)]) {
+    let n = list.filter(r => parisDay(r.ko) === day).length; if (n >= PER_DAY) continue;
+    const size = x => [x.teams.home.id, x.teams.away.id].filter(id => BIG.has(id)).length;
+    const L = (await afGet('fixtures?date=' + day + '&timezone=Europe/Paris')).filter(x => LEAGUES.has(x.league.id) && x.fixture.status.short === 'NS' && Date.parse(x.fixture.date) > now && size(x))
+      .sort((a, b) => size(b) - size(a) || Date.parse(b.fixture.date) - Date.parse(a.fixture.date));
+    for (const x of L.slice(0, 6)) {
+      if (n >= PER_DAY) break;
+      const id = String(x.fixture.id), [seen] = await redis([['GET', 'rec:auto:' + id]]);
+      if (seen || list.some(r => r.id === id)) continue;
+      const r = await recAdd(redis, id).catch(e => ({ error: String(e && e.message) }));
+      if (r.rec) { n++; await redis([['SET', 'rec:auto:' + id, '1', 'EX', String(7 * 86400)]]); } else console.log('record: auto', id, r.error);
+    }
+  }
 }
 
 export async function recAdd(redis, id) {
@@ -105,7 +131,7 @@ export async function recAdd(redis, id) {
   await redis([['HSET', 'recs', r.id, JSON.stringify(r)]]);
   return { rec: r };
 }
-export const recDel = (redis, id) => redis([['HDEL', 'recs', String(id)], ['DEL', 'rec:' + id + ':st', 'rec:' + id + ':log']]);
+export const recDel = (redis, id) => redis([['HDEL', 'recs', String(id)], ['DEL', 'rec:' + id + ':st', 'rec:' + id + ':log', 'rec:' + id + ':sum']]);
 export async function recList(redis) {
   const [all] = await redis([['HVALS', 'recs']]), now = Date.now();
   return (all || []).map(parse).filter(Boolean).sort((a, b) => b.ko - a.ko).map(r => ({ ...r, state: r.done || now > r.ko + LONGEST ? 'done' : inWindow(r, now) ? 'on' : 'wait' }));
@@ -135,7 +161,10 @@ export function speed(log) {
 // Waiting time of one player between two changes of his own totals
     const per = {}; L.filter(l => l.d && l.t <= ft).forEach(l => { for (const id in l.d) (per[id] = per[id] || []).push(l.t); });
     const gaps = Object.values(per).flatMap(p => p.slice(1).map((t, i) => [p[i], t])).filter(([a, b]) => !(ht && b > ht && a < (h2 || Infinity))).map(([a, b]) => b - a);
-    out[s] = { updates: times.length, gapMed: median(gaps), gapMax: gaps.length ? Math.max(...gaps) : null };
+    // Waiting time between two updates of the match, whoever the player is: how long nothing at all moved on screen
+    const all = times.slice(1).map((t, i) => [times[i], t]).filter(([a, b]) => !(ht && b > ht && a < (h2 || Infinity))).map(([a, b]) => b - a);
+    out[s] = { updates: times.length, gapMed: median(gaps), gapMax: gaps.length ? Math.max(...gaps) : null,
+      avg: all.length ? all.reduce((x, y) => x + y, 0) / all.length : null, min: all.length ? Math.min(...all) : null, max: all.length ? Math.max(...all) : null, stalls: all.filter(g => g > STALL).length };
     L.forEach(l => { for (const id in l.d || {}) for (let i = 0; i < l.d[id].length; i += 2) (hist[s][id + '|' + l.d[id][i]] = hist[s][id + '|' + l.d[id][i]] || []).push([l.t, l.d[id][i + 1]]);
       for (const k in l.e || {}) (ev[s][k] = ev[s][k] || []).push([l.t, l.e[k]]); });
   }
@@ -147,6 +176,21 @@ export function speed(log) {
   const evs = kind => lead(ev.af, ev.sm, k => k.startsWith(kind)).map(([a, s]) => a - s);
   const sum = a => ({ n: a.length, med: median(a), avg: a.length ? a.reduce((s, v) => s + v, 0) / a.length : null, smFirst: a.filter(v => v > 0).length, afFirst: a.filter(v => v < 0).length });
   return { af: out.af, sm: out.sm, stats: sum(stat), goals: sum(evs('goal')), subs: sum(evs('sub')), cards: sum(evs('card')) };
+}
+// Short result of every finished recording, for the list in admin. Worked out once, then kept.
+export async function recSums(redis, recs) {
+  const L = recs.filter(r => r.state === 'done'); if (!L.length) return {};
+  const kept = await redis(L.map(r => ['GET', 'rec:' + r.id + ':sum'])), out = {};
+  for (let i = 0; i < L.length; i++) {
+    let v = parse(kept[i]);
+    if (!v) {
+      const [log] = await redis([['LRANGE', 'rec:' + L[i].id + ':log', '0', '-1']]); if (!log || !log.length) continue;
+      const { af, sm, stats } = speed(log.map(parse).filter(Boolean)); v = { af, sm, stats };
+      await redis([['SET', 'rec:' + L[i].id + ':sum', JSON.stringify(v), 'EX', KEEP]]);
+    }
+    out[L[i].id] = v;
+  }
+  return out;
 }
 export async function recReport(redis, id) {
   const [m, st, log] = await redis([['HGET', 'recs', String(id)], ['GET', 'rec:' + id + ':st'], ['LRANGE', 'rec:' + id + ':log', '0', '-1']]);
