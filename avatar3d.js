@@ -1251,17 +1251,32 @@
     if (!m) { m = build(l); models.set(k, m); if (models.size > 40) models.delete(models.keys().next().value); }
     return m;
   }
+  // Dec 28: a jump, a dive or a sign can leave the usual framing. Draws the pose once small with room all around,
+  // looks where it really is, then moves and zooms the view so all of it fits in the picture.
+  function fitView(m, P, v, ro, w, h) {
+    const W = w * 3, H = h * 3, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    render(g, m, P, { ...v, cx: v.cx + w, cy: v.cy + h, dpr: 1 }, { ...ro, W, H });
+    const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) return;
+    const k = Math.min((w - 4) / (x1 - x0 + 1), (h - 4) / (y1 - y0 + 1), 1.5);
+    if (k < .5) return; // an effect that fills the whole screen (money rain, moonbeam): the usual framing is the right one
+    v.cx = w / 2 + (v.cx + w - (x0 + x1 + 1) / 2) * k; v.cy = h / 2 + (v.cy + h - (y0 + y1 + 1) / 2) * k; v.sc *= k;
+  }
   function snap(look, opt) {
     const l = fix(look), o = opt || {}, kind = o.bust ? 'bust' : o.chest ? 'chest' : o.close ? 'close' : 'full';
     const w = o.w || o.size || 64, h = o.h || (kind === 'bust' || kind === 'chest' ? w : Math.round(w * 1.6));
     const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1)) * (o.hi ? 1 : 1);
-    const k = keyOf(l) + kind + w + 'x' + h + ':' + (o.face || 1) + ':' + dpr + ':' + (o.pose || '') + ':' + (o.t || 0) + ':' + spriteVer;
+    const k = keyOf(l) + kind + w + 'x' + h + ':' + (o.face || 1) + ':' + dpr + ':' + (o.pose || '') + ':' + (o.t || 0) + ':' + (o.fit ? 'f' : '') + ':' + spriteVer;
     let u = snaps.get(k); if (u) return u;
     const c = document.createElement('canvas'); c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
     const g = c.getContext('2d'); g.scale(dpr, dpr);
     const m = model(l);
     const P = pose(o.pose || '', o.t || 0, m.hold && kind !== 'bust' ? m.hold : '');
-    render(g, m, P, frame(kind, w, h, o.face || 1, dpr, o.room, m.tall, m.wide, P.cam, P.air), { noGround: kind === 'bust' || kind === 'chest' || o.noGround, W: w, H: h, ck: o.ck || 1.2 });
+    const v = frame(kind, w, h, o.face || 1, dpr, o.room, m.tall, m.wide, P.cam, P.air), ro = { noGround: kind === 'bust' || kind === 'chest' || o.noGround || o.fit, W: w, H: h, ck: o.ck || 1.2 };
+    if (o.fit) fitView(m, P, v, ro, w, h);
+    render(g, m, P, v, ro);
     try { u = c.toDataURL('image/png'); } catch (e) { u = ''; }
     snaps.set(k, u); if (snaps.size > 120) snaps.delete(snaps.keys().next().value);
     return u;
