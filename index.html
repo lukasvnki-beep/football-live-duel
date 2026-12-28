@@ -1265,8 +1265,8 @@ const PTS_ROWS=[
   ['Goalkeeper',[['Penalty saved (goalkeeper)','penSaved'],['Goalkeeper save','saves'],['Goal conceded (goalkeeper)','conceded']]],
   ['Mistakes',[['Missed pass','passFail'],['Failed dribble','dribbleFail'],['Offside','offsides'],['Dribbled past by an opponent','dribbledPast'],['Foul committed','fouls'],['Yellow card',POINTS.yellow],['Penalty conceded','penCommitted'],['Own goal',POINTS.og],['Penalty missed','penMissed'],['Red card (second yellow: −25 in total)',POINTS.red]]]];
 // ================= Stats of a match, without a duel (matchview.js) =================
-const MV=FLDMatch({PL,TEAMS,STATDEF,PTS_ROWS,LIVE,FINAL,readMatch,pitchState,tlPieces,statPoints,esc,shirt,nsign:v=>v>0?'+'+v:v<0?'−'+(-v):'0',tn});
-function openMatch(f){S.mv={f,x:null,by:'pts',err:null,at:0};go('match')}
+const MV=FLDMatch({PL,TEAMS,STATDEF,PTS_ROWS,LIVE,readMatch,pitchState,tlPieces,statPoints,esc,shirt,nsign:v=>v>0?'+'+v:v<0?'−'+(-v):'0',tn});
+function openMatch(f){S.mv={f,x:null,err:null,at:0};go('match')}
 function mvClose(){document.getElementById('mvsheet')?.remove();document.getElementById('mvscrim')?.remove();if(S.mv)S.mv.pl=null}
 function mvSheet(){
   const m=S.mv;if(!m||!m.pl||!m.x||S.view!=='match')return;let sh=document.getElementById('mvsheet');
@@ -1278,15 +1278,14 @@ const pdHead=det=>`<div class="hd">${det?'<button class="x" data-det="0">‹ <sp
 function viewMatch(){
   const m=S.mv;if(!m){go('home');return}
   app.innerHTML=`<section class="screen mv"><div class="topbar">${backBtn}<div class="t"><h2>Match stats</h2></div></div><div id="mvh"></div>
-    <div class="mvseg" role="group"><button data-by="pts" aria-pressed="${m.by==='pts'}">Points</button><button data-by="form" aria-pressed="${m.by==='form'}">In form</button></div><div id="mvl" class="mv"></div></section>`;
+    <div id="mvl" class="mv"></div></section>`;
   document.getElementById('back').onclick=()=>{mvClose();go('home')};
-  app.querySelectorAll('[data-by]').forEach(b=>b.onclick=()=>{m.by=b.dataset.by;app.querySelectorAll('[data-by]').forEach(x=>x.setAttribute('aria-pressed',x===b));mvDraw()});
   document.getElementById('mvl').onclick=e=>{const b=e.target.closest('[data-pl]');if(b){buzz(8);m.pl=b.dataset.pl;m.det=false;mvSheet()}else if(e.target.closest('#mvretry')){m.err=null;m.at=0;mvDraw();mvLoad()}};
   mvDraw();mvLoad()}
 function mvDraw(){
   const m=S.mv,f=m&&m.f;if(S.view!=='match'||!f||!document.getElementById('mvh'))return;
   setHTML(document.getElementById('mvh'),`<div class="mvh"><div class="t">${crest(f.home)}<span data-noi18n>${esc(tn(f.home))}</span></div><div class="m"><b data-noi18n>${f.goals.home??0} - ${f.goals.away??0}</b>${lvPill(f)}</div><div class="t">${crest(f.away)}<span data-noi18n>${esc(tn(f.away))}</span></div></div>`);
-  setHTML(document.getElementById('mvl'),m.x?MV.listHtml(m.x,m.by):m.err?`<div class="note err"><b>Couldn't load players.</b> ${esc(m.err)}<br><button class="linkbtn" id="mvretry" style="padding:6px 0">Try again</button></div>`:'<div class="skel" style="height:320px"></div>');
+  setHTML(document.getElementById('mvl'),m.x?MV.listHtml(m.x):m.err?`<div class="note err"><b>Couldn't load players.</b> ${esc(m.err)}<br><button class="linkbtn" id="mvretry" style="padding:6px 0">Try again</button></div>`:'<div class="skel" style="height:320px"></div>');
   mvSheet()}
 // Same question as a live duel on this match, so both share the answer kept by the CDN (25 s)
 async function mvLoad(){
