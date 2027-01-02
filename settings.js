@@ -1544,6 +1544,8 @@ Coin challenge refused|Défi à enjeu refusé|Reto de monedas rechazado
 Only between friends.|Seulement entre amis.|Solo entre amigos.
 Too late: this is agreed in the first 10 minutes of the duel.|Trop tard : ça se décide dans les 10 premières minutes du duel.|Demasiado tarde: se acuerda en los primeros 10 minutos del duelo.
 The offer has changed. Look again.|La proposition a changé. Regarde à nouveau.|La propuesta ha cambiado. Vuelve a mirar.
+Who goes out?|Qui sort ?|¿Quién sale?
+Your ×2 from the penalties comes first.|Ton ×2 des penaltys passe d'abord.|Primero va tu ×2 de los penaltis.
 This player already has a power-up.|Ce joueur a déjà un bonus.|Este jugador ya tiene un poder.
 Add as a friend|Ajouter en ami|Añadir como amigo
 ✓ Request sent|✓ Demande envoyée|✓ Solicitud enviada
@@ -1648,6 +1650,7 @@ to free tier|avant le palier gratuit|para el nivel gratis
     [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min', 'Eingesetzt bei $1′ für $2 Min.', 'Usato al $1′ per $2 min'],
     ...[['Double', 'Double', 'Doble', 'Doppelt', 'Doppi'], ['Metronome', 'Métronome', 'Metrónomo', 'Metronom', 'Metronomo'], ['The Wall', 'Le Mur', 'El Muro', 'Die Mauer', 'Il Muro'], ['Sniper', 'Sniper', 'Francotirador', 'Scharfschütze', 'Cecchino'], ['Freeze', 'Gel', 'Congelar', 'Frost', 'Gelo']]
       .map(([en, fr, es, de, it]) => [new RegExp('^(\\S+) ' + en + ' on (.+)$', 'g'), '$1 ' + fr + ' sur $2', '$1 ' + es + ' en $2', '$1 ' + de + ' bei $2', '$1 ' + it + ' su $2']),
+    [/^Penalty ×2 first · from (.+)$/g, 'Le ×2 des penaltys d\'abord · dès $1', 'Primero el ×2 de penaltis · desde el $1', 'Erst das Elfmeter-×2 · ab $1', 'Prima il ×2 dei rigori · dal $1'],
     [/^Already has one · from (.+)$/g, 'Déjà un bonus · dès $1', 'Ya tiene uno · desde el $1', 'Hat schon eins · ab $1', 'Ne ha già uno · dal $1'],
     [/^🪙 Coin challenge accepted: (\d+) coins for the winner$/g, '🪙 Défi accepté : $1 pièces pour le gagnant', '🪙 Reto aceptado: $1 monedas para el ganador', '🪙 Herausforderung angenommen: $1 Münzen für den Sieger', '🪙 Sfida accettata: $1 monete per il vincitore'],
     [/^gave up at (\d+)′$/g, 'a abandonné à la $1′', 'abandonó en el $1′', 'hat bei $1′ aufgegeben', 'ha abbandonato al $1′'],

@@ -1509,6 +1509,8 @@ Coin challenge refused|Sfida di monete rifiutata
 Only between friends.|Solo tra amici.
 Too late: this is agreed in the first 10 minutes of the duel.|Troppo tardi: si decide nei primi 10 minuti del duello.
 The offer has changed. Look again.|La proposta è cambiata. Guarda di nuovo.
+Who goes out?|Chi esce?
+Your ×2 from the penalties comes first.|Prima c'è il tuo ×2 dei rigori.
 This player already has a power-up.|Questo giocatore ha già un power-up.
 Add as a friend|Aggiungi agli amici
 ✓ Request sent|✓ Richiesta inviata
