@@ -7,7 +7,19 @@ points|Punkte
 Stats|Stats
 Ended|Ende
 Match stats|Spielstats
-In form|In Form
+Goals|Tore
+Assists|Vorlagen
+Key pass|Schlüsselpass
+Key passes|Schlüsselpässe
+Blocks|Blocks
+Tackles and interceptions|Tacklings und Ballgewinne
+Fouls won|Fouls gezogen
+Mistake|Fehler
+Card|Karte
+Cards|Karten
+Penalty saved|Elfmeter gehalten
+Penalties saved|Elfmeter gehalten
+Goal conceded|Gegentor
 Last 10 minutes|Letzte 10 Minuten
 Points through the match|Punkte im Spielverlauf
 Passes|Pässe

@@ -18,7 +18,19 @@ points|points|puntos
 Stats|Stats|Stats
 Ended|Fini|Final
 Match stats|Stats du match|Stats del partido
-In form|En forme|En forma
+Goals|Buts|Goles
+Assists|Passes décisives|Asistencias
+Key pass|Passe clé|Pase clave
+Key passes|Passes clés|Pases clave
+Blocks|Contres|Bloqueos
+Tackles and interceptions|Tacles et interceptions|Entradas e intercepciones
+Fouls won|Fautes obtenues|Faltas recibidas
+Mistake|Erreur|Error
+Card|Carton|Tarjeta
+Cards|Cartons|Tarjetas
+Penalty saved|Penalty arrêté|Penalti parado
+Penalties saved|Penaltys arrêtés|Penaltis parados
+Goal conceded|But encaissé|Gol encajado
 Last 10 minutes|10 dernières minutes|Últimos 10 minutos
 Points through the match|Points au fil du match|Puntos durante el partido
 Passes|Passes|Pases
@@ -1627,7 +1639,6 @@ to free tier|avant le palier gratuit|para el nivel gratis
 
   // Texts with numbers or names inside: [pattern, French, Spanish]
   const PATTERNS = [
-    [/^Better than (\d+)% of the players on the pitch$/g, 'Mieux que $1 % des joueurs sur le terrain', 'Mejor que el $1 % de los jugadores en el campo', 'Besser als $1 % der Spieler auf dem Platz', 'Meglio del $1% dei giocatori in campo'],
     [/^📋 Lineups are out: (.+)$/g, '📋 Compos officielles : $1', '📋 Alineaciones oficiales: $1', '📋 Aufstellungen da: $1', '📋 Formazioni ufficiali: $1'],
     [/^Used at (\d+)′ for (\d+) min$/g, 'Utilisé à $1′ pendant $2 min', 'Usado en el $1′ durante $2 min', 'Eingesetzt bei $1′ für $2 Min.', 'Usato al $1′ per $2 min'],
     ...[['Double', 'Double', 'Doble', 'Doppelt', 'Doppi'], ['Metronome', 'Métronome', 'Metrónomo', 'Metronom', 'Metronomo'], ['The Wall', 'Le Mur', 'El Muro', 'Die Mauer', 'Il Muro'], ['Sniper', 'Sniper', 'Francotirador', 'Scharfschütze', 'Cecchino'], ['Freeze', 'Gel', 'Congelar', 'Frost', 'Gelo']]
