@@ -7,7 +7,19 @@ points|punti
 Stats|Stats
 Ended|Finita
 Match stats|Stats partita
-In form|In forma
+Goals|Gol
+Assists|Assist
+Key pass|Passaggio chiave
+Key passes|Passaggi chiave
+Blocks|Blocchi
+Tackles and interceptions|Contrasti e intercetti
+Fouls won|Falli subiti
+Mistake|Errore
+Card|Cartellino
+Cards|Cartellini
+Penalty saved|Rigore parato
+Penalties saved|Rigori parati
+Goal conceded|Gol subito
 Last 10 minutes|Ultimi 10 minuti
 Points through the match|Punti durante la partita
 Passes|Passaggi
