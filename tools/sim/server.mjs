@@ -141,7 +141,7 @@ export async function startServer({ port = 8790, redisPort = 6390 } = {}) {
       let f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
       if (!f.startsWith(ROOT) || f.includes('/tools/') || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
       if (f.endsWith('/index.html')) { // let the browser bots reach the app's own functions (only in this local copy)
-        const html = fs.readFileSync(f, 'utf8').replace('window.FLDApp={', 'window.__sim={S,PL,POWER,startOnline,fxFromApi,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,openOnline,syncOnce,sideScore,powerAdjust,finishDuel,swapUsed,tradesLeft,pwCount,liveMin,penOnline,checkUname};window.FLDApp={');
+        const html = fs.readFileSync(f, 'utf8').replace('window.FLDApp={', 'window.__sim={S,PL,POWER,startOnline,fxFromApi,activatePower,doSwap,current,swapPool,totals,pwBlock,tradeBlock,openOnline,syncOnce,sideScore,powerAdjust,finishDuel,swapUsed,tradesLeft,pwCount,liveMin,penOnline,checkUname,updateLive};window.FLDApp={');
         res.writeHead(200, { 'content-type': 'text/html' }); return res.end(html);
       }
       res.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' });
