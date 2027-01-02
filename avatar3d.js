@@ -148,7 +148,7 @@
       const browC = hood || hs === 'bald' || hs === 'mohawk' || hs === 'punk' ? '#5b3a29' : hc;
       if (l.fm) { // the female character: lashes, thin arched brows, a coloured iris
         g.fillStyle = '#7a4a2a'; g.fillRect(17, ey + 5, 6, 4); g.fillRect(44, ey + 5, 6, 4); g.fillStyle = '#1b1b1f'; g.fillRect(18.5, ey + 4, 3, 4); g.fillRect(45.5, ey + 4, 3, 4);
-        g.fillRect(12, ey - 2, 13, 3); g.fillRect(39, ey - 2, 13, 3); g.fillRect(9, ey - 3, 4, 2.5); g.fillRect(51, ey - 3, 4, 2.5); g.fillRect(10, ey + .5, 3, 2); g.fillRect(51, ey + .5, 3, 2);
+        lashes(g, ey);
         g.strokeStyle = browC; g.lineWidth = 2.2; g.beginPath(); g.moveTo(11, ey - 6); g.quadraticCurveTo(17, ey - 10, 25, ey - 7); g.moveTo(53, ey - 6); g.quadraticCurveTo(47, ey - 10, 39, ey - 7); g.stroke();
       } else { g.fillStyle = browC; g.fillRect(12, ey - 6, 13, 3); g.fillRect(39, ey - 6, 13, 3); }
       g.fillStyle = 'rgba(0,0,0,.12)'; if (l.fm) g.fillRect(30, ey + 10, 4, 3); else g.fillRect(29, ey + 8, 6, 6);
@@ -168,6 +168,7 @@
     });
   }
   // Glasses and other things over the eyes (Dec 20), painted on the face. Moving parts are drawn by accFx.
+  const lashes = (g, ey) => { g.fillStyle = '#1b1b1f'; g.fillRect(11, ey - 2, 14, 3.5); g.fillRect(39, ey - 2, 14, 3.5); for (const [x, y] of [[7, -4.5], [8.5, .5]]) { g.fillRect(x, ey + y, 5, 2.6); g.fillRect(59 - x, ey + y, 5, 2.6); } };
   function eyeWear(g, l, ey) {
     const L = [18.5, ey + 5], R = [45.5, ey + 5], k1 = KC(l, 0), k2 = KC(l, 1);
     const ring = (c, r, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(c[0], c[1], r, 0, 7); g.stroke(); };
@@ -186,7 +187,7 @@
       case 'monocle': ring(R, 8, '#d4a017', 2.5); g.strokeStyle = '#d4a017'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(R[0] + 6, R[1] + 6); g.quadraticCurveTo(58, 52, 63, 58); g.stroke(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(41, ey + 1, 4, 2); break;
       case 'patch': g.strokeStyle = '#111827'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, ey - 8); g.lineTo(64, ey + 12); g.stroke(); g.fillStyle = '#111827'; g.beginPath(); g.ellipse(L[0], L[1], 8, 7, 0, 0, 7); g.fill(); break;
       case 'laser': g.fillStyle = '#ef4444'; g.fillRect(13, ey, 11, 10); g.fillRect(40, ey, 11, 10); g.fillStyle = '#fff1f2'; g.fillRect(16, ey + 3, 5, 4); g.fillRect(43, ey + 3, 5, 4); break;
-      case 'mask': g.fillStyle = '#111827'; g.beginPath(); g.moveTo(4, ey - 4); g.lineTo(60, ey - 4); g.lineTo(62, ey + 8); g.lineTo(36, ey + 13); g.lineTo(32, ey + 9); g.lineTo(28, ey + 13); g.lineTo(2, ey + 8); g.fill(); g.fillStyle = '#fff'; g.fillRect(14, ey + 1, 9, 7); g.fillRect(41, ey + 1, 9, 7); g.fillStyle = '#1b1b1f'; g.fillRect(17, ey + 2, 5, 6); g.fillRect(44, ey + 2, 5, 6); break;
+      case 'mask': g.fillStyle = '#111827'; g.beginPath(); g.moveTo(4, ey - 4); g.lineTo(60, ey - 4); g.lineTo(62, ey + 8); g.lineTo(36, ey + 13); g.lineTo(32, ey + 9); g.lineTo(28, ey + 13); g.lineTo(2, ey + 8); g.fill(); g.fillStyle = '#fff'; g.fillRect(14, ey + 1, 9, 7); g.fillRect(41, ey + 1, 9, 7); g.fillStyle = '#1b1b1f'; g.fillRect(17, ey + 2, 5, 6); g.fillRect(44, ey + 2, 5, 6); if (l.fm) for (const [x, y] of [[3, -8], [8, -9]]) { g.fillRect(x, ey + y, 3.4, 5); g.fillRect(60.6 - x, ey + y, 3.4, 5); } break;
       case 'cyber': g.fillStyle = '#0f172a'; g.fillRect(2, ey - 3, 60, 15); g.fillStyle = '#22d3ee'; g.fillRect(4, ey + 3, 56, 2); g.fillStyle = 'rgba(34,211,238,.35)'; g.fillRect(4, ey - 1, 56, 10); break;
       case 'googly': g.fillStyle = '#fff'; g.strokeStyle = '#111827'; g.lineWidth = 1.5; for (const c of [L, R]) { g.beginPath(); g.arc(c[0], c[1], 9, 0, 7); g.fill(); g.stroke(); } break;
     }
@@ -548,27 +549,25 @@
     const A = (node, c, s, col, up) => { box(node, c, s, col); if (up) B[B.length - 1].up = up; return B[B.length - 1]; };
     const nd = (n, parent, pv, rot) => { if (!NODES.some(x => x[0] === n)) NODES.push([n, parent, pv, rot]); };
     // legs (pivot at the hip)
-    const bb = C && C.bigBoot || 1, slim = !!l.fm && !C; // the female character in a kit: narrower waist, shoulders and arms (costumes keep one size, so all of them fit both)
+    const bb = C && C.bigBoot || 1;
     for (const sd of C && C.noLegs ? [] : [-1, 1]) {
       const n = sd < 0 ? 'legR' : 'legL';
       if (!C || !C.skirt) {
-        box(n, [0, -1.3, 0], [slim ? 3.3 : 3.4, 2.6, 3.6], shorts);
-        box(n, [0, -3.4, 0], [slim ? 2.4 : 2.7, 1.6, slim ? 2.4 : 2.7], C && C.kn ? cc(C.kn) : skin);
-        box(n, [0, -6.2, 0], C && C.flare ? [3.4, 4, 3.4] : slim ? [2.7, 4, 2.8] : [3, 4, 3], sock, { f: sockT, b: sockT, l: sockT, r: sockT });
+        box(n, [0, -1.3, 0], [3.4, 2.6, 3.6], shorts);
+        box(n, [0, -3.4, 0], [2.7, 1.6, 2.7], C && C.kn ? cc(C.kn) : skin);
+        box(n, [0, -6.2, 0], C && C.flare ? [3.4, 4, 3.4] : [3, 4, 3], sock, { f: sockT, b: sockT, l: sockT, r: sockT });
       }
-      box(n, [0, -8.9, .55 * bb], [(slim ? 2.9 : 3.2) * (bb > 1 ? 1.15 : 1), 1.5, 4.3 * bb], boot, { f: bootT, l: bootT, r: bootT, u: '#0b0f17' });
+      box(n, [0, -8.9, .55 * bb], [3.2 * (bb > 1 ? 1.15 : 1), 1.5, 4.3 * bb], boot, { f: bootT, l: bootT, r: bootT, u: '#0b0f17' });
     }
-    box('hips', [0, 0, 0], [slim ? 7 : 7.4, 1.3, 3.8], shorts);
-    if (slim) { const part = (c, y0, y1) => tex(64, Math.round(64 * (y1 - y0)), (g, w, h) => g.drawImage(c, 0, c.height * y0, c.width, c.height * (y1 - y0), 0, 0, w, h)), P3 = (y0, y1) => ({ f: part(sf, y0, y1), b: part(sb, y0, y1), l: part(ss, y0, y1), r: part(ss, y0, y1) });
-      box('torso', [0, 5, 0], [6.9, 4, 4.1], k1, P3(0, .57)); box('torso', [0, 1.5, 0], [6, 3, 3.7], k1, P3(.57, 1)); }
-    else box('torso', [0, 3.5, 0], [7.6, 7, 4.1], C ? '#888' : k1, { f: sf, b: sb, l: ss, r: ss });
+    box('hips', [0, 0, 0], [7.4, 1.3, 3.8], shorts);
+    box('torso', [0, 3.5, 0], [7.6, 7, 4.1], C ? '#888' : k1, { f: sf, b: sb, l: ss, r: ss });
     box('torso', [0, 7.35, 0], [2.4, .9, 2.4], hoodOf(l) || skin);
     // arms (pivot at the shoulder): sleeve, forearm (pivot at the elbow), hand
     for (const sd of [-1, 1]) {
       const a = sd < 0 ? 'armR' : 'armL', f = sd < 0 ? 'foreR' : 'foreL';
-      box(a, [0, -1.5, 0], slim ? [2.3, 3.2, 2.5] : [2.6, 3.2, 2.7], C ? cc(C.sl) : k1, C ? {} : { f: ss, b: ss, l: ss, r: ss });
-      box(f, [0, -1.7, 0], slim ? [1.9, 3.4, 2] : [2.2, 3.4, 2.3], C && C.fo ? cc(C.fo) : skin);
-      box(f, [0, -4.1, 0], slim ? [2.2, 1.5, 2.3] : [2.5, 1.6, 2.6], C && C.ha ? cc(C.ha) : skin);
+      box(a, [0, -1.5, 0], [2.6, 3.2, 2.7], C ? cc(C.sl) : k1, C ? {} : { f: ss, b: ss, l: ss, r: ss });
+      box(f, [0, -1.7, 0], [2.2, 3.4, 2.3], C && C.fo ? cc(C.fo) : skin);
+      box(f, [0, -4.1, 0], [2.5, 1.6, 2.6], C && C.ha ? cc(C.ha) : skin);
     }
     // head (pivot at the neck)
     const hood = hoodOf(l), hat = HAT[l.hd], hideHair = !!hood || !!(hat && hat.cover);
@@ -576,18 +575,46 @@
     box('head', [0, 3.7, 0], [7.2, 7.2, 7.2], skin, { f: face, b: hbk, l: hsd, r: hsd, t: top });
     const H = (c, s, col) => box('head', c, s, col || hc);
     if (!hideHair && !(C && C.noHair)) hairBoxes(l, H, A, nd, hc);
+    // Her hair stays visible: two locks come out of a hood, and the free short styles are a bit longer on her
+    const crop = ['bald', 'buzz', 'mohawk', 'punk', 'flattop'].includes(l.hs);
+    if (l.fm && hood && C && !C.noHair && !own.hs && !crop && l.of !== 'sheet') for (const sd of [-1, 1]) { H([sd * 2.9, -.9, 3.5], [1.7, 4.6, 1.3]); H([sd * 2.9, -3.7, 3.4], [1.1, 1.2, 1]); }
+    if (l.fm && !hideHair && !(C && C.noHair) && !(own && own.hs)) {
+      if (l.hs === 'short') { H([0, 4, -3.9], [7.6, 7, .9]); for (const sd of [-1, 1]) { H([sd * 3.85, 4.6, -1], [.7, 6, 5.4]); H([sd * 3.8, 3.6, 2.9], [.6, 4, 1.3]); } }
+      if (l.hs === 'curly') { H([0, 3.2, -4], [7.8, 8, 1.6]); for (const sd of [-1, 1]) [[6.2, .6, 2.6], [4.1, 0, 2.9], [2, .5, 2.6], [.2, -.2, 2.9], [3, -2.6, 3], [5.2, -2.4, 2.8], [.8, -2.8, 2.9]].forEach(([y, z, k]) => H([sd * 4.3, y, z], [k * .62, k * .8, k])); }
+    }
     if (C) { if (C.xb) C.xb(A, l, H); (C.nodes || []).forEach(x => nd(...x)); }
     if (hat) { const up = C && C.hatUp || 0; // on a hood: a bit higher and wider
       hat.b(up ? (n, c, s, col) => n === 'head' ? A(n, [c[0] * 1.1, c[1] + up, c[2] * 1.1], [s[0] * 1.12, s[1], s[2] * 1.12], col) : A(n, c, s, col) : A, l, k1, k2);
       (hat.nodes || []).forEach(x => nd(x[0], x[1], up && x[1] === 'head' ? [x[2][0], x[2][1] + up, x[2][2]] : x[2], x[3])); }
     neckBoxes(l, A, nd);
+    const her = !!l.fm && !(C && C.noShape); if (her) femShape(B);
     const fxOn = ['laser', 'googly', 'heartgl', 'stargl', 'cyber', 'pixel', 'monocle'].includes(l.ey) || ['antenna', 'unicorn', 'wizard', 'phones', 'crown'].includes(l.hd) || ['icechain', 'bling', 'cuban', 'studs', 'grillz', 'watch', 'medal'].includes(l.nk) || !!(C && (C.sparkle || C.blink || C.shine || C.sleepy || C.ghost || C.fx || l.of === 'astro'));
     // How far above a normal head the tallest hat or hair goes
     let topY = 7.5; const hy = { head: 0 }; for (const [n, par, pv] of NODES) if (hy[par] != null) hy[n] = hy[par] + pv[1];
     for (const b2 of B) if (hy[b2.node] != null) topY = Math.max(topY, hy[b2.node] + b2.c[1] + b2.s[1] / 2);
     if (C && C.ghostly) for (const b2 of B) if (b2.al == null) b2.al = C.ghostly;
     const tall = Math.max(0, topY - 9.2) + (C && C.float ? 4.5 : 0) + (C && C.fx ? 1 : 0) + (C && C.tall || 0) + (l.ob in OB_SIZE || l.ob in OB_IDLE ? OB_ROOM[l.ob] || 3 : 0);
-    return { B, l, shoulder: slim ? 4.65 : 5.15, wide: Math.max(C && C.wide || 0, l.ob in OB_SIZE || l.ob in OB_IDLE ? 22 : 0), skin, NODES, fxOn, tall, hold: l.ob && l.ob !== 'noob' ? l.ob : '' };
+    return { B, l, shoulder: her ? 4.15 : 5.15, headK: her ? .88 : 1, wide: Math.max(C && C.wide || 0, l.ob in OB_SIZE || l.ob in OB_IDLE ? 22 : 0), skin, NODES, fxOn, tall, hold: l.ob && l.ob !== 'noob' ? l.ob : '' };
+  }
+  // The female silhouette (Jan 2027): narrower shoulders, a marked waist, wider hips, slimmer arms and legs. Worked out from the finished
+  // boxes, so a kit, a costume, a belt or a necklace all follow it. Wings and other things wider than the body keep their size.
+  // A costume with noShape: 1 (a body that is an object) keeps its own shape. [from y, to y, width, depth], in the joint's own units
+  const FEM = { torso: [[-9, .9, .96, .97], [.9, 3.7, .63, .78], [3.7, 99, .84, .92]], hips: [[-99, 99, 1.13, 1.08]], armL: [[-99, 99, .7, .78]], foreL: [[-99, 99, .7, .76]], legL: [[-99, -7.8, .88, .9], [-7.8, -4.2, .76, .82], [-4.2, -2.6, .78, .82], [-2.6, 99, 1.08, 1.04]] };
+  FEM.armR = FEM.armL; FEM.foreR = FEM.foreL; FEM.legR = FEM.legL;
+  function femShape(B) {
+    for (const b of B.splice(0)) {
+      const Z = FEM[b.node], y0 = b.c[1] - b.s[1] / 2, y1 = b.c[1] + b.s[1] / 2;
+      if (!Z || Math.abs(b.c[0]) + b.s[0] / 2 > (b.node === 'torso' ? 5.4 : 5)) { B.push(b); continue; }
+      const fit = (c, s, z, faces) => B.push({ ...b, c: [c[0] * z[2], c[1], c[2] * z[3]], s: [s[0] * z[2], s[1], s[2] * z[3]], faces });
+      const cut = Z.filter(z => Math.min(z[1], y1) - Math.max(z[0], y0) > .3);
+      if (b.node !== 'torso' || b.s[1] < 2.4 || cut.length < 2) { fit(b.c, b.s, Z.find(z => b.c[1] < z[1]), b.faces); continue; }
+      // a tall piece of clothing: cut at the waist, each part with its own slice of the drawing
+      cut.forEach((z, i) => { const a = i ? z[0] : y0, e = i === cut.length - 1 ? y1 : z[1], faces = {};
+        for (const k in b.faces) { const f = b.faces[k]; faces[k] = !f || !f.getContext || k === 't' || k === 'u' ? f : tex(f.width, Math.max(1, Math.round(f.height * (e - a) / b.s[1])), (g, w, h) => g.drawImage(f, 0, f.height * (y1 - e) / b.s[1], f.width, f.height * (e - a) / b.s[1], 0, 0, w, h)); }
+        // the little ledge where two parts meet takes the colour of the cloth
+        const f = faces.f; if (f && f.getContext && i < cut.length - 1) { const q = f.getContext('2d').getImageData(Math.round(f.width * .12), 1, 1, 1).data; faces.t = '#' + [q[0], q[1], q[2]].map(v => v.toString(16).padStart(2, '0')).join(''); }
+        fit([b.c[0], (a + e) / 2, b.c[2]], [b.s[0], e - a, b.s[2]], z, faces); });
+    }
   }
   // Hair styles that stick out of the head
   function hairBoxes(l, H, A, nd, hc) {
@@ -1050,6 +1077,7 @@
       armL: mul(torso, joint(M.shoulder, 6.2, 0, P.armL)), armR: mul(torso, joint(-M.shoulder, 6.2, 0, P.armR)),
       legL: mul(root, joint(1.85, 9.6, 0, P.legL)), legR: mul(root, joint(-1.85, 9.6, 0, P.legR)),
     };
+    if (M.headK !== 1) N.head = mul(N.head, [M.headK, 0, 0, 0, 0, M.headK, 0, 0, 0, 0, M.headK, 0]);
     N.foreL = mul(N.armL, joint(0, -3, 0, P.foreL)); N.foreR = mul(N.armR, joint(0, -3, 0, P.foreR));
     // Dec 20: parts that move by themselves (ears, tails, capes, propellers...), on a clock that never restarts
     const ck = o.ck || 0;
