@@ -769,9 +769,9 @@ function matchScore(f){let v=LEAGUE_RANK[f.leagueId]||(TOP_LEAGUES.has(f.leagueI
   if(['PST','CANC','ABD','AWD','WO'].includes(f.status))v-=200;else if(FINAL.has(f.status))v-=60;else if(LIVE.has(f.status))v+=6;
   return v}
 const TOP_LEAGUES=new Set([207,1,2,3,4,39,40,45,48,61,78,88,94,135,140,143,144,203,253,848,9,10]);
-// ---- Big matches only (Lukas, Dec 1) ----
-// The match list shows only: league games of the 5 big leagues where a current top-6 team plays,
-// European cup games with one of those top-6 teams, and every domestic cup game of those 5 countries.
+// ---- Which matches are shown (Lukas, Dec 1, changed Jan 2) ----
+// Every league game of the 5 big leagues (until Jan 2: only those with a top-6 team), every domestic cup game of those
+// 5 countries, and the European cup games with a top-6 team of one of those leagues.
 // Set ALL_MATCHES to true to bring back the old "More matches" list with every match of the day.
 const ALL_MATCHES=false;
 const BIG5=[39,140,135,78,61];   // Premier League, La Liga, Serie A, Bundesliga, Ligue 1
@@ -879,7 +879,7 @@ function fxStatus(f){
   return `<span class="fstat">${new Date(f.kickoff).toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'})}</span>`;
 }
 
-// Top 6 of each big league, kept 6 hours on this phone (5 small requests, shared by everyone through the cache)
+// Top 6 of each big league, only needed on a day with European cup games. Kept 6 hours on this phone (5 small requests, shared by everyone through the cache)
 function seasonOf(day){const d=new Date(day+'T12:00:00');return d.getMonth()>=6?d.getFullYear():d.getFullYear()-1}
 async function loadTop6(day){
   const season=seasonOf(day),c=store.get('fld.top6',null);
@@ -894,6 +894,8 @@ async function loadTop6(day){
   else if(c&&c.ids.length)return new Set(c.ids);   // standings unavailable: use the last known top 6
   return ids.length?new Set(ids):null;
 }
+// In a league, the matches with a big club come first (two big clubs before one), then by kickoff time
+const bigN=f=>BIG5.includes(f.leagueId)?[f.home,f.away].filter(t=>BIG_CLUBS.has(clubLook(t).ab)).length:0;
 // Extra matches always shown (both team names must match), e.g. for testing with real data
 const EXTRA_MATCHES=[['Betis','Como']];
 function isBig(f,top6){
@@ -901,7 +903,8 @@ function isBig(f,top6){
   if(S.preview)return true;   // preview links only have fake matches
   if(DOMESTIC_CUPS.has(f.leagueId))return true;
   if(EXTRA_MATCHES.some(([a,b])=>[f.homeTeam,f.awayTeam].some(t=>t&&String(t.name).includes(a))&&[f.homeTeam,f.awayTeam].some(t=>t&&String(t.name).includes(b))))return true;
-  if(!BIG5.includes(f.leagueId)&&!EURO_CUPS.has(f.leagueId))return false;
+  if(BIG5.includes(f.leagueId))return true;
+  if(!EURO_CUPS.has(f.leagueId))return false;
   if(top6)return top6.has(f.homeTeam.id)||top6.has(f.awayTeam.id);
   return [f.home,f.away].some(t=>BIG_CLUBS.has(clubLook(t).ab));   // no standings at all: fall back to the big clubs list
 }
@@ -1120,7 +1123,8 @@ function dayChoices(){const t=new Date();return [-3,-2,-1,0,1,2,3,4,5,6].map(o=>
 function loadFixtures(){
   const day=S.day||isoDay(new Date());
   S.fxLoading=true;S.fxErr=null;S.fixtures=null;
-  Promise.all([api('fixtures',{date:day,timezone:TZ}),ALL_MATCHES?null:loadTop6(day).catch(()=>null)]).then(([list,top6])=>{
+  api('fixtures',{date:day,timezone:TZ}).then(async list=>{
+    const top6=!ALL_MATCHES&&list.some(x=>EURO_CUPS.has(x.league.id))?await loadTop6(day).catch(()=>null):null;
     S.fixtures=list.map(fxFromApi).sort((a,b)=>a.kickoff<b.kickoff?-1:1);freshLive();
     S.top6=top6;
     S.fxAt=Date.now();
@@ -1213,7 +1217,7 @@ function viewHome(){
     const lr=f=>LEAGUE_RANK[f.leagueId]||(TOP_LEAGUES.has(f.leagueId)?30:5);
     const groups=new Map();shown.forEach(f=>{const k=String(f.leagueId||f.comp);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(f)});
     const ordered=[...groups.entries()].sort((a,b)=>lr(b[1][0])-lr(a[1][0])||(a[1][0].kickoff<b[1][0].kickoff?-1:1));
-    list=ordered.length?ordered.map(([k,fs])=>compCard(k,fs[0].comp,fs.map(matchRow).join(''))).join('')
+    list=ordered.length?ordered.map(([k,fs])=>compCard(k,fs[0].comp,[...fs].sort((a,b)=>bigN(b)-bigN(a)).map(matchRow).join(''))).join('')
       :'<div class="empty">No big match on this day. Try another day, or play a practice match below.</div>';
   }
   // The date row stays in place when the rest is drawn again, so its scroll and its bubble never jump

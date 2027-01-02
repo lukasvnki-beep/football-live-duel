@@ -104,10 +104,10 @@ export async function trouble(redis, kind, why) {
 
 // ---------- Admin page ----------
 export async function healthReport(redis, lineUrl) {
-  const t0 = Date.now(), [ids, log] = await redis([['ZRANGE', K + 'now', '0', '-1'], ['LRANGE', K + 'log', '0', '39']]), db = Date.now() - t0;
+  const t0 = Date.now(), [ids, log, col] = await redis([['ZRANGE', K + 'now', '0', '-1'], ['LRANGE', K + 'log', '0', '39'], ['GET', (NS ? 'pv:' : '') + 'col:at']]), db = Date.now() - t0;
   const ms = ids && ids.length ? (await redis([['MGET', ...ids.map(i => K + 'm:' + i)]]))[0] : [];
   const matches = ms.map((v, i) => { const m = json(v); return m && { id: ids[i], t: m.t, st: m.st, el: m.el, ex: m.ex, seen: m.seen, sigAt: m.sigAt, clkAt: m.clkAt, play: PLAY.has(m.st), bad: m.bad }; }).filter(Boolean).sort((a, b) => b.play - a.play || b.seen - a.seen);
   let line = null; // null = not set up here
   if (lineUrl) try { const r = await fetch(lineUrl, { signal: AbortSignal.timeout(3000) }), b = await r.json(); line = { ok: !!(r.ok && b.ok), n: Number(b.n) || 0 }; } catch (e) { line = { ok: false, n: 0 }; }
-  return { now: Date.now(), matches, log: (log || []).map(json).filter(Boolean), line, db, mail: mailOn() };
+  return { now: Date.now(), matches, log: (log || []).map(json).filter(Boolean), line, db, col: json(col), mail: mailOn() };
 }
