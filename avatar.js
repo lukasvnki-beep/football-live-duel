@@ -104,7 +104,9 @@
   const CEL = { pump: '✊', shush: '🤫', slide: '💨', robot: '🤖', flip: '🤸', fireworks: '🎆', lightning: '⚡', heart: '💖', spin: '🌀', rocketc: '🚀', dragon: '🐉', cradle: '👶', boxer: '🥊', phone: '📞', salsa: '💃', plane: '✈️', airgtr: '🎸', surf: '🙌', heli: '🌪️', failflip: '🤕', nap: '😴', crowdpic: '🤳' };
   // The moment that shows each celebration best, for its picture in the Changing room
   const CEL_AT = { pump: 1.72, shush: 1.75, slide: 1, robot: .5, flip: .98, fireworks: 2.55, lightning: 1.1, heart: 1.45, spin: 1.1, rocketc: 1, dragon: 1.3, cradle: 1.3, boxer: 2, phone: 1.6, salsa: 1.35, plane: 1.4, airgtr: 1.6, surf: 1.5, heli: 1.3, failflip: 1.45, nap: 1.8, crowdpic: 1.3 };
-  const celArt = (id, h) => window.FLD3D ? `<img class="lk-cel" alt="" src="${FLD3D.snap({ ...draft, ob: 'noob', st: 0 }, { w: Math.round(h * .92), h, pose: id, t: CEL_AT[id] || 1, face: .35 })}">` : `<span class="em">${CEL[id] || '✨'}</span>`;
+  // width and height are needed: the picture is made 2 or 3 times bigger for sharp screens, and showed at that size without them
+  const poseArt = (cls, w, h, o) => `<img class="${cls}" alt="" width="${w}" height="${h}" src="${FLD3D.snap({ ...draft, ob: 'noob', st: 0 }, { w, h, fit: true, ...o })}">`;
+  const celArt = (id, h) => window.FLD3D ? poseArt('lk-cel', Math.round(h * .92), h, { pose: id, t: CEL_AT[id] || 1, face: .35 }) : `<span class="em">${CEL[id] || '✨'}</span>`;
   const FREE = new Set(['hpony', 'bobcut', 'wavy', 'plain', 'stripes', 'short', 'buzz', 'curly', 'bald', 'long', 'afro', 'black', 'brown', 'blonde', 'ginger', 'grey', 'none', 'nofr', 'rookie', 'pump', 'hi', 'gg', 'lol', 'hot', 'noob', 'easy', 'nofit']);
   const RAR = ['common', 'rare', 'epic', 'legendary'];
   const KIND = { kit: 'Kit', hair: 'Haircut', hc: 'Hair colour', head: 'Accessory', eyes: 'Accessory', neck: 'Accessory', outfit: 'Costume', frame: 'Frame', badge: 'Badge', cel: 'Celebration', hold: 'Object', emote: 'Emote' };
@@ -730,7 +732,7 @@
 .lk-slots>*{position:relative;height:46px;border-radius:12px;border:2px solid var(--accent);background:var(--panel);font-size:1.5rem;line-height:1;padding:0;color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .lk-slots>i{border:2px dashed var(--line);background:none;cursor:default}
 .lk-slots small{position:absolute;top:-6px;right:-5px;width:17px;height:17px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);font-size:.6rem;font-weight:900;line-height:15px;text-align:center;color:var(--muted)}
-.lk-cel{display:block;margin:-4px auto 0;max-width:100%}
+.lk-cel{display:block;margin:-4px auto 0;max-width:100%;object-fit:contain}
 .lk-sw{display:flex;flex-wrap:wrap;gap:8px}
 .lk-sw button{width:38px;height:38px;border-radius:50%;border:3px solid var(--panel2);cursor:pointer;position:relative;padding:0}
 .lk-sw button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--bg) inset}
@@ -1801,7 +1803,7 @@
     if (x.type === 'frame') return mini({ fr: x.id }, size);
     // Badges are shown on our own pin; an emote is your avatar doing it
     if (x.type === 'badge' && size > 60) return `<span class="lkpin" style="--s:${size}px"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id] || '🏅'}</i></span>`;
-    if (x.type === 'emote' && size > 60 && window.FLD3D && FLD3D.EMOTE_POSE[x.id]) return `<img class="lkobj" alt="" src="${FLD3D.snap({ ...draft, st: 0, ob: 'noob' }, { w: size * 1.25, h: size, face: .3, pose: FLD3D.EMOTE_POSE[x.id], t: 1.1, noGround: true })}">`;
+    if (x.type === 'emote' && size > 60 && window.FLD3D && FLD3D.EMOTE_POSE[x.id]) return poseArt('lkobj', Math.round(size * 1.25), size, { face: .3, pose: FLD3D.EMOTE_POSE[x.id], t: 1.1 });
     if (x.type === 'badge') return `<span class="em"><i class="bdg b-${BADGE_ANIM[x.id] || 'bob'}">${BADGE[x.id] || '🏅'}</i></span>`;
     if (x.type === 'emote') return `<span class="em">${EMO[x.id] || '💬'}</span>`;
     if (x.type === 'cel') return celArt(x.id, Math.round(size * 1.1));

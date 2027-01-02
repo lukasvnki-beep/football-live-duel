@@ -93,7 +93,7 @@ const hereCmds = (key, cc, duel, id, now) => [['ZADD', key, String(now), okCC(cc
 // Playing against the computer: that duel lives on the phone, so "I'm here" also says on which match (admin tab "Duels en direct").
 // cpum = matches, cpu:<match> = who: account id:username, or ~ and the random number of this launch without an account. Forgotten after 15 minutes.
 export const cpuOf = x => (/^\d{1,9}$/.test(String(x[3])) && Number.isSafeInteger(x[4]) && x[4] > 0 && x[4] < 4e12 ? matchKey(x[3], x[4]) : '');
-export const cpuCmds = (k, who, now = Date.now()) => ['cpum', 'cpu:' + k].flatMap((key, i) => [['ZADD', key, String(now), i ? who : k], ['EXPIRE', key, '900'], ['ZREMRANGEBYSCORE', key, '-inf', String(now - CPU_MS)]]);
+export const cpuCmds = (k, who, now = Date.now()) => ['cpum', 'cpu:' + k].flatMap((key, i) => [['ZADD', key, String(now), i ? who : k], ['EXPIRE', key, '900'], ['ZREMRANGEBYSCORE', key, '-inf', String(now - CPU_MS)]]).concat([['ZADD', 'colm', String(now), k], ['EXPIRE', 'colm', '14400'], ['ZREMRANGEBYSCORE', 'colm', '-inf', String(now - 4 * 3600e3)]]); // colm: stats go on being collected once the phone is closed (_collect.js)
 // The same for a signed-in account. The sign-in key is checked, so nobody can show up under someone else's name.
 export async function whoCmds(redis, cc, duel, id, token, cpu = '', now = Date.now()) {
   if (!/^[a-z0-9]{8}$/.test(String(id)) || typeof token !== 'string' || token.length > 200) return [];

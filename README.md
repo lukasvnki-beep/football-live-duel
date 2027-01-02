@@ -61,6 +61,12 @@ Google's web button can't work inside an app, so the app opens Google's page in 
 - The timer is `.github/workflows/record.yml` (starts by itself, twice an hour). Keeping the Sources tab open works too.
 - Duels still use API-Football only. Sportmonks can be chosen per match once `SM_DUELS = true` in `api/_sm.js`.
 
+### Stats collected with every phone closed (Dec 28)
+- `relay/live.mjs` on the Hetzner server opens `/api/football?path=collect` every minute (`api/_collect.js`). Every match being played
+  that has a duel, online or against the computer, is asked once: about 110 API-Football calls per match, however many duels are on it.
+- After the merge, run `relay/install-live.sh` again on the server (same command as for the chat). Check it in admin.html > Santé, "Relevé des stats".
+- Test: `node tools/sim/collect.mjs`.
+
 ### Live Activity, icon badge and quick actions (Dec 14)
 - **Live Activity + Dynamic Island** for an online 1v1 duel in progress: both duel scores, the match minute and the score
   (club initials on coloured shields). Drawn by the widget extension `ios/App/LiveDuelWidget/` (Xcode target **LiveDuelWidget**,

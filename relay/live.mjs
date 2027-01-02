@@ -4,7 +4,8 @@
 // This server decides nothing and stores nothing: if it stops, the app goes back to asking every few seconds.
 //   GET  /live/s?t=<ticket>  open line of one phone. The ticket is signed by Vercel (api/_live.js): code.seat.expiry.signature
 //   POST /live/pub           {c: duel code, m: message}, from Vercel only (secret header)
-//   GET  /live/health        {ok, n: open lines}
+//   GET  /live/health        {ok, n: open lines, stats: seconds since the last stats run that worked, null = none yet}
+// It also asks the site once a minute to collect the stats of the matches with a duel, even with every phone closed (api/_collect.js).
 // The secret is worked out from the API-Football key, which both sides already have: nothing more to configure.
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -15,6 +16,14 @@ const MAX = Number(process.env.LIVE_MAX) || 12000;  // open lines in total (Cadd
 const PER_SEAT = 4;      // the same player on several phones or tabs: the oldest line is closed
 const BEAT = 25;         // seconds between two "still here" signals
 const SLOW = 64 * 1024;  // a phone that no longer reads is dropped instead of filling the memory
+
+// Local tests give LIVE_PORT: they never call the real site
+const COLLECT = process.env.COLLECT_URL ?? (process.env.LIVE_PORT ? '' : 'https://football-live-duel.vercel.app/api/football?path=collect');
+let statsAt = 0;
+async function collect() {
+  try { const r = await fetch(COLLECT, { signal: AbortSignal.timeout(40e3) }), b = await r.json(); if (r.ok && b.ok) statsAt = Date.now(); else console.log('stats', r.status); }
+  catch (e) { console.log('stats', String((e && e.message) || e).slice(0, 80)); }
+}
 
 const rooms = new Map(); // duel code -> Set of lines
 const beats = Array.from({ length: BEAT }, () => new Set()); // lines spread over the seconds, so 10,000 signals don't leave at once
@@ -57,7 +66,7 @@ function publish(req, res) {
 
 const srv = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://live');
-  if (u.pathname === '/live/health') return send(res, 200, { ok: KEY.length > 10, n });
+  if (u.pathname === '/live/health') return send(res, 200, { ok: KEY.length > 10, n, stats: statsAt ? Math.round((Date.now() - statsAt) / 1000) : null });
   if (KEY.length <= 10) return send(res, 503, { error: 'No key.' });
   if (u.pathname === '/live/pub' && req.method === 'POST') return same(req.headers['x-live'] || '', SECRET) ? publish(req, res) : send(res, 403, { error: 'Forbidden.' });
   if (u.pathname === '/live/s' && req.method === 'GET') {
@@ -71,3 +80,4 @@ const srv = http.createServer((req, res) => {
 srv.keepAliveTimeout = 75e3;
 srv.listen(PORT, '127.0.0.1', 4096, () => console.log('live listening on 127.0.0.1:' + PORT));
 setInterval(() => { turn = (turn + 1) % BEAT; for (const l of beats[turn]) put(l, 'event: b\ndata: 1\n\n'); }, 1000);
+if (COLLECT) { collect(); setInterval(collect, Number(process.env.COLLECT_MS) || 60e3); }
