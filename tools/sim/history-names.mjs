@@ -39,6 +39,11 @@ for (let i = 0; i < 120; i++) {
 }
 ok('accepted from the link: no longer shown as a challenge', !(await invs()).length, await invs());
 for (const p of [A, B]) await p.evaluate(() => document.getElementById('ko').click());
+// No duel code any more (Jan 2): on a new phone, signing in is enough. My duels lists the duel, and a tap gives the player's own seat back.
+{ const ctx = await browser.newContext({ viewport: { width: 390, height: 800 } }); await ctx.addInitScript(a => { const s = (k, v) => localStorage.setItem(k, JSON.stringify(v)); if (localStorage.getItem('fld.me')) return; s('fld.me', { id: a.id, token: a.token }); s('fld.acct', { email: `b${a.n}@sim.local`, uname: 'Bot_' + a.n, age: true }); s('fld.onboarded', 1); s('fld.tutDone', 1); s('fld.lang', 'fr'); }, B.acc);
+  const C = await ctx.newPage(); C.on('pageerror', e => errs.push(e.message)); await C.goto(BASE + '/'); await until(C, () => !!window.__sim); await C.click('#tab-duels'); await C.waitForSelector(`[data-code="${code}"]`, { timeout: 8000 }).catch(() => {});
+  ok('new phone: the duel is in My duels', await C.locator(`[data-code="${code}"]`).count() === 1); await C.click(`[data-code="${code}"]`).catch(() => {}); await until(C, () => ['reveal', 'live'].includes(window.__sim.S.view), null, 8000);
+  const st = await C.evaluate(() => { const s = window.__sim.S; return { view: s.view, slot: s.online && s.online.slot, tok: !!(s.online && s.online.token), code: /code/i.test(document.getElementById('app').innerText) }; }); ok('one tap gives the own seat back, without a code', ['reveal', 'live'].includes(st.view) && st.slot === 1 && st.tok && !st.code, st); await ctx.close(); }
 for (const k of [20, 58]) { f.k = k; for (const p of [A, B]) { await p.evaluate(() => window.__sim.S.eng.refresh()); await sleep(200); } }
 f.k = f.P.frames.length - 1;
 for (const p of [A, B]) await p.evaluate(async () => { await window.__sim.checkUname(); await window.__sim.S.eng.refresh(); });

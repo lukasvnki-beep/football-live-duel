@@ -28,6 +28,7 @@
 .po-pack.torn .po-fl{animation:none}
 .po-flash{position:absolute;left:50%;top:50%;width:120vw;height:120vw;max-width:620px;max-height:620px;margin:0;translate:-50% -50%;background:radial-gradient(closest-side,#fff,var(--rc,#9cc2ff) 28%,transparent);opacity:0;pointer-events:none}
 .po-how{margin:0 0 58px;min-height:1.2em;font-family:var(--display);font-size:1.5rem;font-weight:800;color:#fff;text-align:center;padding:0 20px}
+.po-tier{margin:24px 0 0;font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1}.po-dots{display:flex;gap:9px;margin-top:14px}.po-dots i{width:13px;height:13px;border-radius:50%;background:rgba(255,255,255,.2);transition:background .15s,transform .15s}.po-dots i.on{background:#fff;transform:scale(1.15)}
 .po-tip{margin:26px 0 0;min-height:1.4em;font-weight:700;font-size:1rem;color:#dce5ff;text-align:center}
 .po-n{position:absolute;top:calc(max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) + 18px);left:0;right:0;text-align:center;font-weight:800;color:#dce5ff;font-variant-numeric:tabular-nums}
 .po-skip{position:absolute;right:16px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) + 18px);z-index:6;border:0;border-radius:999px;padding:12px 20px;background:#1d3399;color:#f3f6ff;font:inherit;font-weight:800;font-size:.95rem;cursor:pointer}
@@ -88,17 +89,17 @@
       if (P.length) raf = requestAnimationFrame(step); else g.clearRect(0, 0, W, H);
     };
     const run = () => { if (!raf && P.length) { last = performance.now(); raf = requestAnimationFrame(step); } };
-    const add = (x, y, n, lv, sp, late) => {
+    const add = (x, y, n, lv, sp, late, hue) => {
       if (calm()) return; size();
       for (let i = 0; i < n && P.length < 170; i++) {
         const a = R() * 6.283, v = sp * (.35 + R() * .85);
         P.push({ x: x + Math.cos(a) * 40 * (lv ? 1 : .6), y: y + Math.sin(a) * 50 * (lv ? 1 : .6), vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, a: R() * 6.3, va: R() * 10 - 5, s: SIZE[lv] * (.5 + R() * .8),
-          c: HUE[lv][R() * HUE[lv].length | 0], k: lv === 0 ? 0 : lv === 1 ? 1 : R() < .35 ? 2 : 1, t: -(late || 0), life: .7 + R() * (.5 + lv * .3) });
+          c: (hue || HUE[lv])[R() * (hue || HUE[lv]).length | 0], k: lv === 0 ? 0 : lv === 1 ? 1 : R() < .35 ? 2 : 1, t: -(late || 0), life: .7 + R() * (.5 + lv * .3) });
       }
       run();
     };
     return {
-      burst(lv) { size(); const x = W / 2, y = H / 2; add(x, y, COUNT[lv], lv, SPEED[lv]); if (lv === 3) add(x, y, 60, 3, 420, .4); },
+      burst(lv, hue) { size(); const x = W / 2, y = H / 2; add(x, y, COUNT[lv], lv, SPEED[lv], 0, hue); if (lv === 3) add(x, y, 60, 3, 420, .4); },
       trail(cx, cy) { const r = host.getBoundingClientRect(); if (P.length < 60) { size(); add(cx - r.left, cy - r.top, 2, 0, 130); } }
     };
   }
@@ -107,21 +108,26 @@
   // The pack is drawn live by pack3d.js: a line punched in the foil, a top strip that rolls off. Its corner lifts a little by itself and a light runs along the line,
   // to show where to pull. Any swipe or tap on o.area (default: the pack) opens it. No WebGL2: the shop's picture, opened the same way.
   // o = { k: gold | silver | bronze | free, ready: promise the opening waits for (the server's answer), area, color: x => colour of the light once it is known, trail(x, y) }
-  // -> { el, open(), torn: promise, low: the bottom half }
+  // o.tap: the pack stays closed and a tap calls this instead (daily pack), until open() is called. turn(k) gives it the colours of another pack.
+  // -> { el, open(), turn(k), torn: promise, low: the bottom half }
   function pack(o) {
     const e = el('po-pack', '<div class="po-fl"><div class="po-half lo"></div><div class="po-line"></div></div>'), low = e.querySelector('.lo'), line = e.querySelector('.po-line');
     e.setAttribute('role', 'button'); e.tabIndex = 0; e.setAttribute('aria-label', T('Open'));
     let foil = window.FLDFoil && FLDFoil.make(e, o.k);
-    const picture = () => { foil = null; low.textContent = ''; low.classList.add('pic'); low.style.backgroundImage = `url(/img/look/pack-${o.k}.webp)`; };
+    let kind = o.k, hue = null; // hue = { from, t0 }: a change of colour on its way
+    const picture = () => { foil = null; low.textContent = ''; low.classList.add('pic'); low.style.backgroundImage = `url(/img/look/pack-${kind}.webp)`; };
+    const turn = k => { hue = { from: kind, t0: performance.now() }; kind = k; if (!foil) picture(); };
     if (foil) { low.append(foil.canvas); foil.canvas.addEventListener('webglcontextlost', () => { if (foil) picture(); }); } else picture();
-    let x0 = null, rest = .34, p = 0, tick = 0, state = '', dragged = false, raf = 0, done; const torn = new Promise(r => { done = r; });
+    let x0 = null, rest = o.tap ? 0 : .34, p = 0, tick = 0, state = '', dragged = false, raf = 0, done; const torn = new Promise(r => { done = r; });
     // One drawing per screen refresh while the pack is there. Under 24 a second for a while (30 is normal in Low Power Mode): the picture gets a little less dense, 1.5 at the least.
     let t0 = performance.now(), last = t0, slow = 0, seen = false, sx = 0, sy = 0, tx = 0, ty = 0; const still = calm();
     const frame = now => {
       if (!foil) return; if (!e.isConnected) { if (seen || now - t0 > 4000) { const f = foil; foil = null; f.free(); return; } return requestAnimationFrame(frame); }
       seen = true; const dt = Math.min(.05, Math.max(0, now - last) / 1000); last = now; slow = now - t0 > 700 && dt > .042 ? slow + 1 : Math.max(0, slow - .5); if (slow > 8) { slow = 0; foil.lighter(); }
       const t = (now - t0) / 1000, busy = state || p > 0; let to = rest;
-      if (!busy) {
+      if (hue) { const q = still ? 1 : Math.min(1, Math.max(0, now - hue.t0) / 260); foil.paint(hue.from, kind, q); if (q === 1) hue = null; }
+      if (!busy && o.tap) { to = 0; foil.gleamAt = -9; }
+      else if (!busy) {
         const q = t % 2.8 / 2.8, up = q < .4 ? .5 - .5 * Math.cos(q / .4 * Math.PI) : q < .75 ? .5 + .5 * Math.cos((q - .4) / .35 * Math.PI) : 0;
         if (!still) { to = rest = .27 + .13 * up; foil.gleamAt = q > .15 && q < .8 ? -1.6 + (q - .15) / .65 * 3.2 : -9; }
       } else { to = rest + p * (.98 - rest); foil.gleamAt = -9; }
@@ -150,7 +156,7 @@
       if (hi) hi.style.transformOrigin = '76% 22%'; if (hi) move(hi, [{ transform: 'none', opacity: 1 }, { transform: 'translate(24%,-34%) rotate(70deg)', opacity: 0 }], 520, { easing: 'cubic-bezier(.3,.5,.6,1)' });
     }
     const A = o.area || e, btn = ev => ev.target.closest && ev.target.closest('button'); let y0 = 0;
-    A.addEventListener('pointerdown', ev => { if (state || x0 != null || btn(ev)) return; x0 = ev.clientX; y0 = ev.clientY; dragged = false; try { A.setPointerCapture(ev.pointerId); } catch (x) {} });
+    A.addEventListener('pointerdown', ev => { if (o.tap || state || x0 != null || btn(ev)) return; x0 = ev.clientX; y0 = ev.clientY; dragged = false; try { A.setPointerCapture(ev.pointerId); } catch (x) {} });
     A.addEventListener('pointermove', ev => {
       if (state || x0 == null) return; const dx = ev.clientX - x0, dy = ev.clientY - y0, d = Math.max(Math.abs(dx), Math.abs(dy)); if (!dragged && d < 8) return;
       if (!dragged) { dragged = true; tick = 0; e.classList.add('busy'); }
@@ -158,28 +164,65 @@
     });
     const up = () => { if (x0 == null) return; x0 = null; if (dragged) open(); };
     A.addEventListener('pointerup', up); A.addEventListener('pointercancel', up);
-    A.addEventListener('click', ev => { if (!btn(ev)) open(); });
-    e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } });
-    return { el: e, low, torn, open };
+    const hit = () => o.tap ? o.tap() : open();
+    A.addEventListener('click', ev => { if (!btn(ev)) hit(); });
+    e.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); hit(); } });
+    return { el: e, low, torn, open, turn };
+  }
+
+  // ---------- The daily pack: bronze, silver or gold? (Jan 2, Lukas) ----------
+  // It starts bronze. 3 taps, and each time it goes up it gives one tap more: bronze 3, silver 4, gold 5. The server has already drawn the result (o.tier):
+  // the taps only show it, and the moment it goes up is random. Answers when the last tap is done.
+  const TIERS = ['bronze', 'silver', 'gold'], TCOL = ['#eaa06a', '#e4ecf8', '#ffcb42'], TNAME = ['Bronze', 'Silver', 'Gold'];
+  function luck(st, pk, o) {
+    let at = 0, taps = 0, total = 3, goal = null, busy = false, over = false, done; const end = new Promise(r => { done = r; });
+    const dots = el('po-dots'), name = el('po-tier'), rays = el('po-rays', '<i></i>'), paint = () => {
+      dots.innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < taps ? 'on' : ''}"></i>`).join(''); dots.setAttribute('aria-label', `${taps} / ${total}`);
+      name.textContent = T(TNAME[at]); name.style.color = TCOL[at];
+    };
+    o.tier.then(t => { goal = Math.max(0, TIERS.indexOf(t)); }, () => {}); paint(); st.style.setProperty('--tc', TCOL[0]);
+    const tap = async () => {
+      if (busy || over) return; busy = true; taps++; paint(); const last = taps === total;
+      const hard = 1 + taps * .25, sign = taps % 2 ? 1 : -1; sfx('hit', taps); buzz(10 + taps * 8);
+      const shake = move(pk.el, [{ transform: 'none' }, { transform: `scale(${1 - .07 * hard}) rotate(${-3 * sign * hard}deg)`, offset: .22 }, { transform: `scale(${1 + .05 * hard}) rotate(${3.4 * sign * hard}deg)`, offset: .5 }, { transform: `scale(1.01) rotate(${-1.6 * sign}deg)`, offset: .76 }, { transform: 'none' }], 300, { easing: 'ease-out' });
+      if (last) await o.tier.catch(() => {}); // a slow connection: the last tap waits for the server
+      if (over || !st.isConnected) return;
+      const need = (goal || 0) - at, up = goal != null && need > 0 && (last || Math.random() < .42);
+      if (up) {
+        at++; total++; await wait(calm() ? 0 : 90); if (over) return;
+        pk.turn(TIERS[at]); paint(); const c = TCOL[at]; st.style.setProperty('--rc', c); o.light(c, at === 2 ? .95 : .7, at === 2 ? 800 : 620);
+        o.sp.burst(at === 2 ? 3 : 1, at === 1 ? ['#ffffff', '#dfe9fa', '#aebfdc'] : null); sfx('spark', at + 1); buzz(at === 2 ? [30, 40, 90] : [20, 30, 50]);
+        rays.className = 'po-rays r' + (at + 1); rays.style.setProperty('--rc', c); if (!rays.isConnected) st.prepend(rays);
+        move(name, [{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1.35)', opacity: 1, offset: .5 }, { transform: 'none', opacity: 1 }], 420);
+        await move(pk.el, [{ transform: 'scale(.9)' }, { transform: 'scale(1.2)', offset: .35 }, { transform: 'none' }], 460);
+      } else { o.sp.burst(0); await shake; }
+      if (over) return; busy = false;
+      if (taps >= total) { over = true; st.classList.add('lk-done'); await wait(calm() ? 0 : 420); rays.className = 'po-rays'; setTimeout(() => rays.remove(), 400); done(); }
+    };
+    return { dots, name, tap, end, stop() { over = true; } };
   }
 
   // ---------- The whole opening ----------
   // o = { k: gold | silver | bronze | free, n: how many packs, got: promise of the cards [{ lv: 0-3, color, art, type, name, rar, isNew, dup }] in the order they are shown }
+  // o.tier (daily pack): promise of bronze | silver | gold, found out by tapping before the pack opens by itself
   // Fills ov and answers when the last card was tapped, or right after "Skip". Throws what got throws.
   async function run(ov, o) {
     ov.classList.add('po-on'); o.got.catch(() => {});
     const st = el('po', `<div class="po-flash"></div>`), sp = sparks(st), skip = document.createElement('button');
     skip.className = 'po-skip'; skip.textContent = T('Skip');
-    const top = el('po-n'), tip = el('po-tip'); tip.textContent = T('or tap the pack'); const how = el('po-how'); how.textContent = T('Swipe here to open'); top.dataset.noi18n = ''; if (o.n > 1) top.textContent = '×' + o.n;
+    const top = el('po-n'), tip = el('po-tip'); tip.textContent = T('or tap the pack'); const how = el('po-how'); how.textContent = T(o.tier ? 'Tap the pack!' : 'Swipe here to open'); top.dataset.noi18n = ''; if (o.n > 1) top.textContent = '×' + o.n;
     let over = false, quit; const skipped = new Promise(r => { quit = r; });
     skip.onclick = ev => { ev.stopPropagation(); over = true; skip.disabled = true; quit(); };
-    const best = l => l.reduce((a, b) => b.lv > a.lv ? b : a), pk = pack({ k: o.k, ready: o.got, color: l => best(l).color, trail: sp.trail, area: st });
+    let lk = null;
+    const best = l => l.reduce((a, b) => b.lv > a.lv ? b : a), pk = pack({ k: o.tier ? 'bronze' : o.k, tap: o.tier ? () => lk.tap() : null, ready: o.got, color: l => best(l).color, trail: sp.trail, area: st });
     pk.torn.then(() => { how.style.visibility = 'hidden'; });
-    st.append(how, pk.el, tip, top); ov.append(st, skip);
-    move(pk.el, [{ transform: 'translateY(60px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, { easing: 'cubic-bezier(.2,1.3,.4,1)' });
     const fail = new Promise((_, ko) => o.got.catch(ko)), flash = st.querySelector('.po-flash');
     const light = (color, max, ms) => { st.style.setProperty('--rc', color); return move(flash, [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(.8)', opacity: max, offset: .25 }, { transform: 'scale(1.1)', opacity: 0 }], ms); };
 
+    if (o.tier) { o.tier.catch(() => {}); lk = luck(st, pk, { tier: o.tier, sp, light }); skipped.then(lk.stop); lk.end.then(pk.open); pk.torn.then(() => { lk.dots.remove(); lk.name.remove(); }); st.append(how, pk.el, lk.name, lk.dots, tip, top); tip.textContent = ''; }
+    else st.append(how, pk.el, tip, top);
+    ov.append(st, skip);
+    move(pk.el, [{ transform: 'translateY(60px) scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], 480, { easing: 'cubic-bezier(.2,1.3,.4,1)' });
     const show = async () => {
       const L = await pk.torn; if (over) return;
       tip.textContent = ''; const lead = best(L); light(lead.color, .35 + lead.lv * .15, 700);

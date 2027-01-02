@@ -89,7 +89,7 @@ body::after{content:"";position:fixed;left:0;right:0;top:var(--st);height:14px;z
 .hbelow{position:relative}.comps.gone{position:absolute;left:0;right:0;pointer-events:none}
 :root .fpk{border:0;border-radius:16px;min-height:62px;padding:0 12px 0 6px;background:#1e379f;box-shadow:none;font-weight:700}
 :root .fpk .fpk-ic,:root .pk-art{font-size:0!important;color:transparent}
-:root .fpk .fpk-ic{width:44px;height:56px;background:url(/img/look/pack-free.webp) center/contain no-repeat;transform:rotate(-7deg)}
+:root .fpk .fpk-ic{width:66px;height:54px;background:url(/img/look/pack-gold.webp) 50% 50%/auto 54px no-repeat,url(/img/look/pack-bronze.webp) 0 70%/auto 44px no-repeat,url(/img/look/pack-silver.webp) 100% 70%/auto 44px no-repeat}
 :root .fpk .fpk-go{background:rgba(255,255,255,.12)}
 :root .fpk.ready .fpk-go{background:var(--grass);border-radius:12px;padding:8px 16px;font-family:var(--display);font-stretch:96%;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 0 #1b7a31;animation:none}
 :root .comps{gap:14px}
@@ -123,6 +123,26 @@ body::after{content:"";position:fixed;left:0;right:0;top:var(--st);height:14px;z
 :root #resume .eyebrow,:root #oresume .eyebrow{color:#6fe081;font-size:.76rem}
 :root #resume .badge,:root #oresume .badge{background:var(--grass)!important;color:var(--accent-ink)!important;border-radius:18px;padding:11px 17px;font-size:.86rem;letter-spacing:0;font-family:var(--display)}
 :root .resume{background:#1f3699;border:0;box-shadow:var(--glassline)}
+
+/* ---------- My duels: your record ---------- */
+#dstat:empty{display:none}
+.dst{border-radius:26px;padding:18px 16px 14px;background:linear-gradient(170deg,#2b47bd,#1a2f94);box-shadow:var(--glassline)}
+.dst-top{display:flex;align-items:center;gap:14px}
+.dst-ring{position:relative;flex:none;width:124px;height:124px}.dst-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dst-ring circle{fill:none;stroke-width:12;stroke-linecap:round}.dst-ring .a0{stroke:rgba(4,10,50,.42)}.dst-ring .aW{stroke:var(--accent)}.dst-ring .aD{stroke:#c3d0fa}.dst-ring .aL{stroke:var(--red)}
+.dst-ring>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.dst-ring b{font-family:var(--display);font-stretch:88%;font-weight:800;font-size:1.85rem}.dst-ring span{margin-top:4px;font-size:.76rem;font-weight:600;color:#dbe4ff}
+.dst-n{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center}
+.dst-n b{display:block;font-family:var(--display);font-stretch:88%;font-weight:800;font-size:2.15rem;line-height:1}.dst-n span{display:block;margin-top:6px;font-size:.78rem;font-weight:600;color:#dbe4ff}
+.dst-n .nW b{color:#62dc76}.dst-n .nD b{color:#dbe4ff}.dst-n .nL b{color:#ff8a8a}
+.dst-form{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;font-size:.88rem;font-weight:650;color:#dbe4ff}
+.dst-form>div{display:flex;gap:6px}:root .dst-form .res{width:30px;height:30px;border-radius:10px;font-style:normal;color:#fff}
+:root .dst-form .res.W{background:#2c9b43}:root .dst-form .res.D{background:#566bc4}:root .dst-form .res.L{background:#d2474c}
+.dst-more{display:flex;margin-top:14px;padding-top:13px;border-top:1px solid rgba(255,255,255,.16)}
+.dst-more>div{flex:1;min-width:0;text-align:center}.dst-more>div+div{border-left:1px solid rgba(255,255,255,.16)}
+.dst-more b{font-family:var(--display);font-stretch:90%;font-weight:800;font-size:1.2rem;line-height:1.1}.dst-more span{display:block;margin-top:4px;font-size:.74rem;font-weight:550;color:#cdd9ff}
+@media (max-width:350px){.dst{padding:16px 13px 13px}.dst-top{gap:10px}.dst-ring{width:106px;height:106px}.dst-ring b{font-size:1.6rem}.dst-ring span{font-size:.66rem}.dst-n b{font-size:1.75rem}.dst-n span{font-size:.7rem}.dst-more span{font-size:.68rem}.dst-form{font-size:.82rem}:root .dst-form .res{width:27px;height:27px}}
+.dst-none{margin:14px 0 0;text-align:center;font-size:.9rem;color:#dbe4ff}
 
 /* ---------- Ranking: big badge, what is left to climb, top 3 in metal, your own line always in view ---------- */
 .rkhd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding-right:52px}.rkhd h2{font-size:clamp(1.05rem,5.4vw,1.5rem)}
@@ -164,6 +184,10 @@ body::after{content:"";position:fixed;left:0;right:0;top:var(--st);height:14px;z
 :root .pk-art:after{display:none}
 :root .pk-goldpk .pk-art,:root .sp-load .pk-art{background-image:url(/img/look/pack-gold.webp)!important}:root .pk-silver .pk-art{background-image:url(/img/look/pack-silver.webp)!important}:root .pk-bronze .pk-art{background-image:url(/img/look/pack-bronze.webp)!important}
 :root .sp-free .pk-art{width:48px;height:60px}
+/* Free daily pack: bronze, silver or gold, so the three of them in a fan */
+.pk-fan{position:relative;flex:none;width:84px;height:66px}.pk-fan i{position:absolute;left:21px;top:3px;width:42px;height:60px;background:center/contain no-repeat;filter:drop-shadow(0 4px 5px rgba(0,2,24,.4));transform-origin:50% 100%}
+.pk-fan .f0{background-image:url(/img/look/pack-bronze.webp);transform:translateX(-17px) rotate(-13deg) scale(.9)}.pk-fan .f1{background-image:url(/img/look/pack-silver.webp);transform:translateX(17px) rotate(13deg) scale(.9)}.pk-fan .f2{background-image:url(/img/look/pack-gold.webp)}
+.pk-dd{display:flex;flex-wrap:wrap;gap:2px 9px;font-size:.78rem;font-weight:650;color:#dbe4ff}.pk-dd span{white-space:nowrap}.pk-dd i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;background:var(--pc)}
 :root .sp-pk{--c:#7487b3;border:0;border-radius:28px;padding:14px;background:radial-gradient(60% 110% at 12% 40%,color-mix(in srgb,var(--c) 62%,transparent),transparent),#1c3190;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
 :root .sp-pk.pk-goldpk{--c:#c98a12}:root .sp-pk.pk-bronze{--c:#a3562a}
 :root .sp-pk .pk-art{width:92px;height:136px}:root .sp-pk-m b{font-size:1.28rem}

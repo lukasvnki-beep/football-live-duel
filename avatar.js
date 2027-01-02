@@ -1037,6 +1037,9 @@
   // No Characters tab: everybody starts with the same neutral character (starter) and changes it piece by piece
   // Dec 20: packs, gems and coins moved to the Shop tab in the bottom bar (shopPage below)
   const TABS = [['face', 'Face'], ['kit', 'Outfit'], ['acc', 'Accessories'], ['hold', 'Objects'], ['frame', 'Frames'], ['badge', 'Badges'], ['cel', 'Celebrations'], ['emote', 'Emotes']];
+  // Free daily pack (Jan 2): bronze, silver or gold, with the chance of each
+  const FAN = '<span class="pk-fan" aria-hidden="true"><i class="f0"></i><i class="f1"></i><i class="f2"></i></span>';
+  const dailyOdds = () => `<span class="pk-dd">${((data && data.dailyPacks) || []).map(p => `<span style="--pc:${{ bronze: '#d98a50', silver: '#dbe4f2', gold: '#ffc233' }[p.tier]}" data-noi18n><i></i>${T(cap(p.tier))} ${p.pct}%</span>`).join('')}</span>`;
   const PKN = { bronze: 'Bronze pack', silver: 'Silver pack', goldpk: 'Gold pack', free: 'Free daily pack' };
   const cap = r => r.charAt(0).toUpperCase() + r.slice(1);
   // tryOn: the locked items shown on your avatar before you own them, one per slot ({ of: 'dragon', ob: 'guitar' }), so an object
@@ -1176,7 +1179,7 @@
       // Packs with gems (Dec 7): shown where the server says they may exist (flag on); greyed for minors and blocked countries
       const L = data.loot || { why: 'off' }, gemPk = L.why !== 'off';
       const pct = v => (Math.round(v * 1000) / 1000).toString().replace('.', (document.documentElement.lang || 'fr') === 'en' ? '.' : ',') + '%';
-      const free = `<div class="pk pk-free"><div class="pk-art">🎁</div><div class="pk-info"><b>${T('Free daily pack')}</b><span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span>
+      const free = `<div class="pk pk-free">${FAN}<div class="pk-info"><b>${T('Free daily pack')}</b>${dailyOdds()}
         <div class="pk-btns">${data.freePack ? `<button class="btn" data-open="free" data-pay="free">${T('Open')} · ${T('Free')}</button>` : `<button class="btn ghost" disabled>${T('Come back tomorrow')}</button>`}</div></div></div>`;
       return `<div class="pk-list">${free}${(data.boxes || []).map(pk => `<div class="pk pk-${pk.id}"><div class="pk-art">?</div><div class="pk-info"><b>${T(PKN[pk.id] || pk.id)}</b>
         <span class="small muted">${pk.n} ${T(pk.n > 1 ? 'items' : 'item')} · ${T('chance per item')}</span>
@@ -1408,12 +1411,12 @@
       return b.got.map(g => ({ lv: Math.max(0, RAR.indexOf(g.rar)), color: RARC[g.rar], art: () => art(g), type: T(KIND[g.type] || 'Object'), name: E(T0(g)), rar: T(cap(g.rar)), isNew: !g.dup, dup: g.dup ? `${T('Duplicate')} +${g.back} 🪙` : '' }));
     });
     const art = g => g.art || (g.art = `<span class="po-pic">${artOf(g, g.type === 'hold' ? 210 : 150)}</span>`);
-    try { await FLDPack.run(ov, { k, n: times, got }); }
+    try { await FLDPack.run(ov, { k, n: times, got, ...(free ? { tier: got.then(() => b.tier || 'bronze') } : {}) }); }
     catch (e) { ov.remove(); msg = e.message; draw(); return; }
     const best = Math.max(...b.got.map(g => RAR.indexOf(g.rar)));
     // Everything together at the end, with "Wear"
     const paint = () => {
-      ov.innerHTML = `<h2 class="pko-t" style="margin:0;font-family:var(--display);font-size:1.8rem;color:${best >= 3 ? RARC.legendary : 'var(--text)'}">${T(best >= 3 ? 'Legendary!' : best === 2 ? 'Epic!' : PKN[pid])}${b.opened > 1 ? ' ×' + b.opened : ''}</h2>
+      ov.innerHTML = `<h2 class="pko-t" style="margin:0;font-family:var(--display);font-size:1.8rem;color:${best >= 3 ? RARC.legendary : 'var(--text)'}">${T(best >= 3 ? 'Legendary!' : best === 2 ? 'Epic!' : PKN[free ? { silver: 'silver', gold: 'goldpk' }[b.tier] || 'bronze' : pid])}${b.opened > 1 ? ' ×' + b.opened : ''}</h2>
         <div class="pko-cards ${b.got.length > 3 ? 'many' : ''}">${b.got.map((g, k) => { const f = FIELD[g.type], on = f && draft[f] === g.id;
         return `<button class="pkc up ${g.rar} ${on ? 'on' : ''}" style="--rc:${RARC[g.rar]}" data-g="${k}">${g.dup ? '' : `<span class="nw">${T('New')}</span>`}<span class="ty">${T(KIND[g.type] || 'Object')}</span>${art(g)}<span>${E(T0(g))}</span><span class="rr">${T(cap(g.rar))}</span>${g.dup ? `<span class="dp" data-noi18n>${T('Duplicate')} +${g.back} 🪙</span>` : f ? `<span class="dp">${on ? '✓' : T('Wear')}</span>` : ''}</button>`; }).join('')}</div>
         <button class="btn" id="pko-ok">${T('Continue')}</button>`;
@@ -1863,7 +1866,7 @@
     const foot = `<div class="sp-list sp-foot">${[['earn', '🪙', 'How to earn coins and gems'], ['log', CLOCK, 'History']].map(([k, ic, t]) => `<button class="sp-e" data-sheet="${k}"><span class="sp-e-ic">${ic}</span><span class="sp-e-m"><b>${T(t)}</b></span>${ARR}</button>`).join('')}</div>`;
     if (spTab === 'pass') return note + '<div id="sp-pass"></div>' + foot;
     if (spTab === 'packs') return `${note}
-    <div class="sp-free ${data.freePack ? 'ready' : ''}"><span class="pk-free"><span class="pk-art">🎁</span></span><span class="sp-free-m"><b>${T('Free daily pack')}</b>${data.freePack ? `<span class="small muted">1 ${T('item')} · ${T('Common')} 100%</span>` : timer(data.shopNext, 'Next one in')}</span>
+    <div class="sp-free ${data.freePack ? 'ready' : ''}">${FAN}<span class="sp-free-m"><b>${T('Free daily pack')}</b>${data.freePack ? '' : timer(data.shopNext, 'Next one in')}${dailyOdds()}</span>
       ${data.freePack ? `<button class="btn" data-open="free" data-pay="free">${T('Open')}</button>` : ''}</div>
     ${adLeft() ? `<div class="sp-list"><button class="sp-e" data-go="ad"><span class="sp-e-ic">${adRow[0]}</span><span class="sp-e-m"><b>${T(adRow[1])}</b><span class="small" data-noi18n>${adRow[2]}</span></span><span class="sp-e-x" data-noi18n>${adRow[3]}</span>${ARR}</button></div>` : ''}
     <button class="sp-collb" data-sheet="coll"><span class="sp-row2"><b>${T('My collection')}</b><span class="small muted" data-noi18n>${mine}/${all.length} · ${pc}% ›</span></span><span class="sp-coll"><i style="width:${pc}%"></i></span></button>

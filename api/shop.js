@@ -4,7 +4,7 @@
 // POST {action:'buy', id, token, item}      -> buys one cosmetic: coin items with coins, 💎 gem exclusives with gems
 // POST {action:'open', id, token, pack, times} -> opens a cosmetic pack (bronze/silver/goldpk), times 1 or 5 -> { got:[{id,rar,dup,back,pk}], opened, ...state }
 // POST {action:'daily', id, token}          -> daily bonus, once per Paris day
-// POST {action:'freepk', id, token}         -> free daily pack (1 common item), once per Paris day (Dec 16)
+// POST {action:'freepk', id, token}         -> free daily pack (1 item), once per Paris day; tier = bronze | silver | gold, drawn here
 // 'get' also gives the welcome-back gift (WELCOME_BACK) on the first visit after 3+ days away -> {back:{days,coins,gems}}
 // POST {action:'redeem', id, token, code}  -> one-time code: COIN- (100,000 coins), GEM- (1,000 gems) or FLD- (this season's premium pass) -> {redeemed:{coins|gems|pass|all}}
 //                                             or a creator's code (api/_creators.js) -> {redeemed:{coins, creator, skin, dup}}, refused: {error, title, days, creatorNo}
@@ -34,7 +34,7 @@ import crypto from 'node:crypto';
 import { passState, claimAll, cpuXp, refState, addXp, XP, passWithGems, levelOf, PASS_CODES, passCodeHash, openPremiumPass } from './_season.js';
 import { paused, notOn } from './_control.js';
 import { findCreator, useCreator } from './_creators.js';
-import { addCoins, addGems, PAY, CATALOG, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, WELCOME_POOL, OWNER_CODES, ownerCodeHash, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, FREE_PACK, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
+import { addCoins, addGems, PAY, CATALOG, DAILY_PACKS, rollDaily, item, dailyShop, cleanLook, DEFAULT_LOOK, buy, buyGems, spendGems, WELCOME_POOL, OWNER_CODES, ownerCodeHash, COIN_CODES, COIN_CODE_N, coinCodeHash, GEM_CODES, GEM_CODE_N, gemCodeHash, PACKS as BOXES, DUP_BACK, rollPack, openPack, openPackGems, lootRule, ageOf, ADULT, LOOT_BLOCK, POOL_N, MINOR_GEMS_MONTH, WELCOME_BACK, nextParisDay, weeklyOffer, boostNow, packsNow } from './_coins.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -141,7 +141,7 @@ async function state(id, me, ctx) {
   const canTest = PREVIEW || TESTERS.includes(String(me.email || '').toLowerCase());
   return { coins: Number(bal) || 0, own: own || [], look: av ? JSON.parse(av) : DEFAULT_LOOK, catalog: CATALOG, boxes: packsNow(), dupBack: DUP_BACK, streak: me.streak || 0, daily: !dly, dailyN: PAY.daily, pay: PAY,
     log: parse(log), gems: Number(gems) || 0, gemLog: parse(glog), iap: IAP_ON || GIAP_ON, iapOn: { ios: IAP_ON, android: GIAP_ON }, gemPacks: GEM_OFFERS, canTest, welcome: !!first, fresh: !av && Date.now() - (me.at || 0) < 7 * 86400e3, // new account without a look yet: the phone sends the one it started with
-    freePack: !fp, back, gift, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
+    freePack: !fp, dailyPacks: DAILY_PACKS.map(({ tier, pct, odds }) => ({ tier, pct, odds })), back, gift, level: levelOf(xpv != null ? xpv : (me.games || 0) * 80),
     poolN: POOL_N, shop: dailyShop(parisDay()), shopNext: nextParisDay(), week: weeklyOffer(), boost: boostNow(), firstX2: !gf, ad: { n: AD_SHOP.coins, left: Math.max(0, AD_SHOP.max - (Number(adN) || 0)) }, now: Date.now(), loot: ctx ? await loot(ctx.req, id, me, ctx.b) : null };
 }
 
@@ -248,11 +248,11 @@ export default async function handler(req, res) {
       const own = new Set((await redis([['SMEMBERS', 'own:' + id]]))[0] || []);
       await redis([['SET', 'av:' + id, JSON.stringify(cleanLook(b.look, own))]]);
     } else if (b.action === 'freepk') {
-      // Free daily pack (Dec 16): 1 common item once per Paris day. A duplicate still pays its coins back.
+      // Free daily pack: 1 item once per Paris day, Bronze, Silver or Gold (DAILY_PACKS). A duplicate still pays its coins back.
       const [ok] = await redis([['SET', 'fp:' + id + ':' + parisDay(), '1', 'EX', String(2 * 86400), 'NX']]);
       if (!ok) return res.status(409).json({ error: 'Come back tomorrow for your next free pack.' });
-      const r = await openPack(redis, id, FREE_PACK, rollPack(FREE_PACK, n => crypto.randomInt(n)));
-      return res.status(200).json({ ...(await state(id, me, { req, b })), got: r ? r.got : [] });
+      const rnd = n => crypto.randomInt(n), pk = rollDaily(rnd), r = await openPack(redis, id, pk, rollPack(pk, rnd));
+      return res.status(200).json({ ...(await state(id, me, { req, b })), tier: pk.tier, got: r ? r.got : [] });
     } else if (b.action === 'welcomepk') {
       let got = null;
       const [ok] = await redis([['SET', 'wp:' + id, '1', 'NX']]);

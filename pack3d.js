@@ -98,10 +98,12 @@ void main(){
     const body = part(grid(64, 90, -1.43, CUT)), strip = part(grid(240, 10, CUT, 1.43));
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask()); gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const C = COL[k] || COL.gold; gl.uniform3fv(u.uA, lin(C[0])); gl.uniform3fv(u.uB, lin(C[1])); gl.uniform3fv(u.uD, lin(C[2])); gl.uniform2f(u.uHalf, CW / 2, CH / 2);
+    // q from 0 to 1 = from the colours of pack a to those of pack b (the daily pack turning silver, then gold)
+    const paint = (a, b, q) => { const A = COL[a] || COL.gold, B = COL[b] || A; ['uA', 'uB', 'uD'].forEach((n, i) => { const x = lin(A[i]), y = lin(B[i]); gl.uniform3fv(u[n], x.map((v, j) => v + (y[j] - v) * q)); }); };
+    paint(k, k, 0); gl.uniform2f(u.uHalf, CW / 2, CH / 2);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
     const c0 = -NX + CUT * NY, c1 = NX + 1.43 * NY + .05; let M = [], dpr = Math.min(3, window.devicePixelRatio || 1), rx = 0, ry = 0;
-    const o = { canvas: cv, at: 0, hot: 0, gleamAt: -9, whole: true,
+    const o = { canvas: cv, paint, at: 0, hot: 0, gleamAt: -9, whole: true,
       // Turned a little, like the packs of the shop, plus the slow sway and the finger
       draw(tx, ty) {
         rx = .06 + tx; ry = -.26 + ty; const rz = .045, [a, b, c, d, e, g] = [Math.cos(rx), Math.sin(rx), Math.cos(ry), Math.sin(ry), Math.cos(rz), Math.sin(rz)];

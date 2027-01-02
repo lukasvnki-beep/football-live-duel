@@ -22,7 +22,7 @@ const draw = t => { const x = rand(), i = Q.findIndex((q, k) => k && x <= q); re
 // Keep-ups: about 80 points a minute with the restarts (a touch every 0.7-1 s, mostly x1), in runs of 60. A guess, not measured on players.
 const PTS_MIN = 80, RUN = 60;
 // Big evenings and coin challenges (Dec 27). Guesses: 1 duel in 4 is a Champions League match, 1 in 3 has a challenge of 100 coins on average
-const L = await load('_late.js').catch(() => null), rand2 = rng(9), BIG_SHARE = .25, STAKE_SHARE = 1 / 3, STAKE_AVG = 100;
+const L = await load('_late.js').catch(() => null), rand2 = rng(9), BIG_SHARE = .25, STAKE_SHARE = L && L.stakeOn && !L.stakeOn() ? 0 : 1 / 3, STAKE_AVG = 100;
 const small = (before, pts) => J.smallTotal ? J.smallTotal(before + pts) - J.smallTotal(before) : J.smallCoins(pts);
 
 const WHO = [ // duels a week, days with a visit, days with keep-ups, minutes of keep-ups on those days, duels against the computer
@@ -39,7 +39,7 @@ function life(w, box) {
   const hits = (perWeek, d) => Math.floor((d % 7 + 1) * perWeek / 7) - Math.floor((d % 7) * perWeek / 7); // spread over the week
   for (let d = 0; d < DAYS; d++) {
     if (d % 30 === 0) { sp = 0; tier = 0; }
-    if (hits(w.days, d)) { add(C.PAY.daily, 'daily'); addXp(S.XP.daily); give(C.rollPack(C.FREE_PACK, rnd)); if (ADS) add(A.AD_SHOP.coins * A.AD_SHOP.max, 'videos'); }
+    if (hits(w.days, d)) { add(C.PAY.daily, 'daily'); addXp(S.XP.daily); { const d0 = C.rollDaily ? C.rollDaily(rnd) : C.FREE_PACK; give(C.rollPack(d0, rnd)); } if (ADS) add(A.AD_SHOP.coins * A.AD_SHOP.max, 'videos'); }
     let won = false, paid = 0;
     for (let k = hits(w.duels, d); k > 0; k--) {
       const win = rand() < .5, n = C.duelCoins(draw(win ? WIN : LOSE)); add(n, 'duels'); o.gems += T.duelGems(win ? 'w' : 'l'); if (ADS) add(T.adDuel ? T.adDuel(n) : n, 'videos');

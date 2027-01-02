@@ -114,6 +114,7 @@ export async function startServer({ port = 8790, redisPort = 6390 } = {}) {
   RPORT = redisPort;
   process.env.KV_REST_API_URL = `http://127.0.0.1:${port}/upstash`;
   process.env.KV_REST_API_TOKEN = 'local-sim';
+  process.env.STAKE ??= 'on'; // the coin challenge is hidden on the live site: STAKE=off tests it that way
   process.env.SEAT_SECRET = 'local-sim-seat';
   process.env.VERCEL_ENV = 'development';
   delete process.env.GMAIL_USER; delete process.env.GMAIL_APP_PASSWORD; delete process.env.APNS_KEY; delete process.env.API_FOOTBALL_KEY; delete process.env.API_RELAY_URL;
