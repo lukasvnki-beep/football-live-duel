@@ -21,6 +21,7 @@ node tools/sim/live-load.mjs 9000 max     # 9000 phones writing as fast as the s
 node tools/sim/sources.mjs                # API-Football / Sportmonks comparison and translation, with two fake servers (under a minute)
 node tools/sim/resume.mjs                 # duel against the computer reopened after a trade, also from an older save, and every avatar move from just before its start (a few seconds)
 node tools/sim/matchstats.mjs /tmp/ms fr   # match stats without a duel: live minute, players, player sheet, match ending on screen, same sheet in a duel
+node tools/sim/matchlist.mjs                 # which matches the home list shows, big clubs first
 PART=1 node tools/sim/duelbatch.mjs /tmp/db   # coin challenge, power-up pop-up, two power-ups at once, friend button, trade button, final 10 minutes, Champions League bonus; PART=2 = a duel started during the match (about a minute each, can run together)
 node tools/sim/monkey.mjs 10 60           # random taps on 10 phones, in the 5 languages
 node tools/sim/screens.mjs /tmp/screens   # a new player's first visit, then every screen, in the 5 languages: screenshots, errors, cut texts, texts left in English (about 3 min)

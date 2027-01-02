@@ -62,7 +62,7 @@ const ALLOWED = {
   'fixtures/lineups': { params: ['fixture'] },
   'lineups/out':      { params: ['ids'] },                // which of these matches have their official lineups (_lineups.js)
   'players/squads':   { params: ['team'] },
-  'standings':        { params: ['league', 'season'] },   // top 6 of the 5 big leagues, for the "big matches" list
+  'standings':        { params: ['league', 'season'] },   // top 6 of the 5 big leagues, for the European cup games of the match list
   'weather':          { params: ['id'] },                 // not API-Football: the weather where this match is played (_weather.js)
 };
 const CHECK = {
@@ -97,7 +97,7 @@ function cacheSeconds(path, q) {
   if (path === 'fixtures/lineups') return 300;
   // Live match: when the daily quota runs low, keep answers longer so all phones share fewer API calls
   if (path === 'fixtures' && q.live) return quotaLeft != null && quotaLeft < 300 ? 180 : 60;   // one answer a minute for everybody
-  if (path === 'fixtures' && q.id) return quotaLeft != null && quotaLeft < 60 ? 180 : quotaLeft != null && quotaLeft < 120 ? 150 : quotaLeft != null && quotaLeft < 300 ? 60 : 25;
+  if (path === 'fixtures' && q.id) return quotaLeft != null && quotaLeft < 60 ? 180 : quotaLeft != null && quotaLeft < 120 ? 150 : quotaLeft != null && quotaLeft < 300 ? 60 : quotaLeft != null && quotaLeft < 1500 ? 45 : 25;
   if (path === 'fixtures' && q.date) {
     const today = new Date().toISOString().slice(0, 10);
     return q.date < today ? 86400 : 600;   // past days never change
