@@ -1130,7 +1130,9 @@
   // Dec 22: an accessory that doesn't go with the costume being worn (hat on a helmet, glasses on a screen...): greyed with 🚫
   const NOFIT = 'This doesn\'t go with your costume.';
   // The two base characters, free for everyone (Dec 27). Each has its own default hair; a hair style the player picked stays
-  const asFm = k => { const hs = draft.hs; return { ...draft, fm: k, of: 'nofit', ob: 'noob', st: 0, hs: k && hs === 'short' ? 'hpony' : !k && hs === 'hpony' ? 'short' : hs }; };
+  // Each remembers the hair it had (fld.fmhs); the first time she gets long wavy hair, so she never looks like him with lashes
+  const HER = ['hpony', 'bobcut', 'wavy'], hairOf = k => { if ((draft.fm ? 1 : 0) === k) return draft.hs; const m = (LS.get('fld.fmhs', null) || [])[k]; return m && owned().has(m) ? m : k ? 'wavy' : HER.includes(draft.hs) ? 'short' : draft.hs; };
+  const asFm = k => ({ ...draft, fm: k, of: 'nofit', ob: 'noob', st: 0, hs: hairOf(k) });
   const fitsNow = (f, id) => !window.FLD3D || !FLD3D.fits || !['hd', 'ey', 'nk'].includes(f) || FLD3D.fits(shown().of, f, id);
   // Accessories the look wears but its costume hides
   const hiddenBy = l => window.FLD3D && FLD3D.fits ? ['hd', 'ey', 'nk'].filter(f => l[f] && l[f] !== 'none' && !FLD3D.fits(l.of, f, l[f])).map(f => T(NAMES[l[f]] || l[f])) : [];
@@ -1299,7 +1301,7 @@
       try { await buyGemsFlow(b.dataset.gpack); } catch (e) { msg = e.message || ''; draw(); } finally { b.disabled = false; }
     });
     ov.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openPack(b.dataset.open, b.dataset.pay || 'coins', Number(b.dataset.x) || 1));
-    ov.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { const k = Number(b.dataset.fm); if ((draft.fm ? 1 : 0) === k) return; msg = ''; draft.hs = asFm(k).hs; setLook('fm', k); });
+    ov.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { const k = Number(b.dataset.fm); if ((draft.fm ? 1 : 0) === k) return; msg = ''; const hs = hairOf(k), m = LS.get('fld.fmhs', null) || []; m[1 - k] = draft.hs; LS.set('fld.fmhs', m); draft.hs = hs; setLook('fm', k); });
     ov.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
       const f = b.dataset.sw, v = f === 'hc' ? b.dataset.v : Number(b.dataset.v);
       if (f === 'hc' && !owned().has(v)) return preview(v, f);

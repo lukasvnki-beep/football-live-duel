@@ -81,7 +81,7 @@
   const flower = (g, x, y, r, c1, c2) => { for (let i = 0; i < 6; i++) { const a = i * PI / 3; oval(g, x + cos(a) * r * .6, y + sin(a) * r * .6, r * .5, r * .36, c1, 1, a); } oval(g, x, y, r * .32, r * .32, c2); };
   const leaf = (g, x, y, r, a) => oval(g, x, y, r, r * .4, '#15803d', 1, a);
   const apron = (g, w, h, base) => { fillAll(base)(g, w, h); oval(g, w / 2, h * .5, w * .4, h * .62, '#fef3c7'); flower(g, w / 2, h * .42, h * .3, '#e11d48', '#facc15'); for (const d of [-1, 1]) { leaf(g, w / 2 + d * w * .22, h * .6, h * .16, d * .7); flower(g, w / 2 + d * w * .25, h * .32, h * .13, '#2563eb', '#fff'); } };
-  COSTUME.matryosh = { fm: 1, hs: 'bald', noHat: true, noNeck: true, noLegs: true, hood: '#dc2626', wide: 22, tall: 9.5,
+  COSTUME.matryosh = { fm: 1, noShape: 1, hs: 'bald', noHat: true, noNeck: true, noLegs: true, hood: '#dc2626', wide: 22, tall: 9.5,
     t: fillAll('#b91c1c'), sl: '#dc2626', fo: '#dc2626', ha: '#fef3c7', sh: '#dc2626',
     face: (g, l, w) => { g.fillStyle = '#7c2d12'; g.beginPath(); g.moveTo(6, 6); g.lineTo(w - 6, 6); g.lineTo(w - 6, 24); g.quadraticCurveTo(46, 12, 32, 9); g.quadraticCurveTo(18, 12, 6, 24); g.fill(); oval(g, 12, 45, 6, 5, '#f43f5e', .75); oval(g, 52, 45, 6, 5, '#f43f5e', .75); },
     xb: A => { const up = pic(96, 60, (g, w, h) => apron(g, w, h, '#dc2626')), lo = pic(96, 78, (g, w, h) => { fillAll('#dc2626')(g, w, h); oval(g, w / 2, 0, w * .4, h * .8, '#fef3c7'); flower(g, w / 2, h * .24, h * .2, '#f59e0b', '#7c2d12'); for (const d of [-1, 1]) { leaf(g, w / 2 + d * w * .2, h * .3, h * .12, -d * .6); flower(g, w * (.5 + d * .39), h * .72, h * .13, '#facc15', '#b91c1c'); } px(g, '#facc15', [0, h - 7, w, 3]); });
