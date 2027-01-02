@@ -51,7 +51,7 @@ await A.evaluate(() => FLDApp.onlinePost({ action: 'power', type: 'double', targ
 l = await list(); const m = l.matches[0], d = (await inside()).duels[0];
 ok('live: 1 duel, 2 people, minute and score', l.live === 1 && l.people === 2 && m.min > 45 && m.goals && m.goals.length === 2, l);
 ok('both usernames and 2 players each', d.sides.map(x => x.name).join() === 'Bot_1,Bot_2' && d.sides.every(x => x.players.length === 2 && !x.players.includes('?')), d);
-const shown = await A.evaluate(() => [...document.getElementById('app').innerText.matchAll(/(-?\d+)\s*pts/g)].slice(0, 2).map(x => Number(x[1])));
+const shown = await A.evaluate(() => [...document.querySelectorAll('#hscore .tot')].map(x => Number(x.textContent.replace('−', '-'))));
 ok('same points as on the phone', d.tot && d.tot.join() === shown.join(), { admin: d.tot, shown });
 // The players' chat is private
 await A.evaluate(() => FLDApp.onlinePost({ action: 'say', text: 'secret-entre-nous' }));

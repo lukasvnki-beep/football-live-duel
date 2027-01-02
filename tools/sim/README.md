@@ -19,6 +19,7 @@ node tools/sim/crowd.mjs spam             # crowd and abuse tests, under a minut
 node tools/sim/live.mjs                   # instant chat and emotes on 2 phones: speed, server cut, spam, block, report, wrong tickets (about 1.5 min)
 node tools/sim/live-load.mjs 9000 max     # 9000 phones writing as fast as the spam limit allows, chat server behind Caddy (needs caddy; see the top of the file)
 node tools/sim/sources.mjs                # API-Football / Sportmonks comparison and translation, with two fake servers (under a minute)
+node tools/sim/matchscreen.mjs               # the online match screen at half-time in 5 languages: added-time minutes, two power-ups on a player, chat button, with screenshots (under a minute)
 node tools/sim/resume.mjs                 # duel against the computer reopened after a trade, also from an older save, and every avatar move from just before its start (a few seconds)
 node tools/sim/matchstats.mjs /tmp/ms fr   # match stats without a duel: live minute, players, player sheet, match ending on screen, same sheet in a duel
 node tools/sim/matchlist.mjs                 # which matches the home list shows, big clubs first
