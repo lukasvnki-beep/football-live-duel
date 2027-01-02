@@ -44,10 +44,14 @@ export async function giveBackLate(redis, pid, code, created) {
   if (v === code) await redis([['DEL', k]]);
 }
 
+// Hidden since Jan 2 (Lukas): nobody can propose one and the app shows nothing. To bring it back: STAKE=on in Vercel, no code to change.
+// A challenge already accepted before that is still paid.
+export const stakeOn = () => process.env.STAKE === 'on';
 export const STAKES = [50, 100, 200], STAKE_DAY = 200, STAKE_MIN = 10;
 const CAS = "if (redis.call('GET',KEYS[1]) or '')==ARGV[1] then redis.call('SET',KEYS[1],ARGV[2],'EX',ARGV[3]) return 1 end return 0";
 // One move in the talks about a challenge: b.do = ask | less (with n) | yes | no. Returns null when saved, else {error}
 export async function stakeMove(redis, d, slot, b, ttl) {
+  if (!stakeOn()) return { error: 'The offer has changed. Look again.' };
   if (d.max !== 2 || d.meta.mm || d.meta.tour) return { error: 'Only between friends.' };
   if (!d.p[1 - slot]) return { error: 'Your opponent has not joined yet.' };
   if (d.final) return { error: 'This duel is over.' };

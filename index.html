@@ -394,7 +394,6 @@ h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;
 .pst b{display:block;font-size:1.5rem}
 .pst span{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .addf{display:flex;flex-wrap:wrap;gap:6px}
-.jc{font-family:var(--display);letter-spacing:3px;font-size:1.15em}.jcnote{text-align:center}
 .addf input{flex:1 1 130px;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:10px 12px;font:inherit;font-size:16px}
 .ltable{display:flex;flex-direction:column;gap:4px}
 .lrow{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:var(--panel2)}
@@ -1577,7 +1576,6 @@ function viewLuWait(){
     ${fxCard(f)}
     <div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0"><b>Waiting for the official lineups</b></p><p class="small muted" style="margin:6px 0 0">They usually come out about an hour before kickoff. The draft opens here by itself. You can close the app, your duel is saved.</p>
       <p class="small" style="margin:8px 0 0">${first===me?'You pick first.':`<b data-noi18n>${esc(nm(first))}</b> <span>picks first.</span>`}</p></div>
-    ${jcHtml()}
     ${cancelLink()}
   </section>`))return;
   document.getElementById('back').onclick=()=>go('home');bindCancel();
@@ -2349,7 +2347,6 @@ function viewWait(){
       ${mx>2?'<span class="small muted">When everyone has joined, the draft order is drawn at random. Then you pick in a snake: 1-2-3-4, then 4-3-2-1.</span>':''}<span class="small muted" ${mx>2?'hidden':''}>${notOpenYet(f)?'You both choose your players when the official lineups are out. We tell you both.':'When they join, a coin flip decides who picks first. Then you take turns: one player each, twice. No one can pick the same player.'}</span>
     </div>`:''}
     <div class="note" style="text-align:center"><div class="spin"></div><p style="margin:8px 0 0">${mx>2&&!full?`<span>Waiting for players</span> ${joined}/${mx}`:other?`<b>${esc(other.name)}</b> joined and is picking players…`:'Waiting for your friend to join…'}</p></div>
-    ${jcHtml()}
     ${cancelLink()}
   </section>`))return;
   document.getElementById('back').onclick=()=>go('home');bindCancel();
@@ -2401,10 +2398,6 @@ async function openOnline0(code){
   S.joinState=st;go('join');
   if(S.view==='join')viewJoin();
 }
-// Type the 6-character duel code (shown in the duel) to open it on any phone
-async function openByJc(v){
-  try{const b=await onlineFetch({body:{action:'jc',jc:v}});openOnline(b.code)}catch(e){toast(e.message)}
-}
 function viewJoin(){
   const st=S.joinState;
   let body;
@@ -2447,12 +2440,12 @@ function viewJoin(){
   };
 }
 
-// ---- Coin challenge between friends (Dec 27, Lukas) ----
+// ---- Coin challenge between friends (Dec 27, Lukas). Hidden since Jan 2: the server turns it on (stakeOn in api/_late.js) ----
 // One proposes 50, 100 or 200 coins, the other accepts, refuses or proposes less. The winner gets them from the game, the loser loses
 // nothing: nobody ever stakes their own coins. Rules in api/_late.js.
 const STAKES=[50,100,200],STAKE_MIN=10;
 const stakeOf=()=>S.online&&S.online.state&&S.online.state.stake||null;
-function stakeOpen(){const st=S.mode==='online'&&!S.watch&&S.online&&S.online.state,E=S.eng;if(!st||st.mm||st.tour||st.ff||st.final||(st.max||2)!==2||!(st.players||[]).every(Boolean))return false;
+function stakeOpen(){const st=S.mode==='online'&&!S.watch&&S.online&&S.online.state,E=S.eng;if(!st||!st.stakeOn||st.mm||st.tour||st.ff||st.final||(st.max||2)!==2||!(st.players||[]).every(Boolean))return false;
   if(S.view!=='live')return true;return !!E&&!E.final&&(!st.start||!E.elapsed||liveMin(E)<=(st.start.el||0)+STAKE_MIN)}
 function drawStake(){
   const el=document.getElementById('stake');if(!el)return;const c=stakeOf(),me=S.online&&S.online.slot,open=stakeOpen();let h='';
@@ -2548,13 +2541,11 @@ function chatUI(){
   const n=S.online.unread||0;fab.innerHTML=CHATIC+(n?`<span class="dot">${n>9?'9+':n}</span>`:'');
   if(S.chatOpen)drawChat();
 }
-// The duel's 6-character code: typed in My duels on any phone, it opens this duel (your seat comes back with your account)
-function jcHtml(){const c=S.online&&S.online.state&&S.online.state.jc;return c?`<div class="note jcnote"><span>Duel code</span> <b class="jc" data-noi18n>${esc(c)}</b><br><span class="small muted">Lost the duel? Type this code in My duels on any phone, signed in with your account.</span></div>`:''}
 function openChat(){
   S.chatOpen=true;S.online.unread=0;
   let sh=document.getElementById('chatsheet');
   if(!sh){sh=document.createElement('div');sh.id='chatsheet';sh.className='chatsheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Chat');
-    sh.innerHTML=`<header><b></b><button id="cclose" aria-label="Close chat">Close</button><i></i><button id="cfriend" hidden>+ Friend</button><button id="cback" aria-label="Send your opponent a link to get back into the duel">🔗 Re-invite</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button></header><div class="small muted" id="cjc" style="padding:4px 14px 0"></div><div class="chatlist" id="clist"></div>
+    sh.innerHTML=`<header><b></b><button id="cclose" aria-label="Close chat">Close</button><i></i><button id="cfriend" hidden>+ Friend</button><button id="cback" aria-label="Send your opponent a link to get back into the duel">🔗 Re-invite</button><button id="creport" aria-label="Report this player">Report</button><button id="cblock"></button></header><div class="chatlist" id="clist"></div>
       <div class="emorow">${EMOJIS.map(e=>`<button data-emo="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div>
       <form class="chatin" id="cform"><input id="ctext" maxlength="200" placeholder="Say something…" autocomplete="off"><button>Send</button></form>`;
     document.body.appendChild(sh);
@@ -2592,7 +2583,6 @@ function drawChat(scroll){
   const sh=document.getElementById('chatsheet');if(!sh||!S.online)return;
   const os=1-S.online.slot,muted=hiddenFrom(os),other=pname(os);
   sh.querySelector('header b').textContent='Chat with '+other;
-  const jc=S.online.state&&S.online.state.jc,cj=sh.querySelector('#cjc');if(cj)cj.innerHTML=jc?`<span>Duel code</span> <b class="jc" data-noi18n>${esc(jc)}</b>`:'';
   const cf=sh.querySelector('#cfriend');cf.hidden=!canAddFr(os);cf.textContent=(S.frSent||{})[S.online.code+':'+os]?'✓ Friend':'+ Friend';
   const cb=sh.querySelector('#cback');if(cb)cb.hidden=!!(S.online.state&&(S.online.state.mm||S.online.state.tour)); // friends' duels only
   const bb=sh.querySelector('#cblock');if(!bb.dataset.arm){bb.textContent=muted?'Unblock':'Block';bb.setAttribute('aria-label',muted?'Unblock this player':'Block this player')}
@@ -3440,6 +3430,7 @@ async function loadLeague(){
   const part={profile:'card',friends:'friends',ranking:S.rscope==='friends'?'franks':'top'}[S.view];
   if(part){const el=document.getElementById('league');if(el){el.innerHTML=leagueHtml(part);bindLeague()}}
   const rec=S.view==='profile'&&document.getElementById('record');if(rec)rec.innerHTML=recordHtml();
+  const ds=S.view==='duels'&&document.getElementById('dstat');if(ds)setHTML(ds,duelStats());
 }
 function leagueHtml(part){
   const me=store.get('fld.me',null),L=S.league;
@@ -4248,6 +4239,20 @@ function viewProfile(){
   bindLeague();document.getElementById('goset').onclick=()=>{buzz(8);go('settings')};if(window.FLDAvatar){FLDAvatar.card();FLDAvatar.refresh()}if(window.FLDSeason)FLDSeason.paint();if(!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
   document.getElementById('seeduels').onclick=()=>{buzz(8);go('duels')};
 }
+// Top of My duels (Jan 2, Lukas): win % in a ring cut in won / drawn / lost, the last 5 results, the streak. Online duels only, like the Profile.
+function duelStats(){
+  if(!signedIn())return '';
+  const c=onlineRecord(),m=S.league&&S.league.me,n=c.W+c.D+c.L,last=S.history.filter(x=>x.online&&x.out).slice(0,5),R=52,C=2*Math.PI*R,parts=[['W',c.W],['D',c.D],['L',c.L]].filter(p=>p[1]);
+  // streak: the account's count once loaded, else counted from the duels on this phone
+  let sk=0;if(m)sk=m.streak||0;else for(const x of S.history.filter(x=>x.online)){if(x.out!=='W')break;sk++}
+  const gap=parts.length>1?13:0;let at=0;
+  const arcs=parts.map(([k,v])=>{const len=v/n*C,d=Math.max(1,len-gap),s=`<circle class="a${k}" cx="64" cy="64" r="${R}" stroke-dasharray="${d.toFixed(1)} ${(C-d).toFixed(1)}" stroke-dashoffset="${(-at-gap/2).toFixed(1)}"/>`;at+=len;return s}).join('');
+  const num=(k,l)=>`<div class="n${k}"><b class="num">${c[k]}</b><span>${l}</span></div>`;
+  return `<div class="dst"><div class="dst-top"><div class="dst-ring"><svg viewBox="0 0 128 128" aria-hidden="true"><circle class="a0" cx="64" cy="64" r="${R}"/>${arcs}</svg><div><b class="num" data-noi18n>${n?Math.round(c.W/n*100)+'%':'–'}</b><span>of wins</span></div></div>
+      <div class="dst-n">${num('W','Won')}${num('D','Drawn')}${num('L','Lost')}</div></div>
+    ${n?`<div class="dst-form"><span>Last results</span><div data-noi18n>${last.slice().reverse().map(x=>`<i class="res ${x.out}">${outL(x.out)}</i>`).join('')}</div></div>
+    <div class="dst-more"><div><b class="num" data-noi18n>${sk>1?'🔥 ':''}${sk}</b><span>Wins in a row</span></div>${m?`<div><b class="num">${Math.max(m.best||0,sk)}</b><span>Best streak</span></div><div><b class="num">${m.games?Math.round(m.pts/m.games):0}</b><span>Points per duel</span></div>`:''}</div>`
+    :'<p class="dst-none">Play your first online duel to start your record.</p>'}</div>`}
 // My duels: ongoing duels on top (same phone / computer, and online duels of the last 12 h), finished ones below
 function viewDuels(){
   fetchMine();const h=S.history,active=store.get('fld.active',null),loc=seatsAll(),seats=[...Object.values(loc).filter(x=>Date.now()-(x.at||0)<12*3600e3),...(signedIn()?S.mine||[]:[]).filter(x=>!loc[x.code])].sort((a,b)=>(b.at||0)-(a.at||0));
@@ -4256,11 +4261,11 @@ function viewDuels(){
     +seats.map(x=>go1(`data-code="${esc(x.code)}"`,'Online duel',x.title||'Your duel','',matchOver(x.fx))).join('');
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">My duels</div><h2 style="font-size:2.4rem;text-transform:uppercase">Your duels</h2></div>
+    <div id="dstat">${duelStats()}</div>
     ${inboxHtml(false)}
     ${TOURS?`<button class="resume" id="gotours"><span><span class="eyebrow">Weekend cups</span><b>🏟 <span>Tournaments</span></b></span><span class="badge" style="background:var(--accent);color:var(--accent-ink)">Open</span></button>`:''}
     <div class="section-title"><h2 style="font-size:1.2rem">Ongoing</h2></div>
     ${ongoing||'<div class="empty">No duel in progress. Pick a match on the Play tab.</div>'}
-    <form class="addf" id="jcform"><input id="jcin" maxlength="7" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Duel code (6 characters)" style="text-transform:uppercase;letter-spacing:2px"><button class="btn" style="padding:10px 14px;flex:none;width:auto">Open</button></form>
     <div class="section-title"><h2 style="font-size:1.2rem">Finished</h2></div>
     <div class="hist">${h.length?h.map((x,k)=>{const tm=x.teams||['',''];return `<button class="hrow" data-past="${k}"><span class="res ${x.out}" data-noi18n>${outL(x.out)}</span>
       <div style="min-width:0"><b style="font-weight:600">vs ${esc(x.names[1])}</b><div class="small muted">${esc(tm[0])} ${x.score?esc(x.score[0])+'–'+esc(x.score[1]):'–'} ${esc(tm[1])} · ${new Date(x.at).toLocaleDateString(LOC(),{day:'numeric',month:'short'})} ${duelKind(x)?`<span class="hkind">${duelKind(x)}</span>`:''}</div></div>
@@ -4268,10 +4273,10 @@ function viewDuels(){
       :`<div class="empty">No duels yet. Pick a match on the Play tab to play your first one.</div>`}</div>
   </section>`;
   const dr=document.getElementById('dresume');if(dr)dr.onclick=resumeDuel;bindInbox();
+  if(signedIn()&&!S.leagueLoading&&(!S.league||Date.now()-S.leagueAt>20000))loadLeague();
   {const gt=document.getElementById('gotours');if(gt)gt.onclick=()=>{buzz(8);S.tours=null;go('tours')}}
   app.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>openOnline(b.dataset.code));
   app.querySelectorAll('[data-past]').forEach(b=>b.onclick=()=>openPast(h[+b.dataset.past]));
-  document.getElementById('jcform').onsubmit=e=>{e.preventDefault();const v=document.getElementById('jcin').value.trim();if(!v)return;buzz(8);openByJc(v)};
 }
 
 const hb=location.hash.match(/^#back-([a-z0-9]{8})-([a-f0-9]{24})$/);if(hb){store.set('fld.back',{code:hb[1],rs:hb[2],at:Date.now()});history.replaceState(null,'',location.pathname)}

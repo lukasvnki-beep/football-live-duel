@@ -135,6 +135,13 @@ Each level up (gems every 5 levels, an item every 10)|Jeder Levelaufstieg (Juwel
 Level up!|Level-up!
 to level|bis Level
 Free daily pack|Gratis-Pack des Tages
+Tap the pack!|Tipp auf das Pack!
+of wins|Siege
+Last results|Letzte Ergebnisse
+Wins in a row|Siege in Folge
+Best streak|Beste Serie
+Points per duel|Punkte pro Duell
+Play your first online duel to start your record.|Spiel dein erstes Online-Duell, um deine Bilanz zu starten.
 Come back tomorrow|Komm morgen wieder
 Come back tomorrow for your next free pack.|Komm morgen wieder für dein nächstes Gratis-Pack.
 Welcome back|Willkommen zurück
@@ -190,8 +197,6 @@ This run could not be checked.|Diese Runde konnte nicht geprüft werden.
 No records yet.|Noch keine Rekorde.
 Add friends to compare your records.|Füge Freunde hinzu und vergleicht eure Rekorde.
 Duel code|Duell-Code
-Lost the duel? Type this code in My duels on any phone, signed in with your account.|Duell verloren gegangen? Gib diesen Code auf irgendeinem Handy unter Meine Duelle ein, angemeldet mit deinem Konto.
-Duel code (6 characters)|Duell-Code (6 Zeichen)
 Guest. Sign in to play online, open packs and dress your player, and keep your stats on every phone.|Gast. Melde dich an, um online zu spielen, Packs zu öffnen, deinen Spieler einzukleiden und deine Statistiken auf jedem Handy zu behalten.
 Choose your username|Wähle deinen Benutzernamen
 Change your username|Benutzernamen ändern

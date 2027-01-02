@@ -43,7 +43,7 @@ import { editProfile } from './_profile.js';
 import { paused, notOn } from './_control.js';
 import { trouble } from './_health.js';
 import { waitCmds } from './_lineups.js';
-import { lateOf, lateRight, takeLate, giveBackLate, NEED_PASS, stakeMove, stakePay, BIG_PAY, nightItem } from './_late.js';
+import { lateOf, lateRight, takeLate, giveBackLate, NEED_PASS, stakeMove, stakeOn, stakePay, BIG_PAY, nightItem } from './_late.js';
 
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -156,7 +156,7 @@ function view(d, slot) {
     dareOk: !!p.dareOk,
     capt: (both || i === slot) ? (p.capt === 1 ? 1 : 0) : 0,
   });
-  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, mm: !!d.meta.mm, late: !!d.meta.late, stake: slot >= 0 ? d.stake || null : null, slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], live: liveUrl(d.meta.code, slot), pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null,
+  return { code: d.meta.code, jc: slot >= 0 ? d.meta.jc || null : null, fx: d.meta.fx, teams: d.meta.teams, tour: d.meta.tour || null, mm: !!d.meta.mm, late: !!d.meta.late, stake: slot >= 0 ? d.stake || null : null, ...(stakeOn() ? { stakeOn: 1 } : {}), slot, both, players, powers: d.powers, start: both ? d.start : null, max: d.max, draft: d.coin ? { first: d.coin.first, seq: d.coin.seq || null, picks: d.dp } : null, chat: slot >= 0 ? d.chat : [], live: liveUrl(d.meta.code, slot), pen: both && d.max === 2 ? penView(d, slot) : null, ff: d.ff ? { s: d.ff.s, tot: d.ff.tot, min: d.ff.min, at: d.ff.at } : null,
     // The official result, saved once at full time: every phone shows this score (Dec 21)
     final: d.final ? { tot: d.final.tot, at: d.final.at } : null };
 }

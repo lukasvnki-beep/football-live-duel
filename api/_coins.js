@@ -223,7 +223,16 @@ export const PACKS = [
   { id: 'silver', price: 400, gems: 100, n: 3, odds: { common: 55, rare: 33, epic: 10, legendary: 2 } },
   { id: 'goldpk', price: 800, gems: 250, n: 3, odds: { common: 0, rare: 60, epic: 32, legendary: 8 } },
 ];
-// Free daily pack (Dec 16): once per Paris day, 1 common item, nothing to pay (fp:<pid>:<day>)
+// Free daily pack: once per Paris day, nothing to pay (fp:<pid>:<day>). Always 1 item. Jan 2 (Lukas): it is drawn as Bronze, Silver or Gold, found out
+// by tapping it (packopen.js). Mostly Bronze, so the packs of the shop keep their value. The app shows these chances. pct = chance of the pack in %.
+// Same id 'free' for all three: the coin log and old apps know that name.
+export const DAILY_PACKS = [
+  { tier: 'bronze', pct: 80, id: 'free', price: 0, gems: 0, n: 1, odds: { common: 100, rare: 0, epic: 0, legendary: 0 } },
+  { tier: 'silver', pct: 17, id: 'free', price: 0, gems: 0, n: 1, odds: { common: 0, rare: 100, epic: 0, legendary: 0 } },
+  { tier: 'gold', pct: 3, id: 'free', price: 0, gems: 0, n: 1, odds: { common: 0, rare: 0, epic: 90, legendary: 10 } },
+];
+export function rollDaily(rnd) { let x = rnd(100000) / 1000; for (const p of DAILY_PACKS) { if (x < p.pct) return p; x -= p.pct; } return DAILY_PACKS[0]; }
+// 1 common item: every 10th level
 export const FREE_PACK = { id: 'free', price: 0, gems: 0, n: 1, odds: { common: 100, rare: 0, epic: 0, legendary: 0 } };
 // Welcome pack (Dec 22): opened once after the guided first duel, always one of these animated objects (rare or epic, never legendary).
 // A guest opens it on the phone (avatar.js welcomePack); the account made afterwards gets the same object. Once per account: wp:<pid>

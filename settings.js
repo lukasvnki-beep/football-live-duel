@@ -150,6 +150,13 @@ Each level up (gems every 5 levels, an item every 10)|Chaque niveau gagné (gemm
 Level up!|Niveau supérieur !|¡Subes de nivel!
 to level|avant le niveau|para el nivel
 Free daily pack|Pack gratuit du jour|Sobre gratis del día
+Tap the pack!|Tape sur le pack !|¡Toca el sobre!
+of wins|de victoires|de victorias
+Last results|Derniers résultats|Últimos resultados
+Wins in a row|Victoires de suite|Victorias seguidas
+Best streak|Meilleure série|Mejor racha
+Points per duel|Points par duel|Puntos por duelo
+Play your first online duel to start your record.|Joue ton premier duel en ligne pour lancer ton bilan.|Juega tu primer duelo online para empezar tu balance.
 Come back tomorrow|Reviens demain|Vuelve mañana
 Come back tomorrow for your next free pack.|Reviens demain pour ton prochain pack gratuit.|Vuelve mañana para tu próximo sobre gratis.
 Welcome back|Bon retour|Bienvenido de nuevo
@@ -211,8 +218,6 @@ This run could not be checked.|Cette partie n'a pas pu être vérifiée.|No se p
 No records yet.|Pas encore de records.|Aún no hay récords.
 Add friends to compare your records.|Ajoute des amis pour comparer vos records.|Añade amigos para comparar vuestros récords.
 Duel code|Code du duel|Código del duelo
-Lost the duel? Type this code in My duels on any phone, signed in with your account.|Perdu le duel ? Tape ce code dans Mes duels sur n'importe quel téléphone, connecté avec ton compte.|¿Perdiste el duelo? Escribe este código en Mis duelos en cualquier teléfono, con tu cuenta.
-Duel code (6 characters)|Code du duel (6 caractères)|Código del duelo (6 caracteres)
 Guest. Sign in to play online, open packs and dress your player, and keep your stats on every phone.|Invité. Connecte-toi pour jouer en ligne, ouvrir des packs, habiller ton joueur et garder tes stats sur tous tes téléphones.|Invitado. Inicia sesión para jugar online, abrir sobres, vestir a tu jugador y guardar tus estadísticas en todos tus teléfonos.
 Choose your username|Choisis ton pseudo|Elige tu nombre de usuario
 Change your username|Change ton pseudo|Cambia tu nombre de usuario
@@ -1962,6 +1967,7 @@ to free tier|avant le palier gratuit|para el nivel gratis
     rip(t) { noise(sfxBus, t, 0.06, { vol: 0.1, type: 'highpass', freq: 3400, a: 0.002 }); },
     tear(t) { noise(sfxBus, t, 0.32, { vol: 0.2, freq: 3800, q: 0.7, a: 0.01 }); tone(sfxBus, 240, t, 0.3, { type: 'sine', vol: 0.14, f2: 900 }); },
     swish(t) { noise(sfxBus, t, 0.16, { vol: 0.07, freq: 1700, q: 0.8, a: 0.04 }); },
+    hit(t, v = 1) { tone(sfxBus, 150 + v * 26, t, 0.13, { type: 'triangle', vol: 0.3, a: 0.003, f2: 70 + v * 12 }); tone(sfxBus, 620 + v * 90, t, 0.05, { type: 'square', vol: 0.05, a: 0.002 }); },
     charge(t, v) { const d = v === 3 ? 1 : 0.5; tone(sfxBus, 110, t, d, { type: 'sawtooth', vol: 0.09, a: d * 0.7, f2: v === 3 ? 520 : 330, q: 1500 }); duck(d); },
     spark(t, v) {
       const N = [[79], [79, 84], [76, 81, 85, 88], [72, 76, 79, 84, 88, 91]][v || 0]; N.forEach((m, i) => tone(sfxBus, hz(m), t + i * 0.07, 0.3 + 0.15 * (v || 0), { type: 'triangle', vol: 0.1 + 0.015 * (v || 0) }));

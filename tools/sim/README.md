@@ -31,6 +31,7 @@ node tools/sim/control.mjs                # tracking links, match health alerts,
 node tools/sim/duels.mjs                  # admin tab Duels en direct: 2 phones and the admin page, points, messages from the admin, then 3,000 people at once, and people against the computer (about a minute)
 node tools/sim/history-names.mjs        # My duels after a full online duel: the other player's name, own score first, wrong names repaired, accepted challenge gone (under a minute)
 node tools/sim/packs.mjs                  # pack opening: swipe, tap, skip, x5, "Wear", refusal, welcome pack, with screenshots (under a minute)
+node tools/sim/daily-pack.mjs             # free daily pack (bronze, silver or gold by tapping) and the record on My duels, with screenshots (under a minute)
 node tools/sim/economy.mjs                # the coin economy over 6 months: duels per pack, coins a month, collection. Add ads (with the videos) or origin/main (what is live now)
 node tools/sim/pass.mjs                   # premium season pass month by month: first look, star look, XP boost, never in packs or the shop, then the Pass tab with screenshots (under a minute)
 node tools/check-filter.mjs               # the chat filter in 5 languages: what is refused, what gets stars, what must stay as it is
