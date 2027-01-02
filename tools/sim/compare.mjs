@@ -123,7 +123,7 @@ async function oneDuel(n, phones) {
       if (!up[s] || k < opens[s] || k === P.FINAL) continue; const { sim } = phones[s], { S } = sim, E = S.eng;
       await sim.syncOnce();
       if (chance(0.08) && !sim.pwBlock(s, E)) {
-        const t = pick(['double', 'freeze', 'passer', 'wall', 'shot'].filter(t => !S.powers.some(p => p.owner === s && p.type === t))), ids = sim.current(t === 'freeze' ? 1 - s : s).filter(id => !sim.pwBlock(s, E, id));
+        const t = pick(['double', 'freeze', 'passer', 'wall'].filter(t => !S.powers.some(p => p.owner === s && p.type === t))), ids = sim.current(t === 'freeze' ? 1 - s : s).filter(id => !sim.pwBlock(s, E, id));
         if (ids.length) { sim.activatePower(s, t, pick(ids)); stats.powers++; }
       }
       if (chance(0.5) && !sim.tradeBlock(E) && !sim.swapUsed(s)) { const pool = sim.swapPool(s); if (pool.length) { sim.doSwap(s, Math.floor(rand() * 2), pick(pool.slice(0, 10))); stats.trades++; } }

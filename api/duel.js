@@ -961,8 +961,10 @@ export default async function handler(req, res) {
       if (!x && !d.start) start.blind = 1;
       await redis([['SET', k + ':start', JSON.stringify(start), 'EX', String(TTL), 'NX']]);
     } else if (b.action === 'power') {
-      // Power-ups (double, freeze, passer, wall, shot) and the one player swap per game share this list
-      const type = ['double', 'freeze', 'passer', 'wall', 'shot', 'swap'].includes(b.type) ? b.type : null;
+      // Power-ups (double, freeze, passer, wall) and the trades share this list. Sniper ('shot') was removed on Jan 2 (Lukas):
+      // no new one, but one already used in a running duel keeps counting (score.js)
+      if (b.type === 'shot') return res.status(409).json({ error: 'Sniper is no longer in the game. Choose another power-up.' });
+      const type = ['double', 'freeze', 'passer', 'wall', 'swap'].includes(b.type) ? b.type : null;
       if (!type) return res.status(400).json({ error: 'Unknown power-up.' });
       // The server's own match clock (Dec 22): nothing can be dated back to before something that already happened.
       // Power-ups start 3 minutes after the tap, the supersub at once, the half-time trade at 46′.
@@ -990,7 +992,7 @@ export default async function handler(req, res) {
       const snap = o => { const r = {}; if (o && typeof o === 'object') for (const [k2, v] of Object.entries(o).slice(0, 40)) if (/^[a-zA-Z]{1,16}$/.test(k2)) r[k2] = num(v); return r; };
       const p = { owner: slot, type, from, lbl: clean(b.lbl, 8), ord: Math.max(Number(b.ord) || 0, from - 3),
         seen: (Array.isArray(b.seen) ? b.seen : []).slice(0, 300).map(Number), at: Date.now() };
-      if (['double', 'freeze', 'passer', 'wall', 'shot'].includes(type)) { if (!okId(b.target)) return res.status(400).json({ error: 'Invalid player.' }); p.target = b.target; }
+      if (type !== 'swap') { if (!okId(b.target)) return res.status(400).json({ error: 'Invalid player.' }); p.target = b.target; }
       if (type === 'swap') {
         if (!okId(b.out) || !okId(b.in) || b.out === b.in) return res.status(400).json({ error: 'Invalid player.' });
         // The one who comes in must be free, whatever the phone's list says

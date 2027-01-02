@@ -1859,13 +1859,14 @@ const FORFEITS=false;
 const DARES=['Buys the next kebab','Wears my team\'s shirt tomorrow','Posts the result on their story','Uses a profile photo I choose for 3 days','Buys the drinks next match night','Sings the winner\'s club anthem on video'];
 
 // ================= Power-ups =================
-// Lukas (Dec 1): Shield removed, Freeze added. Sniper and Freeze last 3 min, the other boosts 5 min.
+// Lukas (Dec 1): Shield removed, Freeze added. Freeze lasts 3 min, the boosts 5 min.
 const POWER={double:{...FLDScore.POWER.double,label:'Double Points',icon:'⚡',desc:'×2 on one player',long:'everything your chosen player earns counts double',tag:'×2'},
   // Freeze: one of your opponent's players scores no plus points for them (minus points still count)
   freeze:{...FLDScore.POWER.freeze,label:'Freeze',icon:'🧊',desc:'Block a rival player',long:'one of your opponent\'s players earns them no points (minus points still count)'},
   // Boosts on one group of actions (Nov 27). Only stats API-Football gives live, so no "final third" or "defensive half".
   passer:{...FLDScore.POWER.passer,label:'Metronome',icon:'🎯',desc:'×3 on passing',long:'×3 on passes, key passes and assists',tag:'×3 🎯'},
   wall:{...FLDScore.POWER.wall,label:'The Wall',icon:'🧱',desc:'×3 on defending',long:'×3 on tackles, interceptions, blocks, duels won and saves',tag:'×3 🧱'},
+  // Removed Jan 2 (not in PTYPES): only for duels where it was already used
   shot:{...FLDScore.POWER.shot,label:'Sniper',icon:'💥',desc:'×3 on shots and goals',long:'×3 on shots and goals',tag:'×3 💥'}};
 // Lukas (Nov 27): 2 power-ups per match. A power-up starts 3 match minutes after you tap it, and can't be tapped
 // within 3 minutes of a card or VAR check. The data arrives after the action, so this stops using one just before a penalty or free kick.
@@ -1898,8 +1899,9 @@ function pwBlock(i,E,target){if(!E)return 'Wait for play';if(inF10(E)||Math.max(
   if(penPending(i))return `Penalty ×2 first · from ${PEN_FROM+PEN_DUR}′`;
   if(quietNow(E))return quietWhy(E);return ''}
 // Lukas (Nov 27): Negative Points removed (too many power-ups). Old 'neg' code paths stay inert.
-const PTYPES=['double','freeze','passer','wall','shot'];
-function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),freeze:r(10,70),passer:r(5,75),wall:r(5,75),shot:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
+// Lukas (Jan 2): Sniper removed, one goal with it gave +92.
+const PTYPES=['double','freeze','passer','wall'];
+function resetPowers(){S.powers=[];S.swaps=[];S.htTot=null;S.f10Seen=false;S.pwFeed=[];const r=(a,b)=>a+Math.floor(Math.random()*(b-a));S.cpuPlan={double:r(12,70),freeze:r(10,70),passer:r(5,75),wall:r(5,75)};S.pen=null;S.penSeen=false;S.htSeen=false}
 resetPowers();
 // Added time at the end of the match (90+, 120+) counts as minutes, so trades and timers don't stop at 90′
 function nowMin(E){if(E.kind==='sim')return E.cursor+1;if(E.replay&&!E.final)return E.cursor;const el=E.elapsed||0;return el+(el>=90?E.extra||0:0)}

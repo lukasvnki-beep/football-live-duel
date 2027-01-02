@@ -1511,6 +1511,7 @@ Too late: this is agreed in the first 10 minutes of the duel.|Troppo tardi: si d
 The offer has changed. Look again.|La proposta è cambiata. Guarda di nuovo.
 Who goes out?|Chi esce?
 Your ×2 from the penalties comes first.|Prima c'è il tuo ×2 dei rigori.
+Sniper is no longer in the game. Choose another power-up.|Il Cecchino non è più nel gioco. Scegli un altro power-up.
 This player already has a power-up.|Questo giocatore ha già un power-up.
 Add as a friend|Aggiungi agli amici
 ✓ Request sent|✓ Richiesta inviata

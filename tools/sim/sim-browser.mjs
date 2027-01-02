@@ -100,7 +100,7 @@ async function oneDuel(n) {
         const r = await ev(p, ([pw, tr, rs]) => {
           const s = window.__sim, S = s.S, E = S.eng, me = S.online.slot; if (!E) return null; const out = {};
           if (pw && !s.pwBlock(me, E)) {
-            const types = ['double', 'freeze', 'passer', 'wall', 'shot'].filter(t => !S.powers.some(p => p.owner === me && p.type === t));
+            const types = ['double', 'freeze', 'passer', 'wall'].filter(t => !S.powers.some(p => p.owner === me && p.type === t));
             const t = types[Math.floor(rs[0] * types.length)];
             const mine = s.current(me), theirs = s.current(1 - me), target = t === 'freeze' ? theirs[Math.floor(rs[1] * theirs.length)] : mine[Math.floor(rs[1] * mine.length)];
             if (t && target) { s.activatePower(me, t, target); out.pw = t; }
