@@ -1546,6 +1546,7 @@ Too late: this is agreed in the first 10 minutes of the duel.|Trop tard : ça se
 The offer has changed. Look again.|La proposition a changé. Regarde à nouveau.|La propuesta ha cambiado. Vuelve a mirar.
 Who goes out?|Qui sort ?|¿Quién sale?
 Your ×2 from the penalties comes first.|Ton ×2 des penaltys passe d'abord.|Primero va tu ×2 de los penaltis.
+Sniper is no longer in the game. Choose another power-up.|Le Sniper n’est plus dans le jeu. Choisis un autre bonus.|El Francotirador ya no está en el juego. Elige otro poder.
 This player already has a power-up.|Ce joueur a déjà un bonus.|Este jugador ya tiene un poder.
 Add as a friend|Ajouter en ami|Añadir como amigo
 ✓ Request sent|✓ Demande envoyée|✓ Solicitud enviada

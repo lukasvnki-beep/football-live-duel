@@ -6,6 +6,7 @@
 // multi() (3-4 players) and penWin() (side that won the half-time shootout, or null).
 (root=>{
 // Length (match minutes), multiplier and group of actions of each power-up. The texts and icons are in index.html.
+// 'shot' (Sniper) can't be used any more (Jan 2, Lukas: too strong). It stays here so duels where it was already used keep their points.
 const POWER={double:{dur:5,m:2},freeze:{dur:3},passer:{dur:5,m:3,cat:'pass'},wall:{dur:5,m:3,cat:'def'},shot:{dur:3,m:3,cat:'shot'}};
 // The winner of the half-time shootout scores ×2 from 46′ to 50′
 const PEN_FROM=46,PEN_DUR=5;

@@ -124,7 +124,7 @@ async function oneDuel(n) {
   if (!st.start) bug('no start saved', tag);
 
   const powersUsed = { 0: new Set(), 1: new Set() }; let swapsMade = { 0: 0, 1: 0 };
-  const PW = ['double', 'freeze', 'passer', 'wall', 'shot'];
+  const PW = ['double', 'freeze', 'passer', 'wall'];
   const before = { A: await snap(A), B: await snap(B) };
   let penDone = false;
   // Players chosen, before kickoff: either one can still cancel (Dec 26). Nothing is lost and the other one is told
@@ -185,6 +185,7 @@ async function oneDuel(n) {
         const rs = await Promise.all([send(t), chance(0.3) ? send(t) : null, chance(0.2) ? send(pick(PW.filter(x => x !== t))) : null]);
         const now = (await look(who[s].a, code, who[s].t())).body.powers || [];
         now.filter(p => p.owner === s && p.type !== 'swap').forEach(p => powersUsed[s].add(p.type));
+        if (chance(0.1) && (await send('shot')).status === 200) bug('Sniper accepted (removed Jan 2)', tag);
         if (now.filter(p => p.owner === s && p.type !== 'swap').length >= 2) PW.forEach(x => powersUsed[s].add(x));
       }
     }
