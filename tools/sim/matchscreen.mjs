@@ -41,6 +41,10 @@ try {
   }
   await B.evaluate(() => window.__sim.S.online && FLDApp.onlinePost({ action: 'say', text: 'bien joué' })); await A.waitForSelector('.duobar .dot', { timeout: 20000 }); ok('unread message: dot on the button', true); await A.screenshot({ path: DIR + '/unread.png' });
   await A.click('#chatfab'); await A.waitForSelector('#clist'); ok('chat opens, dot gone', !(await A.$('.duobar .dot'))); await A.click('#cclose'); ok('button still there after closing', !!(await A.$('.duobar>#chatfab')));
+  // Shootout won by this phone, then the final 10 minutes: the two cards of each side still add up to the big score
+  const sums = () => A.evaluate(() => { const S = window.__sim.S; S.powers = []; window.__sim.updateLive(); const n = e => Number(e.textContent.replace('−', '-')), c = [...document.querySelectorAll('.oboard .opts')].map(n), h = [...document.querySelectorAll('#hscore .tot')].map(n); return { c, h, same: c[0] + c[2] === h[0] && c[1] + c[3] === h[1], x2: [0, 1].map(i => { const q = window.__sim.sideScore(i, S.eng.tally(), window.__sim.powerAdjust()); return q.pen + q.f10; }) }; });
+  const win = () => A.evaluate(() => { const o = window.__sim.S.online; o.state.pen = { ...(o.state.pen || {}), done: true, winner: o.slot }; });
+  for (const el of [66, 88]) { M.k = M.P.frames.findIndex(f => f.status === '2H' && f.el >= el); await football({ path: 'fixtures', id: 1 }); await refresh(); await win(); const r = await sums(); ok(el + '′: cards add up to the score', r.same && r.x2[0] !== 0, JSON.stringify(r)); }
   M.k = M.P.FINAL; await refresh(); await A.waitForFunction(() => window.__sim.S.view === 'result', null, { timeout: 20000 }); await wait(800); ok('result screen: floating chat button, only one', await A.evaluate(() => document.querySelectorAll('.chatfab').length === 1 && !document.querySelector('.inbar')));
 } catch (e) { bad++; console.log('BUG  stopped:', String(e.stack || e).slice(0, 500)); await A.screenshot({ path: DIR + '/stopped.png' }); }
 console.log('BUGS FOUND:', bad + errs.length || 'none', [...new Set(errs)].join('\n')); await br.close(); srv.close(); rd.kill(); process.exit(bad + errs.length ? 1 : 0);

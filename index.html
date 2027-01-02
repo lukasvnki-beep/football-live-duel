@@ -1033,7 +1033,7 @@ const NP=()=>S.mode==='friend'?(MULTI_ON?Math.min(4,Math.max(2,S.np||2)):2):S.mo
 const ALL=()=>[...Array(NP()).keys()];
 const multi=()=>NP()>2;
 // The points of a duel are in score.js, shared with the server, which works out the official final score with the same code (Dec 22)
-const {POINTS,STATDEF,STATBY,LIVE,FINAL,F10,matchMin,CAPTAIN,isBoost,statsOf,statText,statParts,statPoints,eventPointsFromTotals,parseEvents,pitchState,evKey,statDiff,tlPieces,holderOf,segsOf,segHas,segPts,blockedNegs,powerAdjust,inBoost,sideScore,readMatch,sinceKick,tlFeed,playerPts,PEN_FROM,PEN_DUR}=FLDScore({S,PL,regPlayer,teamKey,ALL,multi,penWin});
+const {POINTS,STATDEF,STATBY,LIVE,FINAL,F10,matchMin,CAPTAIN,isBoost,statsOf,statText,statParts,statPoints,eventPointsFromTotals,parseEvents,pitchState,evKey,statDiff,tlPieces,holderOf,segsOf,segHas,segPts,blockedNegs,isFrozen,powerAdjust,inBoost,sideScore,readMatch,sinceKick,tlFeed,playerPts,PEN_FROM,PEN_DUR}=FLDScore({S,PL,regPlayer,teamKey,ALL,multi,penWin});
 const PCOL=['var(--accent)','var(--gold)','#7cc4ff','#ff9ad5'];
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const backBtn=`<button class="back" id="back" aria-label="Back to matches"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button>`;
@@ -1745,17 +1745,24 @@ const sideTxt=i=>i===SIDES()[0]&&!S.watch?'<span>You</span>':`<span data-noi18n>
 // "Milos Veljkovic" -> "Veljkovic", "Kevin De Bruyne" -> "De Bruyne", but "Vinícius Júnior" stays whole
 function surname(n){const w=String(n||'').trim().split(/\s+/);return w.length<2||/^(j[uú]nior|jr\.?|neto|filho)$/i.test(w[w.length-1])?String(n||''):w.slice(1).join(' ')}
 function matchPill(){
-  const f=S.fixture,E=S.eng,c=E.clock(),t=E.tally(),room=(Math.min(window.innerWidth||390,560)-232)/8.2,a=tn(f.home),b=tn(f.away),short=a.length+b.length>room;
+  const f=S.fixture,E=S.eng,c=E.clock(),t=E.tally(),room=(Math.min(window.innerWidth||390,560)-255)/7.9,a=tn(f.home),b=tn(f.away),len=a.length+b.length,sm=len>room,short=len>room*1.14;
   const nm=k=>`<span class="tn">${esc(short?TEAMS[k].short:tn(k))}</span>`;
-  return `<div class="mpill">${nm(f.home)}<b class="num" data-noi18n>${t.hs} – ${t.as}</b>${nm(f.away)}<em class="${c.live?'live':''}">${atHT(E)?'HT':E.final?'FT':esc(c.min)}</em></div>`}
+  return `<div class="mpill${sm&&!short?' sm':''}">${nm(f.home)}<b class="num" data-noi18n>${t.hs} – ${t.as}</b>${nm(f.away)}<em class="${c.live?'live':''}">${atHT(E)?'HT':E.final?'FT':esc(c.min)}</em></div>`}
 function heroScore(tot){
   const E=S.eng,[L,R]=SIDES(),tag=E.kind==='sim'?'Practice match':S.watch?'👀 Watching':S.online&&S.online.state&&S.online.state.tour?'🏟 '+RNAMES[S.online.state.tour.r]:'',wx=window.FLDWx?FLDWx.mini(S.fixture):'';
   return `<div class="hs num" data-noi18n><b class="tot">${numTxt(tot[L])}</b><i>–</i><b class="tot">${numTxt(tot[R])}</b></div>${tag||wx?`<div class="hsub">${tag?`<span>${tag}</span>`:''}${wx}</div>`:''}`}
 function heroBar(tot){const [L,R]=SIDES(),a=Math.max(0,tot[L]),b=Math.max(0,tot[R]),w=a+b?Math.max(8,Math.min(92,Math.round(100*a/(a+b)))):50;return `<div class="hnm"><span class="me">${sideTxt(L)}</span><span class="op">${sideTxt(R)}</span></div><div class="hbar" aria-hidden="true"><i style="width:${w}%"></i><i style="width:${100-w}%"></i></div>`}
+// What the shootout ×2 (46′ to 50′) and the final 10 minutes ×2 add for the players of slot k: the cards must add up to the
+// big score (Jan 2, Lukas: 24 on top, 16 + 4 below). Same sums as penBonus() and f10Bonus() in score.js.
+function x2Pts(i,k){const E=S.eng,segs=segsOf(i).filter(g=>g.k===k),pen=penWin()===i;let v=0;
+  E.shown().forEach(e=>{if(e.type==='power'||e.type==='swap'||!e.pts)return;
+    const p=segs.reduce((x,g)=>{const q=e.pts[g.id];return !q||!segHas(g,e)||(q>0&&isFrozen(i,g.id,e))?x:x+q},0);if(!p)return;
+    if(e.spread){const M=E.maxMin||90;v+=Math.round(p*Math.max(0,M-F10)/M)+(pen?Math.round(p*PEN_DUR/M):0)}else if(matchMin(e)>=F10||(pen&&inBoost(e)))v+=p});
+  return v}
 function onlineBoard(sc,tot,act,blk,ok,off,t){
   const E=S.eng,[L,R]=SIDES();
   const card=(i,k)=>{const id=current(i)[k];if(!id)return '<span></span>';const p=PL[id],o=off.has(id),rows=sc[i].rows.filter(r=>r.k===k),ids=[...new Set(rows.map(r=>r.id))];
-    const v=rows.reduce((x,r)=>x+r.pts,0)+ids.reduce((x,pid)=>x+sc[i].adjOf(pid),0);
+    const v=rows.reduce((x,r)=>x+r.pts,0)+ids.reduce((x,pid)=>x+sc[i].adjOf(pid),0)+x2Pts(i,k);
     const on=act.filter(x=>x.p.target===id&&!blk.has(x.p)&&(isBoost(x.p.type)?x.p.owner===i:x.p.owner!==i)),pen=boostOn(E)&&penWin()===i,two=on.length+(pen?1:0)>1;
     // Only the drawing and the time (⏳ = not started yet), so the line never wraps and the four cards keep the same height
     const tags=on.map(x=>{const P=POWER[x.p.type],wait=x.left>P.dur;return `<i class="tag ${x.p.type}${wait?' wait':''}" data-noi18n>${isBoost(x.p.type)?(P.tag==='×2'?P.tag:P.icon):x.p.type==='freeze'?'🧊':'FLIP'} ${wait?two?'⏳':'⏳'+(x.left-P.dur)+'′':x.left+'′'}</i>`}).join('')+(pen?`<i class="tag pen" data-noi18n>${two?'':'⚽ '}×2 ${PEN_FROM+PEN_DUR-nowMatchMin(E)}′</i>`:'');
