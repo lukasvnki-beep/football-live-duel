@@ -58,4 +58,4 @@ fi
 sleep 3
 L=$(curl -fsS "https://$HOST/live/health" || true); R=$(curl -fsS "https://$HOST/health" || true)
 echo "chat:  $L"; echo "relay: $R"
-case "$L$R" in *'"ok":true'*'"ok":true'*) echo "ALL GOOD: instant chat is on.";; *) echo "PROBLEM: send a screenshot of this window to Claude."; exit 1;; esac
+case "$L$R" in *'"ok":true'*'"ok":true'*) echo "ALL GOOD: instant chat and stats collecting are on.";; *) echo "PROBLEM: send a screenshot of this window to Claude."; exit 1;; esac
