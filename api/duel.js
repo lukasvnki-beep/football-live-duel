@@ -190,7 +190,7 @@ const POWER_ADD = "local o='\"owner\":'..ARGV[1]..',\"type\":\"' local nsw,npw,p
   "else if same then return 'used' end if npw>=2 then return 'max' end if busy then return 'busy' end end " +
   "redis.call('RPUSH',KEYS[1],ARGV[3]) redis.call('EXPIRE',KEYS[1],ARGV[5]) return 'ok'";
 // Two power-ups may run at once, but never on the same footballer (Dec 27, Lukas): on him, the new one may not overlap one that is waiting or running
-const PW_DELAY = 3;
+const PW_DELAY = 3, PEN_END = 51; // PEN_END = PEN_FROM + PEN_DUR in score.js
 const PW_DUR = { double: 5, freeze: 3, passer: 5, wall: 5, shot: 3 };
 
 // ---- One online duel per match per player (Dec 21, Lukas) ----
@@ -981,6 +981,8 @@ export default async function handler(req, res) {
       // 2 power-ups per match (the swap doesn't count)
       if (type !== 'swap' && d.powers.filter(p => p.owner === slot && p.type !== 'swap').length >= 2) return res.status(409).json({ error: 'You already used your 2 power-ups.' });
       if (type !== 'swap' && d.powers.some(p => p.owner === slot && p.target === b.target && PW_DUR[p.type] && from < p.from + PW_DUR[p.type] && p.from < from + PW_DUR[type])) return res.status(409).json({ error: 'This player already has a power-up.' });
+      // The shootout winner already has ×2 from 46′ to 50′: no power-up until it ends (Lukas, Jan 2)
+      if (type !== 'swap' && d.max === 2 && mn < PEN_END) { const pv = penView(d, -1); if (pv && pv.done && pv.winner === slot) return res.status(409).json({ error: 'Your ×2 from the penalties comes first.' }); }
       // Final 10': no new power-ups from the 80th minute (the swap stays allowed)
       if (type !== 'swap' && from >= 80) return res.status(409).json({ error: 'Power-ups are locked in the final 10 minutes.' });
       const okId = v => /^[a-z0-9]{1,24}$/.test(String(v || ''));

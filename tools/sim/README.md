@@ -63,3 +63,5 @@ Instant chat, measured Dec 22 (chat server and Caddy held on 2 processors, like 
 computer's limit of 20,000 open files is reached (Caddy needs 2 per phone), so 9900 at the spam limit lost 1.6%.
 relay/live.mjs refuses more than 12,000 lines (4 GB of memory on the server): the other phones ask every few seconds.
 The next limit is the database: Upstash accepts 10,000 commands/s. A message costs 4 (13 before), a look at the duel 3.
+
+`node tools/sim/penalty-lock.mjs [folder] [language] [width]`: the shootout winner can't use a power-up while the ×2 runs (46′ to 50′), checked on the phones and on the server, plus pictures of the match screen (half-time, trade list, ×2, emotes, menu).

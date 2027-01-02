@@ -12,6 +12,7 @@ const f = addFixture(6200001, replayIds()[11], 1, Date.now() - 50 * 60e3), ht = 
 const br = await pw.chromium.launch(), bugs = [];
 const ctx = await br.newContext({ viewport: { width: 390, height: 780 }, serviceWorkers: 'block', locale: 'en-GB' }), p = await ctx.newPage(); let at = 'start';
 p.setDefaultTimeout(8000); p.on('pageerror', e => bugs.push(`${at}: ${String(e.stack || e).split('\n').slice(0, 2).join(' ')}`));
+// The match screen shows the name without the first name
 const names = () => p.$$eval('#board .obig .nm', l => l.map(x => x.textContent));
 // The app opens the last duel by itself; if not, tap Resume on the home screen
 const open = async () => { await p.goto(URL0); await p.waitForFunction(() => window.__sim); if (!await p.evaluate(() => __sim.S.view === 'live')) await p.click('#resume'); await p.waitForTimeout(1500); };
@@ -30,7 +31,7 @@ try {
   const inn = await p.evaluate(() => { const { S, PL, swapPool, doSwap } = __sim, id = swapPool(0).find(x => PL[x].starter !== undefined) || swapPool(0)[0]; doSwap(0, 0, id); return { id, name: PL[id].name, n: S.swaps.length }; });
   if (!inn.n) bugs.push('trade: refused');
   f.k = ht + 3; await p.evaluate(() => __sim.S.eng.stop()); at = 'trade started'; await open();
-  const check = async w => { const l = await names(), t = l.includes(inn.name); if (l.length !== 4 || !t) bugs.push(`${w}: ${inn.name} should be on the board, got [${l}]`); };
+  const check = async w => { const l = await names(), t = l.some(x => inn.name === x || inn.name.endsWith(" " + x)); if (l.length !== 4 || !t) bugs.push(`${w}: ${inn.name} should be on the board, got [${l}]`); };
   await p.waitForFunction(() => !__sim.S.swaps.some(w => w.pend)).catch(() => bugs.push('trade: did not start')); await check('trade started');
   at = 'reload after the trade'; await open(); await check(at);
   // The same, without the lineups: the name comes from the save

@@ -44,7 +44,7 @@ async function phone(a, tag) {
     s('fld.me', { id: a.id, token: a.token }); s('fld.acct', { email: a.email, uname: a.uname, age: true }); s('fld.onboarded', 1); s('fld.tutDone', 1); s('fld.names', ['Bot' + a.n, 'Friend']);
     s('fld.sound', false); s('fld.music', false); s('fld.lang', 'en');
   }, [a]);
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); await page.addLocatorHandler(page.locator('#ccp [data-x]'), l => l.click()); /* this month's pass skin opens by itself on the first visit */
   page.errs = [];
   page.on('pageerror', e => { page.errs.push(String(e.message)); bug('JavaScript error in the app', tag + ': ' + String(e.message).slice(0, 160) + (process.env.SIMDEBUG ? '\n' + String(e.stack).split('\n').slice(1, 7).join(' / ') : '')); });
   page.on('dialog', d => d.dismiss().catch(() => {}));
